@@ -809,6 +809,48 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     shot(page, "v1331-7-remontee", "Un toucher sur la pilule : la feuille revient")
         page.close()
 
+    if want("v1333"):
+        # 11/12 (12.5.33) : la carte du trajet (seul le morceau pris), la feuille à mi-hauteur puis tout en haut ;
+        # la feuille de la Carte tirée vers le haut ; les raccourcis (Rentrer large)
+        def drag(page, test_id, dy, steps=12):
+            try:
+                bb = page.get_by_test_id(test_id).first.bounding_box(timeout=4000)
+                x, y = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+                page.mouse.move(x, y)
+                page.mouse.down()
+                for k in range(1, steps + 1):
+                    page.mouse.move(x, y + dy * k / steps)
+                    page.wait_for_timeout(16)
+                page.mouse.up()
+                page.wait_for_timeout(1200)
+                return True
+            except Exception as e:  # noqa: BLE001
+                done.append(f"v1333 glisser {test_id} : {e}"[:200])
+                return False
+        page = open_page(ctx, "/itineraire", 12000)
+        shot(page, "v1333-1-trajet", "Trajet : la vignette ne montre que le morceau pris")
+        if tap(page, "journey-thumb", 3500):
+            shot(page, "v1333-2-mi", "Carte agrandie : la feuille à mi-hauteur")
+            if drag(page, "journey-grab", -500):
+                shot(page, "v1333-3-haut", "La feuille tirée tout en haut : le conseil, Partir, les autres trajets")
+            if drag(page, "journey-grab", 900):
+                shot(page, "v1333-4-pilule", "Tirée vers le bas : la pilule ; la carte entière")
+        page.close()
+        page = open_page(ctx, "/carte", 9000)
+        shot(page, "v1333-5-carte", "La Carte au repos")
+        drag(page, "map-rest", -220)
+        shot(page, "v1333-6-carte-haut", "Feuille tirée vers le haut : toujours collée en bas")
+        page.close()
+        page = open_page(ctx, "/dashboard", 5000)
+        if tap(page, "home-tab-telephone", 2500):
+            try:
+                page.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed(timeout=4000)
+            except Exception:  # noqa: BLE001
+                pass
+            page.wait_for_timeout(1200)
+            shot(page, "v1333-7-raccourcis", "Les raccourcis : rien de coupé")
+        page.close()
+
     if want("v1332"):
         # 11/12 (12.5.32) : la page Trajet unique (maquette v13-trajet-beau) : la réponse, l'heure dans la page,
         # la recherche (tes lieux, récents), les résultats en tapant ; puis la carte agrandie et sa pilule

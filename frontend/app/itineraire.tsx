@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { pickOnMap } from "@/src/mapPick";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -380,7 +380,7 @@ export default function JourneyPage() {
   const [expanded, setExpanded] = useState(false);
   // V13 : le retour (bouton ou geste) referme d'abord la carte agrandie, puis revient de « Vers … » à « Itinéraire »
   useBackInside(true, () => {
-    if (expanded && down) return sheetTo(false), true;
+    if (expanded && pos !== "mid") return sheetTo("mid"), true;
     if (expanded) return setExpanded(false), true;
     if (editing && from && to) return setEditing(null), setQuery(""), Keyboard.dismiss(), true;
     return false;
@@ -498,8 +498,14 @@ export default function JourneyPage() {
     return features.length ? { type: "FeatureCollection", features } : null;
   }, [mapJ]);
   // V13 (Malo, 10/12) : sur la carte du trajet, seulement ses lignes (métro, bus, RER…), pas tout le réseau
+  // V13 (11/12, Malo : « le tracé doit suivre la ligne qu'on prend ») : la ligne du réseau était dessinée en entier sous
+  // le trajet (un deuxième trait à côté, et au-delà de l'arrêt où l'on descend) ; maintenant, quand chaque morceau en
+  // métro/bus a son tracé, seul le trajet est dessiné : de la montée à la descente, sur la ligne prise
   const tripLook = useMemo(() => {
-    const codes = mapJ ? [...new Set(mapJ.legs.flatMap((l) => (l.kind === "ride" && l.line?.code ? [String(l.line.code)] : [])))] : [];
+    const rides = mapJ ? mapJ.legs.filter((l) => l.kind === "ride") : [];
+    // (un vrai tracé a bien plus de points que d'arrêts ; sinon ce sont des traits droits d'arrêt en arrêt : on garde la ligne)
+    if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"] };
+    const codes = [...new Set(rides.flatMap((l) => (l.line?.code ? [String(l.line.code)] : [])))];
     return codes.length ? { ...look, only: codes } : look;
   }, [look, mapJ]);
   const saveWake = async () => {
@@ -558,24 +564,29 @@ export default function JourneyPage() {
     await go(j);
     if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(() => undefined);
   };
-  const sheetH = Math.round(winH * 0.44);
-  // V13 (10/12, Malo, maquette v13-trajet-pilule) : la feuille se descend jusqu'à ne laisser que sa pilule ; la carte prend
-  // alors tout l'écran (et se recadre sur le trajet). On tire la pilule vers le haut (ou on la touche) : elle revient.
+  // V13 (11/12, Malo : « on perd la feuille qui est grande ») : sur la carte agrandie, la feuille a trois hauteurs : à
+  // mi-écran (à l'ouverture), tout en haut (le conseil agrandi : tout le trajet, les autres trajets…), ou réduite à sa
+  // pilule (la carte prend tout l'écran). On la tire, ou on touche la pilule.
+  const midH = Math.round(winH * 0.46);
+  const sheetH = Math.max(midH, winH - insets.top - 64);
   const PEEK = 44 + insets.bottom;
-  const [down, setDown] = useState(false);
-  const sheetDy = useRef(new Animated.Value(0)).current;
-  const downRef = useRef(false);
-  downRef.current = down;
-  const sheetTo = (d: boolean) => {
-    setDown(d);
-    if (d) haptic("select");
-    Animated.spring(sheetDy, { toValue: d ? sheetH - PEEK : 0, useNativeDriver: true, ...SPRING }).start();
+  type Pos = "full" | "mid" | "down";
+  const Y = { full: 0, mid: sheetH - midH, down: sheetH - PEEK };
+  const [pos, setPos] = useState<Pos>("mid");
+  const down = pos === "down";
+  const sheetDy = useRef(new Animated.Value(sheetH - midH)).current;
+  const posRef = useRef<Pos>("mid");
+  posRef.current = pos;
+  const yRef = useRef(Y);
+  yRef.current = Y;
+  const sheetTo = (d: Pos) => {
+    setPos(d);
+    haptic("select");
+    Animated.spring(sheetDy, { toValue: yRef.current[d], useNativeDriver: true, ...SPRING }).start();
   };
-  useEffect(() => {
-    if (!expanded && down) {
-      setDown(false);
-      sheetDy.setValue(0);
-    }
+  useLayoutEffect(() => {
+    setPos("mid");
+    sheetDy.setValue(Y.mid);
   }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
   const pan = useMemo(
     () =>
@@ -583,20 +594,23 @@ export default function JourneyPage() {
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
         onPanResponderMove: (_e, g) => {
-          const base = downRef.current ? sheetH - PEEK : 0;
-          sheetDy.setValue(Math.max(0, Math.min(sheetH - PEEK, base + g.dy)));
+          const y = yRef.current;
+          sheetDy.setValue(Math.max(0, Math.min(y.down, y[posRef.current] + g.dy)));
         },
         onPanResponderRelease: (_e, g) => {
-          if (Math.abs(g.dy) < 6 && Math.abs(g.vy) < 0.2) return sheetTo(!downRef.current); // un toucher sur la pilule
-          const base = downRef.current ? sheetH - PEEK : 0;
-          const at = base + g.dy;
-          sheetTo(g.vy > 0.5 ? true : g.vy < -0.5 ? false : at > (sheetH - PEEK) / 2);
+          const y = yRef.current;
+          const cur = posRef.current;
+          // un toucher sur la pilule : réduite → mi-écran ; sinon → réduite
+          if (Math.abs(g.dy) < 6 && Math.abs(g.vy) < 0.2) return sheetTo(cur === "down" ? "mid" : "down");
+          const at = Math.max(0, Math.min(y.down, y[cur] + g.dy)) + g.vy * 140;
+          const all: Pos[] = ["full", "mid", "down"];
+          sheetTo(all.reduce((a, b) => (Math.abs(y[b] - at) < Math.abs(y[a] - at) ? b : a)));
         },
-        onPanResponderTerminate: () => sheetTo(downRef.current),
+        onPanResponderTerminate: () => sheetTo(posRef.current),
       }),
-    [sheetH, PEEK], // eslint-disable-line react-hooks/exhaustive-deps
+    [], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const mapBottom = down ? PEEK - 20 : sheetH - 24;
+  const mapBottom = down ? PEEK - 20 : midH - 24;
 
   // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
   const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0, mapBottom]);
@@ -941,7 +955,7 @@ export default function JourneyPage() {
                       />
                     </>
                   )}
-                  {rest.length && !expanded ? (
+                  {rest.length ? (
                     <View testID="journey-others">
                       <Text style={s.tHead}>{t("Autres trajets")}</Text>
                       {rest.slice(0, more ? rest.length : 3).map((i) => (
@@ -964,7 +978,7 @@ export default function JourneyPage() {
                 </>
               ) : null}
 
-              {easy && !expanded ? (
+              {easy ? (
                 <PressableScale testID="journey-easy" onPress={() => open(easy.i)} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
                   <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
                     <Lucide name="coffee" size={18} color="#FFFFFF" />
@@ -975,7 +989,7 @@ export default function JourneyPage() {
                   </View>
                 </PressableScale>
               ) : null}
-              {walk && !expanded ? (
+              {walk ? (
                 <PressableScale
                   testID="journey-walk"
                   onPress={() => {

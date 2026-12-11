@@ -81,14 +81,14 @@ function Lab({ icon, name, color, small }: { icon: string; name: string; color: 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: small ? 3 : 4 }}>
       <Lucide name={icon as any} size={small ? 11 : 13} color={color} />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? 10.5 : 12, color }}>{name}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? 10.5 : 12, color, includeFontPadding: false }}>{name}</Text>
     </View>
   );
 }
 function Big({ text, unit, size = 24, color }: { text: string; unit?: string; size?: number; color?: string }) {
   const { colors } = useTheme();
   return (
-    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: fonts.bold, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.03, color: color ?? colors.onSurface }}>
+    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: fonts.bold, fontSize: size, lineHeight: size * 1.08, includeFontPadding: false, letterSpacing: -size * 0.03, color: color ?? colors.onSurface }}>
       {text}
       {unit ? <Text style={{ fontFamily: fonts.semibold, fontSize: Math.max(11, size * 0.45), letterSpacing: 0 }}>{` ${unit}`}</Text> : null}
     </Text>
@@ -97,7 +97,7 @@ function Big({ text, unit, size = 24, color }: { text: string; unit?: string; si
 function Foot({ text, color, bold }: { text: string; color?: string; bold?: boolean }) {
   const { colors } = useTheme();
   return (
-    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: 10.5, color: color ?? colors.muted }}>
+    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: 10.5, lineHeight: 13, includeFontPadding: false, color: color ?? colors.muted }}>
       {text}
     </Text>
   );
@@ -109,7 +109,7 @@ function Col({ children, pad = 8 }: { children: React.ReactNode; pad?: number })
 /** large : le texte à gauche, le dessin à droite (le texte s'arrête avant le dessin : rien n'est coupé) */
 function Wide({ children, art }: { children: React.ReactNode; art: React.ReactNode }) {
   return (
-    <View style={{ flex: 1, flexDirection: "row", alignItems: "stretch", gap: 8, paddingVertical: 10, paddingLeft: 12, paddingRight: 10 }}>
+    <View style={{ flex: 1, flexDirection: "row", alignItems: "stretch", gap: 8, paddingVertical: 8, paddingLeft: 12, paddingRight: 10 }}>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
       <View style={{ justifyContent: "center", flexShrink: 0 }}>{art}</View>
     </View>
@@ -320,7 +320,8 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
             <Lab icon="table-2" name={t("Horaires")} color={C.teal} />
             <Text numberOfLines={1} style={{ marginLeft: "auto", flexShrink: 1, paddingLeft: 6, fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>{first.station}</Text>
           </View>
-          <Fill />
+          {/* une ou deux directions seulement : sous le titre, pas tout en bas (un grand vide au milieu) */}
+          {rows.length >= 3 ? <Fill /> : <View style={{ height: 10 }} />}
           {rows.map((e, i) => {
             const m = nextMins(e);
             return (

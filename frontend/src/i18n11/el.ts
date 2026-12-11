@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "{0} ακόμη",
   "Ajouter un raccourci, avec ses vrais dessins": "Προσθήκη συντόμευσης με την πραγματική της εμφάνιση",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Το φύλλο δείχνει κάθε συντόμευση όπως θα είναι στην αρχική, και αυτή που διαλέγετε εμφανίζεται στο μέγεθος που επιλέξατε πριν την προσθέσετε.",
+  "Le trajet sur sa ligne": "Η διαδρομή πάνω στη γραμμή της",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Στον χάρτη της διαδρομής σχεδιάζεται μόνο το κομμάτι που παίρνετε, από την επιβίβαση ως την αποβίβαση: όχι πια δεύτερη γραμμή δίπλα.",
+  "La feuille du trajet s’agrandit": "Το φύλλο της διαδρομής μεγαλώνει",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Στον μεγάλο χάρτη το φύλλο τραβιέται ως πάνω (η πρόταση, οι άλλες διαδρομές), ως τη μέση ή ως το χάπι του.",
+  "La feuille de la carte reste collée en bas": "Το φύλλο του χάρτη μένει κολλημένο κάτω",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Όταν τραβιέται πάνω, δεν φαίνεται πια ο χάρτης από κάτω, και συνεχίζει από εκεί που το άφησε το δάχτυλο.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Επιστροφή: η ώρα άφιξης δεν κόβεται πια",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "Στις φαρδιές συντομεύσεις η τελευταία γραμμή χωράει· τα μεγάλα Δρομολόγια δείχνουν τις κατευθύνσεις κάτω από τον τίτλο.",
 };
 export default T;

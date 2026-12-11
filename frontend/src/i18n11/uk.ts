@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "Ще {0}",
   "Ajouter un raccourci, avec ses vrais dessins": "Додати ярлик зі справжнім виглядом",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Панель показує кожен ярлик таким, яким він буде на головній, а вибраний — у вибраному розмірі перед додаванням.",
+  "Le trajet sur sa ligne": "Маршрут на своїй лінії",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "На карті маршруту малюється лише ділянка, якою ви їдете, від посадки до виходу: другої лінії поруч більше немає.",
+  "La feuille du trajet s’agrandit": "Панель маршруту розгортається",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "На збільшеній карті панель тягнеться догори (порада, інші маршрути), до половини або до своєї «пігулки».",
+  "La feuille de la carte reste collée en bas": "Панель карти лишається внизу",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Потягнута вгору, вона більше не відкриває карту під собою й рухається звідти, де її лишив палець.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Додому: час прибуття більше не обрізається",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "У широких ярликах останній рядок уміщається; великий «Розклад» показує напрямки під заголовком.",
 };
 export default T;

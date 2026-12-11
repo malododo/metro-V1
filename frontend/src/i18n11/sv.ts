@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "{0} till",
   "Ajouter un raccourci, avec ses vrais dessins": "Lägg till en genväg med dess riktiga utseende",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Bladet visar varje genväg som den kommer att se ut på startsidan, och den valda visas i vald storlek innan du lägger till den.",
+  "Le trajet sur sa ligne": "Resvägen på sin linje",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "På resvägskartan ritas bara den del du åker, från påstigning till avstigning: ingen andra linje bredvid.",
+  "La feuille du trajet s’agrandit": "Resvägsbladet kan förstoras",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "På den stora kartan dras bladet hela vägen upp (rådet, andra resvägar), halvvägs eller ner till pillret.",
+  "La feuille de la carte reste collée en bas": "Kartbladet sitter kvar längst ner",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Uppdraget visar det inte längre kartan under och fortsätter där fingret släppte det.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Hem: ankomsttiden kapas inte längre",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "I breda genvägar får sista raden plats; stora Tidtabeller visar riktningarna under rubriken.",
 };
 export default T;

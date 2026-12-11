@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "{0} lisää",
   "Ajouter un raccourci, avec ses vrais dessins": "Lisää pikakuvake oikealla ulkoasullaan",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Paneeli näyttää jokaisen pikakuvakkeen sellaisena kuin se näkyy etusivulla, ja valittu näkyy valitussa koossa ennen lisäämistä.",
+  "Le trajet sur sa ligne": "Reitti omalla linjallaan",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Reittikartalle piirretään vain osuus, jolla matkustat, nousta poistumiseen: ei enää toista viivaa vieressä.",
+  "La feuille du trajet s’agrandit": "Reittipaneeli suurenee",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Suurennetulla kartalla paneelin voi vetää ylös (suositus, muut reitit), puoliväliin tai pilleriin asti.",
+  "La feuille de la carte reste collée en bas": "Karttapaneeli pysyy alhaalla",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Ylös vedettynä sen alta ei enää näy karttaa, ja se jatkaa siitä, mihin sormi sen jätti.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Kotiin: saapumisaika ei enää katkea",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "Leveissä pikakuvakkeissa viimeinen rivi mahtuu ruutuun; iso Aikataulut näyttää suunnat otsikon alla.",
 };
 export default T;

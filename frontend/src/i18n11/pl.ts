@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "Jeszcze {0}",
   "Ajouter un raccourci, avec ses vrais dessins": "Dodaj skrót z jego prawdziwym wyglądem",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Arkusz pokazuje każdy skrót tak, jak będzie wyglądał na stronie głównej, a wybrany pojawia się w wybranym rozmiarze przed dodaniem.",
+  "Le trajet sur sa ligne": "Trasa na swojej linii",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Na mapie trasy rysowany jest tylko odcinek, którym jedziesz, od wejścia do wyjścia: koniec z drugą linią obok.",
+  "La feuille du trajet s’agrandit": "Panel trasy się powiększa",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Na powiększonej mapie panel podciągasz do góry (rada, inne trasy), do połowy albo do jego pigułki.",
+  "La feuille de la carte reste collée en bas": "Panel mapy zostaje przy dole",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Podciągnięty nie odsłania już mapy pod spodem i rusza od miejsca, gdzie zostawił go palec.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Powrót: godzina przyjazdu nie jest już ucięta",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "W szerokich skrótach ostatni wiersz się mieści; duże Rozkłady pokazują kierunki pod tytułem.",
 };
 export default T;

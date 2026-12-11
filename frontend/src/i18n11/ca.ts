@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "{0} més",
   "Ajouter un raccourci, avec ses vrais dessins": "Afegir una drecera, amb el seu dibuix real",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "El full mostra cada drecera tal com quedarà a l’inici, i la triada apareix a la mida escollida abans d’afegir-la.",
+  "Le trajet sur sa ligne": "El trajecte sobre la seva línia",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Al mapa del trajecte només es dibuixa el tram que agafes, de la pujada a la baixada: ja no hi ha un segon traç al costat.",
+  "La feuille du trajet s’agrandit": "El full del trajecte s’amplia",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Al mapa ampliat, el full es puja del tot (el consell, els altres trajectes), a mitja alçada o fins a la seva píndola.",
+  "La feuille de la carte reste collée en bas": "El full del mapa queda enganxat a baix",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Estirat amunt, ja no deixa veure el mapa a sota, i continua des d’on el dit l’ha deixat.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Tornar: l’hora d’arribada ja no queda tallada",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "A les dreceres amples, l’última línia hi cap; Horaris en gran mostra les direccions sota el títol.",
 };
 export default T;

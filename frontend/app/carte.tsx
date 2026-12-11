@@ -212,7 +212,15 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     closeOnDown: () => !big,
     shown: sel ? (sel.kind === "stop" ? `s:${sel.stop.id}` : `p:${sel.at.lat},${sel.at.lon}`) : null,
   });
-  const restDrag = useSheetDrag({ onUp: () => setRestSmall(false), onDown: () => setRestSmall(true), closeOnDown: () => false, shown: "rest" });
+  // V13 (11/12, Malo : la feuille tirée vers le haut se décollait du bas, la carte passait dessous) : elle part de là où
+  // le doigt l'a laissée (pas de petit retour en arrière), et ne monte jamais au-dessus de sa hauteur pleine
+  const restDrag = useSheetDrag({
+    onUp: (dy) => (restY.setValue(Math.max(0, restOff + dy)), restDrag.y.setValue(0), setRestSmall(false)),
+    onDown: (dy) => (restY.setValue(Math.max(0, restOff + dy)), restDrag.y.setValue(0), setRestSmall(true)),
+    closeOnDown: () => false,
+    shown: "rest",
+  });
+  const restShift = useMemo(() => Animated.add(restY, restDrag.y).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: "clamp", extrapolateRight: "extend" }), [restY, restDrag.y]);
   // V13 : la recherche monte du bas en glissant, et redescend de même (« Annuler », retour)
   const panelY = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -867,7 +875,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* V13 · 1 « La carte au repos » : la feuille basse — chercher, tes lieux, la station la plus proche. On touche la
           barre pour la réduire à la recherche. */}
       {!panel && !sel && !bottomSheet && !riding && !followed ? (
-        <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: Animated.add(restY, restDrag.y) }] }]} onLayout={(e) => (setRestFull(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...restDrag.panHandlers} testID="map-rest">
+        <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: restShift }] }]} onLayout={(e) => (setRestFull(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...restDrag.panHandlers} testID="map-rest">
           <View onLayout={(e) => setRestTop(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Pressable onPress={() => (haptic("select"), setRestSmall((x) => !x))} hitSlop={10} style={{ paddingVertical: 6 }} accessibilityLabel={t(restSmall ? "Agrandir" : "Réduire")}>
             <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
@@ -1347,7 +1355,7 @@ function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | null; d
 
 // V13 : une feuille qu'on tire au doigt, vers le haut (onUp : elle s'agrandit) comme vers le bas (onDown : elle se réduit,
 // ou se ferme si closeOnDown). Elle suit le doigt, puis revient en place ou part, sans rebond.
-function useSheetDrag(o: { onUp?: () => void; onDown?: () => void; closeOnDown: () => boolean; shown: string | null }) {
+function useSheetDrag(o: { onUp?: (dy: number) => void; onDown?: (dy: number) => void; closeOnDown: () => boolean; shown: string | null }) {
   const y = useRef(new Animated.Value(0)).current;
   const h = useRef(320);
   const cb = useRef(o);
@@ -1364,14 +1372,14 @@ function useSheetDrag(o: { onUp?: () => void; onDown?: () => void; closeOnDown: 
         const down = g.dy > Math.min(120, h.current / 3) || (g.vy > 0.8 && g.dy > 20);
         if (up && cb.current.onUp) {
           haptic("select");
-          cb.current.onUp();
+          cb.current.onUp(g.dy);
           back();
         } else if (down && cb.current.onDown) {
           if (cb.current.closeOnDown()) {
-            Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => cb.current.onDown?.());
+            Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => cb.current.onDown?.(g.dy));
           } else {
             haptic("select");
-            cb.current.onDown();
+            cb.current.onDown(g.dy);
             back();
           }
         } else back();

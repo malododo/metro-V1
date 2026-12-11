@@ -122,6 +122,10 @@ const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] =
 // les corrections suivent la version de l'appli installée : chacune avec la version qui l'apporte, une ligne courte, et
 // son détail (montré quand on la touche)
 const FIXES12: { since: string; text: string; detail: string }[] = [
+  { since: "12.5.33", text: "Le trajet sur sa ligne", detail: "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté." },
+  { since: "12.5.33", text: "La feuille du trajet s’agrandit", detail: "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule." },
+  { since: "12.5.33", text: "La feuille de la carte reste collée en bas", detail: "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée." },
+  { since: "12.5.33", text: "Rentrer : l’heure d’arrivée n’est plus coupée", detail: "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre." },
   { since: "12.5.32", text: "Chercher un trajet, sans détour", detail: "Plus de fenêtre qui s’ouvre puis d’ancienne page Itinéraire au retour : tout se fait sur la page Trajet, et Retour ramène là d’où vous venez." },
   { since: "12.5.32", text: "Ajouter un raccourci, avec ses vrais dessins", detail: "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter." },
   { since: "12.5.31", text: "Plus de saut en changeant l’ordre", detail: "Dans Personnaliser cette page, Mes cadrans, les lignes et l’accueil : ce qu’on lâche se pose à sa place, sans revenir un instant en arrière." },

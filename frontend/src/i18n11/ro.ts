@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "Încă {0}",
   "Ajouter un raccourci, avec ses vrais dessins": "Adaugă o scurtătură, cu aspectul ei real",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Foaia arată fiecare scurtătură așa cum va fi pe pagina principală, iar cea aleasă apare la mărimea aleasă înainte de a o adăuga.",
+  "Le trajet sur sa ligne": "Traseul pe linia lui",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Pe harta traseului se desenează doar porțiunea pe care o iei, de la urcare la coborâre: nu mai e o a doua linie alături.",
+  "La feuille du trajet s’agrandit": "Foaia traseului se mărește",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Pe harta mărită, foaia se trage până sus (sfatul, alte trasee), la jumătate sau până la pastila ei.",
+  "La feuille de la carte reste collée en bas": "Foaia hărții rămâne lipită jos",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Trasă în sus, nu mai lasă să se vadă harta dedesubt și pornește de unde a lăsat-o degetul.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Acasă: ora sosirii nu mai e tăiată",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "În scurtăturile late, ultimul rând încape; Orarul mare arată direcțiile sub titlu.",
 };
 export default T;

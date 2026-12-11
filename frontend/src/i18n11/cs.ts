@@ -4165,5 +4165,13 @@ const T: Record<string, string> = {
   "{0} de plus": "Dalších {0}",
   "Ajouter un raccourci, avec ses vrais dessins": "Přidat zkratku i s jejím skutečným vzhledem",
   "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "List ukazuje každou zkratku tak, jak bude vypadat na úvodní stránce, a vybraná se před přidáním zobrazí ve zvolené velikosti.",
+  "Le trajet sur sa ligne": "Trasa po své lince",
+  "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté.": "Na mapě trasy se kreslí jen úsek, kterým jedete, od nástupu po výstup: žádná druhá čára vedle.",
+  "La feuille du trajet s’agrandit": "List trasy se zvětší",
+  "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule.": "Na zvětšené mapě se list vytáhne úplně nahoru (doporučení, další trasy), do půlky nebo až k úchytu.",
+  "La feuille de la carte reste collée en bas": "List mapy zůstává přichycený dole",
+  "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Po vytažení nahoru už pod ním není vidět mapa a pokračuje tam, kde ho prst nechal.",
+  "Rentrer : l’heure d’arrivée n’est plus coupée": "Domů: čas příjezdu už není oříznutý",
+  "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "V širokých zkratkách se poslední řádek vejde; velké Jízdní řády ukazují směry pod nadpisem.",
 };
 export default T;
