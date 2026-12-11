@@ -809,6 +809,16 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     shot(page, "v1331-7-remontee", "Un toucher sur la pilule : la feuille revient")
         page.close()
 
+    if want("v1334"):
+        # 11/12 (12.5.34) : Nouveau moment, maquette v13-heure A (Début / Fin en lignes, la petite roue)
+        page = open_page(ctx, "/reglages/planning?from=home", 4000)
+        if tap(page, "moment-add", 1400):
+            tap(page, "slot-screen-clock", 600)
+            shot(page, "v1334-1-moment", "Nouveau moment : les 4 moments, Début / Fin, la durée ; la feuille plus courte")
+            if tap(page, "slot-start", 1000):
+                shot(page, "v1334-2-roue", "Début touché : la petite roue par quart d'heure")
+        page.close()
+
     if want("v1333"):
         # 11/12 (12.5.33) : la carte du trajet (seul le morceau pris), la feuille à mi-hauteur puis tout en haut ;
         # la feuille de la Carte tirée vers le haut ; les raccourcis (Rentrer large)
