@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Потягнута вгору, вона більше не відкриває карту під собою й рухається звідти, де її лишив палець.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Додому: час прибуття більше не обрізається",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "У широких ярликах останній рядок уміщається; великий «Розклад» показує напрямки під заголовком.",
+  "Les heures d’un moment, plus simples": "Години моменту — простіше",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Розклад › Новий момент: Ранок, День, Вечір, Ніч одним дотиком, далі Початок і Кінець у два рядки з маленьким колесом по чверті години. Великого циферблата більше немає, панель коротша.",
 };
 export default T;

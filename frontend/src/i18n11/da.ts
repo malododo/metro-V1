@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Trukket op viser det ikke længere kortet nedenunder og fortsætter, hvor fingeren slap det.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Hjem: ankomsttiden skæres ikke længere af",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "I brede genveje passer sidste linje i feltet; store Køreplaner viser retningerne under titlen.",
+  "Les heures d’un moment, plus simples": "Et øjebliks tider, enklere",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nyt øjeblik: Morgen, Dag, Aften, Nat med ét tryk, derefter Start og Slut på to linjer med et lille hjul i kvarterer. Den store skive er væk, og arket er kortere.",
 };
 export default T;

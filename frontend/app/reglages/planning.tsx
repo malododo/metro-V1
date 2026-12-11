@@ -6,15 +6,15 @@
 // dans Réglages de l'écran › Écran ; l'absence (voyage) en bas de Mes lieux. /reglages/veille et /reglages/nuit mènent ici.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { Sheet } from "@/src/components/Sheet";
-import { TimeRangeDial } from "@/src/components/TimeRangeDial";
 import { Text } from "@/src/components/TText";
 import { PressableScale, Segmented } from "@/src/components/ui";
+import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -231,6 +231,8 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
     }
   }, [edit]);
   const tint = meta(screen).tint;
+  const [open, setOpen] = useState<"a" | "b" | null>(null);
+  useEffect(() => setOpen(null), [edit]);
   return (
     <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} testID="slot-sheet">
       <View style={s.chips}>
@@ -244,19 +246,47 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
           );
         })}
       </View>
-      <Text style={s.dialHint}>{t("Tirez le début ou la fin. Tirez l’arc pour décaler toute la plage.")}</Text>
-      <TimeRangeDial start={a} end={b} tint={tint} onChange={(x, y) => (setA(x), setB(y))} testID="slot-dial" />
-      <View style={s.presets}>
+      {/* V13 (11/12, maquette v13-heure, solution A) : les 4 moments en pilules, puis « Début » et « Fin » en deux lignes ;
+          on touche une heure et une petite roue s'ouvre dessous (par quart d'heure). Plus de grand cadran. */}
+      <View style={[s.presets, { marginTop: 16 }]}>
         {PRESETS.map((p) => {
           const on = p.start === a && p.end === b;
           return (
-            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
+            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end), setOpen(null))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
               <Text style={[s.presetText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(p.label)}</Text>
               <Text style={[s.presetSub, { color: on ? "rgba(255,255,255,0.85)" : colors.muted }]}>{`${short(p.start)}–${short(p.end)}`}</Text>
             </Pressable>
           );
         })}
       </View>
+      <View style={[s.times, { backgroundColor: colors.surface, borderColor: colors.divider }]} testID="slot-times">
+        {(["a", "b"] as const).map((k) => {
+          const v = k === "a" ? a : b;
+          const on = open === k;
+          const [hh, mm] = v.split(":").map(Number);
+          const set = (h: number, m: number) => (k === "a" ? setA : setB)(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+          return (
+            <View key={k}>
+              <Pressable onPress={() => setOpen(on ? null : k)} style={[s.timeRow, k === "b" && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]} testID={`slot-${k === "a" ? "start" : "end"}`} accessibilityRole="button">
+                <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t(k === "a" ? "Début" : "Fin")}</Text>
+                <View style={[s.timePill, { backgroundColor: on ? tint + "1F" : colors.surfaceTertiary }]}>
+                  <Text style={[s.timeText, { color: on ? tint : colors.onSurface }]}>{short(v)}</Text>
+                </View>
+              </Pressable>
+              {on ? (
+                <View style={{ paddingBottom: 8 }}>
+                  <WheelGroup>
+                    <Wheel testID={`slot-${k}-hour`} cyclic labels={HOURS} value={hh} onChange={(h) => set(h, mm)} />
+                    <Text style={[s.colon, { color: colors.onSurface }]}>:</Text>
+                    <Wheel testID={`slot-${k}-minute`} cyclic labels={QUARTERS} value={Math.round(mm / 15) % 4} onChange={(q) => set(hh, q * 15)} />
+                  </WheelGroup>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+      <Text style={s.durNote} testID="slot-duration">{[durText(a, b), daysText(edit?.slot.days ?? [])].filter(Boolean).join(" · ")}</Text>
       <PressableScale testID="slot-save" onPress={() => edit && onSave({ ...edit.slot, start: a, end: b, screen })} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary }]}>
         <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
       </PressableScale>
@@ -270,6 +300,19 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
 }
 
 // Les heures d'une plage : le cadran de 24 heures, et quelques plages toutes faites
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i));
+const QUARTERS = ["00", "15", "30", "45"];
+// « 4 h 30 », « 45 min », « 9 h » ; un moment qui passe minuit compte jusqu'au lendemain
+const durText = (a: string, b: string) => {
+  const d = (toMin(b) - toMin(a) + 1440) % 1440 || 1440;
+  const h = Math.floor(d / 60);
+  const m = d % 60;
+  return h ? (m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`) : `${m} min`;
+};
+const daysText = (days: number[]) => {
+  const k = [...days].sort().join(",");
+  return k === "0,1,2,3,4,5,6" ? t("tous les jours") : k === "0,1,2,3,4" ? t("en semaine") : k === "5,6" ? t("le week-end") : "";
+};
 const PRESETS: { label: string; start: string; end: string }[] = [
   { label: "Matin", start: "06:30", end: "09:00" },
   { label: "Journée", start: "09:00", end: "18:00" },
@@ -279,6 +322,13 @@ const PRESETS: { label: string; start: string; end: string }[] = [
 const useStyles = makeStyles((c) => ({
   dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
   presets: { flexDirection: "row", gap: 8, marginTop: 10 },
+  times: { marginTop: 14, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  timeRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 11 },
+  timeLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17 },
+  timePill: { borderRadius: 8, paddingHorizontal: 11, paddingVertical: 5 },
+  timeText: { fontFamily: fonts.semibold, fontSize: 17, fontVariant: ["tabular-nums"] },
+  colon: { fontFamily: fonts.bold, fontSize: 24 },
+  durNote: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: 10 },
   preset: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center", gap: 1 },
   presetText: { fontFamily: fonts.semibold, fontSize: 14 },
   presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },

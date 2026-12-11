@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Όταν τραβιέται πάνω, δεν φαίνεται πια ο χάρτης από κάτω, και συνεχίζει από εκεί που το άφησε το δάχτυλο.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Επιστροφή: η ώρα άφιξης δεν κόβεται πια",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "Στις φαρδιές συντομεύσεις η τελευταία γραμμή χωράει· τα μεγάλα Δρομολόγια δείχνουν τις κατευθύνσεις κάτω από τον τίτλο.",
+  "Les heures d’un moment, plus simples": "Οι ώρες μιας στιγμής, πιο απλά",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Πρόγραμμα › Νέα στιγμή: Πρωί, Μέρα, Βράδυ, Νύχτα με ένα άγγιγμα, μετά Αρχή και Τέλος σε δύο γραμμές, με μικρό τροχό ανά τέταρτο. Ο μεγάλος δίσκος έφυγε, το φύλλο είναι πιο κοντό.",
 };
 export default T;

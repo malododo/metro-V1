@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Estirat amunt, ja no deixa veure el mapa a sota, i continua des d’on el dit l’ha deixat.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Tornar: l’hora d’arribada ja no queda tallada",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "A les dreceres amples, l’última línia hi cap; Horaris en gran mostra les direccions sota el títol.",
+  "Les heures d’un moment, plus simples": "Les hores d’un moment, més senzilles",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Programa › Nou moment: Matí, Dia, Vespre, Nit amb un toc, després Inici i Fi en dues línies, amb una roda per quarts d’hora. El gran dial ja no hi és i el full és més curt.",
 };
 export default T;

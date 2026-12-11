@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Po vytažení nahoru už pod ním není vidět mapa a pokračuje tam, kde ho prst nechal.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Domů: čas příjezdu už není oříznutý",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "V širokých zkratkách se poslední řádek vejde; velké Jízdní řády ukazují směry pod nadpisem.",
+  "Les heures d’un moment, plus simples": "Časy chvíle, jednodušeji",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nová chvíle: Ráno, Den, Večer, Noc jedním klepnutím, pak Začátek a Konec na dvou řádcích s malým kolečkem po čtvrthodinách. Velký ciferník zmizel, list je kratší.",
 };
 export default T;

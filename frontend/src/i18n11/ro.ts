@@ -4173,5 +4173,7 @@ const T: Record<string, string> = {
   "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée.": "Trasă în sus, nu mai lasă să se vadă harta dedesubt și pornește de unde a lăsat-o degetul.",
   "Rentrer : l’heure d’arrivée n’est plus coupée": "Acasă: ora sosirii nu mai e tăiată",
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "În scurtăturile late, ultimul rând încape; Orarul mare arată direcțiile sub titlu.",
+  "Les heures d’un moment, plus simples": "Orele unui moment, mai simplu",
+  "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Moment nou: Dimineață, Zi, Seară, Noapte dintr-o atingere, apoi Început și Sfârșit pe două rânduri, cu o rotiță din sfert în sfert de oră. Cadranul mare a dispărut, foaia e mai scurtă.",
 };
 export default T;
