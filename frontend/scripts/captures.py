@@ -809,6 +809,60 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     shot(page, "v1331-7-remontee", "Un toucher sur la pilule : la feuille revient")
         page.close()
 
+    if want("v1332"):
+        # 11/12 (12.5.32) : la page Trajet unique (maquette v13-trajet-beau) : la réponse, l'heure dans la page,
+        # la recherche (tes lieux, récents), les résultats en tapant ; puis la carte agrandie et sa pilule
+        IPL3 = [{"id": "home", "name": "Maison", "icon": "house", "address": {"lat": 48.8845, "lon": 2.3381, "label": "Abbesses"}},
+                {"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.8422, "lon": 2.3211, "label": "Montparnasse"}},
+                {"id": "sch", "name": "École", "icon": "school", "address": {"lat": 48.8462, "lon": 2.3324, "label": "12 rue d’Assas"}}]
+
+        def with_iplaces3(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device_id" in data:
+                    data["places"] = IPL3
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+        page = ctx.new_page()
+        page.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_iplaces3)
+        page.goto(f"{APP}/itineraire", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(12000)
+        shot(page, "v1332-1-reponse", "Trajet : Départ / Arrivée, Maintenant, « Partez dans » en grand, la vignette, les ronds")
+        if tap(page, "journey-mode-arrive", 2500):
+            shot(page, "v1332-2-heure", "« Arriver à » : le jour et l'heure dans la page")
+            tap(page, "journey-mode-now", 1500)
+        try:
+            page.mouse.wheel(0, 900)
+            page.wait_for_timeout(1200)
+            shot(page, "v1332-3-autres", "Plus bas : Autres trajets, Plus tard")
+            page.mouse.wheel(0, -2000)
+            page.wait_for_timeout(800)
+        except Exception:  # noqa: BLE001
+            pass
+        if tap(page, "journey-to", 1800):
+            shot(page, "v1332-4-chercher", "Arrivée touchée : le champ bleu, Tes lieux en cases, Récents")
+            try:
+                page.get_by_test_id("route-to-input").first.fill("Chât")
+                page.wait_for_timeout(3500)
+                shot(page, "v1332-5-resultats", "En tapant : les stations (ligne) et les adresses (distance)")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"v1332 saisie impossible : {e}"[:200])
+            if tap(page, "journey-place-2", 6000) or tap(page, "journey-place-1", 6000):
+                shot(page, "v1332-6-choisi", "Un lieu choisi : la réponse revient aussitôt")
+        if tap(page, "journey-thumb", 3000):
+            shot(page, "v1332-7-carte", "La vignette touchée : la carte et sa feuille")
+            if tap(page, "journey-grab", 1800):
+                shot(page, "v1332-8-pilule", "Feuille descendue jusqu'à la pilule")
+        page.close()
+        page = ctx.new_page()
+        page.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_iplaces3)
+        page.goto(f"{APP}/itineraire?here=1&pick=to", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(8000)
+        shot(page, "v1332-9-ouvert", "Ouvert par « Où allez-vous ? » : on écrit l'arrivée tout de suite")
+        page.close()
+
     if want("v13itin"):
         # 10/12 (point 32, « L'heure de partir ») : l'itinéraire sur la carte, la réponse et sa marge, les autres trajets,
         # « Arriver à » demain (réveil et départ), Me prévenir, Prévenir la maison, le réveil de trajet, La maison
