@@ -1822,16 +1822,13 @@ export const CARD_STYLES: { value: CardStyle; label: string; sub: string; main?:
 ];
 export const cardStyleLabel = (v?: CardStyle | null) => CARD_STYLES.find((o) => o.value === v)?.label ?? "Traits";
 // Les polices de l'objet (setScreenFont du programme), de la plus neutre à la plus marquée
+// 13.0.1 (12/12, place dans le programme de l'objet) : 4 polices gardées ; Lucida, Journal, Élégante, Machine à écrire et
+// Pixel sont retirées (un écran qui en avait une passe sur Helvetica, côté serveur et objet)
 export const SCREEN_FONTS: { value: ScreenFont; label: string; sub: string }[] = [
   { value: "helvetica", label: "Helvetica", sub: "Nette et neutre" },
-  { value: "lucida", label: "Lucida", sub: "Très lisible de loin" },
   { value: "moderne", label: "Moderne", sub: "Géométrique, aérée" },
   { value: "classique", label: "Classique", sub: "À empattements" },
-  { value: "journal", label: "Journal", sub: "La une d’un quotidien" },
-  { value: "elegante", label: "Élégante", sub: "Empattements fins" },
   { value: "machine", label: "Tableau", sub: "Chasse fixe" },
-  { value: "dactylo", label: "Machine à écrire", sub: "Lettre après lettre" },
-  { value: "pixel", label: "Pixel", sub: "Un vieil ordinateur" },
 ];
 export const fontLabel = (f?: string | null) => SCREEN_FONTS.find((x) => x.value === f)?.label ?? "Helvetica";
 // 1 à 6 : le cran choisi, sinon l'ancien réglage (« Grande » = 5, « Normale » = 3)

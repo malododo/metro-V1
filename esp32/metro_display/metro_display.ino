@@ -149,20 +149,8 @@ void setScreenFont(uint8_t f, uint8_t step = 3) {
     case FONT_MACHINE:   // Inconsolata : chasse fixe, comme un tableau des départs
       R[0] = u8g2_font_inr16_mf; R[1] = u8g2_font_inr19_mf; R[2] = u8g2_font_inr24_mf;
       B[0] = u8g2_font_inb16_mf; B[1] = u8g2_font_inb19_mf; B[2] = u8g2_font_inb24_mf; break;
-    case FONT_LUCIDA:    // Lucida Sans : très lisible de loin
-      R[0] = u8g2_font_luRS14_tf; R[1] = u8g2_font_luRS18_tf; R[2] = u8g2_font_luRS24_tf;
-      B[0] = u8g2_font_luBS14_tf; B[1] = u8g2_font_luBS18_tf; B[2] = u8g2_font_luBS24_tf; break;
-    case FONT_JOURNAL:   // Times : la une d'un journal
-      R[0] = u8g2_font_timR14_tf; R[1] = u8g2_font_timR18_tf; R[2] = u8g2_font_timR24_tf;
-      B[0] = u8g2_font_timB14_tf; B[1] = u8g2_font_timB18_tf; B[2] = u8g2_font_timB24_tf; break;
-    case FONT_DACTYLO:   // Courier : la machine à écrire
-      R[0] = u8g2_font_courR14_tf; R[1] = u8g2_font_courR18_tf; R[2] = u8g2_font_courR24_tf;
-      B[0] = u8g2_font_courB14_tf; B[1] = u8g2_font_courB18_tf; B[2] = u8g2_font_courB24_tf; break;
-    case FONT_ELEGANTE:  // Lucida Bright : à empattements fins, élégante
-      R[0] = u8g2_font_lubR14_tf; R[1] = u8g2_font_lubR18_tf; R[2] = u8g2_font_lubR24_tf;
-      B[0] = u8g2_font_lubB14_tf; B[1] = u8g2_font_lubB18_tf; B[2] = u8g2_font_lubB24_tf; break;
-    case FONT_PIXEL:     // ProFont : les pixels d'un vieil ordinateur (pas de gras)
-      R[0] = B[0] = u8g2_font_profont15_tf; R[1] = B[1] = u8g2_font_profont22_tf; R[2] = B[2] = u8g2_font_profont29_tf; break;
+    // 13.0.1 (12/12, place dans le programme) : Lucida, Journal, Dactylo, Élégante et Pixel retirées ; un écran qui
+    // en avait une (ancienne appli, réglage gardé) prend Helvetica
     default:             // Helvetica
       R[0] = u8g2_font_helvR14_tf; R[1] = u8g2_font_helvR18_tf; R[2] = u8g2_font_helvR24_tf;
       B[0] = u8g2_font_helvB14_tf; B[1] = u8g2_font_helvB18_tf; B[2] = u8g2_font_helvB24_tf;

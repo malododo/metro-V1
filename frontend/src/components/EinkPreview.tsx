@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { BACKEND, BoardStyle, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { BACKEND, BoardStyle, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon, SCREEN_FONTS } from "@/src/api";
 import { setInkBoldDigits, setInkCards, setInkLive, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
@@ -81,7 +81,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   const night = !!view?.sun?.night && device?.auto_dark === "sun"; // fond noir du coucher au lever du soleil
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
   const board = boardOverride ?? (!editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure");
-  setInkFont(device?.screen_font ?? "helvetica");
+  // 13.0.1 : une police retirée de l'objet est montrée en Helvetica, comme l'objet la dessine
+  setInkFont(SCREEN_FONTS.some((x) => x.value === device?.screen_font) ? device!.screen_font! : "helvetica");
   // 10.0 : « Moderne » s'approche par Manrope, chargée à la demande : l'aperçu se redessine une fois qu'elle est là
   const [, setFontReady] = React.useState(0);
   const needManrope = device?.screen_font === "moderne";

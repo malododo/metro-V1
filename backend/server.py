@@ -749,6 +749,15 @@ RETIRED_STYLES = {"minimal": "quai", "gros": "quai", "magazine": "epure"}
 TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai"],
                            BeforeValidator(lambda v: RETIRED_STYLES.get(v, v))]
 
+# 13.0.1 (12/12, place dans le programme de l'objet) : 4 polices d'écran gardées ; Lucida, Journal, Dactylo, Élégante et
+# Pixel sont retirées de l'objet et de l'appli : un écran qui en avait une passe sur Helvetica (anciennes applis comprises)
+SCREEN_FONTS_KEPT = ("helvetica", "moderne", "classique", "machine")
+
+
+def _font_kept(v):
+    return v if v is None or v in SCREEN_FONTS_KEPT else "helvetica"
+
+
 class Device(BaseDocument):
     device_id: str
     active_profile: Literal["home", "work"] = "home"
@@ -807,7 +816,8 @@ class Device(BaseDocument):
     firmware_version: Optional[int] = None            # version annoncée par l'objet
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
-    screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
+    # 13.0.1 : l'objet ne garde que 4 polices (place dans le programme) ; les 5 retirées deviennent Helvetica
+    screen_font: Annotated[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"], BeforeValidator(_font_kept)] = "helvetica"
     transport_style: TransportStyle = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
     london_light: bool = False  # style Londres sur fond blanc
     gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
@@ -921,7 +931,7 @@ class DeviceUpdate(BaseModel):
     message_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
-    screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
+    screen_font: Optional[Annotated[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"], BeforeValidator(_font_kept)]] = None
     transport_style: Optional[TransportStyle] = None
     london_light: Optional[bool] = None
     gare: Optional[GareChoice] = None

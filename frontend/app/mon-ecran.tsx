@@ -10,10 +10,8 @@ import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { t } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 
-const FONT_LABEL: Record<string, string> = {
-  helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau", lucida: "Lucida",
-  journal: "Journal", elegante: "Élégante", dactylo: "Machine à écrire", pixel: "Pixel",
-};
+// 13.0.1 : seulement les 4 polices gardées ; une police retirée s'affiche « Helvetica », comme sur l'objet
+const FONT_LABEL: Record<string, string> = { helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau" };
 
 export default function ScreenSettings() {
   const router = useRouter();
@@ -47,7 +45,7 @@ export default function ScreenSettings() {
 
       <Group title="L’objet">
         <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils et son" value={alarmValue} onPress={() => go("/reglages/reveils")} />
-        <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Aspect de l’écran" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => go("/reglages/ecran")} />
+        <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Aspect de l’écran" value={FONT_LABEL[device?.screen_font ?? "helvetica"] ?? "Helvetica"} onPress={() => go("/reglages/ecran")} />
         <Row
           testID="device-status-card"
           icon={!d?.paired ? "monitor" : d?.wifi_ok === false || d?.online === false ? "wifi-off" : level != null && level < 20 ? "battery-low" : "monitor"}

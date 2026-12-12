@@ -22,7 +22,8 @@ export function FontPicker({ onLight }: { onLight?: (text: string, y?: number) =
   const s = useStyles();
   const { colors } = useTheme();
   const d = m.device;
-  const font = d?.screen_font ?? "helvetica";
+  // 13.0.1 : une police retirée est montrée comme Helvetica (celle que l'objet dessine maintenant)
+  const font = SCREEN_FONTS.some((x) => x.value === d?.screen_font) ? d!.screen_font! : "helvetica";
   // la carte « Moderne » montre Manrope, chargée à la demande (sinon le téléphone mettrait sa police)
   const [, setReady] = React.useState(0);
   React.useEffect(() => {
