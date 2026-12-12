@@ -38,6 +38,7 @@ import { FpsMeter } from "@/src/map/FpsMeter";
 import { FollowBar, lineKey, MapLine } from "@/src/map/LinesUi";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { useMapPrefs } from "@/src/map/mapPrefs";
+import { haversine } from "@/src/geo";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -416,15 +417,28 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     };
   }, [q, start]);
 
+  // 12/12 (Malo : « le bouton marche une fois sur deux ») : tout de suite à la dernière position connue, puis à la
+  // position fraîche si elle diffère (avant : on attendait une position neuve, parfois plusieurs secondes, ou rien)
+  const locating = useRef(false);
   const locate = async () => {
+    if (locating.current) return;
+    locating.current = true;
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== "granted") return;
+      const zoom = Math.max(16, region?.zoom ?? 16);
+      const last = await Location.getLastKnownPositionAsync().catch(() => null);
+      let at: LatLon | null = last ? { lat: last.coords.latitude, lon: last.coords.longitude } : me;
+      if (at) (setMe(at), map.current?.flyTo(at, zoom));
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       setMe(p);
-      map.current?.flyTo(p, Math.max(16, region?.zoom ?? 16));
-    } catch {}
+      if (!at || haversine(at.lat, at.lon, p.lat, p.lon) > 15) map.current?.flyTo(p, zoom);
+      at = p;
+    } catch {
+    } finally {
+      locating.current = false;
+    }
   };
   // votre position en arrivant, si elle est déjà permise (sans rien demander)
   useEffect(() => {
@@ -733,9 +747,16 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     if (!onScreen && locMode) (stopHeading(), setLocMode(0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onScreen]);
+  // 12/12 : la carte n'est plus centrée sur moi (on l'a déplacée) : le bouton recentre d'abord, comme sur iPhone
+  // (avant : il passait au mode boussole, puis « retour au nord », sans jamais revenir sur ma position)
+  const offMe = () => {
+    const c = map.current?.region()?.center;
+    return !me || !c || haversine(c.lat, c.lon, me.lat, me.lon) > 40;
+  };
   const pressLocate = async () => {
     haptic("select");
-    if (locMode === 0 || !me) {
+    if (locMode === 0 || !me || offMe()) {
+      if (locMode === 2) stopHeading();
       await locate();
       setLocMode(1);
       return;
@@ -757,6 +778,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       return;
     }
     stopHeading();
+    if (me) map.current?.flyTo(me);
     setLocMode(0);
     setToast(t("Retour au nord"));
   };
