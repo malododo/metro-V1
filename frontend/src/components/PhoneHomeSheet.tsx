@@ -33,7 +33,9 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
   const sep = () => <View style={[s.sep, { backgroundColor: colors.divider }]} />;
 
   return (
-    <Sheet visible={visible} title={t("Personnaliser cette page")} onClose={onClose} testID="phone-home-sheet">
+    // 12/12 (Malo, maquette A) : la feuille en gris de Réglages, chaque groupe dans sa carte blanche arrondie (avant :
+    // tout blanc sur blanc, sans contour)
+    <Sheet visible={visible} title={t("Personnaliser cette page")} onClose={onClose} testID="phone-home-sheet" grouped>
       <Group title="Les blocs" footer="Glissez par la poignée ≡ pour changer l’ordre.">
         <DragList
           testID="phone-blocks-drag"
