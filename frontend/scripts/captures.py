@@ -617,7 +617,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"vidéo impossible : {e}"[:200])
 
     if want("v13resize"):
-        # V13 (09/12) : changer la taille d'un raccourci façon HyperOS 4 (la copie suit le doigt en continu), en vidéo
+        # 12/12 : changer la taille d’un raccourci comme la vidéo HyperOS 4 de Malo (la case s’étire, l’arc sur son coin), en vidéo
         try:
             vctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=False, has_touch=False,
                                        locale="fr-FR", timezone_id="Europe/Paris", record_video_dir=str(OUT / "video2"),
@@ -651,7 +651,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                         page.mouse.move(x0 + i * 4, y0 + i * 2.2)
                         page.wait_for_timeout(30)
                     page.wait_for_timeout(300)
-                    shot(page, "v13resize-1-pendant", "Pendant le geste : le cadre bleu montre la taille visée")
+                    shot(page, "v13resize-1-pendant", "Pendant le geste : la case s’étire à la taille visée (vidéo HyperOS)")
                     page.mouse.up()
                     page.wait_for_timeout(1200)
                     shot(page, "v13resize-2-apres", "Au lâcher : le raccourci prend sa nouvelle taille")

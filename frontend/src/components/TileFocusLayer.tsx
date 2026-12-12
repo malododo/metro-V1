@@ -3,12 +3,12 @@
 // (Changer, Modifier l'accueil, Retirer) et l'arc blanc du coin. Tirer l'arc (ou toucher − et +) change la taille :
 // le flou part, une pastille « Large · 2 places » reste au-dessus du raccourci, « Plus de place : retirez-en un » si ça
 // ne tient pas. Toucher à côté (ou retour) ferme tout.
-import { DUR } from "@/src/motion";
+import { DUR, RESIZE_SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 import { reduceMotionNow } from "@/src/a11y";
@@ -45,9 +45,8 @@ export function TileFocusLayer() {
   const menuStyle = useAnimatedStyle(() => ({ opacity: appear.value, transform: [{ scale: 0.94 + 0.06 * appear.value }] }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.06 * Math.min(1, appear.value * 1.6) }] }));
   const api = focus?.api;
-  // V13 (10/12, 4e version) : pendant qu'on tire l'arc, un cadre bleu (TileGrid) passe de case en case dès que le doigt
-  // franchit la moitié d'une case, et les voisins se rangent ; le contenu du raccourci ne change qu'au lâcher. L'arc
-  // reste accroché au coin du cadre et bouge AVEC lui, au même rythme (pas sous le doigt).
+  // 12/12 (vidéo HyperOS de Malo) : pendant qu'on tire l'arc, la case elle-même prend la taille visée et s'étire, les
+  // voisins se rangent ; l'arc reste accroché au coin de la case et bouge AVEC elle, au même rythme (pas sous le doigt).
   const gx = useSharedValue(0); // le cadre de la case (dans la couche) : l'arc est à son coin bas-droit
   const gy = useSharedValue(0);
   const gw = useSharedValue(1);
@@ -81,11 +80,11 @@ export function TileFocusLayer() {
       gw.value = goal.w;
       gh.value = goal.h;
     } else {
-      const cfg = { duration: Math.round(DUR.small * 1.15), easing: Easing.out(Easing.cubic) }; // comme la case (TileGrid)
-      gx.value = withTiming(goal.x, cfg);
-      gy.value = withTiming(goal.y, cfg);
-      gw.value = withTiming(goal.w, cfg);
-      gh.value = withTiming(goal.h, cfg);
+      // 12/12 : le ressort de la vidéo, comme la case (TileGrid) : l'arc reste sur son coin pendant qu'elle s'étire
+      gx.value = withSpring(goal.x, RESIZE_SPRING);
+      gy.value = withSpring(goal.y, RESIZE_SPRING);
+      gw.value = withSpring(goal.w, RESIZE_SPRING);
+      gh.value = withSpring(goal.h, RESIZE_SPRING);
     }
   }, [goal?.x, goal?.y, goal?.w, goal?.h, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
 

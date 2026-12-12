@@ -53,6 +53,20 @@ export const SPRING = {
   mass: 1,
 };
 
+/** 12/12 (vidéo HyperOS 4 de Malo, décomposée image par image, 90 i/s) : le dossier qui change de taille suit un
+ *  ressort sans rebond (amorti critique, ω ≈ 22 rad/s) : départ en douceur, moitié du chemin à 77 ms, 90 % à 170 ms,
+ *  posé vers 230 ms. Les raccourcis (case, voisins, arc) prennent le même. Suit la Vitesse des animations. */
+export const RESIZE_SPRING = {
+  get damping() {
+    return 44 / motionK();
+  },
+  get stiffness() {
+    return 480 / (motionK() * motionK());
+  },
+  mass: 1,
+  overshootClamping: true,
+};
+
 /** Animated.spring, ou un saut immédiat quand on réduit les animations. */
 export function spring(v: Val, cfg: Animated.SpringAnimationConfig): Animated.CompositeAnimation {
   return reduceMotionNow() ? Animated.timing(v, { toValue: cfg.toValue as any, duration: 0, useNativeDriver: cfg.useNativeDriver }) : Animated.spring(v, cfg);

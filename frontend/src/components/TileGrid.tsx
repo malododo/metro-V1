@@ -8,12 +8,12 @@
 // - « Modifier l'accueil » : un cadre et un « − » sur chaque tuile, un « + » dans les places libres (seul endroit où
 //   l'on ajoute), on glisse directement ; toucher une tuile montre son arc et − / +.
 // Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
-import { DUR } from "@/src/motion";
+import { RESIZE_SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
-import Animated, { Easing, FadeOut, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
@@ -27,8 +27,8 @@ type Box = Frame;
 // V13 (point 11) : une animation épurée : les raccourcis glissent à leur place en 0,22 s et s'arrêtent net, sans rebond
 // V13 (point 20) : la vitesse « petit changement » ; 9/12 : lue à chaque fois (Vitesse des animations), et un peu plus
 // longue, comme le dossier qui change de taille dans la vidéo HyperOS 4 de Malo (environ 0,22 s, ralenti à la fin)
-const SETTLE_EASE = Easing.out(Easing.cubic);
-const settleCfg = () => ({ duration: Math.round(DUR.small * 1.15), easing: SETTLE_EASE });
+// 12/12 : le ressort de la vidéo (motion.RESIZE_SPRING), pour la case, ses voisins et l'arc
+const move = (v: number) => (reduceMotionNow() ? v : withSpring(v, RESIZE_SPRING));
 
 export type TileGridProps<K extends string> = {
   owner: TileOwner;
@@ -417,8 +417,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       sv.tx.value = vx - b.x;
       sv.ty.value = vy - b.y;
       // V13 (point 11) : au lâcher, il se pose simplement à sa place (pas de ressort ni de rebond)
-      sv.tx.value = reduceMotionNow() ? 0 : withTiming(0, settleCfg());
-      sv.ty.value = reduceMotionNow() ? 0 : withTiming(0, settleCfg());
+      sv.tx.value = move(0);
+      sv.ty.value = move(0);
     }
     haptic("light");
     dragRef.current = null;
@@ -498,10 +498,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         ? stable.map((k) => {
             const pl = placed.find((x) => x.k === k);
             if (!pl) return null;
-            const size = p.sizeOf(k);
-            // celui dont on change la taille garde sa taille enregistrée (et son contenu) jusqu'au lâcher
-            const pv = preview && preview.k === k ? spanOf(size, p.spec) : null;
-            const b = boxOf(pl.c, pl.r, pv ? pv.w : pl.w, pv ? pv.h : pl.h);
+            // 12/12 (vidéo HyperOS de Malo) : la case prend la taille visée tout de suite (après 0,1 s sur la même taille,
+            // ou au lâcher) et s'y étire en douceur, avec son contenu ; plus de cadre bleu. La taille n'est enregistrée
+            // qu'au lâcher (rien d'autre de l'accueil n'est redessiné pendant le geste).
+            const size = sizeNow(k);
+            const b = boxOf(pl.c, pl.r, pl.w, pl.h);
             return (
               <GridTile
                 key={k}
@@ -512,7 +513,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 editing={editing}
                 dragging={dragKey === k}
                 lifted={focus?.key === k && focus.phase === "lift"}
-                resizing={!!pv}
+                resizing={!!preview && preview.k === k}
                 hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu")}
                 svs={svs.current}
                 testID={p.testID}
@@ -540,26 +541,6 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
               return <View pointerEvents="none" testID={`${p.testID}-hole`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted, zIndex: 0 }]} />;
             })()
           : null
-        : null}
-      {width && preview
-        ? (() => {
-            const pl = placed.find((x) => x.k === preview.k);
-            if (!pl) return null;
-            const from = spanOf(p.sizeOf(preview.k), p.spec);
-            const b0 = boxOf(pl.c, pl.r, from.w, from.h);
-            const f0 = p.frameOf(p.sizeOf(preview.k), b0.w, b0.h);
-            const b = boxOf(pl.c, pl.r, pl.w, pl.h);
-            const f = p.frameOf(preview.n, b.w, b.h);
-            return (
-              <ResizeFrame
-                key={`rf-${preview.k}`}
-                from={{ x: b0.x + f0.x, y: b0.y + f0.y, w: f0.w, h: f0.h }}
-                to={{ x: b.x + f.x, y: b.y + f.y, w: f.w, h: f.h }}
-                radius={p.radius}
-                testID={`${p.testID}-resize`}
-              />
-            );
-          })()
         : null}
       {width && ghost && ghostPl
         ? (() => {
@@ -628,10 +609,8 @@ function GridTile<K extends string>(p: {
       return;
     }
     if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
-    const now = reduceMotionNow();
-    const cfg = settleCfg();
-    bx.value = now ? p.box.x : withTiming(p.box.x, cfg);
-    by.value = now ? p.box.y : withTiming(p.box.y, cfg);
+    bx.value = move(p.box.x);
+    by.value = move(p.box.y);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
@@ -639,28 +618,49 @@ function GridTile<K extends string>(p: {
   // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
   // (3 %) puis revient à sa taille, en 0,26 s, sans ressort
   const settle = useSharedValue(0);
-  // V13 (10/12, 4e passe, Malo : « ça grésille ») : plus de deuxième copie du contenu (l'ancienne était recréée à
-  // chaque case franchie : la carte, les widgets… se rechargeaient) ni d'étirement. La taille ne change qu'une fois, au
-  // lâcher de l'arc : le contenu, déjà à sa nouvelle taille, apparaît en fondu (0,22 s). Pendant le geste, il pâlit un
-  // peu sous le cadre bleu qui montre la taille visée.
-  const appear = useSharedValue(1);
-  const dim = useSharedValue(0);
+  // 12/12 (vidéo HyperOS 4 de Malo, image par image) : rien ne suit le doigt ; la case passe d'une taille à l'autre
+  // en s'étirant depuis son coin haut gauche (le ressort de la vidéo), l'arc accroché à son coin. Le contenu ne se remet
+  // pas en page à chaque image : l'ancien dessin (à l'ancienne taille) et le nouveau (déjà à la nouvelle) sont étirés
+  // pour suivre la case, l'un s'efface pendant que l'autre apparaît, dans le premier 60 % du chemin.
+  const pr = useSharedValue(1);
+  const fromW = useSharedValue(p.box.w);
+  const fromH = useSharedValue(p.box.h);
+  const [old, setOld] = useState<{ node: React.ReactNode; w: number; h: number; id: number } | null>(null);
   const lastBox = useRef({ w: p.box.w, h: p.box.h });
+  const lastKids = useRef<React.ReactNode>(p.children);
+  const oldId = useRef(0);
+  const dropOld = (id: number) => setOld((o) => (o && o.id === id ? null : o));
   useEffect(() => {
-    const old = lastBox.current;
-    if (Math.round(old.w) === Math.round(p.box.w) && Math.round(old.h) === Math.round(p.box.h)) return;
+    const was = lastBox.current;
+    if (Math.round(was.w) === Math.round(p.box.w) && Math.round(was.h) === Math.round(p.box.h)) return;
     lastBox.current = { w: p.box.w, h: p.box.h };
     if (reduceMotionNow()) return;
-    appear.value = 0;
-    appear.value = withTiming(1, settleCfg());
+    const id = ++oldId.current;
+    setOld({ node: lastKids.current, w: was.w, h: was.h, id });
+    fromW.value = was.w;
+    fromH.value = was.h;
+    pr.value = 0;
+    pr.value = withSpring(1, RESIZE_SPRING, (done) => {
+      if (done) runOnJS(dropOld)(id);
+    });
   }, [p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (après l'effet du dessus : il garde le dessin d'AVANT le changement de taille)
   useEffect(() => {
-    dim.value = reduceMotionNow() ? (p.resizing ? 1 : 0) : withTiming(p.resizing ? 1 : 0, { duration: 160 });
-  }, [p.resizing, dim]);
-  const newStyle = useAnimatedStyle(() => ({
-    opacity: (0.45 + 0.55 * appear.value) * (1 - 0.4 * dim.value),
-    transform: [{ scale: 0.985 + 0.015 * appear.value }],
-  }));
+    lastKids.current = p.children;
+  });
+  const W = p.box.w, H = p.box.h;
+  const newStyle = useAnimatedStyle(() => {
+    const k = pr.value;
+    const sx = fromW.value / W + (1 - fromW.value / W) * k;
+    const sy = fromH.value / H + (1 - fromH.value / H) * k;
+    return { opacity: Math.min(1, k / 0.6), transform: [{ scaleX: sx }, { scaleY: sy }] };
+  });
+  const oldStyle = useAnimatedStyle(() => {
+    const k = pr.value;
+    const sx = 1 + (W / fromW.value - 1) * k;
+    const sy = 1 + (H / fromH.value - 1) * k;
+    return { opacity: 1 - Math.min(1, k / 0.6), transform: [{ scaleX: sx }, { scaleY: sy }] };
+  });
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -747,7 +747,12 @@ function GridTile<K extends string>(p: {
     <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
         <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
-          <Animated.View style={[{ width: "100%", height: "100%" }, newStyle]}>{p.children}</Animated.View>
+          {old ? (
+            <Animated.View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: old.w, height: old.h, transformOrigin: "top left" } as any, oldStyle]}>
+              {old.node}
+            </Animated.View>
+          ) : null}
+          <Animated.View style={[{ width: "100%", height: "100%", transformOrigin: "top left" } as any, newStyle]}>{p.children}</Animated.View>
         </Animated.View>
       </GestureDetector>
       {p.editing && !p.dragging && !p.resizing ? (
@@ -766,31 +771,6 @@ function GridTile<K extends string>(p: {
         </>
       ) : null}
     </Animated.View>
-  );
-}
-
-// le cadre bleu de la taille visée : une vue vide (rien à remettre en page dedans), animée case par case
-function ResizeFrame(p: { from: Frame; to: Frame; radius: number; testID: string }) {
-  const x = useSharedValue(p.from.x);
-  const y = useSharedValue(p.from.y);
-  const w = useSharedValue(p.from.w);
-  const h = useSharedValue(p.from.h);
-  useEffect(() => {
-    const now = reduceMotionNow();
-    const cfg = settleCfg();
-    x.value = now ? p.to.x : withTiming(p.to.x, cfg);
-    y.value = now ? p.to.y : withTiming(p.to.y, cfg);
-    w.value = now ? p.to.w : withTiming(p.to.w, cfg);
-    h.value = now ? p.to.h : withTiming(p.to.h, cfg);
-  }, [p.to.x, p.to.y, p.to.w, p.to.h]); // eslint-disable-line react-hooks/exhaustive-deps
-  const style = useAnimatedStyle(() => ({ left: x.value, top: y.value, width: w.value, height: h.value }));
-  return (
-    <Animated.View
-      pointerEvents="none"
-      exiting={FadeOut.duration(160)}
-      testID={p.testID}
-      style={[st.abs, { borderRadius: p.radius, borderWidth: 2.5, borderColor: "#0A84FF", backgroundColor: "rgba(10,132,255,0.12)", zIndex: 45 }, style]}
-    />
   );
 }
 
