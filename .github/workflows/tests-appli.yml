@@ -38,6 +38,9 @@ jobs:
       - name: Chasse aux bugs V10 — code PIN, carte, plantages (calculs purs)
         working-directory: frontend
         run: node --experimental-strip-types scripts/test-bugs.mjs
+      - name: Mission « stabiliser l'interface » — choisir sur la carte (calculs purs)
+        working-directory: frontend
+        run: node --experimental-strip-types scripts/test-mission.mjs
       - name: Installer
         working-directory: frontend
         run: yarn install --ignore-scripts

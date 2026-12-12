@@ -218,9 +218,19 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   });
   // V13 (11/12, Malo : la feuille tirée vers le haut se décollait du bas, la carte passait dessous) : elle part de là où
   // le doigt l'a laissée (pas de petit retour en arrière), et ne monte jamais au-dessus de sa hauteur pleine
+  // Mission P0.1 (12/12) : à chaque lâcher, la feuille repart vers SA place, même si son état ne change pas. Avant, une
+  // feuille déjà réduite tirée encore vers le bas (ou déjà grande tirée vers le haut) restait là où le doigt l'avait
+  // laissée : restOff ne changeait pas, l'effet ne relançait pas le ressort. dy est le déplacement VU (le haut freiné).
+  const restTarget = (small: boolean) => (!pick && small && restFull && restTop ? Math.max(0, restFull - restTop - insets.bottom - 14) : 0);
+  const restLand = (dy: number, small: boolean) => {
+    restY.setValue(Math.max(0, restOff + dy));
+    restDrag.y.setValue(0);
+    setRestSmall(small);
+    spring(restY, { toValue: restTarget(small), useNativeDriver: true, ...SPRING }).start();
+  };
   const restDrag = useSheetDrag({
-    onUp: (dy) => (restY.setValue(Math.max(0, restOff + dy)), restDrag.y.setValue(0), setRestSmall(false)),
-    onDown: (dy) => (restY.setValue(Math.max(0, restOff + dy)), restDrag.y.setValue(0), setRestSmall(true)),
+    onUp: (dy) => restLand(dy, false),
+    onDown: (dy) => restLand(dy, true),
     closeOnDown: () => false,
     shown: "rest",
   });
@@ -247,10 +257,25 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     if (onScreen && !wasOnScreen.current) {
       // de retour sur la carte : une nouvelle visite, avec ce qu'elle demande (un endroit, un lieu, les Vélib')
       answered.current = false;
+      leaving.current = false;
       setSel(null);
       setSheetStation(null);
       setQ("");
       setResults(null);
+      // Mission P0.2 (12/12) : rien de la visite d'avant ne survit (recherche ouverte, bulles, fiche agrandie,
+      // « Prévenir » ouvert) ; en mode choix, ni rame suivie ni ligne isolée ou suivie
+      setPanel(false);
+      setPop(null);
+      setLayersOpen(false);
+      setBig(false);
+      setWarnRow(null);
+      if (want !== "lines" || params.pick === "1" || params.for === "timetable") {
+        setRameId(null);
+        setFollow(false);
+        setIso(null);
+        setDeep(null);
+        setFollowed(null);
+      }
       setVelibNow(params.layer === "velib");
       const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
       if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? 16 : 15);
@@ -409,10 +434,19 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       .catch(() => undefined);
   }, []);
 
+  // Mission P0.2 : un seul départ par visite — un double appui (Annuler, une station, « Choisir ce point ») ne fait
+  // pas deux retours en arrière (le second quittait aussi la page qui avait ouvert la carte), ni deux réponses
+  const leaving = useRef(false);
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    router.back();
+  };
   const finish = (r: MapPick) => {
+    if (answered.current || leaving.current) return;
     answered.current = true;
     answerPick(r);
-    router.back();
+    leave();
   };
   const chooseStop = (st: { id: string; name: string; lat: number; lon: number }) => {
     if (want === "lines") setSheetStation(st);
@@ -827,7 +861,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       ) : null}
       {/* V13 (refonte de la carte) : en haut, seulement le bouton retour en verre ; chercher se fait dans la feuille du bas */}
       {!riding && !panel && !followed ? (
-        <Pressable onPress={() => router.back()} style={[s.glass, { top: insets.top + 8, left: 12, backgroundColor: colors.surface }]} testID="map-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
+        <Pressable onPress={leave} style={[s.glass, { top: insets.top + 8, left: 12, backgroundColor: colors.surface }]} testID="map-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
           <Lucide name="chevron-left" size={23} color={colors.onSurface} />
         </Pressable>
       ) : null}
@@ -893,7 +927,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 {t(want === "place" ? "Touchez la carte à l’endroit voulu, ou une station." : want === "any" ? "Touchez une station, ou un endroit de la carte." : params.for === "timetable" ? "Touchez une station pour voir ses horaires." : "Touchez une station, puis choisissez sa ligne.")}
               </Text>
             </View>
-            <Pressable onPress={() => (haptic("select"), router.back())} hitSlop={10} testID="map-pick-cancel" accessibilityRole="button">
+            <Pressable onPress={() => (haptic("select"), leave())} hitSlop={10} testID="map-pick-cancel" accessibilityRole="button">
               <Text style={[s.pickCancel, { color: colors.brandPrimary }]}>{t("Annuler")}</Text>
             </Pressable>
           </View>
@@ -1392,24 +1426,26 @@ function useSheetDrag(o: { onUp?: (dy: number) => void; onDown?: (dy: number) =>
   cb.current = o;
   const panHandlers = useMemo(() => {
     const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
+    // le déplacement affiché : vers le haut, freiné (et borné)
+    const seen = (dy: number) => (dy > 0 ? dy : Math.max(-140, dy * (cb.current.onUp ? 0.45 : 0.12)));
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
       onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_e, g) => y.setValue(g.dy > 0 ? g.dy : Math.max(-140, g.dy * (cb.current.onUp ? 0.45 : 0.12))),
+      onPanResponderMove: (_e, g) => y.setValue(seen(g.dy)),
       onPanResponderRelease: (_e, g) => {
         const up = g.dy < -40 || (g.vy < -0.7 && g.dy < -12);
         const down = g.dy > Math.min(120, h.current / 3) || (g.vy > 0.8 && g.dy > 20);
         if (up && cb.current.onUp) {
           haptic("select");
-          cb.current.onUp(g.dy);
+          cb.current.onUp(seen(g.dy));
           back();
         } else if (down && cb.current.onDown) {
           if (cb.current.closeOnDown()) {
             Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => cb.current.onDown?.(g.dy));
           } else {
             haptic("select");
-            cb.current.onDown(g.dy);
+            cb.current.onDown(seen(g.dy));
             back();
           }
         } else back();

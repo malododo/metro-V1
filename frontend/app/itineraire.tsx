@@ -335,8 +335,18 @@ export default function JourneyPage() {
   // compris) : on demande les trajets de 23:00, puis on avance après le dernier trouvé, tant qu'il y en a
   const [returnText, setReturnText] = useState<string | null>(null);
   useEffect(() => setReturnText(null), [detail]);
+  // Mission P0.3 (12/12) : la réponse d'une recherche lancée pour un AUTRE trajet (on a changé de départ ou d'arrivée
+  // entre-temps) n'écrase pas le texte du trajet affiché
+  const returnFor = useRef("");
+  useEffect(() => {
+    returnFor.current = "";
+    setReturnText(null);
+  }, [from?.id, to?.id]);
   const checkReturn = async () => {
     if (!from || !to) return;
+    const mine = `${from.id}>${to.id}@${Date.now()}`;
+    returnFor.current = mine;
+    const setReturnTextIfMine = (x: string | null) => returnFor.current === mine && setReturnText(x);
     setReturnText(t("Recherche du dernier retour…"));
     try {
       let at = new Date();
@@ -350,9 +360,9 @@ export default function JourneyPage() {
         last = after[after.length - 1];
         at = new Date(last.dep_ts * 1000 + 60000);
       }
-      setReturnText(last ? t(`Dernier retour possible ce soir : ${last.dep}, arrivée ${last.arr}, marche comprise.`) : t("Aucun retour trouvé après 23:00 : vérifiez les horaires du réseau."));
+      setReturnTextIfMine(last ? t(`Dernier retour possible ce soir : ${last.dep}, arrivée ${last.arr}, marche comprise.`) : t("Aucun retour trouvé après 23:00 : vérifiez les horaires du réseau."));
     } catch {
-      setReturnText(t("Retour indisponible pour l’instant : réessayez dans un moment."));
+      setReturnTextIfMine(t("Retour indisponible pour l’instant : réessayez dans un moment."));
     }
   };
   const shown = detail != null && detail < js.length ? js[detail] : null;
@@ -588,21 +598,32 @@ export default function JourneyPage() {
     setPos("mid");
     sheetDy.setValue(Y.mid);
   }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mission P0.4 (12/12) : l'écran change de taille (rotation, fenêtre) : la feuille reste à sa hauteur, pas hors écran
+  useEffect(() => {
+    if (expanded) sheetDy.setValue(yRef.current[posRef.current]);
+  }, [sheetH, midH, PEEK]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mission P0.4 : un geste qui reprend la feuille en pleine animation part de là où elle EST (avant : de sa cible,
+  // d'où un saut sous le doigt)
+  const grabY = useRef(0);
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+        onPanResponderGrant: () => {
+          grabY.current = yRef.current[posRef.current];
+          sheetDy.stopAnimation((v) => (grabY.current = v));
+        },
         onPanResponderMove: (_e, g) => {
           const y = yRef.current;
-          sheetDy.setValue(Math.max(0, Math.min(y.down, y[posRef.current] + g.dy)));
+          sheetDy.setValue(Math.max(0, Math.min(y.down, grabY.current + g.dy)));
         },
         onPanResponderRelease: (_e, g) => {
           const y = yRef.current;
           const cur = posRef.current;
           // un toucher sur la pilule : réduite → mi-écran ; sinon → réduite
           if (Math.abs(g.dy) < 6 && Math.abs(g.vy) < 0.2) return sheetTo(cur === "down" ? "mid" : "down");
-          const at = Math.max(0, Math.min(y.down, y[cur] + g.dy)) + g.vy * 140;
+          const at = Math.max(0, Math.min(y.down, grabY.current + g.dy)) + g.vy * 140;
           const all: Pos[] = ["full", "mid", "down"];
           sheetTo(all.reduce((a, b) => (Math.abs(y[b] - at) < Math.abs(y[a] - at) ? b : a)));
         },
@@ -670,11 +691,20 @@ export default function JourneyPage() {
 
       <Animated.View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1 }} testID="journey-sheet">
         {expanded && best ? (
-          <View style={[s.grabZone, { paddingTop: 10, paddingBottom: 12 }]} {...pan.panHandlers} testID="journey-grab" accessibilityRole="adjustable" accessibilityLabel={t(down ? "Remonter la feuille" : "Descendre la feuille")}>
+          <View style={[s.grabZone, { paddingTop: 10, paddingBottom: 12 }]} {...pan.panHandlers}
+            testID="journey-grab"
+            accessibilityRole="adjustable"
+            accessibilityLabel={t(down ? "Remonter la feuille" : "Descendre la feuille")}
+            // Mission P0.4 : au lecteur d'écran, glisser vers le haut / le bas change la hauteur (avant : rien)
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={(e) => sheetTo(e.nativeEvent.actionName === "increment" ? (pos === "down" ? "mid" : "full") : pos === "full" ? "mid" : "down")}
+          >
             <View style={[s.grab, { backgroundColor: colors.border }]} />
           </View>
         ) : null}
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: expanded && best ? 0 : 8, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {/* Mission P0.4 : à mi-hauteur, le bas de la feuille est sous le bord de l'écran ; la liste gagne cette hauteur en
+            bas, pour que les derniers trajets restent atteignables sans monter la feuille */}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: expanded && best ? 0 : 8, paddingBottom: insets.bottom + 28 + (expanded && best ? Y[pos] : 0) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
           {active && !(expanded && best) ? (
             <View style={[s.active, { marginTop: 0, marginBottom: 12, backgroundColor: colors.success + "1A" }]} testID="journey-active">
@@ -910,7 +940,15 @@ export default function JourneyPage() {
               {past ? <Text style={s.lead} testID="journey-past">{t("Pas encore de machine à remonter le temps : cette heure est passée. Choisissez une heure à venir.")}</Text> : null}
               {from && to && from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
               {q.isLoading || (wakeWorth && tp.isLoading) ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
-              {q.isError ? <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text> : null}
+              {q.isError ? (
+                <>
+                  <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text>
+                  {/* Mission P0.3 (12/12) : après un échec réseau, on peut réessayer sans tout ressaisir */}
+                  <Pressable onPress={() => (haptic("select"), q.refetch())} hitSlop={10} style={{ alignSelf: "center", marginTop: 10, paddingVertical: 8, paddingHorizontal: 16 }} testID="journey-retry" accessibilityRole="button">
+                    <Text style={{ color: colors.brandPrimary, fontSize: 16, fontWeight: "600" }}>{t("Réessayer")}</Text>
+                  </Pressable>
+                </>
+              ) : null}
               {q.data?.loading ? <Text style={s.lead}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
               {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
 
