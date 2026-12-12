@@ -895,7 +895,9 @@ void digitsNV(int cx, int cy, const String& s, bool large, int32_t inkArg = -1) 
   for (unsigned i = 0; i < s.length(); i++) {
     int g = s[i] == ':' ? 10 : s[i] - '0';
     if (g < 0 || g > 10) continue;
-    display.drawBitmap(x - 1, top, data + off[g], wd[g], h, ink);
+    // 12/12 (place dans l'objet) : chaque chiffre est compressé par plages, comme les décors (30 Ko → 7 Ko)
+    const int x0 = x - 1;
+    rleSpans(data + off[g], wd[g], h, [&](int px, int py, int len) { display.drawFastHLine(x0 + px, top + py, len, ink); });
     x += wd[g] - 2;
   }
 }

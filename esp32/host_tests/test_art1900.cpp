@@ -24,5 +24,18 @@ int main(int argc, char** argv) {
   snprintf(p, sizeof p, "%s/plaque.pbm", dir); dump(ART1900_PLAQUE, p);
   snprintf(p, sizeof p, "%s/plaque_uni.pbm", dir); dump(ART1900_PLAQUE_UNI, p);
   snprintf(p, sizeof p, "%s/indicateur.pbm", dir); dump(ART1900_INDICATEUR, p);
+  // 12/12 : les chiffres compressés se décompressent à leur taille exacte (chaque plage reste dans sa case)
+  for (int big = 0; big < 2; big++) {
+    const uint8_t* d = big ? DIGNVL : DIGNV;
+    const uint16_t* off = big ? DIGNVL_OFF : DIGNV_OFF;
+    const uint8_t* w = big ? DIGNVL_W : DIGNV_W;
+    int h = big ? DIGNVL_H : DIGNV_H;
+    for (int g = 0; g < 11; g++) {
+      int ink = 0, bad = 0;
+      rleSpans(d + off[g], w[g], h, [&](int x, int y, int len) { ink += len; if (x < 0 || x + len > w[g] || y < 0 || y >= h) bad++; });
+      if (bad || ink < 50) { printf("chiffre %d (%s) : %d plages hors case, %d points\n", g, big ? "grand" : "moyen", bad, ink); return 1; }
+    }
+  }
+  printf("décors et chiffres « 1900 » : ok\n");
   return 0;
 }

@@ -490,8 +490,9 @@ def main():
         glyphs = glyph_bitmaps(h)
         blob, offs = bytearray(), []
         for g in glyphs:
+            # 12/12 (place dans l'objet) : chaque chiffre compressé par plages, comme les décors (30 Ko → ~6 Ko)
             offs.append((len(blob), g.width))
-            blob += packed(g)
+            blob += rle(g)
         digits[name] = (glyphs[0].height, [w for _, w in offs])
         hdr.append(f"const int {name}_H = {glyphs[0].height};\n")
         hdr.append(f"const uint16_t {name}_OFF[11] = {{" + ",".join(str(o) for o, _ in offs) + "};\n")
