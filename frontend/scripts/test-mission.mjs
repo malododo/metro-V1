@@ -2,6 +2,8 @@
 //   node --experimental-strip-types scripts/test-mission.mjs
 import assert from "node:assert/strict";
 import { answerPick, pickOnMap, pickPending } from "../src/mapPick.ts";
+import { minuteChoices, slotDuration } from "../src/slotTime.ts";
+import { chooseSize } from "../src/tileSize.ts";
 
 // ---- P0.2 : choisir sur la carte — une visite, une réponse, au bon demandeur
 const pushes = [];
@@ -61,4 +63,25 @@ const router = { push: (r) => pushes.push(r) };
   assert.equal(await b, null);
 }
 
-console.log("test-mission : ok — choisir sur la carte (5 cas)");
+// ---- P1.4 : Programme — la durée affichée et les minutes de la roue
+assert.equal(slotDuration("22:30", "06:30"), "8 h");
+assert.equal(slotDuration("23:45", "00:00"), "15 min");
+assert.equal(slotDuration("06:30", "09:00"), "2 h 30");
+assert.equal(slotDuration("09:00", "18:00"), "9 h");
+// le bug : début = fin affichait « 24 h », alors que le serveur (transit.in_window) n'allume jamais ce moment
+assert.equal(slotDuration("08:00", "08:00"), null);
+// un ancien moment à 08:53 : la roue garde 53 (avant, elle affichait « 00 » pour 08:59 et « 45 » pour 08:53)
+assert.deepEqual(minuteChoices(53), [0, 15, 30, 45, 53]);
+assert.deepEqual(minuteChoices(59), [0, 15, 30, 45, 59]);
+assert.deepEqual(minuteChoices(7), [0, 7, 15, 30, 45]);
+assert.deepEqual(minuteChoices(30), [0, 15, 30, 45]);
+
+// ---- P1.5 : « Ajouter un raccourci » n'envoie jamais une taille interdite
+const S = (...ok) => [1, 2, 4].map((v, i) => ({ value: v, ok: ok[i] }));
+assert.equal(chooseSize(S(true, true, true), 4), 4);
+assert.equal(chooseSize(S(true, true, false), 4), 1, "la grille s'est remplie : on retombe sur une taille possible");
+assert.equal(chooseSize(S(false, true, false), 1), 2);
+assert.equal(chooseSize(S(false, false, false), 1), null, "plus de place : rien n'est ajouté");
+assert.equal(chooseSize(null, 2), 2, "page sans choix de taille");
+
+console.log("test-mission : ok — choisir sur la carte (5 cas), Programme, tailles de raccourcis");

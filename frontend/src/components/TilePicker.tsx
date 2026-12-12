@@ -11,6 +11,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale, Segmented } from "@/src/components/ui";
 import { haptic } from "@/src/a11y";
 import { t } from "@/src/i18n";
+import { chooseSize } from "@/src/tileSize";
 import { fonts, useTheme } from "@/src/theme";
 
 export type PickItem = { key: string; label: string; icon: string; tint: string };
@@ -54,6 +55,9 @@ export function TilePicker(p: {
   }, [p.visible]);
   const sizes = p.sizes?.(sel) ?? [];
   const okSizes = sizes.filter((x) => x.ok);
+  // Mission P1.5 : la taille envoyée est toujours une taille possible MAINTENANT (null : plus de place)
+  const addSize = chooseSize(p.sizes ? sizes : null, size);
+  const canAdd = !!sel && addSize != null;
   useEffect(() => {
     if (okSizes.length && !okSizes.some((x) => x.value === size)) setSize(okSizes[0].value);
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,13 +115,13 @@ export function TilePicker(p: {
           <Segmented
             testID={`${p.testID}-size`}
             options={okSizes.map((x) => ({ value: String(x.value), label: t(x.label) }))}
-            value={String(size)}
+            value={String(addSize ?? size)}
             onChange={(v) => setSize(Number(v))}
           />
         </View>
       ) : null}
       {p.mode === "add" ? (
-        <PressableScale testID={`${p.testID}-add`} disabled={!sel} onPress={() => sel && p.onPick(sel, size)} scaleTo={0.98} style={[st.btn, { backgroundColor: colors.brandPrimary, opacity: sel ? 1 : 0.4 }]}>
+        <PressableScale testID={`${p.testID}-add`} disabled={!canAdd} onPress={() => sel && addSize != null && p.onPick(sel, addSize)} scaleTo={0.98} style={[st.btn, { backgroundColor: colors.brandPrimary, opacity: canAdd ? 1 : 0.4 }]}>
           <Text style={[st.btnText, { color: colors.onBrandPrimary }]}>{t("Ajouter")}</Text>
         </PressableScale>
       ) : null}

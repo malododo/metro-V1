@@ -18,6 +18,7 @@ import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { minuteChoices, slotDuration } from "@/src/slotTime";
 
 const SCREENS: { v: DisplayMode; label: string; icon: string; tint: string }[] = [
   { v: "transport", label: "Transport", icon: "train-front", tint: TINT.blue },
@@ -233,6 +234,7 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
   const tint = meta(screen).tint;
   const [open, setOpen] = useState<"a" | "b" | null>(null);
   useEffect(() => setOpen(null), [edit]);
+  const same = slotDuration(a, b) == null;
   return (
     <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} testID="slot-sheet">
       <View style={s.chips}>
@@ -278,7 +280,8 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
                   <WheelGroup>
                     <Wheel testID={`slot-${k}-hour`} cyclic labels={HOURS} value={hh} onChange={(h) => set(h, mm)} />
                     <Text style={[s.colon, { color: colors.onSurface }]}>:</Text>
-                    <Wheel testID={`slot-${k}-minute`} cyclic labels={QUARTERS} value={Math.round(mm / 15) % 4} onChange={(q) => set(hh, q * 15)} />
+                    {/* Mission P1.4 : un ancien moment hors quart d'heure (08:53) garde sa minute, et la roue la montre */}
+                    <Wheel testID={`slot-${k}-minute`} cyclic labels={minuteChoices(mm).map((x) => String(x).padStart(2, "0"))} value={Math.max(0, minuteChoices(mm).indexOf(mm))} onChange={(q) => set(hh, minuteChoices(mm)[q] ?? 0)} />
                   </WheelGroup>
                 </View>
               ) : null}
@@ -286,8 +289,12 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
           );
         })}
       </View>
-      <Text style={s.durNote} testID="slot-duration">{[durText(a, b), daysText(edit?.slot.days ?? [])].filter(Boolean).join(" · ")}</Text>
-      <PressableScale testID="slot-save" onPress={() => edit && onSave({ ...edit.slot, start: a, end: b, screen })} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary }]}>
+      {/* Mission P1.4 (12/12) : début = fin affichait « 24 h », alors que l'objet n'allume jamais un tel moment ; on le dit,
+          et Valider attend une fin différente */}
+      <Text style={[s.durNote, same ? { color: colors.error } : null]} testID="slot-duration">
+        {same ? t("Le début et la fin sont à la même heure : choisissez une fin différente.") : [slotDuration(a, b), daysText(edit?.slot.days ?? [])].filter(Boolean).join(" · ")}
+      </Text>
+      <PressableScale testID="slot-save" disabled={same} onPress={() => edit && !same && onSave({ ...edit.slot, start: a, end: b, screen })} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary, opacity: same ? 0.4 : 1 }]}>
         <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
       </PressableScale>
       {edit?.i != null ? (
@@ -301,14 +308,6 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
 
 // Les heures d'une plage : le cadran de 24 heures, et quelques plages toutes faites
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i));
-const QUARTERS = ["00", "15", "30", "45"];
-// « 4 h 30 », « 45 min », « 9 h » ; un moment qui passe minuit compte jusqu'au lendemain
-const durText = (a: string, b: string) => {
-  const d = (toMin(b) - toMin(a) + 1440) % 1440 || 1440;
-  const h = Math.floor(d / 60);
-  const m = d % 60;
-  return h ? (m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`) : `${m} min`;
-};
 const daysText = (days: number[]) => {
   const k = [...days].sort().join(",");
   return k === "0,1,2,3,4,5,6" ? t("tous les jours") : k === "0,1,2,3,4" ? t("en semaine") : k === "5,6" ? t("le week-end") : "";

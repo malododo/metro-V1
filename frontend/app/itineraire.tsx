@@ -1200,6 +1200,9 @@ function InlineTime({ value, onChange }: { value: Date; onChange: (d: Date) => v
   );
 }
 /** la réponse : la marge, « Partez dans 2 min » en grand, l'arrivée à droite, le trajet, la vignette de la carte */
+// Mission P1.1 : la frise repart fermée pour un AUTRE trajet (même à la même heure de départ), et garde ses arrêts
+// dépliés quand le même trajet est seulement rafraîchi
+const friseKey = (j: Journey) => `${j.dep_ts}|${j.legs.map((l) => (l.kind === "ride" ? `${l.line.code}:${l.from}` : l.kind)).join(">")}`;
 function HeroCard({ j, deadline, arriveAt, from, to, onPress, thumb }: { j: Journey; deadline: number | null; arriveAt: Date | null; from: string; to: string; onPress: () => void; thumb: React.ReactNode }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -1256,9 +1259,10 @@ function HeroCard({ j, deadline, arriveAt, from, to, onPress, thumb }: { j: Jour
         <Lucide name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.brandPrimary} />
       </Pressable>
       {open ? (
-        <View style={{ marginTop: 6 }} testID="journey-answer-detail">
+        // Mission P1.1 (12/12) : un toucher dans la frise (pour lire, déplier un arrêt) ne replie plus toute la réponse
+        <View style={{ marginTop: 6 }} testID="journey-answer-detail" onStartShouldSetResponder={() => true}>
           <View style={s.timeline}>
-            <JourneyFrise j={j} from={from} to={to} />
+            <JourneyFrise key={friseKey(j)} j={j} from={from} to={to} />
           </View>
           <Pressable onPress={() => (haptic("select"), onPress())} hitSlop={8} style={s.heroMore} testID="journey-answer-full">
             <Text style={[s.heroMoreText, { color: colors.brandPrimary }]}>{t("Tout le détail")}</Text>
@@ -1626,7 +1630,7 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
             </Text>
           </View>
         ))}
-        <View style={s.timeline} testID="journey-timeline"><JourneyFrise j={j} from={from} to={to} /></View>
+        <View style={s.timeline} testID="journey-timeline"><JourneyFrise key={friseKey(j)} j={j} from={from} to={to} /></View>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
             <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>

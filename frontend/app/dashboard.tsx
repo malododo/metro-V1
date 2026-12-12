@@ -1247,7 +1247,12 @@ export default function Dashboard() {
               </Text>
             </View>
           ))}
-          {!allAlerts.length ? <Text style={s.infoText}>{t("Tout roule sur vos lignes.")}</Text> : null}
+          {/* Mission P1.6 (12/12) : « Tout roule » seulement quand on le sait ; en chargement ou hors ligne, on le dit */}
+          {!allAlerts.length ? (
+            <Text style={s.infoText} testID="alerts-empty">
+              {t(offline ? "Hors ligne : l’info trafic reviendra avec le réseau." : !v ? "Lecture de l’info trafic…" : "Tout roule sur vos lignes.")}
+            </Text>
+          ) : null}
         </View>
       </Sheet>
       <Sheet visible={!!info} title={info?.title ?? ""} onClose={() => setInfo(null)} testID="moment-sheet">
