@@ -140,9 +140,11 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
     </Pressable>
   );
   const modes = ROWS.filter((x) => x.k !== "velib" || velibHere);
-  // tes lignes d'abord, puis les lignes lourdes d'ici (8 au plus) ; cacher une ligne cache son tracé et ses rames
+  // V14 (Malo, 13/12 : « je préfère juste avoir mes lignes ») : seulement tes lignes (celles de Mes lieux et de ton
+  // écran) ; avant, les lignes lourdes autour de la vue s'y ajoutaient sous le même titre. Une ligne d'ici déjà cachée
+  // reste dans la liste (éteinte), sinon on ne pourrait plus la rallumer. Cacher une ligne cache son tracé et ses rames.
   const hide = new Set(look.hide ?? []);
-  const list = [...(lines ?? []).filter((x) => x.mine), ...(lines ?? []).filter((x) => !x.mine && (x.line.mode ?? "metro") !== "bus")].slice(0, 8);
+  const list = [...(lines ?? []).filter((x) => x.mine), ...(lines ?? []).filter((x) => !x.mine && hide.has(x.key))].slice(0, 12);
   const withRames = (lines ?? []).filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key);
   const toggleLine = (k: string) => {
     tick();
