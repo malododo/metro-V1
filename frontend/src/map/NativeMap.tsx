@@ -586,10 +586,9 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         logo={false}
         compass={!!p.rotate}
         touchRotate={!!p.rotate}
-        // V14 (Malo, 13/12 : « une secousse quand je pose mes deux doigts pour zoomer, ça casse l'élan ») : deux doigts posés
-        // l'un après l'autre faisaient croire une fraction de seconde au geste d'inclinaison (deux doigts qui glissent
-        // ensemble) avant le zoom. L'inclinaison à deux doigts n'existe plus qu'en vue 3D.
-        touchPitch={!!p.tilt}
+        // (V14, 13/12 : essai retiré — couper l'inclinaison hors 3D ne changeait rien à la secousse du zoom à deux doigts,
+        // qui vient du moteur de la carte : voir le plan V14)
+        touchPitch
         onPress={onPress}
         onLongPress={onLongPress}
         onRegionWillChange={onRegionWillChange}
