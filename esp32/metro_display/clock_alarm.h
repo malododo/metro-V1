@@ -160,12 +160,22 @@ void setSystemTime(time_t epoch) {
 
 uint32_t secondsToNextMinute(time_t now) { return 60 - (uint32_t)(now % 60); }
 
-const char* DAYS_LONG[7] = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"};
-const char* DAYS_CAP[7] = {"Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"};
+const char* DAYS_LONG_FR[7] = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"};
+const char* DAYS_CAP_FR[7] = {"Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"};
 const char* DAY_LETTER[7] = {"L", "M", "M", "J", "V", "S", "D"};
-const char* MONTHS_LONG[12] = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"};
-const char* MONTHS_SHORT[12] = {"janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."};  // 10.0 : cadran Épuré
+const char* MONTHS_LONG_FR[12] = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"};
+const char* MONTHS_SHORT_FR[12] = {"janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."};  // 10.0 : cadran Épuré
+// V14 (« Langue des jours », famille Journée) : les mêmes en anglais ; les noms en vigueur pendant le dessin d'un cadran
+const char* DAYS_LONG_EN[7] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+const char* MONTHS_LONG_EN[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+const char* MONTHS_SHORT_EN[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+const char* const* DAYS_LONG = DAYS_LONG_FR;
+const char* const* DAYS_CAP = DAYS_CAP_FR;
+const char* const* MONTHS_LONG = MONTHS_LONG_FR;
+const char* const* MONTHS_SHORT = MONTHS_SHORT_FR;
+bool gDateShort = false;  // V14 : la date courte (« mer. 9 déc. ») plutôt qu'en entier
 
+String tempTxt(int c);  // V14 : °C ou °F (faces_v14.h)
 String hhmmStr(int h, int m) {
   char buf[8];
   snprintf(buf, sizeof(buf), "%d:%02d", h, m);
@@ -494,6 +504,10 @@ void centerText(int cx, int y, const String& s, const uint8_t* font) {
 }
 
 String dateLong(const struct tm& lt) {
+  if (gDateShort) {  // V14 : « mer. 9 déc. » (« Wed 9 Dec »)
+    String d = String(DAYS_LONG[mondayFirst(lt)]).substring(0, 3);
+    return d + (DAYS_LONG == DAYS_LONG_EN ? " " : ". ") + lt.tm_mday + " " + MONTHS_SHORT[lt.tm_mon];
+  }
   return String(DAYS_LONG[mondayFirst(lt)]) + " " + lt.tm_mday + " " + MONTHS_LONG[lt.tm_mon];
 }
 
@@ -567,7 +581,7 @@ void drawMessagePill(int cx, int y, int maxW) {
 const char* SEP = "  ·  ";
 void clockInfo(time_t now, const struct tm& lt, String& l1, String& l2) {
   l1 = gClockOpts.date ? dateLong(lt) : String("");
-  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + String(gWxNow) + "°";
+  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + tempTxt(gWxNow);
   l2 = gClockOpts.alarm ? alarmLine(now) : String("");
   if (gClockOpts.sun && gSunValid) l2 += (l2.length() ? SEP : "") + String("Soleil ") + gSunRise + " · " + gSunSet;
 }
@@ -757,14 +771,15 @@ void drawClassicClock(time_t now, const struct tm& lt) {
 // ------------------------------------------------------------------ 4. l'heure en toutes lettres
 void drawWordsClock(time_t now, const struct tm& lt) {
   char w2[24], w3[24];
-  frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  if (gClockOpts.wordsEn) englishTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);  // V14 : « Langue »
+  else frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
   String l1, l2;
   clockInfo(now, lt, l1, l2);
   int area = H - clockMsgH();
   int info = (l1.length() ? 52 : 0) + (l2.length() ? 36 : 0);
   int block = 24 + 170 + info;
   int y = (area - block) / 2 + 24;
-  centerText(W / 2, y, "il est", F_R24);
+  centerText(W / 2, y, gClockOpts.wordsEn ? "it's" : "il est", F_R24);
   for (int k = 0; k <= (gFaceWeight == 2 ? 2 : 0); k += 2) {  // 10.0 : « grasse » : les mots repassés 2 px plus loin
     centerFit(W / 2 + k, y + 86, String(w2), u8g2_font_logisoso58_tf, W - 2 * M);
     centerFit(W / 2 + k, y + 170, String(w3), u8g2_font_logisoso58_tf, W - 2 * M);
@@ -857,7 +872,7 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   }
   if (wx) {
     iconWeather(gWxIcon, tx, y - 22);
-    text(tx + 40, y, (String(gWxNow) + "°").c_str(), F_R18);
+    text(tx + 40, y, (tempTxt(gWxNow)).c_str(), F_R18);
     y += 44;
   }
   if (al.length()) { line(tx, y, W - M - tx, al, F_R18); y += 34; }
@@ -990,7 +1005,8 @@ void drawIndicateurClock(time_t, const struct tm& lt) {
 
 void drawPosterClock(time_t now, const struct tm& lt) {
   char w2[24], w3[24];
-  frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  if (gClockOpts.wordsEn) englishTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);  // V14 : « Langue »
+  else frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
   String lines[4];
   int n = 0;
   String a(w2);
@@ -1002,7 +1018,7 @@ void drawPosterClock(time_t now, const struct tm& lt) {
   if (a.length()) lines[n - 1] += " " + a;
   if (w3[0]) lines[n++] = String(w3);  // « moins dix », « et quart » : sur une seule ligne
   String l1 = gClockOpts.date ? dateLong(lt) : String("");
-  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + String(gWxNow) + "°";
+  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + tempTxt(gWxNow);
   String l2 = gClockOpts.alarm ? alarmLine(now) : String("");
   int area = H - clockMsgH();
   int info = (l1.length() ? 46 : 0) + (l2.length() ? 34 : 0);
@@ -1014,7 +1030,7 @@ void drawPosterClock(time_t now, const struct tm& lt) {
   if (2 * wmax > W - 2 * M || 34 + n * lh + info + 30 > area) { big = false; F = u8g2_font_logisoso58_tf; lh = 70; }
   int bold = gFaceWeight == 2 ? 3 : 0;
   int y = (area - (34 + n * lh + (info ? 16 + info : 0))) / 2 + 28;
-  text(M, y, "Il est", F_R24);
+  text(M, y, gClockOpts.wordsEn ? "It's" : "Il est", F_R24);
   for (int i = 0; i < n; i++) {
     y += lh;
     for (int k = 0; k <= bold; k += 3) {
@@ -1045,7 +1061,7 @@ void drawEpureClock(time_t now, const struct tm& lt) {
   display.fillCircle(cx + sin(mA) * lm, cy - cos(mA) * lm, wm / 2, INK);
   display.fillCircle(cx, cy, wh / 2 + 5, INK);
   String info = gClockOpts.date ? String(lt.tm_mday) + " " + MONTHS_SHORT[lt.tm_mon] : String("");
-  if (gClockOpts.weather && gWxValid) info += (info.length() ? SEP : "") + String(gWxNow) + "°";
+  if (gClockOpts.weather && gWxValid) info += (info.length() ? SEP : "") + tempTxt(gWxNow);
   // en bas du cadran, sauf si une aiguille y passe : alors en haut
   auto down = [](float a) { return a > PI * 0.6f && a < PI * 1.4f; };
   bool top = down(hA) || down(mA);
@@ -1111,7 +1127,7 @@ void drawCalendarClock(time_t now, const struct tm& lt) {
   if (l2.length()) centerFit(W / 2, 430 - 2 * k - (small ? 4 : 0), l2, F_R18, W - 2 * M);
   if (gClockOpts.weather && gWxValid) {  // la météo du moment, discrète, en haut à gauche
     iconWeather(gWxIcon, M + 4, 52);
-    text(M + 44, 76, (String(gWxNow) + "°").c_str(), F_R18);
+    text(M + 44, 76, (tempTxt(gWxNow)).c_str(), F_R18);
   }
   if (gClockOpts.moon && gMoon >= 0) drawMoon(W - M - 34, 74, 22, gMoon);  // phase de la lune, discrète, en haut à droite
 }
@@ -1144,7 +1160,7 @@ void drawAlarmClock(time_t now, const struct tm& lt) {
   if (al.length()) text(lx, base, al.c_str(), F_B24);
   int left = lx + (al.length() ? textWidth(al.c_str(), F_B24) : 0), right = W - M;
   if (gWxValid) {
-    String t = String(gWxMin) + "° / " + gWxMax + "°";
+    String t = tempTxt(gWxMin) + " / " + tempTxt(gWxMax);
     int tw = textWidth(t.c_str(), F_B24);
     text(W - M, base, t.c_str(), F_B24, true);
     iconWeather(gWxIcon, W - M - tw - 40, base - 27);
@@ -1222,7 +1238,7 @@ void drawStackClock(time_t now, const struct tm& lt) {
   }
   if (gClockOpts.weather && gWxValid) {
     iconWeather(gWxIcon, cx, y - 22);
-    text(cx + 40, y, (String(gWxNow) + "°  " + gWxMin + "° / " + gWxMax + "°").c_str(), F_R18);
+    text(cx + 40, y, (tempTxt(gWxNow) + "  " + tempTxt(gWxMin) + " / " + tempTxt(gWxMax)).c_str(), F_R18);
     y += 44;
   }
   String al = gClockOpts.alarm ? alarmLine(now) : String("");
@@ -1320,25 +1336,40 @@ void drawSunClock(time_t now, const struct tm& lt) {
   drawBigTime(lt.tm_hour, lt.tm_min, cx, hy + 24, 66, 124, 11);
   bool music;
   if (bandText(&music).length()) drawClockMessage(H - 34);
-  else if (gClockOpts.date) centerFit(cx, H - 26, dateLong(lt) + (gClockOpts.weather && gWxValid ? String(SEP) + gWxNow + "°" : String("")), F_R18, W - 2 * M);
+  else if (gClockOpts.date) centerFit(cx, H - 26, dateLong(lt) + (gClockOpts.weather && gWxValid ? String(SEP) + tempTxt(gWxNow) : String("")), F_R18, W - 2 * M);
 }
 
+#include "faces_v14.h"
 void drawClockScreenIn();
 // 10.0 : chaque cadran a ses réglages (épaisseur, séparateur, fond noir, date), sinon ceux de tous les cadrans
 void drawClockScreen(JsonDocument&) {
   ClockOpts all = gClockOpts;
-  static const uint8_t SAME[5] = {0, 0, 0, 0, 0};
+  static const uint8_t SAME[6] = {0, 0, 0, 0, 0, 0};
   const uint8_t* fo = gStyle < STYLE_ALL ? gFaceOpt[gStyle] : SAME;  // V13 (10/12) : les cadrans 1900 aussi
   gClockOpts.dark = faceBool(fo[2], all.dark);
   gClockOpts.date = faceBool(fo[3], all.date);
   gFaceWeight = faceWeight(fo[0], all.thin);
   gFaceSep = faceSep(fo[1]);
   gFaceAlt = fo[4];
+  gDateShort = fo[5] == 1;  // V14 : la date courte
+  for (int k = 0; k < 5; k++) gX[k] = isV14(gStyle) ? gFaceX[gStyle - STYLE_LIGNE][k] : 0;
+  // V14 : la langue des jours pour la famille Journée (soleil, calendrier, chevet, frise, journée en %)
+  bool day = gStyle == STYLE_SUN || gStyle == STYLE_CALENDAR || gStyle == STYLE_ALARM || gStyle == STYLE_FRISE || gStyle == STYLE_POURCENT;
+  bool en = (day && all.daysEn) || ((gStyle == STYLE_TICKET || gStyle == STYLE_CROISES) && all.wordsEn);
+  DAYS_LONG = en ? DAYS_LONG_EN : DAYS_LONG_FR;
+  DAYS_CAP = en ? DAYS_LONG_EN : DAYS_CAP_FR;
+  MONTHS_LONG = en ? MONTHS_LONG_EN : MONTHS_LONG_FR;
+  MONTHS_SHORT = en ? MONTHS_SHORT_EN : MONTHS_SHORT_FR;
   drawClockScreenIn();
   gClockOpts = all;
   gFaceWeight = 1;
   gFaceSep = 0;
   gFaceAlt = 0;
+  gDateShort = false;
+  DAYS_LONG = DAYS_LONG_FR;
+  DAYS_CAP = DAYS_CAP_FR;
+  MONTHS_LONG = MONTHS_LONG_FR;
+  MONTHS_SHORT = MONTHS_SHORT_FR;
 }
 void drawClockScreenIn() {
   setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
@@ -1371,7 +1402,14 @@ void drawClockScreenIn() {
   else if (gStyle == STYLE_MUGUET) drawMuguetClock(now, lt);
   else if (gStyle == STYLE_PLAQUE) drawPlaqueClock(now, lt);
   else if (gStyle == STYLE_INDICATEUR) drawIndicateurClock(now, lt);
+  else if (gStyle == STYLE_LIGNE) drawLigneClock(now, lt);        // V14
+  else if (gStyle == STYLE_TEMPS) drawTempsClock(now, lt);
+  else if (gStyle == STYLE_CROISES) drawCroisesClock(now, lt);
+  else if (gStyle == STYLE_TICKET) drawTicketClock(now, lt);
+  else if (gStyle == STYLE_FRISE) drawFriseClock(now, lt);
+  else if (gStyle == STYLE_POURCENT) drawPourcentClock(now, lt);
   else drawDigitalClock(now, lt);
+  drawNextMetroCorner(lt);  // V14 : « Prochain métro » (si on l'a allumé)
   // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
   // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)
   if (!msgNever() && !msgInColumn() && gStyle != STYLE_ALARM && gStyle != STYLE_SUN) drawClockMessage(H - 44);
@@ -1390,7 +1428,10 @@ void showClock(bool full) {
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
                "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;
-  if (gStyle < STYLE_ALL) for (int k = 0; k < 5; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
+  if (gStyle < STYLE_ALL) for (int k = 0; k < 6; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
+  if (isV14(gStyle)) for (int k = 0; k < 5; k++) sig += String(gFaceX[gStyle - STYLE_LIGNE][k]);  // V14
+  // V14 : les réglages de famille, le prochain métro (les minutes changent), les rendez-vous du jour
+  sig += String("|") + gClockOpts.metro + gClockOpts.tempF + gClockOpts.wordsEn + gClockOpts.daysEn + gMetroCode + (gClockOpts.metro ? nextMetroMinutes(lt) : -1) + "|" + gEvN;
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;
@@ -1802,7 +1843,7 @@ void drawDepartWake(JsonObject p) {
   // V13 (maquette B2) : la météo du jour en bas, quand l'objet l'a (envoyée avec l'horloge et le réveil)
   if (gWxValid) {
     iconWeather(gWxIcon, 36, 404);
-    text(76, 428, (String(gWxNow) + "° maintenant · " + gWxMin + "° à " + gWxMax + "° aujourd'hui").c_str(), F_R18);
+    text(76, 428, (tempTxt(gWxNow) + " maintenant · " + tempTxt(gWxMin) + " à " + tempTxt(gWxMax) + " aujourd'hui").c_str(), F_R18);
   }
 }
 

@@ -200,7 +200,14 @@ RTC_DATA_ATTR char     gTrafficReason[48] = "";  // pourquoi un réveil est avan
 RTC_DATA_ATTR ClockOpts gClockOpts;              // personnalisation de l'horloge (fond noir, date, météo…)
 RTC_DATA_ATTR uint8_t  gMine[MINE_MAX];          // V13 : « Mes cadrans » (ordre de l'appli), pour l'appui long
 RTC_DATA_ATTR uint8_t  gMineN = 0;
-RTC_DATA_ATTR uint8_t  gFaceOpt[STYLE_ALL][5];  // 10.0 : réglages propres à chaque cadran (logic.h : faceWeightCode…) ; V13 : aussi les 1900, et leur variante
+RTC_DATA_ATTR uint8_t  gFaceOpt[STYLE_ALL][6];  // V14 : [5] date longue (2) ou courte (1)
+RTC_DATA_ATTR uint8_t  gFaceX[6][5];             // V14 : les 5 réglages des 6 nouveaux cadrans (faces_v14.h)
+RTC_DATA_ATTR char     gMetroCode[5] = "";        // V14 : « Prochain métro » sur l'horloge — la ligne
+RTC_DATA_ATTR uint16_t gMetroMin[6];             // … et ses prochains passages (minutes depuis minuit)
+RTC_DATA_ATTR uint8_t  gMetroN = 0;
+RTC_DATA_ATTR uint16_t gEvMin[5];                // V14 (La frise) : les rendez-vous du jour
+RTC_DATA_ATTR char     gEvTxt[5][16];
+RTC_DATA_ATTR uint8_t  gEvN = 0;  // 10.0 : réglages propres à chaque cadran (logic.h : faceWeightCode…) ; V13 : aussi les 1900, et leur variante
 int gFaceWeight = 1, gFaceSep = 0, gFaceAlt = 0;              // pendant le dessin d'un cadran : épaisseur (0 fine, 1, 2 grasse), séparateur
 RTC_DATA_ATTR bool     gScreenOn = true;         // interrupteur « Écran » de l'app
 RTC_DATA_ATTR time_t   gPausedUntil = 0;         // pause rapide demandée dans l'app (0 : aucune)
@@ -621,6 +628,28 @@ void applyServerState(JsonDocument& d) {
     gMusicUntil = 0;
   }
   gNextSwitch = (time_t)(d["next_switch"] | 0L);
+  // V14 : le prochain métro sur l'horloge (« 22:54 »… → minutes depuis minuit) et les rendez-vous du jour (La frise)
+  {
+    JsonObject nm = d["next_metro"];
+    gMetroN = 0;
+    gMetroCode[0] = 0;
+    if (!nm.isNull()) {
+      strlcpy(gMetroCode, nm["code"] | "", sizeof(gMetroCode));
+      for (JsonVariant t : nm["times"].as<JsonArray>()) {
+        if (gMetroN >= 6) break;
+        int h = 0, mi = 0;
+        if (sscanf(t | "", "%d:%d", &h, &mi) == 2) gMetroMin[gMetroN++] = (uint16_t)(h * 60 + mi);
+      }
+    }
+    JsonArray ev = d["day_events"];
+    gEvN = 0;
+    for (JsonVariant e : ev) {
+      if (gEvN >= 5) break;
+      gEvMin[gEvN] = (uint16_t)(e["m"] | 0);
+      strlcpy(gEvTxt[gEvN], e["t"] | "", sizeof(gEvTxt[0]));
+      gEvN++;
+    }
+  }
 
   gScreenOn = d["screen_on"] | true;
   JsonObject co = d["clock_options"];
@@ -637,6 +666,10 @@ void applyServerState(JsonDocument& d) {
     gClockOpts.zero = co["leading_zero"] | true;
     gClockOpts.sun = co["show_sun"] | false;
     gClockOpts.moon = co["show_moon"] | true;
+    gClockOpts.metro = co["show_metro"] | false;  // V14
+    gClockOpts.tempF = strcmp(co["temp_unit"] | "c", "f") == 0;
+    gClockOpts.wordsEn = strcmp(co["words_lang"] | "fr", "en") == 0;
+    gClockOpts.daysEn = strcmp(co["days_lang"] | "fr", "en") == 0;
     JsonArray mine = co["mine"];  // V13 : « Mes cadrans »
     gMineN = 0;
     for (JsonVariant v : mine) {
@@ -652,6 +685,11 @@ void applyServerState(JsonDocument& d) {
       gFaceOpt[k][2] = f["dark"].isNull() ? 0 : (f["dark"].as<bool>() ? 2 : 1);
       gFaceOpt[k][3] = f["show_date"].isNull() ? 0 : (f["show_date"].as<bool>() ? 2 : 1);
       gFaceOpt[k][4] = faceAltCode(f["bg"] | "", f["bulbs"] | "");  // V13 : plaque sur fond uni, indicateur à une ampoule
+      gFaceOpt[k][5] = f["date_long"].isNull() ? 0 : (f["date_long"].as<bool>() ? 2 : 1);  // V14
+      if (isV14(k)) {
+        JsonArray x = f["x"];
+        for (int i = 0; i < 5; i++) gFaceX[k - STYLE_LIGNE][i] = (uint8_t)((i < (int)x.size() ? (int)(x[i] | 0) : 0) & 3);
+      }
     }
   }
   int live = d["live"] | 0;  // l'appli est ouverte : on revient vite voir le serveur (au plus 5 min)

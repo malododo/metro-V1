@@ -188,8 +188,12 @@ enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WOR
                  STYLE_CARTOUCHE = 15,   // V13, famille 1900 : « Le cartouche »
                  STYLE_MUGUET = 16,      // V13, famille 1900 : « À aiguilles » (la tige de muguet)
                  STYLE_PLAQUE = 17,      // 9/12, famille 1900 : « La plaque » (plaque émaillée sur le carrelage)
-                 STYLE_INDICATEUR = 18 };  // 9/12, famille 1900 : « L'indicateur » (le plan lumineux de 1937)
-const int STYLE_ALL = 19;  // tous les cadrans que l'objet sait dessiner
+                 STYLE_INDICATEUR = 18,  // 9/12, famille 1900 : « L'indicateur » (le plan lumineux de 1937)
+                 // V14 (point 4) : Aiguilles · La ligne, Le temps qui passe ; Mots · Mots croisés, Le ticket ;
+                 // Journée · La frise, La journée en %
+                 STYLE_LIGNE = 19, STYLE_TEMPS = 20, STYLE_CROISES = 21, STYLE_TICKET = 22, STYLE_FRISE = 23, STYLE_POURCENT = 24 };
+const int STYLE_ALL = 25;  // tous les cadrans que l'objet sait dessiner
+inline bool isV14(uint8_t style) { return style >= STYLE_LIGNE && style <= STYLE_POURCENT; }
 const int STYLE_COUNT = 14;
 const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
                                           STYLE_EPURE, STYLE_SUN, STYLE_WORDS, STYLE_POSTER, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
@@ -282,6 +286,12 @@ inline const char* styleName(uint8_t style) {
     case STYLE_MUGUET: return "muguet";
     case STYLE_PLAQUE: return "plaque";
     case STYLE_INDICATEUR: return "indicateur";
+    case STYLE_LIGNE: return "ligne";
+    case STYLE_TEMPS: return "temps";
+    case STYLE_CROISES: return "croises";
+    case STYLE_TICKET: return "ticket";
+    case STYLE_FRISE: return "frise";
+    case STYLE_POURCENT: return "pourcent";
     default: return "digital";
   }
 }
@@ -293,6 +303,12 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'w') return STYLE_WORDS;                  // "words"
   if (s[0] == 'g') return STYLE_GRID;                   // "grid"
   if (s[0] == 'c' && s[1] == 'l') return STYLE_CLASSIC; // "classic"
+  if (s[0] == 'c' && s[1] == 'r') return STYLE_CROISES; // V14 : "croises"
+  if (s[0] == 'l') return STYLE_LIGNE;                  // V14 : "ligne"
+  if (s[0] == 't' && s[1] == 'e') return STYLE_TEMPS;   // V14 : "temps"
+  if (s[0] == 't' && s[1] == 'i') return STYLE_TICKET;  // V14 : "ticket"
+  if (s[0] == 'f' && s[1] == 'r') return STYLE_FRISE;   // V14 : "frise" (avant « flip »)
+  if (s[0] == 'p' && s[1] == 'o' && s[2] == 'u') return STYLE_POURCENT;  // V14 : "pourcent" (avant « poster »)
   if (s[0] == 'c' && s[1] == 'a' && s[2] == 'r') return STYLE_CARTOUCHE;  // "cartouche" (avant « calendar »)
   if (s[0] == 'm') return STYLE_MUGUET;                 // "muguet"
   if (s[0] == 'f') return STYLE_FLIP;                   // "flip"
@@ -344,6 +360,106 @@ inline void frenchTime(int hour, int minute, char* line2, int n2, char* line3, i
       snprintf(line3, n3, "%s%s", before ? "moins " : "", MIN[k]);
     }
   }
+}
+
+// V14 (réglage « Langue » de la famille Mots) : l'heure en anglais, arrondie aux 5 minutes, dans le même ordre de
+// lecture que frenchTime (« It's / ten to / eleven », « It's / eleven / o'clock ») : line2 puis line3
+inline void englishTime(int hour, int minute, char* line2, int n2, char* line3, int n3) {
+  static const char* NUM[13] = {"twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"};
+  int m5 = ((minute + 2) / 5) * 5;
+  int h = hour;
+  if (m5 == 60) { m5 = 0; h = (h + 1) % 24; }
+  bool to = m5 > 30;
+  if (to) h = (h + 1) % 24;
+  const char* hw = h == 0 ? "midnight" : h == 12 ? "noon" : NUM[h % 12];
+  if (m5 == 0) {
+    snprintf(line2, n2, "%s", hw);
+    snprintf(line3, n3, "%s", (h == 0 || h == 12) ? "" : "o'clock");
+    return;
+  }
+  int m = to ? 60 - m5 : m5;
+  static const char* MIN[7] = {"", "five", "ten", "quarter", "twenty", "twenty-five", "half"};
+  snprintf(line2, n2, "%s %s", MIN[m / 5], to ? "to" : "past");
+  snprintf(line3, n3, "%s", hw);
+}
+
+// V14 (Mots croisés) : les mots de l'heure (« ONZE », « MOINS », « DIX »), en capitales sans accent, au plus 4
+inline int timeKeyWords(int hour, int minute, bool en, char out[4][12]) {
+  char a[32], b[32];
+  if (en) englishTime(hour, minute, a, sizeof a, b, sizeof b);
+  else frenchTime(hour, minute, a, sizeof a, b, sizeof b);
+  int n = 0;
+  char all[66];
+  snprintf(all, sizeof all, "%s %s", a, b);
+  for (char* p = all; *p && n < 4;) {
+    while (*p == ' ' || *p == '-' || *p == '\'') p++;
+    if (!*p) break;
+    char w[16];
+    int k = 0;
+    while (*p && *p != ' ' && *p != '-' && *p != '\'' && k < 11) {
+      unsigned char c = (unsigned char)*p;
+      if (c == 0xC3) { p++; c = (unsigned char)*p; c = (c >= 0xA8 && c <= 0xAB) ? 'e' : (c >= 0xA0 && c <= 0xA5) ? 'a' : 'e'; }  // é è ê à…
+      w[k++] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c);
+      p++;
+    }
+    while (*p && *p != ' ' && *p != '-' && *p != '\'') p++;  // un mot trop long : coupé
+    w[k] = 0;
+    // les petits mots ne font pas de bonnes cases : on ne garde que les mots de 3 lettres et plus (sauf s'il n'y en a pas)
+    if (k >= 3 && strcmp(w, "HEURES") && strcmp(w, "HEURE") && strcmp(w, "PAST") && strcmp(w, "CLOCK")) { strncpy(out[n], w, 12); out[n][11] = 0; n++; }
+  }
+  return n;
+}
+
+// La grille des mots croisés : chaque mot posé en croisant le précédent sur une lettre commune (en travers, puis en bas,
+// puis en travers…) ; un mot sans lettre commune est posé à part, sous les autres. x, y en cases (peuvent être < 0).
+struct CrossWord { int8_t x, y; bool down; uint8_t n; char w[12]; };
+inline int crossLayout(char words[4][12], int n, CrossWord out[4]) {
+  int k = 0;
+  for (int i = 0; i < n; i++) {
+    CrossWord c;
+    strncpy(c.w, words[i], 12);
+    c.n = (uint8_t)strlen(c.w);
+    bool placed = false;
+    if (k == 0) { c.x = 0; c.y = 0; c.down = false; placed = true; }
+    // croiser le mot d'avant (le sens change) : la première lettre commune qui ne touche pas un autre mot
+    for (int j = k - 1; j >= 0 && !placed; j--) {
+      const CrossWord& p = out[j];
+      for (int a = 0; a < p.n && !placed; a++)
+        for (int b = 0; b < c.n && !placed; b++) {
+          if (p.w[a] != c.w[b]) continue;
+          c.down = !p.down;
+          c.x = p.down ? p.x - b : p.x + a;
+          c.y = p.down ? p.y + a : p.y - b;
+          // pas de case occupée par une autre lettre (sauf le croisement)
+          bool ok = true;
+          for (int q = 0; q < k && ok; q++)
+            for (int u = 0; u < c.n && ok; u++) {
+              int cx = c.down ? c.x : c.x + u, cy = c.down ? c.y + u : c.y;
+              for (int v = 0; v < out[q].n && ok; v++) {
+                int ox = out[q].down ? out[q].x : out[q].x + v, oy = out[q].down ? out[q].y + v : out[q].y;
+                if (ox == cx && oy == cy && out[q].w[v] != c.w[u]) ok = false;
+              }
+            }
+          if (ok) placed = true;
+        }
+    }
+    if (!placed) {  // pas de lettre commune : en travers, sous tout le reste
+      int maxY = 0;
+      for (int q = 0; q < k; q++) { int by = out[q].down ? out[q].y + out[q].n - 1 : out[q].y; if (by > maxY) maxY = by; }
+      int minX = 0;
+      for (int q = 0; q < k; q++) if (out[q].x < minX) minX = out[q].x;
+      c.x = minX; c.y = maxY + 2; c.down = false;
+    }
+    out[k++] = c;
+  }
+  return k;
+}
+
+// V14 (La journée en %) : la part de la journée passée, en % (0 à 100), en comptant depuis minuit ou 6 h
+inline int dayPercent(int hour, int minute, int fromHour) {
+  int m = hour * 60 + minute - fromHour * 60;
+  if (m < 0) m += 24 * 60;
+  return m * 100 / (24 * 60);
 }
 
 // ------------------------------------------------------------------ grille de lettres
@@ -404,6 +520,11 @@ struct ClockOpts {
   bool zero = true;       // « 07:05 » plutôt que « 7:05 »
   bool sun = false;       // lever et coucher du soleil sous l'heure
   bool moon = true;       // phase de la lune (calendrier)
+  // V14 (réglages de famille) : prochain métro sur l'horloge, °F, l'anglais des cadrans Mots et des jours (Journée)
+  bool metro = false;
+  bool tempF = false;
+  bool wordsEn = false;
+  bool daysEn = false;
 };
 
 // ------------------------------------------------------------------ batterie
