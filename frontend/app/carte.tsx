@@ -13,6 +13,8 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { type Hit, type Mine, mergeHits } from "@/src/placeSearch";
+import { SearchResults } from "@/src/components/SearchResults";
 import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -402,7 +404,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           .then((r) => {
             // V11 : une liste partielle (source lente côté serveur) se complète d'elle-même 2,5 s plus tard
             if (r.partial && left > 0) setTimeout(() => live && ask(left - 1), 2500);
-            return r.stations.slice(0, 5);
+            return r.stations.slice(0, 8); // V14 : de quoi écarter les arrêts de bus (src/placeRank.ts)
           })
           .catch(() => st ?? ([] as SearchStation[]))
           .then((x) => ((st = x), show()));
@@ -657,6 +659,28 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
   const title = params.title || (want === "lines" ? t("Choisir une station") : t("Choisir sur la carte"));
   const showResults = !!results && q.trim().length >= 2;
+  // V14, point 1 : la même liste que « Où allez-vous ? » (vos lieux, puis les stations, puis les lieux et adresses ;
+  // pas d'arrêts de bus sauf si rien d'autre ne correspond ; la distance depuis le milieu de la carte)
+  const mineList = useMemo<Mine[]>(() => places.map((p) => ({ id: `place:${p.id}`, name: p.name, sub: p.address.label, icon: p.icon, lat: p.address.lat, lon: p.address.lon })), [places]);
+  const hits = useMemo(() => (results && q.trim().length >= 2 ? mergeHits(q.trim(), mineList, results.stations, results.places, center) : []), [results, q, mineList, center]);
+  const pickHit = (h: Hit) => {
+    Keyboard.dismiss();
+    setQ("");
+    setPanel(false);
+    if (h.type === "station") {
+      const st = h.st;
+      map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
+      const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
+      setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
+      if (pick && (want === "any" || (want === "lines" && params.for !== "timetable"))) chooseStop(ms);
+      else setSel({ kind: "stop", stop: ms });
+      return;
+    }
+    const a: AddressResult = h.type === "place" ? h.p : { id: h.mine.id, label: h.mine.name, street: h.mine.name, city: h.mine.sub ?? "", lat: h.mine.lat ?? center.lat, lon: h.mine.lon ?? center.lon, kind: "place" };
+    const at = { lat: a.lat, lon: a.lon };
+    map.current?.flyTo(at, 16.5);
+    setSel({ kind: "pin", at, address: a });
+  };
   const rames = useRames(onScreen, center, region?.radiusM ?? 1500, zoom, !!iso);
   const live = liveState(rames);
   // V11 suite, point 4 : seulement les rames des lignes choisies (« Lignes sur la carte » ; toutes si rien n'est choisi)
@@ -1066,68 +1090,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               </View>
             ) : showResults ? (
               <>
-                {results!.stations.length ? <Text style={s.secHead}>{t("Stations")}</Text> : null}
-                {results!.stations.length ? (
-                  <View style={[s.group, { backgroundColor: colors.surface }]}>
-                    {results!.stations.map((st, i) => (
-                      <Pressable
-                        key={st.id}
-                        style={({ pressed }) => [s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceSecondary }]}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          setQ("");
-                          setPanel(false);
-                          map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
-                          const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
-                          setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
-                          if (pick && (want === "any" || (want === "lines" && params.for !== "timetable"))) chooseStop(ms);
-                          else setSel({ kind: "stop", stop: ms });
-                        }}
-                      >
-                        <View style={[s.resIcon, { backgroundColor: colors.onSurface }]}>
-                          <Lucide name="train-front" size={17} color={colors.surface} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={s.resTitle} numberOfLines={1}>{st.name}</Text>
-                          <View style={s.resLines}>
-                            {(st.lines ?? []).slice(0, 6).map((l: Line) => <MiniBadge key={l.id} line={l} />)}
-                            {walkTo(st) ? <Text style={s.resSub}>{` · ${km(walkTo(st)!.m)}`}</Text> : null}
-                          </View>
-                        </View>
-                        <Lucide name="chevron-right" size={17} color={colors.muted} />
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-                {results!.places.length ? <Text style={s.secHead}>{t("Adresses")}</Text> : null}
-                {results!.places.length ? (
-                  <View style={[s.group, { backgroundColor: colors.surface }]}>
-                    {results!.places.map((a, i) => (
-                      <Pressable
-                        key={a.id}
-                        style={({ pressed }) => [s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceSecondary }]}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          setQ("");
-                          setPanel(false);
-                          const at = { lat: a.lat, lon: a.lon };
-                          map.current?.flyTo(at, 16.5);
-                          setSel({ kind: "pin", at, address: a });
-                        }}
-                      >
-                        <View style={[s.resIcon, { backgroundColor: "#8E8E93" }]}>
-                          <Lucide name={placeIcon(a) as any} size={17} color="#FFFFFF" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={s.resTitle} numberOfLines={1}>{a.label}</Text>
-                          {a.city || walkTo(a) ? <Text style={s.resSub} numberOfLines={1}>{[a.city, walkTo(a) ? km(walkTo(a)!.m) : ""].filter(Boolean).join(" · ")}</Text> : null}
-                        </View>
-                        <Lucide name="chevron-right" size={17} color={colors.muted} />
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-                {!results!.stations.length && !results!.places.length && !searching ? <Text style={s.empty}>{t("Rien trouvé. Essayez un autre nom, ou cherchez sur la carte.")}</Text> : null}
+                <View style={{ marginTop: 10 }}>
+                  <SearchResults hits={hits} q={q.trim()} loading={searching} nothing={!hits.length && !searching} card={colors.surface} onPick={pickHit} testID="map-search" />
+                </View>
               </>
             ) : null}
           </ScrollView>
