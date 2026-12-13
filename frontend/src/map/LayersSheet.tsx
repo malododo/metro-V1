@@ -144,7 +144,17 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
   // écran) ; avant, les lignes lourdes autour de la vue s'y ajoutaient sous le même titre. Une ligne d'ici déjà cachée
   // reste dans la liste (éteinte), sinon on ne pourrait plus la rallumer. Cacher une ligne cache son tracé et ses rames.
   const hide = new Set(look.hide ?? []);
-  const list = [...(lines ?? []).filter((x) => x.mine), ...(lines ?? []).filter((x) => !x.mine && hide.has(x.key))].slice(0, 12);
+  const list = (lines ?? []).filter((x) => x.mine).slice(0, 12);
+  // (Malo, 13/12 : « pourquoi j'ai la ligne P, ce n'est pas dans mes lignes ? ») : une ligne d'ailleurs, cachée du temps
+  // où la liste montrait aussi les lignes du coin, ne pourrait plus se rallumer : elle est rallumée à l'ouverture
+  const mineKeys = (lines ?? []).filter((x) => x.mine).map((x) => x.key).join("|");
+  useEffect(() => {
+    if (!visible || !lines?.length || !hide.size) return;
+    const mine = new Set(mineKeys.split("|"));
+    const keep = [...hide].filter((k) => mine.has(k));
+    if (keep.length !== hide.size) onChange({ ...look, hide: keep });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, mineKeys]);
   const withRames = (lines ?? []).filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key);
   const toggleLine = (k: string) => {
     tick();

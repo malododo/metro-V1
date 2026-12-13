@@ -76,7 +76,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const [shown, setShown] = useState(visible);
   const [lockedNow, setLockedNow] = useState(false);
-  const live = useRef({ onClose, top: true, startTop: true, handle: false, listY: 0, locked: false, shown: visible, h: 0, base: null as number | null });
+  const live = useRef({ onClose, top: true, startTop: true, handle: false, head: false, headMoved: false, listY: 0, locked: false, shown: visible, h: 0, base: null as number | null });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -155,6 +155,35 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   // V12.0.2 : la feuille se tire vers le bas de n'importe où, y compris depuis sa liste (avant, sur Android, la liste
   // prenait le doigt : seule la barre du haut marchait). Le défilement et ce geste vont ensemble : tant que la liste
   // n'est pas en haut, elle défile ; arrivée en haut, c'est la feuille qui descend, depuis ce point-là.
+  // V14 (Malo, 13/12, vidéo : la feuille « Sur la carte » ne suit pas le doigt posé sur sa barre) : la barre et le titre
+  // ont leur PROPRE geste, qui tire toujours la feuille, quelle que soit la position de la liste (avant, ce cas passait
+  // par le geste de toute la feuille, qui se décidait d'après des coordonnées et la position de la liste : il ratait).
+  const headGesture = usePanGesture({
+    runOnJS: true,
+    enabled: !lockedNow,
+    activeOffsetY: 6,
+    failOffsetX: [-24, 24],
+    onBegin: () => {
+      live.current.head = true;
+      live.current.headMoved = false;
+    },
+    onUpdate: (e: { translationY: number }) => {
+      live.current.headMoved = true;
+      move(e.translationY);
+    },
+    onDeactivate: (e: { translationY: number; velocityY: number }) => {
+      if (!live.current.headMoved) return;
+      live.current.headMoved = false;
+      release(e.translationY, e.velocityY / 1000);
+    },
+    onFinalize: () => {
+      live.current.head = false;
+      if (live.current.headMoved) {
+        live.current.headMoved = false;
+        back();
+      }
+    },
+  });
   const scrollGesture = useNativeGesture({});
   const gesture = usePanGesture({
     runOnJS: true,
@@ -178,7 +207,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
       live.current.base = null;
     },
     onUpdate: (e: { translationY: number }) => {
-      if (live.current.locked || !live.current.startTop) return;
+      if (live.current.head || live.current.locked || !live.current.startTop) return;
       if (!live.current.top && !live.current.handle) {
         if (live.current.base != null) {
           live.current.base = null;
@@ -190,7 +219,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
       move(e.translationY - live.current.base);
     },
     onDeactivate: (e: { translationY: number; velocityY: number }) => {
-      if (live.current.base == null) return;
+      if (live.current.head || live.current.base == null) return;
       const dy = e.translationY - live.current.base;
       live.current.base = null;
       release(dy, e.velocityY / 1000);
@@ -227,6 +256,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     /** V12.0.2 : le geste de la feuille (à donner à SheetBody) et celui de sa liste (à SheetScroll) */
     gesture,
     scrollGesture,
+    headGesture,
     style: { transform: [{ translateY: drag }] },
     /** la hauteur de la feuille (le tiers au-delà duquel elle se ferme) : à poser sur la vue qui porte `style` */
     onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
@@ -378,15 +408,19 @@ export function Sheet({
           ) : null}
           <SheetBody drag={drag}>
             <View style={[s.sheet, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
-              <View style={s.grabZone}>
-                <View style={s.grabber} />
-              </View>
-              {header ?? (
-                <View style={s.head}>
-                  <Text style={s.title}>{title}</Text>
-                  {right}
+              <GestureDetector gesture={drag.headGesture}>
+                <View collapsable={false}>
+                  <View style={s.grabZone}>
+                    <View style={s.grabber} />
+                  </View>
+                  {header ?? (
+                    <View style={s.head}>
+                      <Text style={s.title}>{title}</Text>
+                      {right}
+                    </View>
+                  )}
                 </View>
-              )}
+              </GestureDetector>
               <SheetScroll
                 drag={drag}
                 ref={scrollRef}
