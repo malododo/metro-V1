@@ -226,7 +226,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
       // V12.0.6 (fluidité) : plus de « symbol-sort-key » (une seule valeur par couche : il ne servait à rien, et il fait
       // saccader le zoom des couches très remplies — MapLibre, ticket 3223) ; les grandes stations passent avant par
       // l'ordre des couches
-      "text-max-width": 9, "text-optional": true, ...vis(heavy.length > 0) },
+      // V14 (Malo, 13/12) : sur la carte d'un itinéraire (« only »), pas de noms de stations : seul le trajet compte
+      "text-max-width": 9, "text-optional": true, ...vis(heavy.length > 0 && !o.only) },
     paint: { "text-color": p.stLabel, "text-halo-color": p.halo, "text-halo-width": 1.6 },
   });
 
@@ -402,7 +403,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
     stName(0, simple ? 14.2 : all ? 12.4 : 13, lin(13, 10.5, 17, 13.5), 0.85),
     stName(1, simple ? 12 : 11.4, lin(11.4, 10.5, 14, 12.5, 17, 14.5), 0.95),
     { id: "qh-bus-name", type: "symbol", source: "qh-bus", minzoom: all ? 14.6 : 15.2, filter: ["!", ["has", "point_count"]],
-      layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.8, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn) },
+      layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.8, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn && !o.only) },
       paint: { "text-color": p.busLabel, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
     // ---------------------------------------------------------------- villes, quartiers, pays (au-dessus de tout le reste) ; le fond de secours Esri porte ses propres noms
     { id: "esri-ref", type: "raster", source: "esri-ref", layout: vis(false), paint: { "raster-fade-duration": 120 } },
