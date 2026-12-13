@@ -4,14 +4,14 @@
 // ouvre la galerie, famille par famille (AddFaceSheet). L'appui long sur le bouton de l'objet fait le tour de Mes cadrans.
 import { pagerDecel } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CLOCK_FAMILIES, clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, faceOptions, mineOrDefault } from "@/src/api";
-import { SET_TINT } from "@/src/clockSettings";
-import { AddFaceSheet, FaceThumb } from "@/src/components/ClockFaces";
+import { focusNext, SET_TINT } from "@/src/clockSettings";
+import { FaceThumb } from "@/src/components/ClockFaces";
 import { bandText } from "@/src/components/EinkGrid";
 import { AfterTransition, Group, Row, SubPage } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
@@ -55,7 +55,6 @@ export default function ClockSettings() {
   const side = (screenW - cardW) / 2;
   const startIndex = Math.max(0, mine.indexOf(current));
   const [focus, setFocus] = useState(startIndex);
-  const [adding, setAdding] = useState(false);
   const scroller = useRef<any>(null);
   const touched = useRef(false);
   // la galerie s'ouvre sur le cadran de l'écran (elle naît après l'animation d'entrée de la page : AfterTransition)
@@ -71,6 +70,17 @@ export default function ClockSettings() {
     scroller.current?.scrollTo({ x: i * step, animated });
     setFocus(i);
   };
+  // V14 (point 4) : en revenant de « Ajouter un cadran », le nouveau cadran au centre du carrousel
+  useFocusEffect(
+    React.useCallback(() => {
+      const st = focusNext.style;
+      if (!st) return;
+      const k = mine.indexOf(st);
+      if (k < 0) return; // pas encore arrivé dans la liste : on réessaie au prochain rendu
+      focusNext.style = null;
+      setTimeout(() => goTo(k), 120);
+    }, [mine.join("|")]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
   // la liste a changé (cadran retiré) : le cadran regardé reste dans les bornes
   const at = Math.min(focus, cards.length - 1);
   const card = cards[at];
@@ -79,12 +89,6 @@ export default function ClockSettings() {
   const fo = style ? faceOptions(o, style) : null;
   const onScreen = !!style && style === current && m.mode === "clock";
 
-  const add = (st: ClockStyle) => {
-    const next = mine.includes(st) ? mine : [...mine, st];
-    set({ mine: next });
-    // le cadran ajouté vient au milieu
-    setTimeout(() => goTo(next.indexOf(st)), 80);
-  };
   const remove = (st: ClockStyle) => {
     if (mine.length <= 1) return;
     haptic("light");
@@ -146,7 +150,7 @@ export default function ClockSettings() {
         >
           {cards.map((c, i) =>
             c === ADD ? (
-              <Pressable key="add" testID="clock-add-card" onPress={() => (i === at ? (haptic("select"), setAdding(true)) : goTo(i))} style={[s.addCard, { width: cardW, borderColor: colors.border }]}>
+              <Pressable key="add" testID="clock-add-card" onPress={() => (i === at ? (haptic("select"), router.push("/reglages/ajouter-cadran")) : goTo(i))} style={[s.addCard, { width: cardW, borderColor: colors.border }]}>
                 <View style={[s.addPlus, { backgroundColor: colors.surfaceTertiary }]}>
                   <Lucide name="plus" size={22} color={colors.brandPrimary} />
                 </View>
@@ -193,7 +197,6 @@ export default function ClockSettings() {
         <Text style={s.addHint}>{t("Touchez la carte pour choisir un cadran, famille par famille.")}</Text>
       )}
 
-      <AddFaceSheet visible={adding} onClose={() => setAdding(false)} mine={mine} onAdd={add} />
     </SubPage>
   );
 }

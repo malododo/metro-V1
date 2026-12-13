@@ -10,7 +10,7 @@ import { CLOCK_FAMILIES, CLOCK_STYLES, clockFace, ClockOptions, ClockStyle, DEFA
 import { FaceThumb } from "@/src/components/ClockFaces";
 import { Group, MenuRow, Row, SubPage, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { BG_OPTIONS, BULB_OPTIONS, faceOwn, NUMERAL_OPTIONS, SEP_OPTIONS, SET_TINT, TICK_OPTIONS, WEIGHT_LABEL } from "@/src/clockSettings";
+import { BG_OPTIONS, BULB_OPTIONS, faceOwn, NUMERAL_OPTIONS, SEP_OPTIONS, SET_TINT, TICK_OPTIONS, V14_SETTINGS, WEIGHT_LABEL } from "@/src/clockSettings";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -31,7 +31,29 @@ export default function FaceSettings() {
   };
   const setFace = (patch: FaceOptions) => set({ faces: { ...(o.faces ?? {}), [style]: { ...(o.faces?.[style] ?? {}), ...patch } } });
   const own = faceOwn(style);
-  const any = Object.values(own).some(Boolean);
+  // V14 (point 4) : les nouveaux cadrans ont leurs 5 réglages (src/clockSettings.ts : V14_SETTINGS)
+  const v14 = V14_SETTINGS[style];
+  const any = Object.values(own).some(Boolean) || !!v14;
+  const setX = (i: number, v: number) => {
+    const x = [...fo.x];
+    x[i] = v;
+    setFace({ x });
+  };
+  const v14Group = (group: "Style" | "Affichage") => {
+    const list = (v14 ?? []).filter((z) => z.group === group);
+    if (!list.length) return null;
+    return (
+      <Group title={group} key={group}>
+        {list.map((z) =>
+          z.options ? (
+            <MenuRow key={z.i} icon={z.icon} tint={z.tint} testID={`face-x${z.i}`} label={z.label} value={fo.x[z.i] ?? 0} options={z.options.map((label, value) => ({ value, label }))} onChange={(v) => setX(z.i, v as number)} />
+          ) : (
+            <ToggleRow key={z.i} icon={z.icon} tint={z.tint} label={z.label} value={(fo.x[z.i] ?? 0) === 0} onChange={(on) => setX(z.i, on ? 0 : 1)} testID={`face-x${z.i}`} />
+          ),
+        )}
+      </Group>
+    );
+  };
   const famLabel = CLOCK_FAMILIES.find((f) => f.key === face.family)?.label ?? "";
   const w = Math.round(Math.min(screenW - 72, 360));
 
@@ -40,7 +62,12 @@ export default function FaceSettings() {
       <View style={s.preview} testID="face-preview">
         <FaceThumb style={style} width={w} />
       </View>
-      {any ? (
+      {v14 ? (
+        <>
+          {v14Group("Style")}
+          {v14Group("Affichage")}
+        </>
+      ) : any ? (
         <Group title="Style" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin : pas de message ni de bandeau." : undefined}>
           {own.weight ? (
             <MenuRow icon="bold" tint={SET_TINT.weight} testID="face-weight" label="Épaisseur" value={fo.weight} options={FACE_WEIGHTS[style]!.map((x) => ({ value: x, ...WEIGHT_LABEL[x] }))} onChange={(v) => setFace({ weight: v })} />

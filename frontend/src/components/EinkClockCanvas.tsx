@@ -6,8 +6,10 @@ import Svg, { Circle, Polygon } from "react-native-svg";
 
 import { ClockOptions, ClockStyle, faceOptions } from "@/src/api";
 import { Ctx, fitText, FontKey, fontStyle, Icon, key, resetKeys, SCREEN_H, SCREEN_W, T, textW } from "@/src/components/EinkCanvas";
-import { AnalogDial, ClockData, EpureDial, frenchTime, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
+import { AnalogDial, ClockData, EpureDial, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
 import { DIG1900, DIG1900_L, LAYOUT1900 } from "@/src/clock1900";
+import { dateText, metroCorner, tempTxt, v14Face } from "@/src/components/EinkClockV14";
+import { timeWords } from "@/src/clockWords";
 import { useTheme } from "@/src/theme";
 
 // V13 : la famille « 1900 » — les mêmes images que l'objet (esp32/tools/gen_1900b.py), teintées à l'encre de l'écran
@@ -109,10 +111,11 @@ function alarmText(d: ClockData) {
   return `Réveil ${hm(h, m)}${a.adjusted ? " · avancé (trafic)" : ""}`;
 }
 
-function infoLines(d: ClockData, o: ClockOptions): [string, string] {
-  const date = `${DAYS_LONG[d.weekday]} ${d.day} ${MONTHS_LONG[d.month]}`;
+function infoLines(d: ClockData, o: ClockOptions, en = false): [string, string] {
+  // V14 : la date courte ou en entier, en anglais pour la famille Journée si demandé ; °C ou °F
+  const date = dateText(d, o as any, en);
   let l1 = o.show_date ? date : "";
-  if (o.show_weather && d.weather?.now != null) l1 += `${l1 ? "  ·  " : ""}${Math.round(d.weather.now)}°`;
+  if (o.show_weather && d.weather?.now != null) l1 += `${l1 ? "  ·  " : ""}${tempTxt(o, d.weather.now)}`;
   let l2 = o.show_alarm ? alarmText(d) : "";
   if (o.show_sun && d.sun) l2 += `${l2 ? "  ·  " : ""}Soleil ${d.sun.rise} · ${d.sun.set}`;
   return [l1, l2];
@@ -198,7 +201,8 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   // 10.0 : les options de ce cadran (les siennes, sinon celles de tous les cadrans), comme drawClockScreen de l'objet
   const o = faceOptions(options, style);
   const k = o.weight === "fin" ? 0.6 : o.weight === "gras" ? 1.5 : 1;
-  const [l1, l2] = infoLines(data, o);
+  const dayFamily = style === "sun" || style === "calendar" || style === "alarm";
+  const [l1, l2] = infoLines(data, o, dayFamily && o.days_lang === "en");
   // 5.0 : le message en bas sur un trait, sauf chevet (sur son trait), aiguilles / gare / empilé (dans la colonne),
   // soleil (sous la courbe) et grille de lettres (jamais)
   const inColumn = style === "analog" || style === "station" || style === "stack";
@@ -207,8 +211,11 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   const area = H - msgH;
   const out: React.ReactNode[] = [];
   const zero = o.leading_zero !== false;
+  const v14 = v14Face(style, c, data, o as any, area); // V14 : les 6 nouveaux cadrans (EinkClockV14.tsx)
 
-  if (style === "alarm") {
+  if (v14) {
+    out.push(...v14);
+  } else if (style === "alarm") {
     // Chevet : la grande heure, la date ; sous le trait le réveil, le soleil, la météo ; le message sur le trait
     out.push(BigTime(44, 108, 208, 15, data, zero, o.sep));
     if (o.show_date) out.push(C(c, 302, `${DAYS_LONG[data.weekday]} ${data.day} ${MONTHS_LONG[data.month]}`, "R24"));
@@ -282,10 +289,10 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     if (l1) { out.push(C(c, y, l1, "R24")); y += 38; }
     if (l2) out.push(C(c, y, l2, "R18"));
   } else if (style === "words") {
-    const [w2, w3] = frenchTime(data.hour, data.minute);
+    const [w2, w3] = timeWords(data.hour, data.minute, o.words_lang === "en");
     const info = (l1 ? 52 : 0) + (l2 ? 36 : 0);
     const y = (area - (24 + 170 + info)) / 2 + 24;
-    out.push(C(c, y, "il est", "R24"));
+    out.push(C(c, y, o.words_lang === "en" ? "it’s" : "il est", "R24"));
     out.push(...bolder((dx) => [<View key={key()} style={{ position: "absolute", left: dx, top: 0 }}>{[C(c, y + 86, w2, "N58"), C(c, y + 170, w3, "N58")]}</View>], o.weight === "gras", 2));
     let b = y + 222;
     if (l1) { out.push(C(c, b, l1, "R18")); b += 36; }
@@ -498,7 +505,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     }
   } else if (style === "poster") {
     // 10.0 · Affiche : « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche, en très grand (drawPosterClock)
-    const [w2, w3] = frenchTime(data.hour, data.minute);
+    const [w2, w3] = timeWords(data.hour, data.minute, o.words_lang === "en");
     const words = w2.split(" ");
     const lines = words.length > 3 ? [...words.slice(0, 2), words.slice(2).join(" ")] : [...words];
     if (w3) lines.push(w3);
@@ -510,7 +517,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const wmax = Math.max(...lines.map((l) => textW(l, "N84")));
     if (wmax > W - 2 * M || 34 + lines.length * lh + info + 30 > area) { f = "N58"; lh = 70; }
     let y = (area - (34 + lines.length * lh + (info ? 16 + info : 0))) / 2 + 28;
-    out.push(T(c, M, y, "Il est", "R24", { w: 300 }));
+    out.push(T(c, M, y, o.words_lang === "en" ? "It’s" : "Il est", "R24", { w: 300 }));
     for (const l of lines) {
       y += lh;
       const yy = y;
@@ -555,6 +562,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     if (l2) out.push(C(c, y, l2, "R18"));
   }
   if (msgH && message) out.push(...MessageRule(c, H - 44, message));
+  out.push(...metroCorner(c, data, o, style)); // V14 : « Prochain métro »
   return (
     <View style={{ width: W, height: H }} testID={`eink-clock-${style}`}>
       {out}

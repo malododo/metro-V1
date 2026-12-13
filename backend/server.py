@@ -519,7 +519,9 @@ def valid_tz(v: str):
 
 
 ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
-                    "alarm", "nouveau", "cartouche", "muguet", "plaque", "indicateur"]  # V13 : la famille « 1900 » — L'entrée, Le cartouche, À aiguilles, La plaque, L'indicateur
+                    "alarm", "nouveau", "cartouche", "muguet", "plaque", "indicateur",  # V13 : la famille « 1900 » — L'entrée, Le cartouche, À aiguilles, La plaque, L'indicateur
+                    # V14 (point 4) : Aiguilles · La ligne, Le temps qui passe ; Mots · Mots croisés, Le ticket ; Journée · La frise, La journée en %
+                    "ligne", "temps", "croises", "ticket", "frise", "pourcent"]
 
 
 class FaceOptions(BaseModel):
@@ -530,6 +532,19 @@ class FaceOptions(BaseModel):
     show_date: Optional[bool] = None
     bg: Optional[Literal["tiles", "plain"]] = None              # V13 · La plaque : sur le carrelage, ou sur un mur uni
     bulbs: Optional[Literal["fill", "one"]] = None              # V13 · L'indicateur : les ampoules se remplissent, ou une seule
+    # V14 (point 4) : les 5 réglages des nouveaux cadrans, en petits nombres (le sens de chaque case : src/clockSettings.ts
+    # de l'appli et faces_v14.h de l'objet) ; date_long : la date en entier (« mercredi 9 décembre ») ou courte (« mer. 9 »)
+    x: Optional[list[int]] = Field(default=None, max_length=5)
+    date_long: Optional[bool] = None
+
+    @field_validator("x")
+    @classmethod
+    def _x(cls, v):
+        if v is None:
+            return None
+        if any(isinstance(n, bool) or not 0 <= n <= 3 for n in v):
+            raise ValueError("Invalid face setting")
+        return v
 
 
 class ClockOptions(BaseModel):
@@ -544,6 +559,13 @@ class ClockOptions(BaseModel):
     leading_zero: bool = True               # « 07:05 » ou « 7:05 »
     show_sun: bool = False                  # lever et coucher du soleil sous l'heure
     show_moon: bool = True                  # phase de la lune sur le calendrier
+    # V14 (point 3 et 4, réglages de famille) : le prochain métro sur l'horloge ; °C ou °F ; la langue des cadrans Mots
+    # et des jours de la famille Journée ; changer de cadran tout seul (chaque jour, chaque heure) parmi Mes cadrans
+    show_metro: bool = False
+    temp_unit: Literal["c", "f"] = "c"
+    words_lang: Literal["fr", "en"] = "fr"
+    days_lang: Literal["fr", "en"] = "fr"
+    auto_face: Literal["off", "day", "hour"] = "off"
     faces: dict[ClockName, FaceOptions] = Field(default_factory=dict)  # 10.0 : réglages propres à chaque cadran
     # V13 : « Mes cadrans » — ceux que l'on garde, dans l'ordre (le carrousel de l'appli, l'appui long sur l'objet) ;
     # None : la liste de départ (voir transit.mine_or_default)
@@ -8268,6 +8290,7 @@ TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; av
 FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
 FACES13_FIRMWARE = 44  # V13 : la famille « 1900 » (L'entrée, Le cartouche, À aiguilles) et « Mes cadrans » sur le bouton
 FACES13B_FIRMWARE = 54  # 9/12 : « La plaque » et « L'indicateur »
+FACES14_FIRMWARE = 61  # V14 (point 4) : les 6 nouveaux cadrans, le prochain métro sur l'horloge, °F, l'anglais
 # 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
 THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure"}
 
@@ -8333,12 +8356,61 @@ async def add_easter(dev: Device, out: dict) -> None:
         out["snow"] = True
 
 
+def auto_face_for(dev: Device, now: datetime) -> Optional[str]:
+    """V14 : le cadran du moment quand l'horloge change toute seule (le jour ou l'heure, dans l'ordre de Mes cadrans)."""
+    mine = mine_or_default(dev.clock_options.mine, dev.clock_style)
+    if len(mine) < 2:
+        return None
+    p = dev.profiles.get("home") or Profile()
+    local = now.astimezone(ZoneInfo(p.timezone))
+    n = local.toordinal() if dev.clock_options.auto_face == "day" else local.toordinal() * 24 + local.hour
+    return mine[n % len(mine)]
+
+
+def day_events_view(dev: Device, now: datetime, tz) -> list:
+    """V14 (La frise) : les rendez-vous d'aujourd'hui, en minutes depuis minuit, pour la frise de la journée (5 au plus)."""
+    local = now.astimezone(tz)
+    out = []
+    for e in sorted((x.model_dump() for x in dev.agenda), key=lambda x: x["start"]):
+        if e.get("all_day"):
+            continue
+        st = datetime.fromtimestamp(e["start"], tz)
+        if st.date() != local.date():
+            continue
+        out.append({"m": st.hour * 60 + st.minute, "t": (e.get("title") or "")[:14]})
+    return out[:5]
+
+
+async def next_metro_view(dev: Device, key: str) -> Optional[dict]:
+    """V14 : « Prochain métro » sur l'horloge — la première ligne de la page Transports et ses prochains passages
+    (« 22:54 », …) ; l'objet en déduit lui-même les minutes, chaque minute, jusqu'à sa prochaine visite."""
+    try:
+        v = await build_view(dev, key)
+    except Exception:
+        return None
+    for e in v.get("transit") or []:
+        if e.get("state") != "ok" or not e.get("time") or not e.get("line"):
+            continue
+        times = [e["time"], *[x for x in (e.get("following") or []) if isinstance(x, str)]][:6]
+        return {"code": str(e["line"].get("code") or "")[:4], "times": times}
+    return None
+
+
 async def _display_payload(dev: Device) -> dict:
     now = datetime.now(PARIS)
     key = effective_profile(dev, now)
     p = dev.profiles.get(key) or Profile()
     paused = pause_remaining_minutes(dev.paused_until, now)
     mode, style, nxt_switch = effective_screen(dev, now)
+    # V14 (point 3, Mes cadrans) : « Changer de cadran tout seul » — chaque jour ou chaque heure, le cadran suivant de Mes
+    # cadrans (le même pour tout le jour ou toute l'heure, retrouvé par le calcul ; gardé pour que l'appli le montre)
+    if mode == "clock" and dev.clock_options.auto_face != "off":
+        auto = auto_face_for(dev, now)
+        if auto and auto != style:
+            style = auto
+            if dev.clock_style != auto:
+                dev.clock_style = auto
+                await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"clock_style": auto}})
     left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
     await refresh_trip_plans(dev, now, p.timezone)  # V13 (point 32) : le réveil de trajet du jour
     alarms, first = alarms_view(dev, now, p.timezone)
@@ -8358,9 +8430,9 @@ async def _display_payload(dev: Device) -> dict:
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     fw = dev.firmware_version or 0
-    style = clock_style_for(style, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE)  # cadran inconnu d'un ancien programme
+    style = clock_style_for(style, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE, FACES14_FIRMWARE)  # cadran inconnu d'un ancien programme
     # 9/12 : la liste de l'appui long aussi (un programme d'avant prendrait « plaque » pour l'affiche)
-    mine = list(dict.fromkeys(clock_style_for(x, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE)
+    mine = list(dict.fromkeys(clock_style_for(x, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE, FACES14_FIRMWARE)
                               for x in mine_or_default(dev.clock_options.mine, dev.clock_style)))
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
@@ -8410,6 +8482,11 @@ async def _display_payload(dev: Device) -> dict:
         # l'interrupteur « Écran » et la pause rapide, si.
         out = {"display_mode": "clock", "state": "ok", "screen_on": p.toggles.screen and paused is None,
                "demo": False, **common}
+        # V14 : le prochain métro (si on l'a allumé) et les rendez-vous du jour (La frise)
+        if dev.clock_options.show_metro:
+            out["next_metro"] = await next_metro_view(dev, key)
+        if style == "frise" or "frise" in mine:
+            out["day_events"] = day_events_view(dev, now, tz)
         if (style == "alarm" or dev.clock_options.show_weather) and (p.address or p.station):
             src = p.address or p.station
             raw = await get_weather(src.lat, src.lon)

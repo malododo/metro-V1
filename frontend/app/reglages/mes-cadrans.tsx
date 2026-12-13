@@ -3,13 +3,14 @@
 // cadran » dessous. Il reste toujours au moins un cadran.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import { Pressable, View } from "react-native";
 
 import { clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, mineOrDefault } from "@/src/api";
-import { AddFaceSheet, FaceThumb } from "@/src/components/ClockFaces";
+import { FaceThumb } from "@/src/components/ClockFaces";
 import { DragList } from "@/src/components/DragList";
-import { SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { SET_TINT } from "@/src/clockSettings";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -22,7 +23,6 @@ export default function MyFaces() {
   const g = useGrouped();
   const router = useRouter();
   const { colors } = useTheme();
-  const [adding, setAdding] = useState(false);
   const o: ClockOptions = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
   const mine = mineOrDefault(o.mine, m.clockStyle);
   const save = (next: ClockStyle[]) => {
@@ -67,14 +67,34 @@ export default function MyFaces() {
           separator={() => <View style={[s.sep, { backgroundColor: colors.divider }]} />}
         />
       </View>
-      <Pressable onPress={() => (haptic("select"), setAdding(true))} style={[s.card, s.addRow, { backgroundColor: g.card }]} testID="myfaces-add">
+      <Pressable onPress={() => (haptic("select"), router.push("/reglages/ajouter-cadran"))} style={[s.card, s.addRow, { backgroundColor: g.card }]} testID="myfaces-add">
         <View style={[s.plus, { backgroundColor: TINT.green }]}>
           <Lucide name="plus" size={14} color="#FFFFFF" />
         </View>
         <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter un cadran")}</Text>
       </Pressable>
       <Text style={s.foot}>{t("L’ordre ici est l’ordre du carrousel, et celui de l’appui long sur le bouton de l’objet. Il faut garder au moins un cadran.")}</Text>
-      <AddFaceSheet visible={adding} onClose={() => setAdding(false)} mine={mine} onAdd={(st) => save(mine.includes(st) ? mine : [...mine, st])} />
+      {/* V14 (maquette « Mes cadrans ») : l'horloge change de cadran toute seule, dans l'ordre de cette liste */}
+      <View style={{ marginTop: 22 }}>
+        <Group>
+          <MenuRow
+            icon="shuffle"
+            tint={SET_TINT.auto}
+            testID="myfaces-auto"
+            label="Changer de cadran tout seul"
+            value={o.auto_face ?? "off"}
+            options={[
+              { value: "off", label: "Jamais" },
+              { value: "day", label: "Chaque jour" },
+              { value: "hour", label: "Chaque heure" },
+            ]}
+            onChange={(v) => {
+              const all = { ...o, auto_face: v };
+              m.patchDevice({ clock_options: all }, { clock_options: all });
+            }}
+          />
+        </Group>
+      </View>
     </SubPage>
   );
 }

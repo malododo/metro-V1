@@ -64,7 +64,9 @@ export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbe
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
-export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau" | "cartouche" | "muguet" | "plaque" | "indicateur";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau" | "cartouche" | "muguet" | "plaque" | "indicateur"
+  // V14 (point 4) : Aiguilles · La ligne, Le temps qui passe ; Mots · Mots croisés, Le ticket ; Journée · La frise, La journée en %
+  | "ligne" | "temps" | "croises" | "ticket" | "frise" | "pourcent";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -77,6 +79,12 @@ export type ClockOptions = {
   show_sun?: boolean; // « Soleil 7:58 · 17:12 » sous l'heure
   show_moon?: boolean; // phase de la lune sur le calendrier
   faces?: Partial<Record<ClockStyle, FaceOptions>>; // 10.0 : réglages propres à chaque cadran
+  // V14 (réglages de famille) : prochain métro, °C / °F, la langue des cadrans Mots et des jours, changer tout seul
+  show_metro?: boolean;
+  temp_unit?: "c" | "f";
+  words_lang?: "fr" | "en";
+  days_lang?: "fr" | "en";
+  auto_face?: "off" | "day" | "hour";
   mine?: ClockStyle[] | null; // V13 : « Mes cadrans », dans l'ordre (absent : la liste de départ, voir mineOrDefault)
 };
 // 10.0 : ce qu'un cadran règle pour lui seul (absent : comme les autres cadrans)
@@ -85,7 +93,10 @@ export type FaceSep = "colon" | "dot" | "none";
 export type FaceBg = "tiles" | "plain";
 export type FaceBulbs = "fill" | "one";
 // V13 (10/12) : bg (La plaque : sur le carrelage ou sur un mur uni), bulbs (L'indicateur : les ampoules se remplissent, ou une seule)
-export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null; bg?: FaceBg | null; bulbs?: FaceBulbs | null };
+export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null; bg?: FaceBg | null; bulbs?: FaceBulbs | null;
+  x?: number[] | null; // V14 : les 5 réglages des nouveaux cadrans (src/clockSettings.ts : V14_SETTINGS)
+  date_long?: boolean | null; // V14 : la date en entier ou courte
+};
 // Les épaisseurs que chaque cadran sait dessiner (l'objet : clock_alarm.h), et ceux qui ont un séparateur
 export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
   digital: ["fin", "normal", "gras"],
@@ -99,11 +110,12 @@ export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
 export const FACE_SEP: ClockStyle[] = ["digital", "classic", "dots", "sun", "alarm"];
 export const FACE_DATE: ClockStyle[] = ["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"];
 /** Les options en vigueur pour un cadran : les siennes, sinon celles de tous les cadrans (comme drawClockScreen de l'objet). */
-export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep; bg: FaceBg; bulbs: FaceBulbs } {
+export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep; bg: FaceBg; bulbs: FaceBulbs; x: number[]; date_long: boolean } {
   const all = { ...DEFAULT_CLOCK_OPTIONS, ...(o ?? {}) };
   const f = all.faces?.[style] ?? {};
   const weight: FaceWeight = f.weight ?? (all.digits === "thin" && (style === "digital" || style === "alarm") ? "fin" : "normal");
-  return { ...all, dark: f.dark ?? all.dark, show_date: f.show_date ?? all.show_date, weight, sep: f.sep ?? "colon", bg: f.bg ?? "tiles", bulbs: f.bulbs ?? "fill" };
+  const x = [0, 1, 2, 3, 4].map((i) => f.x?.[i] ?? 0);
+  return { ...all, dark: f.dark ?? all.dark, show_date: f.show_date ?? all.show_date, weight, sep: f.sep ?? "colon", bg: f.bg ?? "tiles", bulbs: f.bulbs ?? "fill", x, date_long: f.date_long !== false };
 }
 export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   dark: false,
@@ -142,6 +154,13 @@ export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; fam
   // 9/12 (Malo choisit la plaque et l'indicateur parmi les idées de maquettes)
   { style: "plaque", label: "La plaque", desc: "L’heure sur la plaque émaillée d’une station", family: "1900", isNew: true },
   { style: "indicateur", label: "L’indicateur", desc: "Une ampoule s’allume toutes les 5 minutes", family: "1900", isNew: true },
+  // V14 (point 4, choisis le 13/12) : 5 cadrans par famille
+  { style: "ligne", label: "La ligne", desc: "Une ligne de métro en cercle, une rame pour aiguille", family: "hands", isNew: true },
+  { style: "temps", label: "Le temps qui passe", desc: "Les minutes de l’heure se remplissent en noir", family: "hands", isNew: true },
+  { style: "croises", label: "Mots croisés", desc: "Les mots de l’heure se croisent dans une grille", family: "words", isNew: true },
+  { style: "ticket", label: "Le ticket", desc: "L’heure en mots, sur un ticket de métro", family: "words", isNew: true },
+  { style: "frise", label: "La frise", desc: "Toute la journée sur une ligne, le jour en épais", family: "info", isNew: true },
+  { style: "pourcent", label: "La journée en %", desc: "Où en est la journée, et ce qu’il reste", family: "info", isNew: true },
 ];
 // V13 : les familles (« Ajouter un cadran ») et leur petite icône : un glyphe ou une icône, sur sa couleur
 export const CLOCK_FAMILIES: { key: ClockFamily; label: string; glyph?: string; icon?: string; tint: string }[] = [

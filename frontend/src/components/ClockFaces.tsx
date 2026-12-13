@@ -103,7 +103,7 @@ export function AddFaceSheet({ visible, onClose, mine, onAdd, startFamily }: { v
   );
 }
 
-function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: string) => void; mine: ClockStyle[]; onFamily: (f: ClockFamily) => void; onAdd: (st: ClockStyle) => void }) {
+export function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: string) => void; mine: ClockStyle[]; onFamily: (f: ClockFamily) => void; onAdd: (st: ClockStyle) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -144,11 +144,12 @@ function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: s
       ) : (
         <>
           <Text style={s.section}>{t("Nouveau")}</Text>
-          <Pressable testID="addface-featured" onPress={() => (haptic("select"), onFamily("1900"))} style={[s.card, s.featured, { backgroundColor: g.card }]}>
-            <FaceThumb style="nouveau" width={130} shadow={false} />
+          {/* V14 : les 6 nouveaux cadrans (Aiguilles, Mots, Journée) — chaque famille en a maintenant 5 */}
+          <Pressable testID="addface-featured" onPress={() => (haptic("select"), onFamily("words"))} style={[s.card, s.featured, { backgroundColor: g.card }]}>
+            <FaceThumb style="croises" width={130} shadow={false} />
             <View style={{ flex: 1 }}>
-              <Text style={s.featTitle}>1900</Text>
-              <Text style={s.featSub}>{t("La bouche de métro de Guimard, l’heure sur l’enseigne.")}</Text>
+              <Text style={s.featTitle}>{t("6 nouveaux cadrans")}</Text>
+              <Text style={s.featSub}>{t("Mots croisés, Le ticket, La ligne, Le temps qui passe, La frise et La journée en %.")}</Text>
             </View>
           </Pressable>
           <View style={[s.card, { backgroundColor: g.card, marginTop: 22 }]}>
@@ -181,7 +182,9 @@ function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: s
 // et se centre sur SA largeur mesurée (avant : celle de l'écran, la carte était décalée et coupée à droite).
 // Placé une seule fois sur le premier cadran : avant, chaque nouvelle mise en page le ramenait au premier.
 const SHEET_PAD = 20;
-function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void }) {
+// V14 (point 4) : aussi en page (« Ajouter un cadran » n'est plus une feuille) : la bande sort de la marge de la page
+// (16 au lieu des 20 de la feuille), et le bouton du bas est posé par la page (onFace dit quel cadran est au milieu)
+export function FamilyPager({ family, mine, onAdd, pad = SHEET_PAD, onFace, noButton }: { family: ClockFamily; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void; pad?: number; onFace?: (st: ClockStyle, pick: () => ClockStyle) => void; noButton?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const { width: screenW } = useWindowDimensions();
@@ -239,10 +242,18 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
     return k;
   };
   const current = () => (offset.current == null ? iRef.current : Math.max(0, Math.min(faces.length - 1, Math.round(offset.current / step))));
+  // la page sait quel cadran est au milieu, et peut redemander la place réelle de la bande au moment d'ajouter
+  useEffect(() => {
+    onFace?.(face.style, () => {
+      const k = current();
+      if (k !== iRef.current) sync(k * step, false);
+      return (faces[k] ?? face).style;
+    });
+  }, [face.style, step]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View>
       <Text style={s.kicker} testID="addface-count">{`${famLabel} · ${i + 1} ${t("sur")} ${faces.length}`}</Text>
-      <View style={{ marginHorizontal: -SHEET_PAD, height: cardW * 0.6 + 40 }} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
+      <View style={{ marginHorizontal: -pad, height: cardW * 0.6 + 40 }} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
         {boxW ? (
           <ScrollView
             ref={scroller}
@@ -284,7 +295,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
           <View key={c.style} style={[s.dot, { backgroundColor: k === i ? colors.onSurface : colors.muted, opacity: k === i ? 1 : 0.35 }]} />
         ))}
       </View>
-      <View style={{ marginTop: 32 }}>
+      {noButton ? null : <View style={{ marginTop: 32 }}>
         {have ? (
           <View style={[s.primary, { backgroundColor: colors.surfaceTertiary }]} testID="addface-have">
             <Lucide name="check" size={18} color={colors.success} />
@@ -304,7 +315,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             <Text style={[s.primaryText, { color: colors.onBrandPrimary }]}>{t("Ajouter à Mes cadrans")}</Text>
           </PressableScale>
         )}
-      </View>
+      </View>}
     </View>
   );
 }

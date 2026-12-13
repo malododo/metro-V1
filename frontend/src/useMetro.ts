@@ -179,6 +179,22 @@ export function useMetro() {
     ),
     sun: v?.sun ?? null,
     moon: v?.moon ?? null,
+    // V14 : le prochain métro (la première ligne de Mes lignes) et les rendez-vous du jour, pour l'aperçu des cadrans
+    metro: (() => {
+      const e = ((v?.transit ?? []) as any[]).find((x) => x.state === "ok" && x.minutes != null && x.line);
+      return e ? { code: String(e.line.code), minutes: e.minutes as number } : null;
+    })(),
+    events: (() => {
+      const today = new Date().toDateString();
+      return (((device as any)?.agenda ?? []) as any[])
+        .filter((e) => !e.all_day && new Date(e.start * 1000).toDateString() === today)
+        .sort((a, b) => a.start - b.start)
+        .slice(0, 5)
+        .map((e) => {
+          const d = new Date(e.start * 1000);
+          return { m: d.getHours() * 60 + d.getMinutes(), t: String(e.title ?? "").slice(0, 14) };
+        });
+    })(),
   };
 
   return {

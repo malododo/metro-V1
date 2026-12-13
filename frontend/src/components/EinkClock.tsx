@@ -25,6 +25,8 @@ export type ClockData = {
   weather?: { min: number; max: number; now?: number | null; icon: string } | null;
   sun?: { rise: string; set: string } | null;
   moon?: { index: number; illumination: number } | null;
+  metro?: { code: string; minutes: number } | null; // V14 : « Prochain métro »
+  events?: { m: number; t: string }[]; // V14 (La frise) : les rendez-vous du jour, en minutes depuis minuit
 };
 
 // Heure locale affichée par l'objet : on part de l'heure envoyée par le serveur (epoch + décalage) si on l'a

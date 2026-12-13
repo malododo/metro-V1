@@ -12,7 +12,12 @@ import { CLOCK_FAMILIES, clockFace, ClockFamily, ClockOptions, ClockStyle, DEFAU
 import { FaceThumb } from "@/src/components/ClockFaces";
 import { Group, MenuRow, SubPage, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { familyStyles, SET_TINT, withAlarm, withDate, withSun, withWeather, withZero } from "@/src/clockSettings";
+import { familyStyles, SET_TINT, withAlarm, withDate, withMetro, withSun, withWeather, withZero } from "@/src/clockSettings";
+
+const LANGS = [
+  { value: "fr" as const, label: "Français" },
+  { value: "en" as const, label: "English" },
+];
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -51,8 +56,8 @@ export default function FamilySettings() {
   const dateStyles = all.filter(withDate);
   const dateOn = dateStyles.length ? faceOptions(o, dateStyles.includes(ref) ? ref : dateStyles[0]).show_date : false;
   const dark = faceOptions(o, ref).dark;
+  const dateLong = dateStyles.length ? faceOptions(o, dateStyles.includes(ref) ? ref : dateStyles[0]).date_long : true;
   const has = (f: (st: ClockStyle) => boolean) => all.some(f);
-  const globals = has(withWeather) || has(withAlarm) || has(withSun);
 
   return (
     <SubPage title={`${t("Famille")} ${t(label)}`} back="Horloge" testID="settings-family" bleed>
@@ -84,20 +89,49 @@ export default function FamilySettings() {
         ))}
       </View>
 
+      {/* V14 (maquettes des familles, 13/12) : les groupes de chaque famille — Les mots (Langue) pour Mots, La journée
+          (Langue des jours, Températures) pour Journée, L'heure (zéro devant l'heure) pour Chiffres ; puis Sur l'écran
+          (date aucune / courte / longue, météo, prochain réveil, prochain métro) et Couleurs */}
       <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
+        {fam === "words" ? (
+          <Group title="Les mots">
+            <MenuRow icon="languages" tint={SET_TINT.lang} testID="family-words-lang" label="Langue" value={o.words_lang ?? "fr"} options={LANGS} onChange={(v) => set({ words_lang: v })} />
+          </Group>
+        ) : null}
+        {fam === "info" ? (
+          <Group title="La journée">
+            <MenuRow icon="languages" tint={SET_TINT.lang} testID="family-days-lang" label="Langue des jours" value={o.days_lang ?? "fr"} options={LANGS} onChange={(v) => set({ days_lang: v })} />
+            <MenuRow icon="thermometer" tint={SET_TINT.temp} testID="family-temp" label="Températures" value={o.temp_unit ?? "c"} options={[{ value: "c", label: "°C" }, { value: "f", label: "°F" }]} onChange={(v) => set({ temp_unit: v })} />
+          </Group>
+        ) : null}
         {has(withZero) ? (
           <Group title="L’heure">
             <ToggleRow icon="hash" tint={SET_TINT.zero} label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="family-zero" />
           </Group>
         ) : null}
-        {dateStyles.length || globals ? (
-          <Group title="Sur l’écran" footer={globals ? "La météo, le réveil et le soleil valent pour tous tes cadrans qui les montrent." : undefined}>
-            {dateStyles.length ? <ToggleRow icon="calendar" tint={SET_TINT.date} label="Date" value={dateOn} onChange={(x) => setAll({ show_date: x }, withDate)} testID="family-date" /> : null}
-            {has(withWeather) ? <ToggleRow icon="cloud" tint={SET_TINT.weather} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="family-weather" /> : null}
-            {has(withAlarm) ? <ToggleRow icon="alarm-clock" tint={SET_TINT.alarm} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="family-alarm" /> : null}
-            {has(withSun) ? <ToggleRow icon="sunrise" tint={SET_TINT.sun} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="family-sun" /> : null}
-          </Group>
-        ) : null}
+        <Group title="Sur l’écran" footer={fam !== "1900" ? "La météo, le réveil et le prochain métro valent pour tous tes cadrans qui les montrent." : undefined}>
+          {dateStyles.length && fam !== "info" ? (
+            <MenuRow
+              icon="calendar"
+              tint={SET_TINT.date}
+              testID="family-date"
+              label="Date"
+              value={!dateOn ? "none" : dateLong ? "long" : "short"}
+              options={[
+                { value: "none", label: "Aucune" },
+                { value: "short", label: "Courte", sub: "mer. 9 déc." },
+                { value: "long", label: "Longue", sub: "mercredi 9 décembre" },
+              ]}
+              onChange={(v) => setAll(v === "none" ? { show_date: false } : { show_date: true, date_long: v === "long" }, withDate)}
+            />
+          ) : null}
+          {has(withWeather) && fam !== "info" ? <ToggleRow icon="cloud" tint={SET_TINT.weather} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="family-weather" /> : null}
+          {has(withAlarm) && fam !== "words" ? <ToggleRow icon="alarm-clock" tint={SET_TINT.alarm} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="family-alarm" /> : null}
+          {has(withMetro) ? <ToggleRow icon="train-front" tint={SET_TINT.metro} label="Prochain métro" value={!!o.show_metro} onChange={(x) => set({ show_metro: x })} testID="family-metro" /> : null}
+          {has(withSun) && (fam === "digits" || fam === "hands") ? (
+            <ToggleRow icon="sunrise" tint={SET_TINT.sun} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="family-sun" />
+          ) : null}
+        </Group>
         <Group title="Couleurs">
           <MenuRow
             icon="contrast"

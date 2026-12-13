@@ -150,6 +150,12 @@ class Screens(unittest.TestCase):
         self.assertEqual(t.clock_style_for("epure", 29, 29, 18), "epure")
         self.assertEqual(t.clock_style_for("sun", 17, 29, 18), "digital")
         self.assertEqual(t.clock_style_for("classic", 0, 29, 18), "classic")
+
+    def test_v14_faces_fall_back_before_firmware_61(self):
+        # V14 (point 4) : un programme d'avant le 61 montre le cadran le plus proche de la même famille
+        for new, old in (("ligne", "analog"), ("temps", "epure"), ("croises", "words"), ("ticket", "poster"), ("frise", "calendar"), ("pourcent", "calendar")):
+            self.assertEqual(t.clock_style_for(new, 60, 29, 18, 44, 54, 61), old)
+            self.assertEqual(t.clock_style_for(new, 61, 29, 18, 44, 54, 61), new)
         # V13 : la famille « 1900 » sur un programme d'avant
         self.assertEqual(t.clock_style_for("cartouche", 43, 29, 18, 44), "nouveau")
         self.assertEqual(t.clock_style_for("muguet", 43, 29, 18, 44), "analog")
