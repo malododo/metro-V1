@@ -1059,7 +1059,9 @@ export default function JourneyPage() {
         from={from?.name ?? ""}
         to={to?.name ?? ""}
         rect={detailFrom}
-        onClose={() => setDetail(null)}
+        // V14 (Malo, 13/12 : le détail d'un autre trajet, refermé, laissait SON tracé sur la carte sous « Conseillé ») :
+        // hors de la carte agrandie, la carte reprend le trajet conseillé en refermant le détail
+        onClose={() => (setDetail(null), !expanded && order.length ? setSel(order[0]) : undefined)}
         onGo={goAll}
         onShare={share}
         onPlan={(j) => (setDetail(null), setPlan(j))}
