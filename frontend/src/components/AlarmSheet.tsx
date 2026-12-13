@@ -7,7 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
-import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll } from "@/src/components/Sheet";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll, SheetHead } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -176,6 +176,7 @@ export function AlarmSheet({
         <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
           <SheetBody drag={drag}>
             <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+              <SheetHead drag={drag}>
               <View style={s.grabber} />
               <View style={s.head}>
                 <PressableScale testID="alarm-cancel" onPress={onClose} hitSlop={10} style={s.headBtn}>
@@ -188,6 +189,7 @@ export function AlarmSheet({
                   <Text style={[s.headLink, { fontFamily: fonts.semibold }]}>Enregistrer</Text>
                 </PressableScale>
               </View>
+              </SheetHead>
               <SheetScroll drag={drag} contentContainerStyle={{ gap: 18, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
                 <View style={s.card}>
                   <WheelGroup>

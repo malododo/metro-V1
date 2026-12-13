@@ -295,6 +295,16 @@ export function SheetBody({ drag, children }: { drag: Drag; children: React.Reac
   );
 }
 
+/** V14 : la barre (et le titre) d'une feuille : la prendre tire toujours la feuille, même quand sa liste n'est pas en
+ *  haut — la même chose dans toutes les feuilles de l'appli */
+export function SheetHead({ drag, children }: { drag: Drag; children: React.ReactNode }) {
+  return (
+    <GestureDetector gesture={drag.headGesture}>
+      <View collapsable={false}>{children}</View>
+    </GestureDetector>
+  );
+}
+
 /** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend */
 export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, onLayout, ...props }, ref) {
   return (

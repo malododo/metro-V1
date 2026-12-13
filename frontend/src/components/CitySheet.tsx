@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll } from "@/src/components/Sheet";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll, SheetHead } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -62,8 +62,10 @@ export function CitySheet({
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
         <SheetBody drag={drag}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + lift.kb }]} testID="city-sheet">
-          <View style={s.grabber} />
-          <Text style={s.title}>{title}</Text>
+          <SheetHead drag={drag}>
+            <View style={s.grabber} />
+            <Text style={s.title}>{title}</Text>
+          </SheetHead>
           <View style={s.search}>
             <Lucide name="search" size={18} color={colors.muted} />
             <TextInput

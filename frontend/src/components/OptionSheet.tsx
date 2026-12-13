@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { Pressable, View } from "react-native";
-import { SHEET_APRON, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll } from "@/src/components/Sheet";
+import { SHEET_APRON, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll, SheetHead } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -33,8 +33,10 @@ export function OptionSheet<T extends string>({
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <SheetBody drag={drag}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 }]} testID={testID}>
-          <View style={s.grabber} />
-          <Text style={s.title}>{title}</Text>
+          <SheetHead drag={drag}>
+            <View style={s.grabber} />
+            <Text style={s.title}>{title}</Text>
+          </SheetHead>
           <SheetScroll drag={drag} style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
             <View style={s.card}>
               {options.map((o, i) => {
