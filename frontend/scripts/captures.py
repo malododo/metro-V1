@@ -818,6 +818,77 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         shot(page, "v1335-2-horaires", "Horaires › Choisir sur la carte : la même barre")
         page.close()
 
+    if want("v14audit"):
+        # 13/12 (V14, inventaire du style) : les pages de la version actuelle, une par une, pour les maquettes avant / après
+        ACCA = {"email": "matthew@exemple.fr", "name": "Matthew", "devices": [{"id": "CAPT01", "name": "Salon"}], "shared": [],
+                "prefs": {}, "birthday": {"day": 16, "month": 8, "year": None}, "city": "Paris", "email_verified": True, "mail_ready": True,
+                "auto_backup": True, "backup_at": "2026-12-05T03:00:00Z", "color": "#0A84FF"}
+        PLA = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"label": "12 rue des Abbesses", "city": "Paris", "lat": 48.8845, "lon": 2.3387}},
+               {"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.8422, "lon": 2.3211, "label": "Montparnasse"}}]
+
+        def with_placesa(r, *_):
+            try:
+                resp = r.fetch()
+                d = resp.json()
+                if isinstance(d, dict) and "device_id" in d:
+                    d["places"] = PLA
+                return r.fulfill(response=resp, body=json.dumps(d))
+            except Exception:  # noqa: BLE001
+                return r.continue_()
+
+        def audit(route, name, note, wait=5000, after=None, bas=False, acct=True):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + ('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));\n' if acct else ""))
+                page = c2.new_page()
+                page.route(re.compile(rf".*/devices/{CODE}(\?.*)?$"), with_placesa)
+                if acct:
+                    page.route("**/api/account", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=json.dumps(ACCA)))
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(wait)
+                ok = after(page) if after else True
+                if ok is not False:
+                    shot(page, name, note)
+                    if bas:
+                        scroll_all(page)
+                        shot(page, name + "-bas", note + " (bas)")
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
+        audit("/settings", "a-reglages", "Réglages", bas=True)
+        audit("/reglages/compte", "a-compte", "Compte")
+        audit("/reglages/compte?vue=moi", "a-moi", "Compte › Moi")
+        audit("/reglages/apparence", "a-apparence", "Apparence")
+        audit("/reglages/couleur", "a-couleur", "Apparence › Couleur", bas=True)
+        audit("/reglages/envoyer?tab=message", "a-envoyer-message", "Envoyer à l'écran › Message", bas=True)
+        audit("/reglages/envoyer?tab=dessin", "a-envoyer-dessin", "Envoyer à l'écran › Dessin")
+        audit("/reglages/reveils", "a-reveils", "Réveils et son", bas=True)
+        audit("/reglages/planning?from=home", "a-programme", "Programme", wait=4000)
+        audit("/reglages/planning?from=home", "a-programme-moment", "Programme › Nouveau moment", wait=4000,
+              after=lambda pg: tap(pg, "moment-add", 1400) and tap(pg, "slot-screen-clock", 600))
+        audit("/itineraire", "a-prevenir", "Trajet › Me prévenir", wait=12000, after=lambda pg: tap(pg, "journey-act-warn", 1800))
+        audit("/itineraire", "a-trajet", "Trajet : la réponse", wait=12000)
+        audit("/reglages/objets", "a-mes-ecrans", "Mes écrans")
+        audit("/reglages/notifications", "a-notifications", "Notifications", bas=True)
+        audit("/reglages/carte", "a-carte", "Réglages › Carte", bas=True)
+        audit("/reglages/ecran", "a-reglages-ecran", "Réglages de l'écran", bas=True)
+        audit("/reglages/objet", "a-objet", "L'objet", bas=True)
+        audit("/reglages/agenda", "a-agenda", "Agenda", bas=True)
+        audit("/reglages/hors-ligne", "a-hors-ligne", "Hors ligne")
+        audit("/reglages/accessibilite", "a-accessibilite", "Accessibilité")
+        audit("/reglages/apropos", "a-apropos", "À propos")
+        audit("/reglages/maison", "a-maison", "Maison")
+        audit("/reglages/marche", "a-marche", "Temps de marche")
+        audit("/reglages/horloge", "a-horloge", "Horloge", bas=True)
+        audit("/reglages/transport", "a-transport", "Transport (style de l'écran)", bas=True)
+        audit("/reglages/installer", "a-installer", "Installer le programme")
+        audit("/reglages/aide", "a-aide", "Aide")
+        audit("/departs", "a-mes-lieux", "Mes lieux", wait=8000, bas=True)
+        audit("/dashboard", "a-accueil-ecran", "Accueil › Mon écran", wait=6000)
+        audit("/dashboard", "a-accueil-transports", "Accueil › Mes transports", wait=6000, after=lambda pg: tap(pg, "home-tab-telephone", 2500), bas=True)
+
     if want("v1334"):
         # 11/12 (12.5.34) : Nouveau moment, maquette v13-heure A (Début / Fin en lignes, la petite roue)
         page = open_page(ctx, "/reglages/planning?from=home", 4000)
