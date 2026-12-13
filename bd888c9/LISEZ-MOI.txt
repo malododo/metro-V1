@@ -1,0 +1,44 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-13 13:43 UTC
+01-a-reglages.png : Réglages
+02-a-reglages-bas.png : Réglages (bas)
+03-a-compte.png : Compte
+04-a-moi.png : Compte › Moi
+05-a-apparence.png : Apparence
+06-a-couleur.png : Apparence › Couleur
+07-a-couleur-bas.png : Apparence › Couleur (bas)
+08-a-envoyer-message.png : Envoyer à l'écran › Message
+09-a-envoyer-message-bas.png : Envoyer à l'écran › Message (bas)
+10-a-envoyer-dessin.png : Envoyer à l'écran › Dessin
+11-a-reveils.png : Réveils et son
+12-a-reveils-bas.png : Réveils et son (bas)
+13-a-programme.png : Programme
+14-a-programme-moment.png : Programme › Nouveau moment
+15-a-prevenir.png : Trajet › Me prévenir
+16-a-trajet.png : Trajet : la réponse
+17-a-mes-ecrans.png : Mes écrans
+18-a-notifications.png : Notifications
+19-a-notifications-bas.png : Notifications (bas)
+20-a-carte.png : Réglages › Carte
+21-a-carte-bas.png : Réglages › Carte (bas)
+22-a-reglages-ecran.png : Réglages de l'écran
+23-a-reglages-ecran-bas.png : Réglages de l'écran (bas)
+24-a-objet.png : L'objet
+25-a-objet-bas.png : L'objet (bas)
+26-a-agenda.png : Agenda
+27-a-agenda-bas.png : Agenda (bas)
+28-a-hors-ligne.png : Hors ligne
+29-a-accessibilite.png : Accessibilité
+30-a-apropos.png : À propos
+31-a-maison.png : Maison
+32-a-marche.png : Temps de marche
+33-a-horloge.png : Horloge
+34-a-horloge-bas.png : Horloge (bas)
+35-a-transport.png : Transport (style de l'écran)
+36-a-transport-bas.png : Transport (style de l'écran) (bas)
+37-a-installer.png : Installer le programme
+38-a-aide.png : Aide
+39-a-mes-lieux.png : Mes lieux
+40-a-mes-lieux-bas.png : Mes lieux (bas)
+41-a-accueil-ecran.png : Accueil › Mon écran
+42-a-accueil-transports.png : Accueil › Mes transports
+43-a-accueil-transports-bas.png : Accueil › Mes transports (bas)
