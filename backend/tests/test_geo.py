@@ -124,3 +124,34 @@ def test_photon_pause_after_two_failures():
     out = asyncio.run(geo.search_full(Client(), "tour eiffel", NEAR["paris"]))
     assert calls["photon"] == 4 and out["sources"]["why"]["osm"] == "pause" and out["results"][0]["label"].startswith("Tour Eiffel")
     geo._OSM.update(fails=0, pause_until=0.0)
+
+
+def test_budget_answers_without_the_slowest_source():
+    """V14, point 1 : avec un temps limite, on classe ce qui est arrivé ; la source trop lente est notée « budget »."""
+    import asyncio
+    import time
+
+    key = "paris|tour eiffel"
+    r = DATA[key]
+
+    class Resp:
+        def __init__(self, j):
+            self.status_code, self._j = 200, j
+
+        def json(self):
+            return self._j
+
+    class Client:
+        async def get(self, url, timeout=None):
+            if "photon" in url:
+                await asyncio.sleep(5)  # Photon très lent
+                return Resp(r["photon"])
+            if "wikipedia" in url:
+                return Resp({})
+            return Resp(r["ign_poi"] if "index=poi" in url else r["ign_addr"])
+
+    t0 = time.time()
+    out = asyncio.run(geo.search_full(Client(), "tour eiffel", NEAR["paris"], budget=0.3))
+    assert time.time() - t0 < 1.5
+    assert out["sources"]["why"]["osm"] == "budget"
+    assert out["results"] and out["results"][0]["label"] == "Tour Eiffel"

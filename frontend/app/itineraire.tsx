@@ -14,6 +14,8 @@ import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { pickOnMap } from "@/src/mapPick";
+import { Hit, Mine, usePlaceSearch } from "@/src/placeSearch";
+import { PlaceCard, SearchResults } from "@/src/components/SearchResults";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -411,8 +413,16 @@ export default function JourneyPage() {
     return ll ? [{ id: b.id, lat: ll.lat, lon: ll.lon }] : [];
   }), searching);
   const near = fromLL ?? (home ? { lat: home.lat, lon: home.lon } : null);
-  const res = useQuery({ queryKey: ["search", deb, near?.lat], enabled: searching && deb.length >= 2, queryFn: () => searchStations(deb, near?.lat, near?.lon), refetchInterval: searchRefetch, staleTime: 60000 });
-  const addr = useQuery({ queryKey: ["search-addr", deb], enabled: searching && deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000 });
+  // V14, point 1 : une seule liste — vos lieux et vos récents (dès la première lettre), puis les stations, puis les
+  // lieux et adresses — qui ne se vide plus à chaque lettre (src/placeSearch.ts)
+  const mine = useMemo(() => mineOf(places.map(placeEnd), recentEnds.flatMap(([a, b]) => [b, a])), [places, recentEnds]);
+  const found = usePlaceSearch(deb, near, mine.list, searching);
+  // un lieu ou une adresse : sa fiche d'abord (la petite carte, « Déplacer le point »), puis « Y aller »
+  const [card, setCard] = useState<CardPlace | null>(null);
+  const pickHit = (h: Hit) => {
+    if (h.type === "place") return haptic("select"), Keyboard.dismiss(), setCard(cardOf(h));
+    pick(endOfHit(h, mine.ends));
+  };
   const startEdit = (f: "from" | "to") => {
     haptic("select");
     setEditing(f);
@@ -821,42 +831,9 @@ export default function JourneyPage() {
           {searching && !expanded ? (
             deb ? (
               <>
-                {/* on tape : les stations (avec leur ligne) et les adresses (avec la distance) */}
+                {/* on tape : une seule liste — vos lieux, les stations, puis les lieux et adresses (V14, point 1) */}
                 <Text style={s.tHead}>{t("Résultats")}</Text>
-                {(res.isFetching || addr.isFetching) && !(res.data?.stations ?? []).length && !(addr.data ?? []).length ? <ActivityIndicator color={colors.muted} style={{ marginVertical: 18 }} /> : null}
-                {(res.data?.stations ?? []).length || (addr.data ?? []).length ? (
-                  <View style={[s.tList, { backgroundColor: g.card }]}>
-                    {(res.data?.stations ?? []).slice(0, 6).map((st, i) => (
-                      <Pressable key={st.id} testID={`route-station-${i}`} onPress={() => pick({ id: st.id, name: st.name, sub: [st.city, st.network_label].filter(Boolean).join(" · ") })} style={({ pressed }) => [s.qRow, i > 0 && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                        <View style={[s.tRound, { backgroundColor: colors.brandHalo }]}>
-                          {st.lines?.[0] ? <LineBadge line={st.lines[0]} /> : <Lucide name={(MODE_ICON_OF[st.modes?.[0] ?? "metro"] ?? "map-pin") as any} size={17} color={colors.brandPrimary} />}
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={s.tRowTitle} numberOfLines={1}>{bolden(st.name, deb, s.tRowBold)}</Text>
-                          <Text style={s.tRowSub} numberOfLines={1}>{[t("Station"), st.lines?.length ? st.lines.slice(0, 3).map((l) => l.code).join(", ") : null, st.city].filter(Boolean).join(" · ")}</Text>
-                        </View>
-                        {st.distance_m != null ? <Text style={s.tRowRight}>{distTxt(st.distance_m)}</Text> : null}
-                      </Pressable>
-                    ))}
-                    {(addr.data ?? []).slice(0, 4).map((x, i) => {
-                      const d = near ? Math.round(haversine(near.lat, near.lon, x.lat, x.lon)) : null;
-                      const first = i === 0 && !(res.data?.stations ?? []).length;
-                      return (
-                        <Pressable key={x.id} testID={`route-addr-${i}`} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} style={({ pressed }) => [s.qRow, !first && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                          <View style={[s.tRound, { backgroundColor: "#FF3B301A" }]}>
-                            <Lucide name={placeIcon(x) as any} size={17} color="#FF3B30" />
-                          </View>
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={s.tRowTitle} numberOfLines={1}>{bolden(x.street || x.label, deb, s.tRowBold)}</Text>
-                            {x.city ? <Text style={s.tRowSub} numberOfLines={1}>{x.city}</Text> : null}
-                          </View>
-                          {d != null ? <Text style={s.tRowRight}>{distTxt(d)}</Text> : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
-                {deb.length >= 3 && res.isSuccess && addr.isSuccess && !(res.data?.stations ?? []).length && !(addr.data ?? []).length ? <Text style={s.lead}>{t("Rien trouvé. Essayez le nom de la station ou de la rue, puis la ville.")}</Text> : null}
+                <SearchResults hits={found.hits} q={deb} loading={found.loading} nothing={found.nothing} card={g.card} onPick={pickHit} testID="route" />
               </>
             ) : (
               <>
@@ -1076,6 +1053,16 @@ export default function JourneyPage() {
         returnText={returnText}
       />
       <WakePlan j={plan} dest={to?.name ?? ""} onClose={() => setPlan(null)} onDone={(msg) => (setPlan(null), flash(t(msg)))} />
+      <PlaceCard
+        place={card}
+        action={t(field === "from" ? "Partir d’ici" : "Y aller")}
+        onClose={() => setCard(null)}
+        onConfirm={(p) => {
+          const c = card;
+          setCard(null);
+          if (c) pick(coordEnd(c.name, p.lat, p.lon, { sub: c.sub }));
+        }}
+      />
       <TimeSheet visible={sheet === "time"} value={when} onClose={() => setSheet(null)} onSave={(w) => (setWhen(w), setSheet(null))} />
       <Sheet visible={sheet === "options"} title={t("Options")} onClose={() => setSheet(null)} testID="journey-options-sheet">
         {from && to ? <ToggleRow icon="star" tint="#FF9500" label="Trajet favori" sub="En haut de la liste quand vous cherchez" value={fav} onChange={toggleFav} testID="journey-fav-toggle" /> : null}
@@ -1354,6 +1341,27 @@ const llOf = (e: End | null) => {
 };
 const placeEnd = (p: { name: string; icon: string; address: { lat: number; lon: number; label?: string } }): End =>
   coordEnd(p.name, p.address.lat, p.address.lon, { icon: p.icon, sub: p.address.label });
+
+// V14, point 1 : vos lieux et vos récents pour la liste de recherche, et ce qu'on garde quand on en choisit un
+function mineOf(placeEnds: End[], recentEnds: End[]) {
+  const ends = new Map<string, End>();
+  const list: Mine[] = [];
+  const all: [End, boolean][] = [...placeEnds.map((e): [End, boolean] => [e, false]), ...recentEnds.map((e): [End, boolean] => [e, !e.icon])];
+  for (const [e, recent] of all) {
+    if (ends.has(e.id) || e.icon === "locate") continue; // « Ma position » d'hier n'est plus là où vous êtes
+    ends.set(e.id, e);
+    const ll = llOf(e);
+    list.push({ id: e.id, name: e.name, sub: e.sub, icon: e.icon, lat: ll?.lat, lon: ll?.lon, recent });
+  }
+  return { list, ends };
+}
+type CardPlace = { name: string; sub?: string; lat: number; lon: number; dist: number | null };
+const cardOf = (h: Extract<Hit, { type: "place" }>): CardPlace => ({ name: h.p.street || h.p.label, sub: h.p.city, lat: h.p.lat, lon: h.p.lon, dist: h.dist });
+function endOfHit(h: Hit, ends: Map<string, End>): End {
+  if (h.type === "mine") return ends.get(h.mine.id) ?? { id: h.mine.id, name: h.mine.name, sub: h.mine.sub, icon: h.mine.icon };
+  if (h.type === "station") return { id: h.st.id, name: h.st.name, sub: [h.st.city, h.st.network_label].filter(Boolean).join(" · ") };
+  return coordEnd(h.p.street || h.p.label, h.p.lat, h.p.lon, { sub: h.p.city });
+}
 
 // Une ligne de la carte Départ / Arrivée : le rond bleu du départ, le carré rouge de l'arrivée, le nom, l'adresse
 function EndRow({ kind, end, onPress, testID }: { kind: "from" | "to"; end: End | null; onPress: () => void; testID: string }) {

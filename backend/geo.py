@@ -355,10 +355,12 @@ async def search(client, q: str, near: Optional[Dict[str, float]], lang: str = "
 
 
 async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: str = "fr", limit: int = 8,
-                      photon: Optional[Dict[str, list]] = None) -> Dict[str, Any]:
+                      photon: Optional[Dict[str, list]] = None, budget: Optional[float] = None) -> Dict[str, Any]:
     """Les trois sources en même temps (chacune peut manquer : on fait avec les autres), puis le classement.
     `photon` : les réponses d'OpenStreetMap (Photon) déjà faites par le téléphone — Photon refuse parfois les serveurs
-    partagés comme celui de Render ; le téléphone, lui, passe. Rend {"results", "sources": {"ign", "poi", "osm"}}."""
+    partagés comme celui de Render ; le téléphone, lui, passe. Rend {"results", "sources": {"ign", "poi", "osm"}}.
+    `budget` (V14, point 1) : au bout de ce nombre de secondes, on classe ce qui est arrivé, sans attendre la source la
+    plus lente (elle est notée « budget » dans `sources.why`, et la réponse n'est pas gardée en mémoire)."""
     import asyncio
 
     b = f"&lat={near['lat']:.4f}&lon={near['lon']:.4f}" if near else ""
@@ -398,10 +400,23 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
     wl = lang if lang in WIKI_LANGS else "fr"
     reqs.append(get(f"https://{wl}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search"
                     f"&gsrsearch={e}&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max"))
-    ign_a, ign_p, ph_near, ph_known, wiki = await asyncio.gather(*reqs)
+    if budget:
+        tasks = [asyncio.ensure_future(r) for r in reqs]
+        await asyncio.wait(tasks, timeout=budget)
+        got = []
+        for tk, tag in zip(tasks, ("ign", "ign", "osm", "osm", "wiki")):
+            if tk.done() and not tk.cancelled() and tk.exception() is None:
+                got.append(tk.result())
+            else:
+                tk.cancel()
+                why.setdefault(tag, "budget")
+                got.append({})
+        ign_a, ign_p, ph_near, ph_known, wiki = got
+    else:
+        ign_a, ign_p, ph_near, ph_known, wiki = await asyncio.gather(*reqs)
     if paused:
         ph_near = ph_known = {}
-    elif not photon_given:
+    elif not photon_given and why.get("osm") != "budget":  # coupé par le temps limite : ce n'est pas une panne
         if ph_near or ph_known:
             _OSM["fails"] = 0
         else:
@@ -430,6 +445,6 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
         # « 8 rue charles banaudi » sans réponse : un dernier essai sans le numéro
         bare = re.sub(r"^\s*\d+\s*(bis|ter)?\s*,?\s*", "", q, flags=re.I)
         if bare != q and len(bare) >= 3:
-            return await search_full(client, bare, near, lang, limit, photon_in)
+            return await search_full(client, bare, near, lang, limit, photon_in, budget)
         return {"results": [], "sources": sources}
     return {"results": [public(c) for c in rank(q, cands, near, limit)], "sources": sources}

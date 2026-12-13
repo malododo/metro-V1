@@ -1172,21 +1172,22 @@ export const placeIcon = (a: { cat?: string; kind?: string }) => FOUND_ICONS[a.c
 
 // 9.0 : la recherche passe par le serveur (IGN adresses + IGN lieux + OpenStreetMap, classés ensemble : geo.py) ; si le
 // serveur ne répond pas, l'ancienne recherche directe prend le relais
-export async function searchAddress(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
+// V14, point 1 : `fast` demande au serveur de répondre au bout de 2 s avec ce qui est arrivé (voir geo_search)
+export async function searchAddress(q: string, near?: { lat: number; lon: number } | null, fast = false): Promise<AddressResult[]> {
   const at = near ?? biasPoint;
   // Photon (OpenStreetMap) refuse parfois le serveur, hébergé chez Render avec beaucoup d'autres : le téléphone lui
   // demande donc aussi, en même temps, et passe ses réponses au serveur s'il le faut pour tout classer ensemble
   const mine = Promise.all([photonRaw(q, at, 0.3), photonRaw(q, at, 0.6, 9)]).catch(() => [[], []] as unknown[][]);
   try {
     const where = at ? `&lat=${at.lat.toFixed(4)}&lon=${at.lon.toFixed(4)}` : "";
-    const r = await api<{ results: AddressResult[]; sources?: { osm: boolean } }>(`/geo/search?q=${encodeURIComponent(q.trim())}${where}&lang=${getLang()}`, { timeout: 8000 });
+    const r = await api<{ results: AddressResult[]; sources?: { osm: boolean } }>(`/geo/search?q=${encodeURIComponent(q.trim())}${where}&lang=${getLang()}${fast ? "&fast=1" : ""}`, { timeout: 8000 });
     if (r?.sources && !r.sources.osm) {
       const [nearF, knownF] = await mine;
       if (nearF.length || knownF.length) {
         const r2 = await api<{ results: AddressResult[] }>("/geo/search", {
           method: "POST",
           timeout: 8000,
-          body: JSON.stringify({ q: q.trim(), lat: at?.lat ?? null, lon: at?.lon ?? null, lang: getLang(), near: nearF, known: knownF }),
+          body: JSON.stringify({ q: q.trim(), lat: at?.lat ?? null, lon: at?.lon ?? null, lang: getLang(), near: nearF, known: knownF, ...(fast ? { fast: true } : {}) }),
         }).catch(() => null);
         if (r2?.results?.length) return r2.results;
       }

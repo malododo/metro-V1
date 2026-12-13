@@ -393,7 +393,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       let pl: AddressResult[] | null = qq.length >= 3 ? null : [];
       const show = () => {
         if (!live) return;
-        setResults({ stations: st ?? [], places: (pl ?? []).slice(0, 5) });
+        // V14, point 1 : tant que les nouvelles réponses ne sont pas là, on garde les anciennes (la liste ne saute plus)
+        setResults((prev) => ({ stations: st ?? prev?.stations ?? [], places: pl ? pl.slice(0, 5) : prev?.places ?? [] }));
         if (st && pl) setSearching(false);
       };
       const ask = (left: number) =>
@@ -407,7 +408,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           .then((x) => ((st = x), show()));
       ask(3);
       if (qq.length >= 3)
-        searchAddress(qq, c)
+        searchAddress(qq, c, true)
           .catch(() => [] as AddressResult[])
           .then((x) => ((pl = x), show()));
     }, 220);

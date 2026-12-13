@@ -65,18 +65,25 @@ export function PlaceAddress() {
       return;
     }
     setLoading(true);
+    // V14, point 1 : les adresses déjà trouvées restent affichées pendant qu'on tape, et une réponse arrivée en retard
+    // (pour un texte qu'on a déjà changé) n'écrase jamais la plus récente
+    let live = true;
     const h = setTimeout(async () => {
       try {
-        const r = await searchAddress(q, near ? { lat: near.lat, lon: near.lon } : null);
+        const r = await searchAddress(q, near ? { lat: near.lat, lon: near.lon } : null, true);
+        if (!live) return;
         setResults(r);
         setError(r.length ? null : t("Aucune adresse trouvée"));
       } catch {
-        setError(t("Recherche impossible. Vérifiez votre connexion."));
+        if (live) setError(t("Recherche impossible. Vérifiez votre connexion."));
       } finally {
-        setLoading(false);
+        if (live) setLoading(false);
       }
-    }, 300);
-    return () => clearTimeout(h);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
@@ -161,10 +168,10 @@ export function PlaceAddress() {
         ) : null}
       </View>
 
-      {loading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 16 }} /> : null}
+      {loading && !results.length ? <ActivityIndicator color={colors.muted} style={{ marginTop: 16 }} /> : null}
       {error && !loading ? <Text style={s.error}>{error}</Text> : null}
 
-      {shown.length && !loading ? (
+      {shown.length ? (
         <Group title="Adresses" footer={places.length ? "Les adresses près de vos lieux passent en premier, avec le bon numéro." : undefined}>
           {shown.map((r, i) => row(r, i))}
           {close.length && far.length ? (

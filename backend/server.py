@@ -3520,18 +3520,25 @@ _GEO_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
 _GEO_CLIENT: Optional[httpx.AsyncClient] = None
 
 
+GEO_BUDGET = 2.0  # V14, point 1 : secondes au plus pour une recherche de lieux « rapide »
+
+
 @api_router.get("/geo/search")
 async def geo_search(q: str = Query(min_length=2, max_length=120), lat: Optional[float] = Query(default=None, ge=-90, le=90),
-                     lon: Optional[float] = Query(default=None, ge=-180, le=180), lang: str = "fr", limit: int = 8):
+                     lon: Optional[float] = Query(default=None, ge=-180, le=180), lang: str = "fr", limit: int = 8,
+                     fast: bool = False):
     """Une adresse, une rue, une ville, un sommet, un monument, une gare, un magasin… le meilleur d'IGN et d'OpenStreetMap,
-    classé (geo.py). Gardé une heure (même recherche au même endroit). `sources` dit qui a répondu."""
+    classé (geo.py). Gardé une heure (même recherche au même endroit). `sources` dit qui a répondu.
+    `fast` (V14, point 1, appli 14 et après) : on répond au bout de 2 s avec ce qui est arrivé, sans attendre la source la
+    plus lente. Les anciennes versions de l'appli ne l'envoient pas : pour elles, rien ne change."""
     near = {"lat": lat, "lon": lon} if lat is not None and lon is not None else None
     key = f"{geo.norm(q)}|{round((lat or 0) * 50) / 50}|{round((lon or 0) * 50) / 50}|{lang}|{limit}"
     hit = _GEO_CACHE.get(key)
     if hit and time.time() - hit[0] < 3600:
         return {"results": hit[1], "sources": {"ign": True, "poi": True, "osm": True}}
-    out = await geo.search_full(_geo_client(), q.strip(), near, (lang or "fr")[:2], max(1, min(limit, 12)))
-    if out["results"] and out["sources"]["osm"]:  # gardée seulement si complète
+    out = await geo.search_full(_geo_client(), q.strip(), near, (lang or "fr")[:2], max(1, min(limit, 12)), budget=GEO_BUDGET if fast else None)
+    cut = "budget" in (out["sources"].get("why") or {}).values()
+    if out["results"] and out["sources"]["osm"] and not cut:  # gardée seulement si complète
         _GEO_CACHE[key] = (time.time(), out["results"])
     while len(_GEO_CACHE) > 600:
         _GEO_CACHE.popitem(last=False)
@@ -3553,6 +3560,7 @@ class GeoSearchIn(BaseModel):
     limit: int = Field(default=8, ge=1, le=12)
     near: List[dict] = Field(default_factory=list, max_length=12)   # réponses de Photon faites par le téléphone
     known: List[dict] = Field(default_factory=list, max_length=12)
+    fast: bool = False  # V14, point 1 : voir geo_search
 
 
 @api_router.post("/geo/search")
@@ -3562,7 +3570,7 @@ async def geo_search_with(body: GeoSearchIn):
     near = {"lat": body.lat, "lon": body.lon} if body.lat is not None and body.lon is not None else None
     feats = lambda xs: [f for f in xs if isinstance(f, dict) and isinstance(f.get("geometry"), dict) and isinstance(f.get("properties"), dict)]
     return await geo.search_full(_geo_client(), body.q.strip(), near, (body.lang or "fr")[:2], body.limit,
-                                 photon={"near": feats(body.near), "known": feats(body.known)})
+                                 photon={"near": feats(body.near), "known": feats(body.known)}, budget=GEO_BUDGET if body.fast else None)
 
 
 @api_router.get("/map/stops")
