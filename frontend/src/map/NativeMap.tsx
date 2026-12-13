@@ -7,7 +7,7 @@
 // Utilisée seulement si l'APK contient le moteur natif (nativeMapAvailable) et que le Labo ne demande pas l'ancienne.
 import { SPRING } from "@/src/motion";
 import React, { forwardRef, startTransition, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Animated, Platform, StyleSheet, Text, View } from "react-native";
+import { Animated, AppState, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { BACKEND } from "@/src/api";
@@ -367,12 +367,33 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
 
   // ------------------------------------------------------------ le fond vectoriel ne vient pas : images en secours
   const loaded = useRef(false);
+  // V14 (Malo, 13/12 : « Plan » choisi mais la carte grise) : un fond vectoriel lent à venir (réseau faible, serveur
+  // d'OpenFreeMap lent) faisait passer la carte aux images grises d'Esri POUR TOUJOURS — la carte restant ouverte en
+  // arrière-plan, seul un redémarrage de l'appli rendait le fond choisi. Maintenant, en secours, on réessaie le vrai fond
+  // au bout de 30 s (et dès que l'appli revient au premier plan), une seule fois de plus : on garde alors le fond choisi.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    // le chronomètre ne sert qu'au premier essai : « chargement fini » peut ne jamais venir (une seule tuile qui manque
+    // suffit), et un nouveau chronomètre referait passer au gris une carte dont le fond est bien là
+    if (attempt > 0) return;
     const t = setTimeout(() => {
       if (!loaded.current) setRaster(true);
     }, 12000);
     return () => clearTimeout(t);
-  }, []);
+  }, [attempt]);
+  useEffect(() => {
+    if (!raster) return;
+    const retry = () => {
+      setRaster(false);
+      setAttempt((n) => n + 1);
+    };
+    const t = setTimeout(retry, 30000);
+    const sub = AppState.addEventListener("change", (st) => st === "active" && retry());
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [raster]);
 
   // ------------------------------------------------------------ gestes
   const idle = useRef<any>(null);
