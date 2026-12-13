@@ -608,9 +608,12 @@ export default function JourneyPage() {
   posRef.current = pos;
   const yRef = useRef(Y);
   yRef.current = Y;
+  const listRef = useRef<ScrollView>(null);
   const sheetTo = (d: Pos) => {
     setPos(d);
     haptic("select");
+    // hors du haut, la liste ne défile pas : elle repart de son début (rien de caché sous le haut de la feuille)
+    if (d !== "full" && expanded) (listRef.current?.scrollTo({ y: 0, animated: true }), (listTop.current = true));
     Animated.spring(sheetDy, { toValue: yRef.current[d], useNativeDriver: true, ...SPRING }).start();
   };
   const listTop = useRef(true); // la liste de la feuille est-elle tout en haut ?
@@ -660,19 +663,23 @@ export default function JourneyPage() {
   const listGesture = useNativeGesture({});
   const listPan = usePanGesture({
     runOnJS: true,
-    activeOffsetY: 10,
+    // V14 (Malo, 13/12 : « je veux agrandir et réduire la feuille en glissant dedans, pas avec la pilule » ; « toute
+    // petite, je peux encore faire défiler dedans ») : comme Plans — tant que la feuille n'est pas tout en haut, glisser
+    // n'importe où dedans la monte ou la descend (sa liste ne défile pas) ; tout en haut, la liste défile, et la
+    // feuille ne redescend que si l'on tire vers le bas avec la liste revenue tout en haut
+    activeOffsetY: [-10, 10],
     failOffsetX: [-24, 24],
     simultaneousWith: listGesture,
     onBegin: () => {
-      cDrag.current.ok = listTop.current;
+      cDrag.current.ok = posRef.current !== "full" || listTop.current;
       cDrag.current.base = null;
     },
     onUpdate: (e: { translationY: number }) => {
       const c = cDrag.current;
       if (!c.ok) return;
       if (c.base == null) {
-        // un geste qui commence vers le haut fait défiler la liste : la feuille ne bouge pas de tout ce geste
-        if (e.translationY < 0) return void (c.ok = false);
+        // feuille tout en haut : un geste qui commence vers le haut fait défiler la liste (la feuille ne bouge pas)
+        if (posRef.current === "full" && e.translationY < 0) return void (c.ok = false);
         c.base = e.translationY;
         c.grab = yRef.current[posRef.current];
         sheetDy.stopAnimation((v) => (c.grab = v));
@@ -790,6 +797,8 @@ export default function JourneyPage() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={!(expanded && best)}
+          scrollEnabled={!(expanded && best) || pos === "full"}
+          ref={listRef}
           scrollEventThrottle={16}
           onScroll={(e) => (listTop.current = e.nativeEvent.contentOffset.y <= 2)}
         >
