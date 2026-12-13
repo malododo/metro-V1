@@ -697,7 +697,10 @@ export default function JourneyPage() {
   const mapBottom = down ? PEEK - 20 : midH - 24;
 
   // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
-  const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0, mapBottom]);
+  // V14 (Malo, 13/12 : « quand je ferme la feuille, ça fait bouger la carte ») : la carte ne se recadre plus quand la
+  // feuille change de hauteur (comme Plans ou Google Maps, la feuille glisse sur une carte immobile) ; seulement à
+  // l'ouverture et quand on choisit un autre trajet, pour la partie visible à ce moment-là
+  const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0]);
   useEffect(() => {
     const pts: [number, number][] = [];
     if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
@@ -938,17 +941,17 @@ export default function JourneyPage() {
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tTiles} style={{ marginHorizontal: -16 }} keyboardShouldPersistTaps="handled">
                   {field === "from" ? (
-                    <PlaceTile icon="locate" tint={colors.brandPrimary} name={t("Ma position")} sub={locating ? t("Recherche…") : t("Ici")} onPress={myPosition} testID="journey-tile-here" />
+                    <PlaceTile icon="locate" tint={colors.brandPrimary} name={t("Ma position")} busy={locating} onPress={myPosition} testID="journey-tile-here" />
                   ) : null}
                   {places.map((p, i) => {
                     const other = field === "from" ? to : from;
                     if (other && placeEnd(p).id === other.id) return null;
                     const mins = placeTimes[p.id];
                     return (
-                      <PlaceTile key={p.id} icon={lucideOf(p.icon)} tint={PLACE_TINT[p.icon] ?? colors.brandPrimary} name={p.name} sub={mins && field === "to" ? `${mins} min` : (p.address.label ?? "").split(",")[0]} onPress={() => pick(placeEnd(p))} testID={`journey-place-${i}`} />
+                      <PlaceTile key={p.id} icon={lucideOf(p.icon)} tint={PLACE_TINT[p.icon] ?? colors.brandPrimary} name={p.name} mins={mins && field === "to" ? mins : undefined} onPress={() => pick(placeEnd(p))} testID={`journey-place-${i}`} />
                     );
                   })}
-                  <PlaceTile icon="map" tint="#30B0C7" name={t("Sur la carte")} sub={t("Un point")} onPress={onMap} testID="journey-tile-map" />
+                  <PlaceTile icon="map" tint="#30B0C7" name={t("Sur la carte")} onPress={onMap} testID="journey-tile-map" />
                 </ScrollView>
 
                 {favs.length ? (
@@ -1190,16 +1193,26 @@ function bolden(name: string, q: string, bold: any): React.ReactNode {
     </>
   );
 }
-function PlaceTile({ icon, tint, name, sub, onPress, testID }: { icon: string; tint: string; name: string; sub?: string; onPress: () => void; testID: string }) {
+// V14 (Malo, 13/12 : « Maison de vacances » rapetissait pour tenir, et l'adresse coupée ne se lisait pas) : le nom seul,
+// à la même taille pour tous, sur deux lignes si besoin ; la durée (quand on la connaît) en pastille à côté de l'icône
+function PlaceTile({ icon, tint, name, mins, busy, onPress, testID }: { icon: string; tint: string; name: string; mins?: number; busy?: boolean; onPress: () => void; testID: string }) {
   const s = useStyles();
   const g = useGrouped();
   return (
-    <PressableScale onPress={onPress} scaleTo={0.96} style={[s.tTile, { backgroundColor: g.card }]} testID={testID}>
-      <View style={[s.tTileIcon, { backgroundColor: tint }]}>
-        <Lucide name={icon as any} size={19} color="#FFFFFF" />
+    <PressableScale onPress={onPress} scaleTo={0.96} style={[s.tTile, { backgroundColor: g.card }]} testID={testID} accessibilityLabel={mins ? `${name}, ${mins} min` : name}>
+      <View style={s.tTileTop}>
+        <View style={[s.tTileIcon, { backgroundColor: tint }]}>
+          <Lucide name={icon as any} size={19} color="#FFFFFF" />
+        </View>
+        {mins ? (
+          <View style={[s.tTileChip, { backgroundColor: tint + "24" }]}>
+            <Text style={[s.tTileChipText, { color: tint }]} numberOfLines={1}>{`${mins} min`}</Text>
+          </View>
+        ) : busy ? (
+          <ActivityIndicator size="small" color={tint} />
+        ) : null}
       </View>
-      <Text style={s.tTileName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{name}</Text>
-      {sub ? <Text style={s.tTileSub} numberOfLines={1}>{sub}</Text> : null}
+      <Text style={s.tTileName} numberOfLines={2}>{name}</Text>
     </PressableScale>
   );
 }
@@ -1375,11 +1388,12 @@ function shapeOf(j: Journey | null | undefined) {
 }
 // la carte d'un trajet : seulement ses lignes ; seul le trajet quand chaque morceau a son vrai tracé
 // (un vrai tracé a bien plus de points que d'arrêts ; sinon ce sont des traits droits d'arrêt en arrêt : on garde la ligne)
+// V14 (Malo, 13/12) : et seulement les stations des lignes du trajet (« stopsOf ») : les autres points ne servent à rien
 function lookOf(look: any, j: Journey | null | undefined) {
   const rides = j ? j.legs.filter((l) => l.kind === "ride") : [];
-  if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"] };
   const codes = [...new Set(rides.flatMap((l) => (l.line?.code ? [String(l.line.code)] : [])))];
-  return codes.length ? { ...look, only: codes } : look;
+  if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"], stopsOf: codes };
+  return codes.length ? { ...look, only: codes, stopsOf: codes } : { ...look, stopsOf: [] };
 }
 
 // V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir
@@ -1387,17 +1401,39 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   const s = useStyles();
   const ref = useRef<VectorMapHandle>(null);
   const H = height;
-  const pts: [number, number][] = [];
-  if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
-  if (a) pts.push([a.lon, a.lat]);
-  if (b) pts.push([b.lon, b.lat]);
-  const v = pts.length ? frameOf(pts, width, H, 22, 22) : null;
-  const key = v ? `${v.center.lat.toFixed(5)},${v.center.lon.toFixed(5)},${v.zoom.toFixed(2)},${dark ? 1 : 0},${pts.length}` : "";
+  // V14 (Malo, 13/12 : « la photo de l'itinéraire conseillé grésille et bug quelquefois ») : chaque petit changement
+  // refaisait la photo — la position du téléphone qui bouge de quelques mètres, ou le trajet recalculé chaque minute
+  // (mêmes lignes, tracé à peine différent) : la vraie carte remontait par-dessus le temps d'une nouvelle photo, d'où le
+  // grésillement. Maintenant la photo n'est refaite que si le trajet change vraiment (d'autres lignes, une autre arrivée)
+  // ou si l'on s'est déplacé de plus de 120 m ; et l'ancienne photo reste dessous pendant que la nouvelle s'affiche.
+  const aRef = useRef(a);
+  if (!a) aRef.current = null;
+  else if (!aRef.current || metersApart(a, aRef.current) > 120) aRef.current = a;
+  const sa = aRef.current;
+  const sig = shape
+    ? (shape as any).features
+        .map((f: any) => {
+          const c = f.geometry.coordinates;
+          const e = c[c.length - 1];
+          return `${f.properties.walk ? "w" : f.properties.color}:${e[0].toFixed(3)},${e[1].toFixed(3)}`;
+        })
+        .join("|")
+    : "";
+  const key = sa || b || sig ? [sa ? `${sa.lat.toFixed(4)},${sa.lon.toFixed(4)}` : "", b ? `${b.lat.toFixed(4)},${b.lon.toFixed(4)}` : "", sig, dark ? 1 : 0, Math.round(width), H].join(";") : "";
+  const v = useMemo(() => {
+    const pts: [number, number][] = [];
+    if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
+    if (sa) pts.push([sa.lon, sa.lat]);
+    if (b) pts.push([b.lon, b.lat]);
+    return pts.length ? frameOf(pts, width, H, 22, 22) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   // V14 (Malo, 13/12, vidéo : la vignette se dédouble et saute quand on fait défiler la page) : la vraie carte dessine
   // sur sa propre surface, qui ne suit pas le défilement d'une page (même souci que le raccourci Carte en V13). Comme le
   // raccourci : la carte est montée le temps de se dessiner, au bon cadrage, puis on en prend une photo, et c'est la
   // photo qu'on voit (et qui défile avec la page). Un autre trajet : une nouvelle carte, une nouvelle photo.
   const [photo, setPhoto] = useState<{ key: string; uri: string } | null>(null);
+  const [prev, setPrev] = useState<string | null>(null); // la photo d'avant, gardée dessous pendant que la nouvelle s'affiche
   const [readyKey, setReadyKey] = useState("");
   const live = !!v && photo?.key !== key;
   useEffect(() => {
@@ -1406,7 +1442,10 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
     let id: any;
     const take = async () => {
       const raw = await Promise.resolve(ref.current?.snap?.()).catch(() => null);
-      if (raw) setPhoto({ key, uri: /^(file|data|https?):/.test(raw) ? raw : `file://${raw}` });
+      if (raw) {
+        setPrev(photo?.uri ?? null);
+        setPhoto({ key, uri: /^(file|data|https?):/.test(raw) ? raw : `file://${raw}` });
+      }
       else if (tries++ < 2) id = setTimeout(take, 1500);
     };
     id = setTimeout(take, 1400); // le temps que les tuiles arrivent
@@ -1418,7 +1457,12 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
     <Pressable onPress={onPress} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
       {live ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={a} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
+          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
+        </View>
+      ) : null}
+      {prev ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <ExpoImage source={{ uri: prev }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
         </View>
       ) : null}
       {photo ? (
@@ -1432,6 +1476,12 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
       </View>
     </Pressable>
   );
+}
+
+// la distance (en mètres, à peu près) entre deux points proches
+function metersApart(p: { lat: number; lon: number }, q: { lat: number; lon: number }) {
+  const k = 111320;
+  return Math.hypot((p.lat - q.lat) * k, (p.lon - q.lon) * k * Math.cos((p.lat * Math.PI) / 180));
 }
 
 // le centre et le zoom (tuiles de 256 px, comme flyTo) qui montrent tous ces points dans une vue de w × h, avec des
@@ -2319,8 +2369,11 @@ const useStyles = makeStyles((c) => ({
   tTiles: { gap: 10, paddingHorizontal: 16 },
   tTile: { width: 104, height: 104, borderRadius: 22, padding: 12 },
   tTileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  tTileName: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, marginTop: 9 },
-  tTileSub: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted, marginTop: 1 },
+  tTileTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // (la pastille déborde un peu sur la marge de droite : « 45 min » tient à côté de l'icône dans 104 points)
+  tTileChip: { borderRadius: 100, paddingHorizontal: 6, paddingVertical: 2.5, marginRight: -6, flexShrink: 0 },
+  tTileChipText: { fontFamily: fonts.semibold, fontSize: 11 },
+  tTileName: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 18, color: c.onSurface, marginTop: 8 },
   tList: { borderRadius: 22, overflow: "hidden" },
   qRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   tRowSep: { borderTopWidth: StyleSheet.hairlineWidth },

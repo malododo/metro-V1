@@ -16,7 +16,7 @@
 export type MapType = "plans" | "transport" | "satellite" | "dark";
 export type Detail = "simple" | "normal" | "all";
 export type Show = { metro: boolean; rer: boolean; tram: boolean; bus: boolean; velib: boolean };
-export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[]; streets?: boolean; b3d?: boolean; only?: string[] };
+export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[]; streets?: boolean; b3d?: boolean; only?: string[]; stopsOf?: string[] };
 export type MapStyle = { version: 8; name: string; glyphs: string; light?: object; sources: Record<string, object>; layers: Layer[] };
 // une couche MapLibre (forme libre : la spécification est vérifiée par MapLibre lui-même)
 export type Layer = {
@@ -216,6 +216,12 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const shown1: unknown[] = o.hide?.length ? [["!", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", o.hide]]]] : [];
   // V13 (itinéraire) : seulement les lignes du trajet (leurs codes), pour que le trajet se lise d'un coup d'œil
   if (o.only) shown1.push(["in", ["upcase", ["to-string", ["get", "code"]]], ["literal", o.only.map((c) => c.toUpperCase())]]);
+  // V14 (Malo, 13/12 : « sur un itinéraire, les stations qui ne sont pas sur le trajet ne servent à rien ») : sur la carte
+  // d'un itinéraire, seulement les stations des lignes du trajet (« stopsOf » : leurs codes ; la liste des lignes d'une
+  // station voyage en texte JSON, d'où la recherche de « "code":"12" » dedans). Liste vide : aucune station.
+  const stopsOnly: unknown[] = o.stopsOf
+    ? [["any", false, ...[...new Set(o.stopsOf.flatMap((c) => [String(c), String(c).toUpperCase()]))].flatMap((c) => [["in", `"code":${JSON.stringify(String(c))}`, ["get", "lines"]], ...(/^\d+$/.test(String(c)) ? [["in", `"code":${c},`, ["get", "lines"]]] : [])])]]
+    : [];
   const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]], ...shown1];
   const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"], ...shown1];
   const busLines = lines.includes("bus");
@@ -357,19 +363,20 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "housenumber", type: "symbol", source: "omt", "source-layer": "housenumber", minzoom: 16.5,
       layout: { "text-field": ["get", "housenumber"], "text-font": R, "text-size": 10, ...vis(all && o.streets !== false) }, paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1 } },
     // ---------------------------------------------------------------- arrêts de bus (regroupés quand on dézoome)
-    { id: "qh-bus-cluster", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"], layout: vis(busOn),
+    // (V14 : aucun arrêt de bus sur la carte d'un itinéraire)
+    { id: "qh-bus-cluster", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"], layout: vis(busOn && !o.stopsOf),
       paint: { "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": 1.4, "circle-radius": ["step", ["get", "point_count"], 8, 10, 10, 30, 12] } },
     { id: "qh-bus-count", type: "symbol", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": B, "text-size": 10, "text-allow-overlap": true, ...vis(busOn) }, paint: { "text-color": p.busLabel } },
-    { id: "qh-bus", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["!", ["has", "point_count"]], layout: vis(busOn),
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": B, "text-size": 10, "text-allow-overlap": true, ...vis(busOn && !o.stopsOf) }, paint: { "text-color": p.busLabel } },
+    { id: "qh-bus", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["!", ["has", "point_count"]], layout: vis(busOn && !o.stopsOf),
       paint: { "circle-radius": lin(13, 2.4, 15, 3.8, 17, 5.6), "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": lin(13, 1.1, 16, 1.8) } },
     // ---------------------------------------------------------------- stations : rond blanc cerclé de la couleur de sa ligne ; les grandes correspondances en gros ronds blancs cerclés de noir
     { id: "qh-st", type: "circle", source: "qh-net", minzoom: simple ? 12.4 : all ? 10.8 : 11.4,
-      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 0], anyMode("heavy", heavy)], layout: vis(heavy.length > 0),
+      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 0], anyMode("heavy", heavy), ...stopsOnly], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(11, 1.6, 12, 2.4, 14, 4, 17, 6), "circle-color": "#FFFFFF", "circle-stroke-color": ["get", "color"],
         "circle-stroke-width": lin(11, 1, 14, 1.8, 17, 2.6), "circle-opacity": lin(11, 0, 11.8, 1), "circle-stroke-opacity": lin(11, 0, 11.8, 1) } },
     { id: "qh-hub", type: "circle", source: "qh-net", minzoom: 9,
-      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy)], layout: vis(heavy.length > 0),
+      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy), ...stopsOnly], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(9, 3.4, 11, 4.4, 13, 5.6, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
         "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
     // ---------------------------------------------------------------- V11 suite (point 15) : les rames en direct
