@@ -195,7 +195,17 @@ export default function JourneyPage() {
     enabled: !!from && !!to && from.id !== to.id && !past,
     queryFn: () => fetchJourney(from!.id, to!.id, from!.name, to!.name, { at, arrive: !later && when.mode === "arrive", profile, avoid }),
     refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : when.mode === "now" && !later ? 60000 : false),
+    // V14 (Malo, 13/12 : « Itinéraire indisponible » juste après avoir vu la 12) : le serveur qui redémarre (une mise à
+    // jour) ne répond pas pendant une minute ; on réessaie plus longtemps (2, 4, 8, 15, 30 s) avant de parler d'erreur
+    retry: 5,
+    retryDelay: (n) => [2000, 4000, 8000, 15000, 30000][Math.min(n, 4)],
   });
+  // …et on garde la dernière réponse du MÊME trajet (même départ, même arrivée) tant que la nouvelle n'est pas là : un
+  // raté passager ne vide plus la page
+  const pairKey = `${from?.id ?? ""}|${to?.id ?? ""}`;
+  const lastGood = useRef<{ pair: string; data: NonNullable<typeof q.data> } | null>(null);
+  if (q.data?.journeys?.length) lastGood.current = { pair: pairKey, data: q.data };
+  const shownData = q.data ?? (lastGood.current?.pair === pairKey ? lastGood.current.data : undefined);
   useEffect(() => {
     if (!q.isSuccess || !from || !to) return;
     const next = [[from, to] as [End, End], ...recent.filter(([a, b]) => !(a.id === from.id && b.id === to.id))].slice(0, 4);
@@ -207,7 +217,7 @@ export default function JourneyPage() {
     setLater(null);
     setSel(0);
   }, [from?.id, to?.id, when.mode, when.at.getTime(), profile, avoid.join(",")]);
-  const js = useMemo(() => q.data?.journeys ?? [], [q.data]);
+  const js = useMemo(() => shownData?.journeys ?? [], [shownData]);
   const cur = sel >= 0 && sel < js.length ? sel : 0;
   const verdicts = useMemo(() => js.map((_, i) => verdict10(js, i)), [js]);
   // V11 (P01) : plusieurs départs du même parcours (mêmes lignes, dans le même ordre) : un seul bloc, « Même trajet à
@@ -916,8 +926,8 @@ export default function JourneyPage() {
             <>
               {past ? <Text style={s.lead} testID="journey-past">{t("Pas encore de machine à remonter le temps : cette heure est passée. Choisissez une heure à venir.")}</Text> : null}
               {from && to && from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
-              {q.isLoading || (wakeWorth && tp.isLoading) ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
-              {q.isError ? (
+              {(q.isLoading && !js.length) || (wakeWorth && tp.isLoading) ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
+              {q.isError && !js.length ? (
                 <>
                   <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text>
                   {/* Mission P0.3 (12/12) : après un échec réseau, on peut réessayer sans tout ressaisir */}
