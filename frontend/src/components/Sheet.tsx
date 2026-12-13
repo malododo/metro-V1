@@ -76,7 +76,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const [shown, setShown] = useState(visible);
   const [lockedNow, setLockedNow] = useState(false);
-  const live = useRef({ onClose, top: true, startTop: true, listY: 0, locked: false, shown: visible, h: 0, base: null as number | null });
+  const live = useRef({ onClose, top: true, startTop: true, handle: false, listY: 0, locked: false, shown: visible, h: 0, base: null as number | null });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -167,14 +167,19 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     // bas qui tire la feuille (avant, la suite du même geste l'emportait et la fermait par surprise).
     // (pris par sa barre ou son titre, au-dessus de la liste, la feuille se tire toujours)
     onBegin: (e: { y: number }) => {
-      live.current.startTop = live.current.top || (live.current.listY > 0 && e.y < live.current.listY);
+      // V14 (Malo, 13/12 : « Sur la carte » — la pilule du haut ne fait descendre la feuille qu'une fois sur deux) : prise
+      // par sa barre ou son titre, la feuille suit le doigt même si sa liste n'est pas tout en haut. Avant, une liste
+      // défilée d'un cran bloquait ce geste (onUpdate s'arrêtait sur « pas en haut ») ; les feuilles courtes, qui ne
+      // défilent pas, n'avaient jamais le souci — d'où la sensation différente sur cette grande feuille.
+      live.current.handle = live.current.listY > 0 && e.y < live.current.listY;
+      live.current.startTop = live.current.top || live.current.handle;
     },
     onActivate: () => {
       live.current.base = null;
     },
     onUpdate: (e: { translationY: number }) => {
       if (live.current.locked || !live.current.startTop) return;
-      if (!live.current.top) {
+      if (!live.current.top && !live.current.handle) {
         if (live.current.base != null) {
           live.current.base = null;
           move(0);
