@@ -155,7 +155,12 @@ def test_organisateur_rattache_au_compte(db, monkeypatch):
     # le premier téléphone, connecté, prend la bêta : son compte devient celui de l'organisateur
     key = run(S.beta_claim(S.BetaDevice(device="MALO01"), authorization="Bearer malo"))["key"]
     assert run(db.beta.find_one({"_id": "config"}))["admin_account"] == "acc-malo"
-    assert run(S.beta_state(None, device="MALO01", x_beta_key=key))["admin"]
+    assert run(S.beta_state(None, device="MALO01", x_beta_key=key, authorization="Bearer malo"))["admin"]
+    # V14 (sécurité) : son téléphone, mais un autre compte connecté (ou aucun) : plus d'outils d'admin, même avec la clé
+    assert run(S.beta_state(None, device="MALO01", x_beta_key=key, authorization="Bearer ami"))["admin"] is False
+    assert run(S.beta_state(None, device="MALO01", x_beta_key=key))["admin"] is False
+    with pytest.raises(HTTPException):
+        run(S.beta_new_code(S.BetaDevice(device="MALO01"), x_beta_key=key, authorization="Bearer ami"))
     # réinstallation : nouvel identifiant, plus de clé ; reconnecté avec son adresse → organisateur et testeur
     st = run(S.beta_state(None, device="NEUF02", authorization="Bearer malo"))
     assert st["admin"] and st["member"] and st["token"] and st["code"] == "QUAI-ABCD"

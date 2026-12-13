@@ -814,6 +814,9 @@ export async function setToken(t: string | null) {
     await storage.secureRemove("account_token");
     await storage.removeItem("account_token_b");
   }
+  // V14 (sécurité) : un autre compte (ou plus de compte) : l'appli redemande tout de suite au serveur qui est
+  // l'organisateur, au lieu de garder 5 minutes la réponse du compte d'avant (la Vue admin restait visible)
+  queryClient.removeQueries({ queryKey: ["beta-state"] });
 }
 // Erreur du serveur avec son message (« E-mail ou mot de passe incorrect »…)
 export class ApiError extends Error {

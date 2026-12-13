@@ -10191,9 +10191,12 @@ def _beta_acc_ok(cfg: dict, acc: Optional[dict]) -> bool:
 
 
 async def _beta_is_admin(cfg: dict, device: str, key: Optional[str], authorization: Optional[str]) -> bool:
-    if _beta_key_ok(cfg, device, key):
-        return True
-    return bool(device) and _beta_acc_ok(cfg, await _beta_account(authorization))
+    # V14 (sécurité, Malo 13/12 : « un nouveau compte sur mon téléphone voit la Vue admin ») : dès que l'organisateur a
+    # son compte, c'est LE COMPTE qui compte — un autre compte (ou personne) connecté sur son téléphone n'est pas admin.
+    # La clé du téléphone seule ne sert plus qu'à l'organisateur d'avant V13 (pas encore de compte rattaché).
+    if cfg.get("admin_account"):
+        return bool(device) and _beta_acc_ok(cfg, await _beta_account(authorization))
+    return _beta_key_ok(cfg, device, key)
 
 
 class BetaJoin(BaseModel):
@@ -10219,6 +10222,9 @@ async def beta_state(request: Request, device: str = "", version: str = "", runt
     me = await db.beta_testers.find_one({"device": device}) if device else None
     acc = await _beta_account(authorization)
     admin = _beta_key_ok(cfg, device, x_beta_key)
+    if cfg.get("admin_account") and not _beta_acc_ok(cfg, acc):
+        # V14 (sécurité) : le téléphone de l'organisateur, mais un autre compte (ou aucun) : pas d'outils d'admin
+        admin = False
     if admin and acc and not cfg.get("admin_account"):
         # l'organisateur d'avant V13, connecté : son compte devient celui de l'organisateur
         await db.beta.update_one({"_id": "config"}, {"$set": {"admin_account": str(acc["_id"])}})
