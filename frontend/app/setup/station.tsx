@@ -187,7 +187,7 @@ const useStyles = makeStyles((c) => ({
   walkText: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
   empty: { alignItems: "center", paddingVertical: 32, gap: 12 },
   emptyText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted, textAlign: "center" },
-  retry: { height: 44, paddingHorizontal: 20, borderRadius: 20, backgroundColor: c.surfaceSecondary, justifyContent: "center" },
+  retry: { height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.surfaceSecondary, justifyContent: "center" },
   retryText: { fontFamily: fonts.semibold, fontSize: 17, color: c.brandPrimary },
   searchLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 },
 }));

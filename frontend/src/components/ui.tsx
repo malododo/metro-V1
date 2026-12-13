@@ -288,7 +288,7 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   primary: {
     height: 56,
-    borderRadius: 20,
+    borderRadius: 28, // V14 : les grands boutons en pilule, partout
     backgroundColor: c.brandPrimary,
     alignItems: "center",
     justifyContent: "center",

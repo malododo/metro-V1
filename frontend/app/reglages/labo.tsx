@@ -102,6 +102,6 @@ const useStyles = makeStyles((c) => ({
   warnTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16 },
   warnText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   note: { paddingHorizontal: 16, paddingTop: 10, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
-  report: { marginTop: 22, height: 50, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  report: { marginTop: 22, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   reportText: { fontFamily: fonts.semibold, fontSize: 16 },
 }));

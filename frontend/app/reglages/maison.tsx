@@ -114,6 +114,6 @@ const useStyles = makeStyles((c) => ({
   dep: { fontFamily: fonts.regular, fontSize: 16.5, color: c.muted },
   input: { height: 46, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17 },
   note: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, marginTop: 10, lineHeight: 18 },
-  ok: { height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  ok: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
   okText: { fontFamily: fonts.semibold, fontSize: 17 },
 }));

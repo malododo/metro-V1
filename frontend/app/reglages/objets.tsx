@@ -246,7 +246,7 @@ const useStyles = makeStyles((c) => ({
   delTitle: { fontFamily: fonts.semibold, fontSize: 22, color: c.onSurface, textAlign: "center", letterSpacing: -0.3 },
   delLine: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   delText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
-  redBtn: { marginTop: 18, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  redBtn: { marginTop: 18, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   redBtnText: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
   row: { minHeight: 66, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },

@@ -151,6 +151,6 @@ const useStyles = makeStyles((c) => ({
   centerLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   big: { fontFamily: fonts.regular, fontSize: 64, color: c.onSurface, letterSpacing: -1, lineHeight: 76 },
   centerSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  ok: { height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  ok: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
   okText: { fontFamily: fonts.semibold, fontSize: 17 },
 }));

@@ -1,17 +1,19 @@
 // V14, point 1 : la liste de recherche, la même partout (Où allez-vous ?, Trajet) : une seule carte blanche, une ligne
 // par résultat — son icône, son nom (la partie tapée en gras), sa ville et sa distance. Le classement est dans
-// src/placeSearch.ts. Et la fiche d'un lieu : la petite carte, le point qu'on peut déplacer, puis « Y aller ».
+// src/placeSearch.ts. Et la fiche d'un lieu : la vraie carte de l'appli (même fond, mêmes lignes que la grande carte),
+// le point qu'on peut déplacer, puis « Y aller ».
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { placeIcon, TransitMode } from "@/src/api";
-import { MiniMap } from "@/src/components/MiniMap";
+import { VectorMap } from "@/src/components/VectorMap";
 import { SHEET_APRON, SheetBody, SheetDim, SheetModal, useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
-import { t } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
+import { useMapLook } from "@/src/map/LayersSheet";
 import { fold, Hit } from "@/src/placeSearch";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { haptic } from "@/src/a11y";
@@ -103,7 +105,8 @@ export function PlaceCard({ place, action, onClose, onConfirm }: {
   onConfirm: (p: { lat: number; lon: number; moved: boolean }) => void;
 }) {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const [look] = useMapLook();
   const insets = useSafeAreaInsets();
   const visible = !!place;
   const drag = useSheetDrag(onClose, visible);
@@ -128,16 +131,27 @@ export function PlaceCard({ place, action, onClose, onConfirm }: {
             {place.sub || place.dist != null ? (
               <Text style={s.where} numberOfLines={1}>{[place.sub, place.dist != null ? distText(place.dist) : null].filter(Boolean).join(" · ")}</Text>
             ) : null}
-            <MiniMap
-              at={at}
-              zoom={16}
-              height={200}
-              network
-              halo={false}
-              onMove={moving ? (p) => (haptic("select"), setAt(p)) : undefined}
-              hint={moving ? t("Touchez l’endroit exact") : undefined}
-              testID="place-card-map"
-            />
+            {/* la vraie carte (comme la vignette du trajet) ; « Déplacer le point » : un toucher pose l'épingle */}
+            <View style={s.map} pointerEvents={moving ? "auto" : "none"}>
+              <VectorMap
+                initial={{ lat: place.lat, lon: place.lon }}
+                initialZoom={16}
+                dark={scheme === "dark"}
+                lang={getLang()}
+                look={look}
+                stops={[]}
+                selected={null}
+                me={null}
+                pin={at}
+                onPress={moving ? (p) => (haptic("select"), setAt(p)) : undefined}
+                testID="place-card-map"
+              />
+              {moving ? (
+                <View pointerEvents="none" style={[s.hint, { backgroundColor: scheme === "dark" ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.94)" }]}>
+                  <Text style={s.hintText}>{t("Touchez l’endroit exact")}</Text>
+                </View>
+              ) : null}
+            </View>
             <Pressable onPress={() => (haptic("select"), setMoving((m) => !m))} style={s.move} testID="place-card-move" accessibilityRole="button">
               <Lucide name={moving ? "check" : "move"} size={17} color={colors.brandPrimary} />
               <Text style={[s.moveText, { color: colors.brandPrimary }]}>{t(moving ? "C’est le bon endroit" : "Déplacer le point")}</Text>
@@ -167,6 +181,9 @@ const useStyles = makeStyles((c) => ({
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100 },
   name: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, marginTop: 4 },
   where: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: -6 },
+  map: { height: 210, borderRadius: 22, overflow: "hidden" },
+  hint: { position: "absolute", top: 10, alignSelf: "center", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
+  hintText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
   move: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center", paddingVertical: 6, paddingHorizontal: 12 },
   moveText: { fontFamily: fonts.medium, fontSize: 16 },
   go: { height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },

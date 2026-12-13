@@ -233,7 +233,7 @@ const useStyles = makeStyles((c) => ({
   problemTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   fix: { marginTop: 8, height: 34, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   fixText: { fontFamily: fonts.semibold, fontSize: 15, color: c.brandPrimary },
-  copy: { marginTop: 28, height: 50, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  copy: { marginTop: 28, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   copyText: { fontFamily: fonts.semibold, fontSize: 17, color: c.brandPrimary },
   note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" },
 }));

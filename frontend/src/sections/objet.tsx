@@ -105,6 +105,6 @@ const useStyles = makeStyles((c) => ({
   statLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   sep: { width: StyleSheet.hairlineWidth },
   help: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: c.onSurface },
-  cancel: { height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  cancel: { height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   cancelText: { fontFamily: fonts.semibold, fontSize: 17 },
 }));

@@ -53,6 +53,12 @@ export function mergeHits(q: string, mine: Mine[], stations: SearchStation[], pl
     }
     if (out.length >= 3) break;
   }
+  // Comme Google Maps et Apple Plans : les arrêts de bus (qui portent presque toujours un nom de rue) ne sortent que si
+  // rien d'autre ne correspond — ni une station de métro, RER, train ou tram, ni un lieu qui a tous les mots tapés
+  const busOnly = (s: SearchStation) => !!s.modes?.length && s.modes.every((m) => m === "bus");
+  const rail = stations.filter((s) => !busOnly(s));
+  const strongPlace = places.some((p) => matchLevel(q, p.street || p.label) === 2);
+  if (rail.length || strongPlace) stations = rail;
   const stNames = new Set(stations.map((s) => fold(s.name)));
   const sts = stations
     .filter((s) => !seenMine.has(fold(s.name)))

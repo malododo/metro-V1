@@ -155,3 +155,13 @@ def test_budget_answers_without_the_slowest_source():
     assert time.time() - t0 < 1.5
     assert out["sources"]["why"]["osm"] == "budget"
     assert out["results"] and out["results"][0]["label"] == "Tour Eiffel"
+
+
+def test_wiki_twin_shows_the_address():
+    """V14 : un lieu trouvé par Wikipédia et par IGN : la ligne montre l'adresse d'IGN, pas la description de Wikipédia."""
+    wiki = {"name": "Rue du Renard", "sub": "rue de Paris, en France", "lat": 48.8585, "lon": 2.3513, "kind": "place", "cat": "street",
+            "cc": "FR", "w": 0.9, "rb": 0.3, "num": None, "src": "wiki", "id": "wiki:1", "city": ""}
+    ign = {"name": "Rue du Renard", "sub": "75004 Paris", "lat": 48.8587, "lon": 2.3515, "kind": "street", "cat": "street",
+           "cc": "FR", "w": 0.45, "num": None, "src": "ign", "id": "ign:2", "city": "Paris"}
+    out = [geo.public(x) for x in geo.rank("rue du renard", [wiki, ign], NEAR["paris"])]
+    assert len(out) == 1 and out[0]["city"] == "75004 Paris"

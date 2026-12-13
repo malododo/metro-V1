@@ -533,7 +533,7 @@ const useStyles = makeStyles((c) => ({
   next: { fontFamily: fonts.bold },
   firstLast: { marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, minHeight: 50 },
   firstLastValue: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, fontVariant: ["tabular-nums"] },
-  show: { marginTop: 16, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  show: { marginTop: 16, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   showText: { fontFamily: fonts.semibold, fontSize: 16 },
   firstLastRow: { flexDirection: "row", gap: 12, marginTop: 14 },
   bigCard: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 2 },

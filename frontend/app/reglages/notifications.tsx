@@ -246,6 +246,6 @@ const useStyles = makeStyles((c) => ({
   presetText: { fontFamily: fonts.medium, fontSize: 16 },
   presetNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   phrase: { paddingLeft: 57, paddingRight: 16, paddingBottom: 12, marginTop: -6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  test: { marginTop: 24, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  test: { marginTop: 24, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
   testText: { fontFamily: fonts.semibold, fontSize: 16 },
 }));

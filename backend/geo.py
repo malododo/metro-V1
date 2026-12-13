@@ -328,8 +328,12 @@ def rank(q: str, cands: List[Dict[str, Any]], near: Optional[Dict[str, float]], 
     out: List[Dict[str, Any]] = []
     for c in pool:
         # le même endroit vu deux fois (IGN et OpenStreetMap, ou deux requêtes) : une seule ligne
-        if any(norm(o["name"]) == norm(c["name"]) and haversine_km(o["lat"], o["lon"], c["lat"], c["lon"]) < (8.0 if c["cat"] in ("city", "peak", "water", "nature") else 0.4)
-               for o in out):
+        twin = next((o for o in out if norm(o["name"]) == norm(c["name"]) and haversine_km(o["lat"], o["lon"], c["lat"], c["lon"]) < (8.0 if c["cat"] in ("city", "peak", "water", "nature") else 0.4)), None)
+        if twin is not None:
+            # V14 (Malo, 13/12 : « Rue du Renard · rue de Paris, en France ») : Wikipédia gagne le classement, mais sous le
+            # nom on montre l'adresse d'IGN ou d'OpenStreetMap (« 75004 Paris »), pas la description de Wikipédia
+            if twin.get("src") == "wiki" and c.get("src") != "wiki" and c.get("sub"):
+                twin["sub"] = c["sub"]
             continue
         out.append(c)
         if len(out) >= limit:

@@ -142,7 +142,7 @@ const st = StyleSheet.create({
   row: { width: "50%", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 14, borderWidth: 2, borderColor: "transparent" },
   rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   rowText: { flex: 1, fontFamily: fonts.regular, fontSize: 15 },
-  btn: { marginTop: 16, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  btn: { marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
   btnText: { fontFamily: fonts.bold, fontSize: 17 },
   pills: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },

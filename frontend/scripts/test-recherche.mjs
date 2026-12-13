@@ -55,4 +55,13 @@ assert.equal(h[0].dist, null);
 h = mergeHits("tour eifel", [], [], [pl("p6", "Tour Eiffel", "monument"), pl("p7", "Rue de la Tour")], PARIS);
 assert.equal(h[0].p.label, "Tour Eiffel");
 
+// 5. les arrêts de bus seulement quand rien d'autre ne correspond (comme Google Maps et Apple Plans)
+const bus = (id, name) => ({ ...st(id, name), modes: ["bus"] });
+h = mergeHits("renard", [], [bus("b1", "Renard"), bus("b2", "Renard - Saint-Merri")], [pl("p8", "Rue du Renard")], PARIS);
+assert.deepEqual(h.map((x) => x.type), ["place"]);
+h = mergeHits("temple", [], [bus("b3", "Temple"), st("s5", "Temple")], [], PARIS);
+assert.deepEqual(h.map((x) => x.st.id), ["s5"]);
+h = mergeHits("lycee", [], [bus("b4", "Lycée Masséna")], [pl("p9", "Boulangerie du centre")], PARIS);
+assert.deepEqual(h.map((x) => x.type), ["station", "place"]);
+
 console.log("test-recherche : OK");
