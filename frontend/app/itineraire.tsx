@@ -20,6 +20,7 @@ import { PlaceCard, SearchResults } from "@/src/components/SearchResults";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { GestureDetector, useNativeGesture, usePanGesture } from "react-native-gesture-handler";
 import { ActivityIndicator, Animated, Keyboard, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -401,6 +402,11 @@ export default function JourneyPage() {
   // V13 (idée B, choisie le 10 déc.) : l'itinéraire est une page ; la carte du trajet est une vignette dans la réponse,
   // qu'on agrandit (la carte en grand, avec la réponse et Partir dessous)
   const [expanded, setExpanded] = useState(false);
+  // V14 (13/12) : en ouvrant ou en refermant la carte agrandie, elle repart du trajet conseillé (un trajet touché sur la
+  // carte agrandie ne reste pas affiché une fois revenu à la page)
+  useEffect(() => {
+    if (order.length) setSel(order[0]);
+  }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
   // V13 : le retour (bouton ou geste) referme d'abord la carte agrandie, puis revient de « Vers … » à « Itinéraire »
   useBackInside(true, () => {
     if (expanded && pos !== "mid") return sheetTo("mid"), true;
@@ -519,26 +525,16 @@ export default function JourneyPage() {
   const best = planJ ?? answer;
   const rest = planJ ? order.filter((i) => js[i].dep_ts !== planJ.dep_ts) : order.slice(1);
   const mapJ = planJ && cur === order[0] ? planJ : shownJ;
-  const shape = useMemo(() => {
-    if (!mapJ) return null;
-    const features: object[] = [];
-    for (const l of mapJ.legs) {
-      if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
-      features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
-    }
-    return features.length ? { type: "FeatureCollection", features } : null;
-  }, [mapJ]);
+  const shape = useMemo(() => shapeOf(mapJ), [mapJ]);
   // V13 (Malo, 10/12) : sur la carte du trajet, seulement ses lignes (métro, bus, RER…), pas tout le réseau
-  // V13 (11/12, Malo : « le tracé doit suivre la ligne qu'on prend ») : la ligne du réseau était dessinée en entier sous
-  // le trajet (un deuxième trait à côté, et au-delà de l'arrêt où l'on descend) ; maintenant, quand chaque morceau en
-  // métro/bus a son tracé, seul le trajet est dessiné : de la montée à la descente, sur la ligne prise
-  const tripLook = useMemo(() => {
-    const rides = mapJ ? mapJ.legs.filter((l) => l.kind === "ride") : [];
-    // (un vrai tracé a bien plus de points que d'arrêts ; sinon ce sont des traits droits d'arrêt en arrêt : on garde la ligne)
-    if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"] };
-    const codes = [...new Set(rides.flatMap((l) => (l.line?.code ? [String(l.line.code)] : [])))];
-    return codes.length ? { ...look, only: codes } : look;
-  }, [look, mapJ]);
+  // V13 (11/12, Malo : « le tracé doit suivre la ligne qu'on prend ») : quand chaque morceau en métro/bus a son tracé,
+  // seul le trajet est dessiné : de la montée à la descente, sur la ligne prise
+  const tripLook = useMemo(() => lookOf(look, mapJ), [look, mapJ]);
+  // V14 (Malo, 13/12, capture : « Conseillé » par la 2, mais la vignette montrait la 30 d'un autre trajet) : la vignette
+  // est DANS la carte « Conseillé » : elle montre toujours le trajet conseillé, jamais celui touché ailleurs (le détail
+  // d'un autre trajet, ou un trajet choisi sur la carte agrandie)
+  const thumbShape = useMemo(() => shapeOf(best), [best]);
+  const thumbLook = useMemo(() => lookOf(look, best), [look, best]);
   const saveWake = async () => {
     const pl = tp.data?.plan;
     if (!pl || !from || !to) return;
@@ -615,9 +611,11 @@ export default function JourneyPage() {
     haptic("select");
     Animated.spring(sheetDy, { toValue: yRef.current[d], useNativeDriver: true, ...SPRING }).start();
   };
+  const listTop = useRef(true); // la liste de la feuille est-elle tout en haut ?
   useLayoutEffect(() => {
     setPos("mid");
     sheetDy.setValue(Y.mid);
+    listTop.current = true;
   }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mission P0.4 (12/12) : l'écran change de taille (rotation, fenêtre) : la feuille reste à sa hauteur, pas hors écran
   useEffect(() => {
@@ -652,6 +650,50 @@ export default function JourneyPage() {
       }),
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // V14 (Malo, 13/12, vidéo : « si je veux descendre la feuille comme auparavant, ça ne marche plus ») : la feuille de
+  // la carte se tire aussi par sa liste, comme les autres feuilles de l'appli. Liste tout en haut + doigt qui descend :
+  // c'est la feuille qui descend (puis elle se pose à la hauteur la plus proche) ; sinon la liste défile normalement.
+  // La pilule garde son geste à elle (tirer, ou toucher pour réduire / remonter).
+  const cDrag = useRef<{ ok: boolean; base: number | null; grab: number }>({ ok: false, base: null, grab: 0 });
+  const listGesture = useNativeGesture({});
+  const listPan = usePanGesture({
+    runOnJS: true,
+    activeOffsetY: 10,
+    failOffsetX: [-24, 24],
+    simultaneousWith: listGesture,
+    onBegin: () => {
+      cDrag.current.ok = listTop.current;
+      cDrag.current.base = null;
+    },
+    onUpdate: (e: { translationY: number }) => {
+      const c = cDrag.current;
+      if (!c.ok) return;
+      if (c.base == null) {
+        // un geste qui commence vers le haut fait défiler la liste : la feuille ne bouge pas de tout ce geste
+        if (e.translationY < 0) return void (c.ok = false);
+        c.base = e.translationY;
+        c.grab = yRef.current[posRef.current];
+        sheetDy.stopAnimation((v) => (c.grab = v));
+      }
+      const y = yRef.current;
+      sheetDy.setValue(Math.max(0, Math.min(y.down, c.grab + e.translationY - c.base)));
+    },
+    onDeactivate: (e: { translationY: number; velocityY: number }) => {
+      const c = cDrag.current;
+      if (c.base == null) return;
+      const y = yRef.current;
+      const at = Math.max(0, Math.min(y.down, c.grab + e.translationY - c.base)) + (e.velocityY / 1000) * 140;
+      c.base = null;
+      const all: Pos[] = ["full", "mid", "down"];
+      sheetTo(all.reduce((a, b) => (Math.abs(y[b] - at) < Math.abs(y[a] - at) ? b : a)));
+    },
+    // un geste repris en route : la feuille se repose toujours à une hauteur (jamais entre deux)
+    onFinalize: () => {
+      if (cDrag.current.base == null) return;
+      cDrag.current.base = null;
+      sheetTo(posRef.current);
+    },
+  });
   const mapBottom = down ? PEEK - 20 : midH - 24;
 
   // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
@@ -662,7 +704,7 @@ export default function JourneyPage() {
     if (fromLL) pts.push([fromLL.lon, fromLL.lat]);
     if (toLL) pts.push([toLL.lon, toLL.lat]);
     if (!pts.length || !expanded) return;
-    const v = frameOf(pts, winW, winH - mapBottom, insets.top + 64, 36);
+    const v = frameOf(pts, winW, winH, insets.top + 64, 36, mapBottom + 28);
     const id = setTimeout(() => mapRef.current?.flyTo(v.center, v.zoom), 250);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -672,7 +714,10 @@ export default function JourneyPage() {
     <View style={s.mapPage} testID="journey">
       {expanded && best ? (
         <>
-      <View style={[StyleSheet.absoluteFill, { bottom: mapBottom }]}>
+      {/* V14 (Malo, 13/12, capture : une bande grise entre la carte et la feuille) : la carte va jusqu'en bas de l'écran,
+          sous la feuille, quelle que soit sa hauteur (avant, elle s'arrêtait au-dessus de la feuille à mi-écran : une
+          feuille entre deux hauteurs laissait voir le fond gris) ; le trajet reste cadré dans la partie visible */}
+      <View style={StyleSheet.absoluteFill}>
         <VectorMap
           ref={mapRef}
           initial={center}
@@ -680,6 +725,7 @@ export default function JourneyPage() {
           dark={scheme === "dark"}
           lang={getLang()}
           look={tripLook}
+          attrBottom={mapBottom + 26}
           stops={[]}
           selected={null}
           me={fromLL}
@@ -729,7 +775,15 @@ export default function JourneyPage() {
         ) : null}
         {/* Mission P0.4 : à mi-hauteur, le bas de la feuille est sous le bord de l'écran ; la liste gagne cette hauteur en
             bas, pour que les derniers trajets restent atteignables sans monter la feuille */}
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: expanded && best ? 0 : 8, paddingBottom: insets.bottom + 28 + (expanded && best ? Y[pos] : 0) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ListDrag on={!!(expanded && best)} pan={listPan} list={listGesture}>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: expanded && best ? 0 : 8, paddingBottom: insets.bottom + 28 + (expanded && best ? Y[pos] : 0) }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          bounces={!(expanded && best)}
+          scrollEventThrottle={16}
+          onScroll={(e) => (listTop.current = e.nativeEvent.contentOffset.y <= 2)}
+        >
           {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
           {active && !(expanded && best) ? (
             <View style={[s.active, { marginTop: 0, marginBottom: 12, backgroundColor: colors.success + "1A" }]} testID="journey-active">
@@ -956,7 +1010,7 @@ export default function JourneyPage() {
                     onPress={() => open(order[0])}
                     thumb={
                       !expanded && !wakeWorth ? (
-                        <RouteThumb shape={shape} a={fromLL} b={toLL} look={tripLook} dark={scheme === "dark"} width={winW - 64} height={118} onPress={() => (haptic("select"), setExpanded(true))} />
+                        <RouteThumb shape={thumbShape} a={fromLL} b={toLL} look={thumbLook} dark={scheme === "dark"} width={winW - 64} height={118} onPress={() => (haptic("select"), setExpanded(true))} />
                       ) : null
                     }
                   />
@@ -1050,6 +1104,7 @@ export default function JourneyPage() {
           )}
           {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
         </ScrollView>
+        </ListDrag>
       </Animated.View>
 
       <JourneyDetail
@@ -1296,6 +1351,37 @@ function RoundActs({ acts }: { acts: { icon: string; label: string; onPress: () 
   );
 }
 
+// V14 : sur la carte agrandie, la liste de la feuille tire aussi la feuille ; sur la page, rien ne change
+function ListDrag({ on, pan, list, children }: { on: boolean; pan: any; list: any; children: React.ReactElement }) {
+  if (!on) return children;
+  return (
+    <GestureDetector gesture={pan}>
+      <View style={{ flex: 1 }} collapsable={false}>
+        <GestureDetector gesture={list}>{children}</GestureDetector>
+      </View>
+    </GestureDetector>
+  );
+}
+
+// le tracé d'un trajet (marche en pointillés bleus, chaque ligne à sa couleur)
+function shapeOf(j: Journey | null | undefined) {
+  if (!j) return null;
+  const features: object[] = [];
+  for (const l of j.legs) {
+    if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
+    features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
+  }
+  return features.length ? { type: "FeatureCollection", features } : null;
+}
+// la carte d'un trajet : seulement ses lignes ; seul le trajet quand chaque morceau a son vrai tracé
+// (un vrai tracé a bien plus de points que d'arrêts ; sinon ce sont des traits droits d'arrêt en arrêt : on garde la ligne)
+function lookOf(look: any, j: Journey | null | undefined) {
+  const rides = j ? j.legs.filter((l) => l.kind === "ride") : [];
+  if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"] };
+  const codes = [...new Set(rides.flatMap((l) => (l.line?.code ? [String(l.line.code)] : [])))];
+  return codes.length ? { ...look, only: codes } : look;
+}
+
 // V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir
 function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; height?: number; onPress: () => void }) {
   const s = useStyles();
@@ -1350,7 +1436,7 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
 
 // le centre et le zoom (tuiles de 256 px, comme flyTo) qui montrent tous ces points dans une vue de w × h, avec des
 // marges (en haut le bouton retour)
-function frameOf(pts: [number, number][], w: number, h: number, top: number, side: number) {
+function frameOf(pts: [number, number][], w: number, h: number, top: number, side: number, bottom = 28) {
   const mx = (lon: number) => (lon + 180) / 360;
   const my = (lat: number) => {
     const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
@@ -1359,7 +1445,6 @@ function frameOf(pts: [number, number][], w: number, h: number, top: number, sid
   const xs = pts.map((p) => mx(p[0]));
   const ys = pts.map((p) => my(p[1]));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const bottom = 28;
   const aw = Math.max(60, w - 2 * side), ah = Math.max(60, h - top - bottom);
   const span = Math.max((x1 - x0) / aw, (y1 - y0) / ah, 1e-9);
   const zoom = Math.max(10, Math.min(16, Math.log2(1 / (256 * span))));

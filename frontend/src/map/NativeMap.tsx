@@ -653,7 +653,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           </Marker>
         ) : null}
       </Map>
-      <Text pointerEvents="none" style={[s.attr, { color: msg.dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)" }]} numberOfLines={1}>
+      <Text pointerEvents="none" style={[s.attr, p.attrBottom ? { bottom: 4 + p.attrBottom } : null, { color: msg.dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)" }]} numberOfLines={1}>
         {raster ? ATTRIBUTION.raster : msg.sat ? ATTRIBUTION.satellite : ATTRIBUTION.vector}
       </Text>
     </View>

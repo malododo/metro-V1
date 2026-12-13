@@ -49,6 +49,8 @@ export type VectorMapProps = {
   dark: boolean;
   lang: string;
   look: MapLook;
+  /** V14 : la hauteur cachée en bas de la carte (une feuille par-dessus) : la mention © OpenStreetMap remonte au-dessus */
+  attrBottom?: number;
   /** les photos de l'IGN couvrent-elles la vue ? (sinon « Satellite » montre le fond Plans) */
   satHere?: boolean;
   stops: VectorStop[];
