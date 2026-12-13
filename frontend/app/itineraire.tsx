@@ -709,7 +709,9 @@ export default function JourneyPage() {
         </View>
       )}
 
-      <Animated.View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1 }} testID="journey-sheet">
+      {/* V14 (Malo, 13/12 : un grand vide en haut en revenant de la carte) : la feuille de la carte est poussée vers le bas
+          par l'animation native ; sans « translateY: 0 » explicite, la page gardait ce décalage une fois la carte fermée */}
+      <Animated.View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1, transform: [{ translateY: 0 }] }} testID="journey-sheet">
         {expanded && best ? (
           <View style={[s.grabZone, { paddingTop: 10, paddingBottom: 12 }]} {...pan.panHandlers}
             testID="journey-grab"

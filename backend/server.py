@@ -5850,6 +5850,21 @@ def parse_ch_connections(data: dict) -> List[dict]:
     return out
 
 
+async def _journey_place(x: str, name: str = "") -> str:
+    """V14 : une station de l'index d'Île-de-France (« idfmap:IDFM:71673 ») → sa zone d'arrêt PRIM (gardée 7 jours),
+    sinon sa position (« lon;lat », que le calculateur comprend toujours). Les autres identifiants ne changent pas."""
+    if not x.startswith("idfmap:"):
+        return x
+    ix = stop_index("idf")
+    st = ix.stations.get(x.split(":", 1)[1]) if ix is not None else None
+    lat, lon = (st["lat"], st["lon"]) if st else (None, None)
+    try:
+        return await resolve_idfmap(x, name or (st or {}).get("name", ""), lat, lon)
+    except Exception as e:  # noqa: BLE001
+        logger.info("journey idfmap %s : %s", x, e)
+        return f"{lon:.5f};{lat:.5f}" if st else x
+
+
 def _coord_id(x: str) -> Optional[tuple[float, float]]:
     """« 2.33800;48.88450 » (lon;lat, comme navitia) → (lat, lon)."""
     m = re.fullmatch(r"(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)", x.strip())
@@ -5981,6 +5996,9 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
         else:
             if await prim_ttl("navitia", key, 60) is None:
                 raise HTTPException(429, "Quota")
+            # V14 (Malo, 13/12 : « Rue du Bac » trouvée par la recherche → « Itinéraire indisponible ») : depuis V13, la
+            # recherche donne les stations de l'index du serveur (« idfmap:IDFM:71673 »), que le calculateur ne connaît pas
+            from_id, to_id = await _journey_place(from_id, from_name), await _journey_place(to_id, to_name)
             params: dict[str, Any] = {"from": from_id, "to": to_id, "count": count, "data_freshness": "realtime",
                                       "datetime": when.strftime("%Y%m%dT%H%M%S"), "datetime_represents": "arrival" if arrive else "departure",
                                       "depth": 1}
