@@ -709,9 +709,11 @@ export default function JourneyPage() {
         </View>
       )}
 
-      {/* V14 (Malo, 13/12 : un grand vide en haut en revenant de la carte) : la feuille de la carte est poussée vers le bas
-          par l'animation native ; sans « translateY: 0 » explicite, la page gardait ce décalage une fois la carte fermée */}
-      <Animated.View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1, transform: [{ translateY: 0 }] }} testID="journey-sheet">
+      {/* V14 (Malo, 13/12, vidéo : carte agrandie → feuille montée, liste défilée, feuille redescendue → retour = un grand
+          vide en haut de la page) : la page réutilisait la même vue que la feuille de la carte, avec son décalage
+          (animation native) et la position de défilement de sa liste. Une vue neuve pour chaque mode (« key ») : en
+          revenant de la carte, la page repart d'en haut, sans rien garder de la feuille */}
+      <Animated.View key={expanded && best ? "map-sheet" : "page"} style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1 }} testID="journey-sheet">
         {expanded && best ? (
           <View style={[s.grabZone, { paddingTop: 10, paddingBottom: 12 }]} {...pan.panHandlers}
             testID="journey-grab"
