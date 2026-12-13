@@ -1645,25 +1645,56 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
   // V11 (maquette « itin-detail-v11 ») : le détail monte en feuille par-dessus la liste (on voit encore d'où l'on vient) :
   // « 8:12 → 8:39 », la durée et l'arrivée, ce qui change, la frise, puis « Partir » et « Vérifier mon retour »
   return (
+    // V14, point 1 bis (maquette v14-trajet-feuille-detail) : le fond gris des autres feuilles (grouped) ; en haut, la
+    // durée et l'arrivée, puis ce que dit le verdict, dans un bloc blanc avec leurs icônes ; le déroulé dans son propre
+    // bloc blanc ; la feuille défile quand le trajet est long (sa liste, comme toutes les feuilles)
     <Sheet
       visible
+      grouped
       title={`${j.dep} → ${j.arr}`}
       onClose={onClose}
       testID="journey-detail"
       right={
-        <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.page }]}>
-          <Lucide name="share" size={17} color={colors.onSurface} />
+        <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
+          <Lucide name="share" size={17} color={colors.brandPrimary} />
         </Pressable>
       }
     >
       <View style={{ gap: 14, paddingBottom: 6 }}>
-        <Text style={s.dSub11} numberOfLines={2}>{[`${j.minutes} min`, to].filter(Boolean).join(" · ")}</Text>
-        {v || (calm && calmLine(calm)) ? (
-          <View style={{ gap: 4 }}>
-            <VerdictLine v={v} />
-            {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
+        <View style={[s.dGroup, { backgroundColor: g.card }]} testID="journey-detail-summary">
+          <View style={s.dRow}>
+            <View style={[s.dTile, { backgroundColor: colors.brandPrimary }]}>
+              <Lucide name="clock" size={17} color="#FFFFFF" />
+            </View>
+            <Text style={s.dRowTitle}>{`${j.minutes} min`}</Text>
+            <View style={{ flex: 1 }} />
+            {to ? <Text style={s.dRowRight} numberOfLines={1}>{to}</Text> : null}
           </View>
-        ) : null}
+          {v && v.parts.length ? (
+            <>
+              <View style={[s.dSep, { backgroundColor: colors.divider }]} />
+              <View style={s.dRow} testID="journey-verdict">
+                <View style={[s.dTile, { backgroundColor: v.warn ? colors.warning : "#AF52DE" }]}>
+                  <Lucide name="sparkle" size={16} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.dRowTitle, v.warn && { color: colors.warning }]} numberOfLines={2}>{verdictText(v)}</Text>
+                  {calm && calmLine(calm) ? <Text style={s.dRowSub} testID="journey-calm">{calmLine(calm)}</Text> : null}
+                </View>
+              </View>
+            </>
+          ) : calm && calmLine(calm) ? (
+            <>
+              <View style={[s.dSep, { backgroundColor: colors.divider }]} />
+              <View style={s.dRow}>
+                <View style={[s.dTile, { backgroundColor: "#AF52DE" }]}>
+                  <Lucide name="sparkle" size={16} color="#FFFFFF" />
+                </View>
+                <Text style={[s.dRowSub, { flex: 1, marginTop: 0, fontSize: 15 }]} testID="journey-calm">{calmLine(calm)}</Text>
+              </View>
+            </>
+          ) : null}
+        </View>
         {/* V11 (P02 · P03) : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
         {notes.map((n) => (
           <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
@@ -1673,13 +1704,13 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
             </Text>
           </View>
         ))}
-        <View style={s.timeline} testID="journey-timeline"><JourneyFrise key={friseKey(j)} j={j} from={from} to={to} /></View>
+        <View style={[s.dCard, { backgroundColor: g.card }]} testID="journey-timeline"><JourneyFrise key={friseKey(j)} j={j} from={from} to={to} /></View>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
             <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
           </PressableScale>
           {onReturn ? (
-            <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandHalo }]}>
+            <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: g.card }]}>
               <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
             </PressableScale>
           ) : null}
@@ -1717,7 +1748,14 @@ function TRow({ time, dot, ring, square, up, down, thin, children }: {
           <>
             {up ? <View style={[s.tUp, { backgroundColor: up }]} /> : null}
             {down ? <View style={[s.tDown, { backgroundColor: down }]} /> : null}
-            <View style={[square ? s.tSquare : s.tDot, square ? { backgroundColor: dot } : { borderColor: ring ?? dot, backgroundColor: ring && ring !== dot ? dot : g.card }]} />
+            {square ? (
+              // V14, point 1 bis : l'arrivée prend l'épingle rouge de la carte Départ / Arrivée (avant : un petit carré)
+              <View style={[s.tPin, { backgroundColor: g.card }]}>
+                <Lucide name="map-pin" size={16} color="#FF3B30" />
+              </View>
+            ) : (
+              <View style={[s.tDot, { borderColor: ring ?? dot, backgroundColor: ring && ring !== dot ? dot : g.card }]} />
+            )}
           </>
         ) : down ? (
           <View style={[s.tFull, { backgroundColor: down }, thin && { width: 2, left: 8 }]} />
@@ -2328,6 +2366,15 @@ const useStyles = makeStyles((c) => ({
   tFull: { position: "absolute", left: 7, top: 0, bottom: 0, width: 4 },
   tDot: { marginTop: 5, marginLeft: 3, width: 12, height: 12, borderRadius: 6, borderWidth: 3 },
   tSquare: { marginTop: 5, marginLeft: 3, width: 12, height: 12, borderRadius: 3 },
+  tPin: { marginTop: 1, marginLeft: -1, width: 20, height: 20, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  dGroup: { borderRadius: 22, overflow: "hidden" },
+  dRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  dTile: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  dRowTitle: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  dRowRight: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, flexShrink: 1, textAlign: "right" },
+  dRowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 2 },
+  dSep: { height: StyleSheet.hairlineWidth, marginLeft: 56 },
+  dCard: { borderRadius: 22, paddingHorizontal: 12, paddingVertical: 14 },
   tBody: { flex: 1, paddingLeft: 10, paddingBottom: 10, gap: 2 },
   tRide: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
   tTitle: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: c.onSurface },
