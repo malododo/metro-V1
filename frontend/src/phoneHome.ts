@@ -22,10 +22,13 @@ export function normalizePhoneHome(x: unknown): PhoneHome {
   const known = PHONE_BLOCKS.map((b) => b.key);
   const order = (Array.isArray(o.order) ? o.order : []).filter((k, i, a): k is PhoneBlock => known.includes(k as PhoneBlock) && a.indexOf(k) === i);
   for (const k of known) if (!order.includes(k)) order.push(k);
+  // V14 (point 2, décidé le 13/12) : « Où allez-vous ? » est toujours en haut, toujours là (il ne se range plus)
+  order.splice(order.indexOf("journey"), 1);
+  order.unshift("journey");
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === "string").slice(0, 40) : []);
   return {
     order,
-    hidden: strs(o.hidden).filter((k): k is PhoneBlock => known.includes(k as PhoneBlock)),
+    hidden: strs(o.hidden).filter((k): k is PhoneBlock => known.includes(k as PhoneBlock) && k !== "journey"),
     linesOrder: strs(o.linesOrder),
     linesHidden: strs(o.linesHidden),
     minutes: o.minutes !== false,

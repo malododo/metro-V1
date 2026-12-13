@@ -25,7 +25,8 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
   const [p, save] = usePhoneHome();
 
   const g = useGrouped();
-  const blocks = p.order.map((k) => PHONE_BLOCKS.find((b) => b.key === k)!);
+  // V14 (point 2) : « Où allez-vous ? » reste toujours en haut : il n'est plus dans la liste à ranger
+  const blocks = p.order.filter((k) => k !== "journey").map((k) => PHONE_BLOCKS.find((b) => b.key === k)!);
   const toggleBlock = (k: PhoneBlock, on: boolean) => save({ ...p, hidden: on ? p.hidden.filter((x) => x !== k) : [...p.hidden, k] });
   const sortedLines = orderLines(lines, (l) => l.code, p);
   const toggleLine = (code: string, on: boolean) => save({ ...p, linesHidden: on ? p.linesHidden.filter((x) => x !== code) : [...p.linesHidden, code] });
@@ -41,7 +42,7 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
           testID="phone-blocks-drag"
           items={blocks}
           keyOf={(b) => b.key}
-          onOrder={(keys) => save({ ...p, order: keys as PhoneBlock[] })}
+          onOrder={(keys) => save({ ...p, order: ["journey", ...(keys as PhoneBlock[])] })}
           separator={sep}
           render={(b, _i, handle, dragging) => (
             <View style={[s.dragRow, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }]} testID={`phone-block-${b.key}`}>

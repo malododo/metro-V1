@@ -12,7 +12,7 @@ import { Platform, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle }
 import * as Location from "expo-location";
 
 import { Alert, api, fetchJourney, homeAddress, Line, TransitEntry, VelibStation, weatherIcon } from "@/src/api";
-import { ShortcutTile, TileData, tileBg } from "@/src/components/ShortcutTiles";
+import { badOf, ShortcutTile, TileData, tileBg } from "@/src/components/ShortcutTiles";
 import { placedWidgets } from "@/src/widget";
 import { hm } from "@/src/agenda";
 import { MapSnapshot } from "@/src/components/MapSnapshot";
@@ -283,9 +283,13 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const cellOf = (k: ShortcutKey) => {
     const x = tile(k);
     const off = !!ctx.offline && k === "alerts";
+    // V14 (point 2, maquette « Un souci ») : en cas de souci sur une de tes lignes, la tuile Trafic prend un fond orange
+    // (rouge si une ligne est coupée), en même temps que la ligne dans Mes lignes
+    const bad = k === "alerts" && !off ? badOf(tdata) : null;
+    const warnBg = bad?.color ? bad.color + (scheme === "dark" ? "33" : "1F") : null;
     return (
       <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.96} style={{ width: "100%", height: "100%" }}>
-        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} accessibilityLabel={x.title} style={[s.cellBox, { backgroundColor: tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
+        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} accessibilityLabel={x.title} style={[s.cellBox, { backgroundColor: warnBg ?? tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
           <ShortcutTile k={k} size={sizeOf(k)} d={tdata} title={k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title} />
         </View>
       </PressableScale>

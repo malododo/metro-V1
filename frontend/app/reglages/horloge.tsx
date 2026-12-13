@@ -9,10 +9,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_SEP, FACE_WEIGHTS, FaceBg, FaceBulbs, FaceOptions, faceOptions, FaceSep, FaceWeight, mineOrDefault } from "@/src/api";
+import { CLOCK_FAMILIES, clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, faceOptions, mineOrDefault } from "@/src/api";
+import { SET_TINT } from "@/src/clockSettings";
 import { AddFaceSheet, FaceThumb } from "@/src/components/ClockFaces";
 import { bandText } from "@/src/components/EinkGrid";
-import { AfterTransition, Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, Row, SubPage } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -20,32 +21,6 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
-const HAS = (styles: ClockStyle[]) => (st: ClockStyle) => styles.includes(st);
-const withDate = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm", "nouveau", "cartouche", "muguet", "plaque", "indicateur"]);
-const withWeather = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "calendar"]);
-const withAlarm = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "poster", "calendar"]);
-// 10.0 : réglages propres à chaque cadran (épaisseur, séparateur, date, blanc sur noir), dessinés par l'objet
-const WEIGHT_LABEL: Record<FaceWeight, { label: string; sub: string }> = {
-  fin: { label: "Fine", sub: "Un trait léger" },
-  normal: { label: "Normale", sub: "Le dessin d’origine" },
-  gras: { label: "Grasse", sub: "Lisible de loin" },
-};
-const SEP_OPTIONS: { value: FaceSep; label: string; sub: string }[] = [
-  { value: "colon", label: "Deux points", sub: "8:05" },
-  { value: "dot", label: "Un point", sub: "8·05" },
-  { value: "none", label: "Aucun", sub: "8 05" },
-];
-// V13 (10/12, Malo : « sur la maquette de la plaque il devait y avoir des personnalisations ») : les réglages des 1900
-const BG_OPTIONS: { value: FaceBg; label: string; sub: string }[] = [
-  { value: "tiles", label: "Carrelage", sub: "Le carrelage blanc du quai" },
-  { value: "plain", label: "Uni", sub: "La plaque seule, sur un mur uni" },
-];
-const BULB_OPTIONS: { value: FaceBulbs; label: string; sub: string }[] = [
-  { value: "fill", label: "Elles se remplissent", sub: "Une de plus toutes les 5 minutes" },
-  { value: "one", label: "Une seule", sub: "Seulement celle des 5 minutes en cours" },
-];
-const withSun = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "calendar", "alarm"]);
-const withZero = HAS(["digital", "classic", "dots", "alarm"]);
 const ADD = "add" as const;
 
 export default function ClockSettings() {
@@ -61,7 +36,6 @@ export default function ClockSettings() {
     m.patchDevice({ clock_options: next }, { clock_options: next });
   };
   // un réglage du cadran regardé seulement (les autres cadrans gardent le leur)
-  const setFace = (st: ClockStyle, patch: FaceOptions) => set({ faces: { ...(o.faces ?? {}), [st]: { ...(o.faces?.[st] ?? {}), ...patch } } });
   const current = m.clockStyle;
   // V12.5.5 : la liste de départ est enregistrée dès la première visite. Avant, tant qu'elle ne l'était pas, elle
   // dépendait du cadran de l'écran : « Mettre sur l'écran » la changeait, et les cartes sautaient d'une place.
@@ -204,67 +178,14 @@ export default function ClockSettings() {
 
       {style && face && fo ? (
         <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
-          {/* ce que ce cadran règle pour lui seul */}
-          <Group title="Ce cadran" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin : pas de message ni de bandeau." : face.family === "1900" ? "Le message du téléphone prend la place de la date." : undefined}>
-            {FACE_WEIGHTS[style] ? (
-              <MenuRow
-                icon="pen-line"
-                tint={TINT.gray}
-                testID="clock-face-weight"
-                label="Épaisseur"
-                value={fo.weight}
-                options={FACE_WEIGHTS[style]!.map((w) => ({ value: w, ...WEIGHT_LABEL[w] }))}
-                onChange={(v) => setFace(style, { weight: v })}
-              />
-            ) : null}
-            {FACE_SEP.includes(style) ? <MenuRow icon="ellipsis-vertical" tint={TINT.gray} testID="clock-face-sep" label="Séparateur" value={fo.sep} options={SEP_OPTIONS} onChange={(v) => setFace(style, { sep: v })} /> : null}
-            {style === "plaque" ? <MenuRow icon="layout-grid" tint="#2F5A4C" testID="clock-face-bg" label="Fond" value={fo.bg} options={BG_OPTIONS} onChange={(v) => setFace(style, { bg: v })} /> : null}
-            {style === "indicateur" ? <MenuRow icon="lightbulb" tint={TINT.orange} testID="clock-face-bulbs" label="Ampoules" value={fo.bulbs} options={BULB_OPTIONS} onChange={(v) => setFace(style, { bulbs: v })} /> : null}
-            {withDate(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={fo.show_date} onChange={(x) => setFace(style, { show_date: x })} testID="clock-opt-date" /> : null}
-            <ToggleRow icon="moon" tint={TINT.indigo} label="Blanc sur noir" value={fo.dark} onChange={(x) => setFace(style, { dark: x })} testID="clock-opt-dark" />
-            {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
-            {style === "analog" ? (
-              <MenuRow
-                icon="clock-3"
-                tint={TINT.gray}
-                testID="clock-opt-numerals"
-                label="Chiffres du cadran"
-                value={o.numerals}
-                options={[
-                  { value: "none", label: "Aucun" },
-                  { value: "quarters", label: "12, 3, 6 et 9" },
-                  { value: "all", label: "Tous" },
-                ]}
-                onChange={(v) => set({ numerals: v })}
-              />
-            ) : null}
-            {style === "analog" ? (
-              <MenuRow
-                icon="ruler"
-                tint={TINT.gray}
-                testID="clock-opt-ticks"
-                label="Graduations"
-                value={o.ticks}
-                options={[
-                  { value: "all", label: "Toutes" },
-                  { value: "hours", label: "Heures seulement" },
-                  { value: "none", label: "Aucune" },
-                ]}
-                onChange={(v) => set({ ticks: v })}
-              />
-            ) : null}
+          {/* V14 (point 3, maquette validée le 13/12) : un seul bloc — les réglages de CE cadran, ceux de sa famille (le nom
+              suit le cadran regardé), et « Retirer de mes cadrans » dessous, comme avant. La page garde la même longueur
+              pour tous les cadrans ; chaque réglage a sa couleur, la même partout (src/clockSettings.ts). */}
+          <Group>
+            <Row icon="bold" tint={SET_TINT.face} label="Réglages de ce cadran" onPress={() => router.push({ pathname: "/reglages/cadran", params: { style } } as any)} testID="clock-face-settings" />
+            <Row icon="layout-grid" tint={SET_TINT.family} label={`${t("Réglages de la famille")} ${t(CLOCK_FAMILIES.find((f) => f.key === face.family)?.label ?? "")}`} onPress={() => router.push({ pathname: "/reglages/famille", params: { family: face.family, style } } as any)} testID="clock-family-settings" />
             {mine.length > 1 ? <Row label="Retirer de mes cadrans" danger chevron={false} onPress={() => remove(style)} testID="clock-remove" /> : null}
           </Group>
-          {withWeather(style) || withAlarm(style) || withSun(style) || withZero(style) ? (
-            <Group title="Tous les cadrans" footer="Ces réglages valent pour tous les cadrans qui les montrent.">
-              {withWeather(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
-              {withAlarm(style) ? <ToggleRow icon="alarm-clock" tint={TINT.red} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
-              {withSun(style) ? (
-                <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
-              ) : null}
-              {withZero(style) ? <ToggleRow icon="hash" tint={TINT.gray} label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
-            </Group>
-          ) : null}
           {/* la place du bouton du bas */}
           {!onScreen ? <View style={{ height: 76 }} /> : null}
         </View>

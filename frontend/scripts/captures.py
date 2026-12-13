@@ -2566,6 +2566,37 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         off("v13off-2-relance", "Sans réseau, appli rouverte : l'accueil s'ouvre avec ce qui est gardé", "/dashboard", [], reload=True)
         off("v13off-3-ecran", "Sans réseau : Réglages de l'écran (Mon écran) avec le bandeau", "/mon-ecran", [])
         off("v13off-4-reglages", "Réglages › Hors ligne, ouvert sans réseau : zone, Wi-Fi seulement, place prise, supprimer", "/reglages/hors-ligne", [], reload=True)
+    if want("v14p23"):
+        # V14 (13/12), points 2 et 3 du plan : les bas des bandeaux en arc, les blocs de Mes transports qui s'accordent
+        # (Autour de moi rangé dans la carte voisine), la page Horloge en un bloc, Réglages de ce cadran, la famille
+        page = open_page(ctx, "/dashboard", 9000)
+        shot(page, "v14p23-1-mon-ecran", "Mon écran : plat jusqu'à la pilule, les deux coins du bas en arc")
+        if tap(page, "home-tab-telephone", 2500):
+            shot(page, "v14p23-2-mes-transports", "Mes transports, ordre de départ : le bas du bleu en arc, il longe la carte")
+        page.close()
+        for i, (order, note) in enumerate((
+            (["journey", "shortcuts", "lines", "around"], "Raccourcis en premier : la carte des raccourcis remonte sur le bleu ; Autour de moi en bas de Mes lignes"),
+            (["journey", "around", "shortcuts", "lines"], "Autour de moi en premier : il se range en haut de la carte du dessous (les raccourcis)"),
+        )):
+            page = open_page(ctx, "/dashboard", 3000)
+            page.evaluate("v => { localStorage.setItem('phone_home_v1', JSON.stringify(JSON.stringify(v))); localStorage.setItem('home_page', JSON.stringify('1')); }",
+                          {"order": order, "hidden": [], "linesOrder": [], "linesHidden": [], "minutes": True})
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(8000)
+            tap(page, "home-tab-telephone", 2500)
+            shot(page, f"v14p23-{3 + i}-ordre", note)
+            page.evaluate("() => localStorage.removeItem('phone_home_v1')")
+            page.close()
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        shot(page, "v14p23-5-horloge", "Horloge : un seul bloc — Réglages de ce cadran, Réglages de la famille, Retirer")
+        page.close()
+        page = open_page(ctx, "/reglages/cadran?style=digital", 7000)
+        shot(page, "v14p23-6-ce-cadran", "Réglages de ce cadran (Numérique) : l'aperçu en haut, Épaisseur et Séparateur")
+        page.close()
+        page = open_page(ctx, "/reglages/famille?family=digits&style=digital", 7000)
+        shot(page, "v14p23-7-famille", "Famille Chiffres : L'heure, Sur l'écran, Couleurs")
+        page.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

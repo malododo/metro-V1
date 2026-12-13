@@ -7,7 +7,7 @@
 // gris) : fond blanc, légère ombre, onglet choisi en vert #2F5A4C avec le texte blanc. Ce qu'on passe en « between »
 // (la ligne « Au mur · vu il y a … ») se place dans le bandeau, juste au-dessus de la pilule (V11).
 import React, { useEffect, useRef, useState } from "react";
-import { LinearGradient } from "expo-linear-gradient";
+import { ArcBand } from "@/src/components/ArcBand";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
@@ -45,6 +45,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   const dark = scheme === "dark";
   const { width: screenW } = useWindowDimensions();
   const [w, setW] = useState(screenW - 32);
+  const [box, setBox] = useState({ w: 0, h: 0 }); // V14 : la taille du bandeau, pour dessiner ses coins en arc
   const idx = Math.max(0, PAGES.indexOf(mode));
   const pw = w + 2 * BLEED; // largeur d'une page, marges comprises
   const x = useRef(new Animated.Value(idx * pw)).current;
@@ -191,12 +192,19 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   return (
     <View testID={testID}>
       {/* le bandeau vert : dégradé, grand rond clair en haut à droite, coins du bas arrondis ; il sort de la marge (16) */}
-      <View style={[s.band, { paddingTop: topInset }]} testID="home-band" onLayout={(e) => onBandLayout?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+      <View
+        style={[s.band, { paddingTop: topInset }]}
+        testID="home-band"
+        onLayout={(e) => {
+          onBandLayout?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
+          const { width: bw, height: bh } = e.nativeEvent.layout;
+          if (Math.round(bw) !== box.w || Math.round(bh) !== box.h) setBox({ w: Math.round(bw), h: Math.round(bh) });
+        }}
+      >
         <View pointerEvents="none" style={[s.bandOver, { backgroundColor: P.bandTop }]} />
-        <View pointerEvents="none" style={s.bandFill}>
-          <LinearGradient pointerEvents="none" colors={[P.bandTop, P.bandBottom]} style={{ flex: 1 }} />
-          <View style={s.bandGlow} />
-        </View>
+        {/* V14 (point 2, maquette validée le 13/12) : le bas reste plat jusqu'à la pilule ; les deux coins, là où la couleur
+            part du bord de l'écran, prennent le même arc que le bleu de Mes transports (avant : un petit arrondi de 32) */}
+        <ArcBand id="qh-band-screen" flat width={box.w} height={box.h} top={P.bandTop} bottom={P.bandBottom} glow={{ cx: box.w - 60, cy: 80, r: 180, color: "rgba(255,255,255,0.07)" }} />
         {header}
         <View style={{ marginHorizontal: -BLEED }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width) - 2 * BLEED)}>
           {/* V11 (Q02) : le défilement des trois écrans passe avant le glissement d'un accueil à l'autre */}
@@ -329,11 +337,8 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
 
 const useStyles = makeStyles((c) => ({
   // le bandeau sort de la marge de la page (16) et remonte jusqu'en haut de l'écran
-  band: { marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: PILL_H / 2 + 3, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
-  // le fond est rogné aux coins arrondis (le grand rond clair ne déborde pas)
-  bandFill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: "hidden" },
+  band: { marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: PILL_H / 2 + 3 },
   bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000, backgroundColor: GUIMARD.bandTop },
-  bandGlow: { position: "absolute", top: -100, right: -120, width: 360, height: 360, borderRadius: 180, backgroundColor: "rgba(255,255,255,0.07)" },
   // la pilule : la moitié sur le vert (marge négative), la moitié sur le gris
   pill: { flexDirection: "row", height: PILL_H, borderRadius: PILL_H / 2, marginTop: -PILL_H / 2, alignItems: "center", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   knob: { position: "absolute", left: 0, top: PILL_PAD, height: PILL_H - 2 * PILL_PAD, borderRadius: (PILL_H - 2 * PILL_PAD) / 2 },

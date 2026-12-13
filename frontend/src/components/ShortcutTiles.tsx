@@ -264,7 +264,7 @@ function nextMins(e?: TransitEntry) {
   if (!e || e.minutes == null) return [] as number[];
   return [e.minutes, ...(e.following ?? []).map(minsUntil).filter((x): x is number => x != null)];
 }
-function badOf(d: TileData) {
+export function badOf(d: TileData) {
   const mine = new Set(d.entries.map((e) => e.line.code));
   const hits = d.alerts.filter((a) => !a.upcoming && (a.line_codes ?? []).some((c) => mine.has(c)));
   const level = Math.max(0, ...hits.map((a) => a.level ?? 1));

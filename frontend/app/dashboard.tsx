@@ -11,9 +11,10 @@ import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
+import { ArcBand, arcOverlap } from "@/src/components/ArcBand";
 import { Text } from "@/src/components/TText";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
@@ -35,6 +36,7 @@ import { Image as ExpoImage } from "expo-image";
 import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, pictureSource, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
+import { C as TC } from "@/src/components/ShortcutTiles";
 import { nextPhoneAlarm } from "@/modules/app-icon";
 import { iosAlert } from "@/src/components/Dialog";
 import { dayWink } from "@/src/easter";
@@ -232,6 +234,9 @@ export default function Dashboard() {
   // Avant, elle se posait dès 2 points de défilement, d'une couleur unie : elle coupait le grand rond clair du bandeau,
   // et sur Mes transports elle était plus foncée que le haut du dégradé — une ligne nette en haut des deux accueils.
   const bandH = useRef<[number, number]>([0, 0]);
+  // V14 (point 2) : la taille du bandeau de Mes transports, pour dessiner son bas en arc
+  const [bandBox, setBandBox] = useState({ w: 0, h: 0 });
+  const winW = useWindowDimensions().width;
   const noteTop = (i: number, y: number) => {
     // V13 (09/12, Malo : « le haut de l'écran avec l'heure et les notifications, ça rend moche ») : dès que la page
     // défile, un fondu de la couleur du bandeau passe sous l'heure, comme sur iOS et HyperOS — ce qui défile dessous
@@ -952,18 +957,20 @@ export default function Dashboard() {
           {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
           {/* V10.5 (version C) : un bandeau à la couleur de l'appli, la recherche en pilule blanche */}
           <View
-            style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && [s.goBand, { paddingTop: insets.top }]]}
+            style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && [s.goBand, { paddingTop: insets.top, paddingBottom: 12 + arcOverlap(bandBox.w || winW), backgroundColor: "transparent" }]]}
             testID="phone-journey-card"
             onLayout={(e) => {
               bandH.current[1] = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+              const { width: bw, height: bh } = e.nativeEvent.layout;
+              if (Math.round(bw) !== bandBox.w || Math.round(bh) !== bandBox.h) setBandBox({ w: Math.round(bw), h: Math.round(bh) });
             }}
           >
             {band ? (
               <>
                 {/* V10.5 (maquette C3) : dégradé de la couleur de l'appli, du plus clair en haut au plus foncé en bas */}
-                <LinearGradient pointerEvents="none" colors={[mixHex(colors.brandPrimary, "#FFFFFF", 0.2), mixHex(colors.brandPrimary, "#000000", 0.1)]} style={StyleSheet.absoluteFill} />
+                {/* V14 (point 2, maquette validée le 13/12) : le bas du bleu en arc de cercle (src/components/ArcBand.tsx) */}
+                <ArcBand id="qh-band-phone" width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} bottom={mixHex(colors.brandPrimary, "#000000", 0.1)} glow={{ cx: bandBox.w - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }} />
                 <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
-                <View pointerEvents="none" style={s.bandGlow} />
                 <View style={s.bandHeader}>{header(colors.onBrandPrimary, true, true, "Mes transports")}</View>
               </>
             ) : (
@@ -1008,9 +1015,16 @@ export default function Dashboard() {
         </Appear>
 
   );
-  const shortcutsBlock = (
+  // V14 (point 2) : la carte des raccourcis peut être la première sous le bandeau (elle remonte dessus, comme Mes lignes),
+  // et accueillir « Autour de moi » en haut ou en bas
+  const shortcutsBlock = (first: number, around: "top" | "bottom" | null) => (
         <Appear delay={185}>
-          <View ref={tour ? tourRef("shortcuts") : undefined} collapsable={false} style={[s.shortCard, { backgroundColor: g.card }]}>
+          <View ref={tour ? tourRef("shortcuts") : undefined} collapsable={false} style={[s.shortCard, { backgroundColor: g.card }, first ? [s.overlap, { marginTop: -first }] : null]}>
+          {around === "top" ? (
+            <View style={[s.aroundInTop, { borderBottomColor: colors.divider }]}>
+              <Around embedded />
+            </View>
+          ) : null}
           <PhoneShortcuts
             solid
             onToast={flash}
@@ -1021,6 +1035,11 @@ export default function Dashboard() {
               offline,
             }}
           />
+          {around === "bottom" ? (
+            <View style={[s.linesFoot, s.aroundInBottom, { borderTopColor: colors.divider }]}>
+              <Around embedded />
+            </View>
+          ) : null}
           </View>
           {offline ? <Text style={s.offlineNote} testID="offline-note">{t("Trafic : indisponible hors ligne. Le reste marche avec les horaires prévus.")}</Text> : null}
         </Appear>
@@ -1074,27 +1093,36 @@ export default function Dashboard() {
   );
   const phonePage = (
     <>
-        {band ? null : phoneExtras}
         {/* V10.5 : les blocs dans l'ordre choisi (« Personnaliser cette page ») ; la carte des lignes à cheval sur le bandeau */}
-        {visibleBlocks.map((k, i, list) => {
-          const afterBand = i > 0 && list[i - 1] === "journey";
-          // « Autour de moi » juste après « Mes lignes » : dans la même carte, en dernière ligne (maquette C3)
-          const aroundIn = k === "lines" && list[i + 1] === "around" && hasLines;
-          if (k === "journey") return <View key={k}>{journeyBlock}</View>;
-          if (k === "lines")
-            return (
-              <View key={k}>
-                {/* la présentation montre la carte elle-même (elle remonte sur le bandeau : son cadre n'est pas celui de la vue autour) */}
-                <PhoneLines cardRef={tour ? tourRef("lines") : undefined} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn && !offline ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
-              </View>
-            );
-          if (k === "around") {
-            if (offline || (i > 0 && list[i - 1] === "lines" && hasLines)) return null;
-            return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
-          }
-          return <View key={k}>{shortcutsBlock}</View>;
-        }).flatMap((el, i) => (band && i === 1 ? [el, <React.Fragment key="extras">{phoneExtras}</React.Fragment>] : [el]))}
-        {band && visibleBlocks.length < 2 ? phoneExtras : null}
+        {/* V14 (point 2, décidé le 13/12) : « Où allez-vous ? » toujours en haut, dans le bandeau ; dessous, toujours 2 cartes :
+            « Autour de moi » se range dans la carte voisine — celle du dessus, ou celle du dessous s'il est en premier
+            (en bas de la carte s'il la suit, en haut s'il la précède). Il n'est seul que s'il n'a pas de voisine. */}
+        {(() => {
+          const rest = visibleBlocks.filter((k) => k !== "journey");
+          const ai = rest.indexOf("around");
+          const usable = (k?: string) => k === "shortcuts" || (k === "lines" && hasLines);
+          const above = ai > 0 ? rest[ai - 1] : undefined;
+          const below = ai >= 0 ? rest[ai + 1] : undefined;
+          const host = ai < 0 || offline ? null : usable(above) ? above : usable(below) ? below : null;
+          const pos: "top" | "bottom" = host && host === below ? "top" : "bottom";
+          const cards = rest.filter((k) => k !== "around" || (!host && !offline));
+          const ov = arcOverlap(bandBox.w || winW); // la première carte remonte sur le bleu, qui la longe de 27 points
+          const els = cards.map((k, i) => {
+            const first = i === 0;
+            const around = host === k ? pos : null;
+            if (k === "lines")
+              return (
+                <View key={k}>
+                  {/* la présentation montre la carte elle-même (elle remonte sur le bandeau : son cadre n'est pas celui de la vue autour) */}
+                  <PhoneLines cardRef={tour ? tourRef("lines") : undefined} v={v} prefs={phoneHome} overlap={first ? ov : undefined} onOpen={() => setAlertsOpen(true)} header={around === "top" ? <Around embedded /> : null} footer={around === "bottom" ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
+                </View>
+              );
+            if (k === "around") return <View key={k} style={first ? [s.overlap, { marginTop: -ov }] : undefined}><Around /></View>;
+            return <View key={k}>{shortcutsBlock(first ? ov : 0, around)}</View>;
+          });
+          return [<View key="journey">{journeyBlock}</View>, ...els.flatMap((el, i) => (i === 0 ? [el, <React.Fragment key="extras">{phoneExtras}</React.Fragment>] : [el]))];
+        })()}
+        {visibleBlocks.length < 2 ? phoneExtras : null}
         <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
           <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
           <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
@@ -1531,7 +1559,7 @@ function phoneLineRows(v: any, prefs: PhoneHome): any[] {
 // en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
 // V11 (D22, maquette « horsligne-v11 ») : sans réseau, un bandeau dit l'heure des données gardées, chaque ligne dit
 // « Horaire prévu » et montre l'heure du prochain passage (plus des minutes qui ne se recomptent pas en direct).
-function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode; offlineAt?: number | null; cardRef?: (r: any) => void }) {
+function PhoneLines({ v, onOpen, prefs, overlap, header, footer, offlineAt, cardRef }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: number; header?: React.ReactNode; footer?: React.ReactNode; offlineAt?: number | null; cardRef?: (r: any) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -1543,7 +1571,9 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: {
     const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
     return {
       e,
-      color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
+      // V14 (point 2, maquette « Un souci ») : la même couleur que la tuile Trafic — orange, rouge si la ligne est coupée
+      color: now ? (level >= 3 ? TC.cut : TC.orange) : soon ? TINT.orange : TINT.green,
+      warn: !!now,
       // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
       state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
     };
@@ -1551,7 +1581,7 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: {
   if (!rows.length) return null;
   return (
     <Appear delay={40}>
-      <View ref={cardRef} collapsable={false} style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+      <View ref={cardRef} collapsable={false} style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap ? [s.overlap, { marginTop: -overlap }] : null]} testID="phone-lines">
         {offlineAt != null ? (
           <View style={[s.offlineHead, { backgroundColor: colors.surfaceSecondary }]} testID="offline-head">
             <Lucide name="wifi-off" size={18} color={colors.muted} />
@@ -1561,6 +1591,7 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: {
             </Text>
           </View>
         ) : null}
+        {header ? <View style={[s.aroundInTop, { borderBottomColor: colors.divider }]}>{header}</View> : null}
         {rows.map((r, i) => (
           <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
             <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
@@ -1582,7 +1613,7 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: {
               {offlineAt != null && r.e.time ? (
                 <Text style={s.lineMinC}>{r.e.time}</Text>
               ) : prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
-                <Text style={s.lineMinC}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnitC}> min</Text>}</Text>
+                <Text style={[s.lineMinC, r.warn && { color: r.color }]}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={[s.lineMinUnitC, r.warn && { color: r.color }]}> min</Text>}</Text>
               ) : null}
             </View>
           </Pressable>
@@ -1740,7 +1771,7 @@ const useStyles = makeStyles((c) => ({
   goCard: { borderRadius: 26, padding: 18, paddingBottom: 44, marginBottom: 14, gap: 4 },
   // V10.5 (maquette C3) : le bandeau prend toute la largeur et continue le haut de la page
   // mesures relevées sur la maquette C3 (390 pt de large)
-  goBand: { marginHorizontal: -16, borderRadius: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
+  goBand: { marginHorizontal: -16, borderRadius: 0, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
   bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000 },
   bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
   bandHeader: { marginHorizontal: -16 },  // V11 (C01) : à la même hauteur que l'en-tête de Mon écran
@@ -1762,6 +1793,9 @@ const useStyles = makeStyles((c) => ({
   lineMinC: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
   lineMinUnitC: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0, color: c.onSurface },
   linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
+  // V14 (point 2) : « Autour de moi » rangé en haut d'une carte (il la précède), ou en bas de la carte des raccourcis
+  aroundInTop: { borderBottomWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
+  aroundInBottom: { marginTop: 4 },
   // V12.1 (point 14) : « Autour de moi » en bas de la carte des lignes respire autant que la 1re ligne en haut (+8 pt)
   aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingTop: 3, paddingBottom: 9, minHeight: 56, gap: 10 },
   aroundIconC: { width: 22, alignItems: "flex-start" },
