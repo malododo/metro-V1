@@ -202,10 +202,10 @@ export default function JourneyPage() {
   });
   // …et on garde la dernière réponse du MÊME trajet (même départ, même arrivée) tant que la nouvelle n'est pas là : un
   // raté passager ne vide plus la page
-  const pairKey = `${from?.id ?? ""}|${to?.id ?? ""}`;
+  const goodKey = `${from?.id ?? ""}|${to?.id ?? ""}`;
   const lastGood = useRef<{ pair: string; data: NonNullable<typeof q.data> } | null>(null);
-  if (q.data?.journeys?.length) lastGood.current = { pair: pairKey, data: q.data };
-  const shownData = q.data ?? (lastGood.current?.pair === pairKey ? lastGood.current.data : undefined);
+  if (q.data?.journeys?.length) lastGood.current = { pair: goodKey, data: q.data };
+  const shownData = q.data ?? (lastGood.current?.pair === goodKey ? lastGood.current.data : undefined);
   useEffect(() => {
     if (!q.isSuccess || !from || !to) return;
     const next = [[from, to] as [End, End], ...recent.filter(([a, b]) => !(a.id === from.id && b.id === to.id))].slice(0, 4);
