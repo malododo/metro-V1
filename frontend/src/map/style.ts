@@ -216,12 +216,10 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const shown1: unknown[] = o.hide?.length ? [["!", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", o.hide]]]] : [];
   // V13 (itinéraire) : seulement les lignes du trajet (leurs codes), pour que le trajet se lise d'un coup d'œil
   if (o.only) shown1.push(["in", ["upcase", ["to-string", ["get", "code"]]], ["literal", o.only.map((c) => c.toUpperCase())]]);
-  // V14 (Malo, 13/12 : « sur un itinéraire, les stations qui ne sont pas sur le trajet ne servent à rien ») : sur la carte
-  // d'un itinéraire, seulement les stations des lignes du trajet (« stopsOf » : leurs codes ; la liste des lignes d'une
-  // station voyage en texte JSON, d'où la recherche de « "code":"12" » dedans). Liste vide : aucune station.
-  const stopsOnly: unknown[] = o.stopsOf
-    ? [["any", false, ...[...new Set(o.stopsOf.flatMap((c) => [String(c), String(c).toUpperCase()]))].flatMap((c) => [["in", `"code":${JSON.stringify(String(c))}`, ["get", "lines"]], ...(/^\d+$/.test(String(c)) ? [["in", `"code":${c},`, ["get", "lines"]]] : [])])]]
-    : [];
+  // V14 (Malo, 13/12 : « les stations qui ne sont pas sur l'itinéraire ne doivent pas apparaître ») : sur la carte d'un
+  // itinéraire (« stopsOf » donné), aucune station du réseau, aucun arrêt de bus ni Vélib' : seuls les arrêts du trajet,
+  // posés par l'appli avec le tracé (la montée, les changements, la descente : calque « qh-shape-stop »)
+  const stopsOnly: unknown[] = o.stopsOf ? [false] : [];
   const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]], ...shown1];
   const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"], ...shown1];
   const busLines = lines.includes("bus");
@@ -335,6 +333,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 4, 16, 9) } },
     { id: "qh-shape-walk", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "walk"]], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 6), "line-dasharray": [0.1, 1.8] } },
+    // V14 : les arrêts du trajet (montée, changements, descente) : rond blanc cerclé de la couleur de la ligne
+    { id: "qh-shape-stop", type: "circle", source: "qh-shape", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": lin(10, 3.5, 16, 7), "circle-color": "#FFFFFF", "circle-stroke-color": ["coalesce", ["get", "color"], "#0A84FF"], "circle-stroke-width": lin(10, 2, 16, 3.5) } },
     // ---------------------------------------------------------------- noms des rues, de l'eau, des lieux d'intérêt
     { id: "water-name-line", type: "symbol", source: "omt", "source-layer": "waterway", minzoom: 12, filter: cls("river", "canal"),
       layout: { "text-field": name, "text-font": I, "text-size": lin(12, 11, 17, 14), "symbol-placement": "line", "text-letter-spacing": 0.08, "symbol-spacing": 400, "text-max-angle": 30 },
@@ -399,11 +400,11 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "qh-r3-roof", type: "fill-extrusion", source: "qh-rames", filter: ["==", ["get", "part"], "box"],
       paint: { "fill-extrusion-color": ["get", "roof"], "fill-extrusion-height": ["*", ["coalesce", ["get", "h"], 3.3], 1.12], "fill-extrusion-base": ["coalesce", ["get", "h"], 3.3], "fill-extrusion-vertical-gradient": false } },
     // ---------------------------------------------------------------- Vélib' (vert : des vélos ; gris : aucun, ou station fermée)
-    { id: "qh-velib", type: "circle", source: "qh-velib", minzoom: 13.4, layout: vis(o.show.velib),
+    { id: "qh-velib", type: "circle", source: "qh-velib", minzoom: 13.4, layout: vis(o.show.velib && !o.stopsOf),
       paint: { "circle-radius": lin(13.4, 5, 15, 8, 17, 10), "circle-color": ["case", ["all", ["==", ["get", "ok"], 1], [">", ["get", "bikes"], 0]], p.velib, p.velibOff],
         "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } },
     { id: "qh-velib-n", type: "symbol", source: "qh-velib", minzoom: 14.4,
-      layout: { "text-field": ["to-string", ["get", "bikes"]], "text-font": B, "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true, ...vis(o.show.velib) },
+      layout: { "text-field": ["to-string", ["get", "bikes"]], "text-font": B, "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true, ...vis(o.show.velib && !o.stopsOf) },
       paint: { "text-color": "#FFFFFF" } },
     // ---------------------------------------------------------------- noms des stations (au-dessus des noms de rues)
     // les petites stations d'abord, les grandes au-dessus : une couche du dessus place ses noms en premier

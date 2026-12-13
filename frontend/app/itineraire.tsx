@@ -293,11 +293,13 @@ export default function JourneyPage() {
     const lines = ridesOf(j).map((l) => l.line.code).join(" → ");
     Share.share({ message: `${t("Je pars à")} ${j.dep} (${lines}), ${t("arrivée vers")} ${j.arr} · ${to?.name ?? ""}` }).catch(() => undefined);
   };
-  const open = (i: number, rect: Rect | null = null) => {
+  // V14 (Malo, 13/12) : toucher un trajet (le conseillé, sa carte, un autre trajet) l'ouvre sur la carte, SEUL, avec
+  // son déroulé dans la feuille (avant : une feuille de détail à part, et la carte agrandie mélangeait tous les trajets)
+  const open = (i: number) => {
     haptic("select");
+    setDetail(null);
     setSel(i);
-    setDetailFrom(rect);
-    setDetail(i);
+    setExpanded(true);
   };
   const easyRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -405,7 +407,7 @@ export default function JourneyPage() {
   // V14 (13/12) : en ouvrant ou en refermant la carte agrandie, elle repart du trajet conseillé (un trajet touché sur la
   // carte agrandie ne reste pas affiché une fois revenu à la page)
   useEffect(() => {
-    if (order.length) setSel(order[0]);
+    if (!expanded && order.length) setSel(order[0]);
   }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
   // V13 : le retour (bouton ou geste) referme d'abord la carte agrandie, puis revient de « Vers … » à « Itinéraire »
   useBackInside(true, () => {
@@ -700,10 +702,10 @@ export default function JourneyPage() {
   // V14 (Malo, 13/12 : « quand je ferme la feuille, ça fait bouger la carte ») : la carte ne se recadre plus quand la
   // feuille change de hauteur (comme Plans ou Google Maps, la feuille glisse sur une carte immobile) ; seulement à
   // l'ouverture et quand on choisit un autre trajet, pour la partie visible à ce moment-là
-  const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0]);
+  const frameKey = JSON.stringify([fromLL, toLL, shape ? lineFeatures(shape).map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0]);
   useEffect(() => {
     const pts: [number, number][] = [];
-    if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
+    if (shape) for (const f of lineFeatures(shape)) pts.push(...f.geometry.coordinates);
     if (fromLL) pts.push([fromLL.lon, fromLL.lat]);
     if (toLL) pts.push([toLL.lon, toLL.lat]);
     if (!pts.length || !expanded) return;
@@ -787,6 +789,37 @@ export default function JourneyPage() {
           scrollEventThrottle={16}
           onScroll={(e) => (listTop.current = e.nativeEvent.contentOffset.y <= 2)}
         >
+          {expanded && best && mapJ ? (
+            // la feuille de la carte : le trajet ouvert, seul (ses heures, vers où ; partager ; fermer), puis son déroulé
+            <>
+              <View style={s.sheetTitleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.sheetTitle} numberOfLines={1}>{`${mapJ.dep} → ${mapJ.arr}`}</Text>
+                  {to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Vers")} ${t(to.name)}`}</Text> : null}
+                </View>
+                <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => share(mapJ)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card, marginRight: 10 }]}>
+                  <Lucide name="share" size={17} color={colors.brandPrimary} />
+                </Pressable>
+                <Pressable onPress={() => (haptic("select"), setExpanded(false))} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="journey-close" accessibilityLabel={t("Fermer")}>
+                  <Lucide name="x" size={16} color={colors.muted} />
+                </Pressable>
+              </View>
+              <JourneyBody
+                key={friseKey(mapJ)}
+                j={mapJ}
+                v={verdicts[cur] ?? null}
+                calm={calmOf(js, cur)}
+                from={from ? (from.icon === "locate" ? t("Ma position") : t(from.name)) : ""}
+                to={to ? t(to.name) : ""}
+                onGo={goAll}
+                onPlan={(j) => setPlan(j)}
+                notes={notesFor(mapJ)}
+                onReturn={() => checkReturn()}
+                returnText={returnText}
+              />
+            </>
+          ) : (
+          <>
           {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
           {active && !(expanded && best) ? (
             <View style={[s.active, { marginTop: 0, marginBottom: 12, backgroundColor: colors.success + "1A" }]} testID="journey-active">
@@ -807,19 +840,6 @@ export default function JourneyPage() {
                 <Text style={[s.activeStopText, { color: colors.error }]}>{t("Arrêter")}</Text>
               </Pressable>
             </View>
-          ) : null}
-
-          {/* le titre : « Itinéraire », puis « Vers École · Depuis ma position » une fois l'arrivée choisie */}
-          {expanded && best ? (
-          <View style={s.sheetTitleRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.sheetTitle} numberOfLines={1}>{from && to ? `${t("Vers")} ${to.name}` : t("Itinéraire")}</Text>
-              {from && to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Depuis")} ${from.icon === "locate" ? t("ma position") : from.name}`}</Text> : null}
-            </View>
-            <Pressable onPress={() => (haptic("select"), setExpanded(false))} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="journey-close" accessibilityLabel={t("Fermer")}>
-              <Lucide name="x" size={16} color={colors.muted} />
-            </Pressable>
-          </View>
           ) : null}
 
           {/* V13 (11/12, maquette v13-trajet-beau) : Départ / Arrivée, reliés par un rail (rond bleu, pointillés, épingle
@@ -1013,7 +1033,7 @@ export default function JourneyPage() {
                     onPress={() => open(order[0])}
                     thumb={
                       !expanded && !wakeWorth ? (
-                        <RouteThumb shape={thumbShape} a={fromLL} b={toLL} look={thumbLook} dark={scheme === "dark"} width={winW - 64} height={118} onPress={() => (haptic("select"), setExpanded(true))} />
+                        <RouteThumb shape={thumbShape} a={fromLL} b={toLL} look={thumbLook} dark={scheme === "dark"} width={winW - 64} height={118} onPress={() => open(order[0])} />
                       ) : null
                     }
                   />
@@ -1105,28 +1125,13 @@ export default function JourneyPage() {
               {js.length && when.mode === "now" && !later && !expanded ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
             </>
           )}
+          </>
+          )}
           {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
         </ScrollView>
         </ListDrag>
       </Animated.View>
 
-      <JourneyDetail
-        j={shown}
-        v={detail != null ? verdicts[detail] : null}
-        calm={shown && detail != null ? calmOf(js, detail) : null}
-        from={from?.name ?? ""}
-        to={to?.name ?? ""}
-        rect={detailFrom}
-        // V14 (Malo, 13/12 : le détail d'un autre trajet, refermé, laissait SON tracé sur la carte sous « Conseillé ») :
-        // hors de la carte agrandie, la carte reprend le trajet conseillé en refermant le détail
-        onClose={() => (setDetail(null), !expanded && order.length ? setSel(order[0]) : undefined)}
-        onGo={goAll}
-        onShare={share}
-        onPlan={(j) => (setDetail(null), setPlan(j))}
-        notes={shown ? notesFor(shown) : []}
-        onReturn={shown ? () => checkReturn() : undefined}
-        returnText={returnText}
-      />
       <WakePlan j={plan} dest={to?.name ?? ""} onClose={() => setPlan(null)} onDone={(msg) => (setPlan(null), flash(t(msg)))} />
       <PlaceCard
         place={card}
@@ -1278,15 +1283,14 @@ const friseKey = (j: Journey) => `${j.dep_ts}|${j.legs.map((l) => (l.kind === "r
 function HeroCard({ j, deadline, arriveAt, from, to, onPress, thumb }: { j: Journey; deadline: number | null; arriveAt: Date | null; from: string; to: string; onPress: () => void; thumb: React.ReactNode }) {
   const s = useStyles();
   const { colors } = useTheme();
-  // V13 (11/12, Malo) : « Le détail ⌄ » sous la réponse : la frise du trajet se déplie dans la carte ; « Tout le détail »
-  // ouvre la feuille (Vérifier mon retour, le CO₂…)
-  const [open, setOpen] = useState(false);
+  // V14 (Malo, 13/12 : « Le détail » ne faisait que répéter la ligne du dessus) : plus de détail déplié ici ; toucher la
+  // réponse (ou sa carte) ouvre ce trajet sur la carte, avec son déroulé dans la feuille
   const n = ridesOf(j).length;
   const mins = Math.round((j.dep_ts * 1000 - Date.now()) / 60000);
   const arrTs = (j as any).arr_ts ?? j.dep_ts + j.minutes * 60;
   const dayWord = (d: Date) => (sameDay(d, new Date()) ? "" : sameDay(d, tomorrow()) ? ` ${t("demain")}` : ` ${d.toLocaleDateString(locale(), { weekday: "long" })}`);
   return (
-    <PressableScale onPress={() => (haptic("select"), setOpen((x) => !x))} scaleTo={0.99} style={[s.hero, { backgroundColor: colors.surface }]} testID="journey-answer">
+    <PressableScale onPress={onPress} scaleTo={0.99} style={[s.hero, { backgroundColor: colors.surface }]} testID="journey-answer">
       <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -1326,22 +1330,6 @@ function HeroCard({ j, deadline, arriveAt, from, to, onPress, thumb }: { j: Jour
           {arriveAt && deadline ? `· ${t("arrivée")} ${j.arr} · ${Math.max(0, Math.round((deadline - arrTs) / 60))} ${t("min de marge")}` : `· ${t("départ")} ${j.dep}`}
         </Text>
       </View>
-      <Pressable onPress={() => (haptic("select"), setOpen((x) => !x))} hitSlop={8} style={s.heroMore} testID="journey-answer-more" accessibilityRole="button">
-        <Text style={[s.heroMoreText, { color: colors.brandPrimary }]}>{t("Le détail")}</Text>
-        <Lucide name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.brandPrimary} />
-      </Pressable>
-      {open ? (
-        // Mission P1.1 (12/12) : un toucher dans la frise (pour lire, déplier un arrêt) ne replie plus toute la réponse
-        <View style={{ marginTop: 6 }} testID="journey-answer-detail" onStartShouldSetResponder={() => true}>
-          <View style={s.timeline}>
-            <JourneyFrise key={friseKey(j)} j={j} from={from} to={to} />
-          </View>
-          <Pressable onPress={() => (haptic("select"), onPress())} hitSlop={8} style={s.heroMore} testID="journey-answer-full">
-            <Text style={[s.heroMoreText, { color: colors.brandPrimary }]}>{t("Tout le détail")}</Text>
-            <Lucide name="chevron-right" size={16} color={colors.brandPrimary} />
-          </Pressable>
-        </View>
-      ) : null}
       {thumb ? <View style={{ marginTop: 12 }}>{thumb}</View> : null}
     </PressableScale>
   );
@@ -1384,16 +1372,23 @@ function shapeOf(j: Journey | null | undefined) {
     if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
     features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
   }
+  // V14 : les arrêts du trajet — la montée et la descente de chaque ligne (les changements compris), au-dessus des traits
+  for (const l of j.legs) {
+    if (l.kind !== "ride" || !l.path || l.path.length < 2) continue;
+    const color = railOf(l.line.color, "#0A84FF");
+    for (const c of [l.path[0], l.path[l.path.length - 1]]) features.push({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { color } });
+  }
   return features.length ? { type: "FeatureCollection", features } : null;
 }
-// la carte d'un trajet : seulement ses lignes ; seul le trajet quand chaque morceau a son vrai tracé
-// (un vrai tracé a bien plus de points que d'arrêts ; sinon ce sont des traits droits d'arrêt en arrêt : on garde la ligne)
-// V14 (Malo, 13/12) : et seulement les stations des lignes du trajet (« stopsOf ») : les autres points ne servent à rien
+// V14 (Malo, 13/12, capture : les lignes 12 et 8 dessinées de bout en bout sous le trajet) : toujours le trajet SEUL —
+// jamais une ligne entière (avant : il suffisait qu'un morceau n'ait pas son vrai tracé pour que toutes les lignes du
+// trajet soient dessinées en entier) ; et aucune station du réseau : seulement les arrêts du trajet (« stopsOf »)
+// les traits d'un tracé (sans les ronds des arrêts) : pour cadrer la carte
+const lineFeatures = (shape: any): any[] => (shape?.features ?? []).filter((f: any) => f.geometry?.type === "LineString");
 function lookOf(look: any, j: Journey | null | undefined) {
   const rides = j ? j.legs.filter((l) => l.kind === "ride") : [];
   const codes = [...new Set(rides.flatMap((l) => (l.line?.code ? [String(l.line.code)] : [])))];
-  if (rides.length && rides.every((l) => l.path && l.path.length > ((l as any).stops ?? 0) + 3)) return { ...look, only: ["__trajet__"], stopsOf: codes };
-  return codes.length ? { ...look, only: codes, stopsOf: codes } : { ...look, stopsOf: [] };
+  return { ...look, only: ["__trajet__"], stopsOf: codes };
 }
 
 // V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir
@@ -1411,7 +1406,7 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   else if (!aRef.current || metersApart(a, aRef.current) > 120) aRef.current = a;
   const sa = aRef.current;
   const sig = shape
-    ? (shape as any).features
+    ? lineFeatures(shape)
         .map((f: any) => {
           const c = f.geometry.coordinates;
           const e = c[c.length - 1];
@@ -1422,7 +1417,7 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   const key = sa || b || sig ? [sa ? `${sa.lat.toFixed(4)},${sa.lon.toFixed(4)}` : "", b ? `${b.lat.toFixed(4)},${b.lon.toFixed(4)}` : "", sig, dark ? 1 : 0, Math.round(width), H].join(";") : "";
   const v = useMemo(() => {
     const pts: [number, number][] = [];
-    if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
+    if (shape) for (const f of lineFeatures(shape)) pts.push(...f.geometry.coordinates);
     if (sa) pts.push([sa.lon, sa.lat]);
     if (b) pts.push([b.lon, b.lat]);
     return pts.length ? frameOf(pts, width, H, 22, 22) : null;
@@ -1770,103 +1765,87 @@ function JourneyFrise({ j, from, to }: { j: Journey; from: string; to: string })
   return <>{rows}</>;
 }
 
-function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan, notes = [], onReturn, returnText }: {
-  j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; rect: Rect | null; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
+// V14 (Malo, 13/12 : « chaque trajet, quand on le choisit, on peut l'ouvrir sur la carte ») : le déroulé d'un trajet
+// n'est plus une feuille à part : c'est la feuille de la carte de CE trajet (la durée et ce que dit le verdict, la
+// frise, « Partir » et « Vérifier mon retour », le CO₂, le réveil)
+function JourneyBody({ j, v, calm, from, to, onGo, onPlan, notes = [], onReturn, returnText }: {
+  j: Journey; v: Verdict10 | null; calm: Calm | null; from: string; to: string; onGo: (j: Journey) => void; onPlan: (j: Journey) => void;
   notes?: { strong: string; text: string; tone: "warn" | "info"; testID: string }[]; onReturn?: () => void; returnText?: string | null;
 }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  if (!j) return null;
   const far = j.dep_ts * 1000 - Date.now() > 50 * 60000;
-  // V11 (maquette « itin-detail-v11 ») : le détail monte en feuille par-dessus la liste (on voit encore d'où l'on vient) :
-  // « 8:12 → 8:39 », la durée et l'arrivée, ce qui change, la frise, puis « Partir » et « Vérifier mon retour »
   return (
-    // V14, point 1 bis (maquette v14-trajet-feuille-detail) : le fond gris des autres feuilles (grouped) ; en haut, la
-    // durée et l'arrivée, puis ce que dit le verdict, dans un bloc blanc avec leurs icônes ; le déroulé dans son propre
-    // bloc blanc ; la feuille défile quand le trajet est long (sa liste, comme toutes les feuilles)
-    <Sheet
-      visible
-      grouped
-      title={`${j.dep} → ${j.arr}`}
-      onClose={onClose}
-      testID="journey-detail"
-      right={
-        <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
-          <Lucide name="share" size={17} color={colors.brandPrimary} />
-        </Pressable>
-      }
-    >
-      <View style={{ gap: 14, paddingBottom: 6 }}>
-        <View style={[s.dGroup, { backgroundColor: g.card }]} testID="journey-detail-summary">
-          <View style={s.dRow}>
-            <View style={[s.dTile, { backgroundColor: colors.brandPrimary }]}>
-              <Lucide name="clock" size={17} color="#FFFFFF" />
+    <View style={{ gap: 14, paddingBottom: 6 }}>
+      <View style={[s.dGroup, { backgroundColor: g.card }]} testID="journey-detail-summary">
+        <View style={s.dRow}>
+          <View style={[s.dTile, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="clock" size={17} color="#FFFFFF" />
+          </View>
+          <Text style={s.dRowTitle}>{`${j.minutes} min`}</Text>
+          <View style={{ flex: 1 }} />
+          {to ? <Text style={s.dRowRight} numberOfLines={1}>{to}</Text> : null}
+        </View>
+        {v && v.parts.length ? (
+          <>
+            <View style={[s.dSep, { backgroundColor: colors.divider }]} />
+            <View style={s.dRow} testID="journey-verdict">
+              <View style={[s.dTile, { backgroundColor: v.warn ? colors.warning : "#AF52DE" }]}>
+                <Lucide name="sparkle" size={16} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.dRowTitle, v.warn && { color: colors.warning }]} numberOfLines={2}>{verdictText(v)}</Text>
+                {calm && calmLine(calm) ? <Text style={s.dRowSub} testID="journey-calm">{calmLine(calm)}</Text> : null}
+              </View>
             </View>
-            <Text style={s.dRowTitle}>{`${j.minutes} min`}</Text>
-            <View style={{ flex: 1 }} />
-            {to ? <Text style={s.dRowRight} numberOfLines={1}>{to}</Text> : null}
-          </View>
-          {v && v.parts.length ? (
-            <>
-              <View style={[s.dSep, { backgroundColor: colors.divider }]} />
-              <View style={s.dRow} testID="journey-verdict">
-                <View style={[s.dTile, { backgroundColor: v.warn ? colors.warning : "#AF52DE" }]}>
-                  <Lucide name="sparkle" size={16} color="#FFFFFF" />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[s.dRowTitle, v.warn && { color: colors.warning }]} numberOfLines={2}>{verdictText(v)}</Text>
-                  {calm && calmLine(calm) ? <Text style={s.dRowSub} testID="journey-calm">{calmLine(calm)}</Text> : null}
-                </View>
+          </>
+        ) : calm && calmLine(calm) ? (
+          <>
+            <View style={[s.dSep, { backgroundColor: colors.divider }]} />
+            <View style={s.dRow}>
+              <View style={[s.dTile, { backgroundColor: "#AF52DE" }]}>
+                <Lucide name="sparkle" size={16} color="#FFFFFF" />
               </View>
-            </>
-          ) : calm && calmLine(calm) ? (
-            <>
-              <View style={[s.dSep, { backgroundColor: colors.divider }]} />
-              <View style={s.dRow}>
-                <View style={[s.dTile, { backgroundColor: "#AF52DE" }]}>
-                  <Lucide name="sparkle" size={16} color="#FFFFFF" />
-                </View>
-                <Text style={[s.dRowSub, { flex: 1, marginTop: 0, fontSize: 15 }]} testID="journey-calm">{calmLine(calm)}</Text>
-              </View>
-            </>
-          ) : null}
-        </View>
-        {/* V11 (P02 · P03) : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
-        {notes.map((n) => (
-          <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
-            <Text style={s.note11Text}>
-              <Text style={{ fontFamily: fonts.semibold }}>{t(n.strong)}</Text>
-              {` ${t(n.text)}`}
-            </Text>
-          </View>
-        ))}
-        <View style={[s.dCard, { backgroundColor: g.card }]} testID="journey-timeline"><JourneyFrise key={friseKey(j)} j={j} from={from} to={to} /></View>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
-            <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
-          </PressableScale>
-          {onReturn ? (
-            <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: g.card }]}>
-              <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
-            </PressableScale>
-          ) : null}
-        </View>
-        {returnText ? <Text style={[s.goNote, { marginTop: -6 }]} testID="journey-return-text">{returnText}</Text> : null}
-        {j.co2_g != null ? (
-          <View style={[s.co2, { justifyContent: "center" }]}>
-            <Lucide name="leaf" size={13} color={colors.success} />
-            <Text style={[s.co2Text, { color: colors.success }]}>{`${j.co2_g < 1000 ? `${j.co2_g} g` : `${(j.co2_g / 1000).toFixed(1).replace(".", ",")} kg`} ${t("de CO₂, environ dix fois moins qu’en voiture")}`}</Text>
-          </View>
-        ) : null}
-        {far ? (
-          <Pressable testID="journey-plan" onPress={() => onPlan(j)} hitSlop={6} style={s.planLink}>
-            <Lucide name="alarm-clock" size={15} color={colors.brandPrimary} />
-            <Text style={[s.planLinkText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
-          </Pressable>
+              <Text style={[s.dRowSub, { flex: 1, marginTop: 0, fontSize: 15 }]} testID="journey-calm">{calmLine(calm)}</Text>
+            </View>
+          </>
         ) : null}
       </View>
-    </Sheet>
+      {/* V11 (P02 · P03) : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
+      {notes.map((n) => (
+        <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
+          <Text style={s.note11Text}>
+            <Text style={{ fontFamily: fonts.semibold }}>{t(n.strong)}</Text>
+            {` ${t(n.text)}`}
+          </Text>
+        </View>
+      ))}
+      <View style={[s.dCard, { backgroundColor: g.card }]} testID="journey-timeline"><JourneyFrise key={friseKey(j)} j={j} from={from} to={to} /></View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
+          <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
+        </PressableScale>
+        {onReturn ? (
+          <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: g.card }]}>
+            <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
+          </PressableScale>
+        ) : null}
+      </View>
+      {returnText ? <Text style={[s.goNote, { marginTop: -6 }]} testID="journey-return-text">{returnText}</Text> : null}
+      {j.co2_g != null ? (
+        <View style={[s.co2, { justifyContent: "center" }]}>
+          <Lucide name="leaf" size={13} color={colors.success} />
+          <Text style={[s.co2Text, { color: colors.success }]}>{`${j.co2_g < 1000 ? `${j.co2_g} g` : `${(j.co2_g / 1000).toFixed(1).replace(".", ",")} kg`} ${t("de CO₂, environ dix fois moins qu’en voiture")}`}</Text>
+        </View>
+      ) : null}
+      {far ? (
+        <Pressable testID="journey-plan" onPress={() => onPlan(j)} hitSlop={6} style={s.planLink}>
+          <Lucide name="alarm-clock" size={15} color={colors.brandPrimary} />
+          <Text style={[s.planLinkText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
