@@ -608,7 +608,7 @@ export default function JourneyPage() {
   posRef.current = pos;
   const yRef = useRef(Y);
   yRef.current = Y;
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<any>(null);
   const sheetTo = (d: Pos) => {
     setPos(d);
     haptic("select");
