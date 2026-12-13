@@ -5,10 +5,8 @@
 // visible au-dessus de la fiche et ses lignes qui ressortent, retour à la vue d'avant en fermant la fiche).
 // Le doigt, le zoom et le défilement passent directement par le téléphone : la fluidité de Google Maps ou de Plans.
 // Utilisée seulement si l'APK contient le moteur natif (nativeMapAvailable) et que le Labo ne demande pas l'ancienne.
-import { SPRING } from "@/src/motion";
 import React, { forwardRef, startTransition, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Animated, AppState, Platform, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import { AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { BACKEND } from "@/src/api";
 import type { LatLon, Region, VectorMapHandle, VectorMapProps } from "@/src/map/bridge";
@@ -75,6 +73,15 @@ const ST_LAYERS = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x"];
 const TREES: Record<string, number> = {
   "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E.png"),
   "qh-tree-2E5B3B-18331F": require("../../assets/map/qh-tree-2E5B3B-18331F.png"),
+};
+
+// V14 (Malo, 13/12 : « le point où je dois aller bouge bizarrement quand je secoue la carte, il n'est pas fixe ») :
+// l'épingle d'arrivée était une vue Android posée sur la carte, replacée après chaque image du geste (d'où son retard).
+// Elle est maintenant dessinée par le moteur de la carte, comme ma position : deux silhouettes « SDF » (le liseré blanc,
+// puis le corps teinté à la couleur de l'appli) et le rond blanc ; elle reste collée à son point.
+const PIN_IMAGES = {
+  "qh-pin-out": { source: require("../../assets/map/qh-pin-out.png"), sdf: true },
+  "qh-pin-in": { source: require("../../assets/map/qh-pin-in.png"), sdf: true },
 };
 
 const metersPerPx = (lat: number, z: number) => (40075016 * Math.cos((lat * Math.PI) / 180)) / (512 * Math.pow(2, z));
@@ -272,6 +279,10 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     [selAt?.[0], selAt?.[1], sel?.color, acc], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hl = sel?.hl && sel.hl.length ? sel.hl : null;
+  const pinFc = useMemo(
+    () => (p.pin ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [p.pin.lon, p.pin.lat] }, properties: {} }] } : EMPTY),
+    [p.pin?.lat, p.pin?.lon], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const meFc = useMemo(
     () => (p.me ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [p.me.lon, p.me.lat] }, properties: {} }] } : EMPTY),
     [p.me?.lat, p.me?.lon], // eslint-disable-line react-hooks/exhaustive-deps
@@ -544,7 +555,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const sourceData: Record<AppSource, any> = { ...data, "qh-sel": selFc, "qh-shape": (p.shape as any) || EMPTY, "qh-veil": veil };
   if (!nativeMapAvailable) return null;
   // les composants typés (vérifiés par la compilation) ; la couche reçoit le style tel quel (types dynamiques)
-  const { Map, Camera, GeoJSONSource, VectorSource, Images, Marker } = ML as typeof MLT;
+  const { Map, Camera, GeoJSONSource, VectorSource, Images } = ML as typeof MLT;
   const Layer = ML.Layer as React.ComponentType<any>;
   const opts = (id: string) => {
     const s = srcOpts[id] || {};
@@ -607,7 +618,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         }}
       >
         <Camera ref={cam} initialViewState={{ center: [p.initial.lon, p.initial.lat], zoom: p.initialZoom - 1 }} minZoom={2} maxZoom={19} />
-        <Images images={TREES} />
+        <Images images={{ ...TREES, ...PIN_IMAGES } as any} />
         {(noApp ? [] : APP_SOURCES).map((id) => {
           const vec = id === "qh-net" && tiles != null;
           const kids = appLayers
@@ -648,9 +659,11 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           </GeoJSONSource>
         ) : null}
         {p.pin ? (
-          <Marker lngLat={[p.pin.lon, p.pin.lat]} anchor="bottom">
-            <Pin color={p.pinColor || acc} />
-          </Marker>
+          <GeoJSONSource id="qh-pin" data={pinFc as any}>
+            <Layer id="qh-pin-out" type="symbol" source="qh-pin" layout={{ "icon-image": "qh-pin-out", "icon-anchor": "bottom", "icon-offset": [0, 3.5], "icon-allow-overlap": true, "icon-ignore-placement": true }} paint={{ "icon-color": "#FFFFFF" }} />
+            <Layer id="qh-pin-in" type="symbol" source="qh-pin" layout={{ "icon-image": "qh-pin-in", "icon-anchor": "bottom", "icon-offset": [0, 3.5], "icon-allow-overlap": true, "icon-ignore-placement": true }} paint={{ "icon-color": p.pinColor || acc }} />
+            <Layer id="qh-pin-dot" type="circle" source="qh-pin" paint={{ "circle-radius": 5.2, "circle-color": "#FFFFFF", "circle-translate": [0, -28.5] }} />
+          </GeoJSONSource>
         ) : null}
       </Map>
       <Text pointerEvents="none" style={[s.attr, p.attrBottom ? { bottom: 4 + p.attrBottom } : null, { color: msg.dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)" }]} numberOfLines={1}>
@@ -661,21 +674,6 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
 });
 
 // l'épingle de l'appui long, qui tombe en rebondissant (comme la page)
-function Pin({ color }: { color: string }) {
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.spring(a, { toValue: 1, ...SPRING, useNativeDriver: true }).start();
-  }, [a]);
-  return (
-    <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
-      <Svg width={34} height={46} viewBox="0 0 34 46">
-        <Path d="M17 45c0 0 15-15.5 15-27A15 15 0 0 0 2 18c0 11.5 15 27 15 27z" fill={color} stroke="#fff" strokeWidth={3} />
-        <Circle cx={17} cy={18} r={5.2} fill="#fff" />
-      </Svg>
-    </Animated.View>
-  );
-}
-
 const s = StyleSheet.create({
   attr: { position: "absolute", left: 8, bottom: 4, fontSize: 10, lineHeight: 14 },
 });

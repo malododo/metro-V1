@@ -702,7 +702,11 @@ export default function JourneyPage() {
   // V14 (Malo, 13/12 : « quand je ferme la feuille, ça fait bouger la carte ») : la carte ne se recadre plus quand la
   // feuille change de hauteur (comme Plans ou Google Maps, la feuille glisse sur une carte immobile) ; seulement à
   // l'ouverture et quand on choisit un autre trajet, pour la partie visible à ce moment-là
-  const frameKey = JSON.stringify([fromLL, toLL, shape ? lineFeatures(shape).map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0]);
+  // V14 (Malo, 13/12 : « les mouvements sur la carte sont presque bloqués ») : la carte se recadrait à chaque petit
+  // changement — ma position qui bouge de quelques mètres, le trajet recalculé chaque minute (tracé à peine différent) —
+  // et ramenait la vue au trajet pendant qu'on la déplaçait. Elle ne se cadre plus qu'à l'ouverture d'un trajet (ses
+  // lignes, ses arrêts, son arrivée) ; ensuite on la bouge librement.
+  const frameKey = mapJ ? `${toLL ? `${toLL.lat.toFixed(4)},${toLL.lon.toFixed(4)}` : ""}|${mapJ.legs.map((l) => (l.kind === "ride" ? `${l.line.code}:${l.from}>${l.to}` : l.kind)).join("|")}` : "";
   useEffect(() => {
     const pts: [number, number][] = [];
     if (shape) for (const f of lineFeatures(shape)) pts.push(...f.geometry.coordinates);
