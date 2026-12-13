@@ -14,6 +14,7 @@ import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { pickOnMap } from "@/src/mapPick";
+import { Image as ExpoImage } from "expo-image";
 import { Hit, Mine, usePlaceSearch } from "@/src/placeSearch";
 import { PlaceCard, SearchResults } from "@/src/components/SearchResults";
 import { router, useLocalSearchParams } from "expo-router";
@@ -1303,20 +1304,40 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   if (a) pts.push([a.lon, a.lat]);
   if (b) pts.push([b.lon, b.lat]);
   const v = pts.length ? frameOf(pts, width, H, 22, 22) : null;
-  const key = v ? `${v.center.lat.toFixed(5)},${v.center.lon.toFixed(5)},${v.zoom.toFixed(2)}` : "";
-  const [first] = useState(v);
+  const key = v ? `${v.center.lat.toFixed(5)},${v.center.lon.toFixed(5)},${v.zoom.toFixed(2)},${dark ? 1 : 0},${pts.length}` : "";
+  // V14 (Malo, 13/12, vidéo : la vignette se dédouble et saute quand on fait défiler la page) : la vraie carte dessine
+  // sur sa propre surface, qui ne suit pas le défilement d'une page (même souci que le raccourci Carte en V13). Comme le
+  // raccourci : la carte est montée le temps de se dessiner, au bon cadrage, puis on en prend une photo, et c'est la
+  // photo qu'on voit (et qui défile avec la page). Un autre trajet : une nouvelle carte, une nouvelle photo.
+  const [photo, setPhoto] = useState<{ key: string; uri: string } | null>(null);
+  const [readyKey, setReadyKey] = useState("");
+  const live = !!v && photo?.key !== key;
   useEffect(() => {
-    if (!v) return;
-    const id = setTimeout(() => ref.current?.flyTo(v.center, v.zoom), 300);
+    if (!v || readyKey !== key || photo?.key === key) return;
+    let tries = 0;
+    let id: any;
+    const take = async () => {
+      const raw = await Promise.resolve(ref.current?.snap?.()).catch(() => null);
+      if (raw) setPhoto({ key, uri: /^(file|data|https?):/.test(raw) ? raw : `file://${raw}` });
+      else if (tries++ < 2) id = setTimeout(take, 1500);
+    };
+    id = setTimeout(take, 1400); // le temps que les tuiles arrivent
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  if (!first) return null;
+  }, [key, readyKey]);
+  if (!v) return null;
   return (
     <Pressable onPress={onPress} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <VectorMap ref={ref} initial={first.center} initialZoom={first.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={a} pin={b} shape={shape} testID="journey-thumb-map" />
-      </View>
+      {live ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={a} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
+        </View>
+      ) : null}
+      {photo ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <ExpoImage source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} testID="journey-thumb-photo" />
+        </View>
+      ) : null}
       <View style={s.thumbChip} pointerEvents="none">
         <Lucide name="maximize-2" size={13} color="#0A84FF" />
         <Text style={s.thumbChipText}>{t("Agrandir")}</Text>
