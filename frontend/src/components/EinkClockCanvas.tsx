@@ -418,7 +418,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const b1 = 26 + 184, b2 = b1 + 18 + 184;
     if (nv) {
       for (const dx of bold ? [0, 3] : [0]) out.push(...Digits1900(c, x + tw / 2 + dx, H / 2 - 82, hh, true), ...Digits1900(c, x + tw / 2 + dx, H / 2 + 82, mm, true));
-    } else out.push(...bolder((dx) => [T(c, x + dx, b1, hh, "N184", { w: tw, align: "right" }), T(c, x + dx, b2, mm, "N184", { w: tw + 24 })], bold, 3));
+    } else out.push(...bolder((dx) => [T(c, x + tw + dx, b1, hh, "N184", { w: tw + 24, align: "right" }), T(c, x + dx, b2, mm, "N184", { w: tw + 24 })], bold, 3));
     if (!side) {
       if (message) out.push(...MessageRule(c, H - 44, message));
     } else {
