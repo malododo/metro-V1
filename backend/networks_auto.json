@@ -371,6 +371,7 @@
   "radius_km": 20.0,
   "region": "53",
   "stops": 39,
+  "city": "Retiers",
   "cells": [
    [
     191,
@@ -384,8 +385,7 @@
     191,
     -5
    ]
-  ],
-  "city": "Retiers"
+  ]
  },
  "fr0c6f32cee0": {
   "label": "Bastibus",
@@ -561,7 +561,6 @@
    "https://api.pysae.com/api/v4/groups/st-tropez/gtfs/pub"
   ],
   "auto": true,
-  "rt": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt",
   "center": [
    43.2645,
    6.6508
@@ -728,7 +727,7 @@
   ]
  },
  "fr17e972500f": {
-  "label": "SITACBUS",
+  "label": "Isibus",
   "dataset": "691758cb5dede017e972500f",
   "static": [
    "https://transport.data.gouv.fr/resources/83634/download",
@@ -736,14 +735,14 @@
    "https://tsi.grandest2.cityway.fr/ftp/opendata/REGION_GRANDEST.gtfs.zip"
   ],
   "auto": true,
-  "aom": "CA de Châlons-en-Champagne",
+  "aom": "CC Sarrebourg Moselle Sud",
   "center": [
-   48.6945,
-   6.2512
+   48.6944,
+   6.2521
   ],
   "radius_km": 176.4,
   "region": "44",
-  "stops": 16454,
+  "stops": 16434,
   "city": "Pulnoy",
   "cells": [
    [
@@ -755,24 +754,8 @@
     21
    ],
    [
-    173,
-    25
-   ],
-   [
-    173,
-    27
-   ],
-   [
     174,
     15
-   ],
-   [
-    174,
-    28
-   ],
-   [
-    174,
-    29
    ],
    [
     175,
@@ -993,10 +976,6 @@
    [
     192,
     -7
-   ],
-   [
-    192,
-    -4
    ],
    [
     192,
@@ -1536,6 +1515,10 @@
    ],
    [
     199,
+    11
+   ],
+   [
+    199,
     16
    ],
    [
@@ -1593,6 +1576,10 @@
    [
     202,
     12
+   ],
+   [
+    203,
+    17
    ],
    [
     203,
@@ -1720,7 +1707,7 @@
   ]
  },
  "fr1b24f4c8c0": {
-  "label": "AZALYS",
+  "label": "Transports Urbains d'Amboise",
   "dataset": "5e6435f59ce2e71b24f4c8c0",
   "static": [
    "https://transport.data.gouv.fr/resources/83521/download",
@@ -1728,14 +1715,14 @@
    "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AGREGE/JVMALIN.zip"
   ],
   "auto": true,
-  "aom": "CA de Blois ''Agglopolys''",
+  "aom": "Région Centre-Val de Loire (CC du Val d Amboise)",
   "center": [
-   47.6861,
-   1.5077
+   47.6869,
+   1.5078
   ],
-  "radius_km": 122.6,
+  "radius_km": 122.5,
   "region": "24",
-  "stops": 6367,
+  "stops": 6370,
   "city": "Mer",
   "cells": [
    [
@@ -2550,18 +2537,18 @@
   "static": [
    "https://transport.data.gouv.fr/resources/82715/download",
    "https://www.data.gouv.fr/api/1/datasets/r/d6c75600-f730-421e-93df-74a143d3e723",
-   "https://static.data.gouv.fr/resources/reseau-urbain-tcvo/20260819-133020/gtfs-20260819-151006-tcvo.zip"
+   "https://www.data.gouv.fr/api/1/datasets/r/8e40a1cf-8e4f-4ff8-a9f5-928d103cb26a"
   ],
   "auto": true,
   "aom": "Pays d'Orange en Provence",
   "rt": "https://tcvo.2cloud.app/api/gtfsrt/2.0/tripupdates/TCVO-8420-1937-5506/bin",
   "center": [
-   44.1339,
-   4.8141
+   44.1345,
+   4.8129
   ],
   "radius_km": 10.0,
   "region": "93",
-  "stops": 78,
+  "stops": 79,
   "city": "Orange",
   "cells": [
    [
@@ -2921,7 +2908,7 @@
   ]
  },
  "fr36bed4f8df": {
-  "label": "Irigo",
+  "label": "Bus Gare de Clisson",
   "dataset": "632b2a8a8bf5b436bed4f8df",
   "static": [
    "https://transport.data.gouv.fr/resources/79818/download",
@@ -2929,15 +2916,15 @@
    "https://mobi-iti-pdl.okina.fr/static/mobiiti_technique/gtfs_global.zip"
   ],
   "auto": true,
-  "aom": "CU Angers Loire Métropole",
+  "aom": "CA Clisson Sèvre et Maine Agglo",
   "center": [
-   47.3507,
-   -0.9377
+   47.316,
+   -1.1838
   ],
-  "radius_km": 127.0,
+  "radius_km": 144.8,
   "region": "52",
-  "stops": 6508,
-  "city": "Montrelais",
+  "stops": 6027,
+  "city": "Ancenis-Saint-Géréon",
   "cells": [
    [
     173,
@@ -4393,12 +4380,12 @@
   "aom": "Conseil régional d’Occitanie",
   "rt": "https://lio.2cloud.app/api/gtfsrt/2.0/tripupdates/LIO65-6765-2617-7480/bin",
   "center": [
-   43.6111,
-   2.4261
+   43.6082,
+   2.4079
   ],
-  "radius_km": 191.7,
+  "radius_km": 193.7,
   "region": "76",
-  "stops": 4709,
+  "stops": 4748,
   "city": "Le Bez",
   "cells": [
    [
@@ -5052,13 +5039,13 @@
   "aom": "Conseil régional de Provence-Alpes-Côte d'Azur",
   "rt": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_express.pb",
   "center": [
-   43.8882,
-   6.085
+   43.9228,
+   6.1807
   ],
-  "radius_km": 233.6,
+  "radius_km": 233.5,
   "region": "93",
-  "stops": 551,
-  "city": "Saint-Julien-d'Asse",
+  "stops": 561,
+  "city": "Estoublon",
   "cells": [
    [
     169,
@@ -5239,10 +5226,6 @@
    [
     175,
     30
-   ],
-   [
-    176,
-    18
    ],
    [
     176,
@@ -5463,12 +5446,12 @@
   "aom": "Conseil régional de Provence-Alpes-Côte d'Azur",
   "rt": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_proximite.pb",
   "center": [
-   43.7247,
-   6.2435
+   43.7266,
+   6.2655
   ],
-  "radius_km": 127.7,
+  "radius_km": 128.9,
   "region": "93",
-  "stops": 2343,
+  "stops": 2371,
   "city": "Aiguines",
   "cells": [
    [
@@ -6175,7 +6158,7 @@
   ]
  },
  "fr4de53f9402": {
-  "label": "Auray-Bus",
+  "label": "QUIB'BUS",
   "dataset": "68873b0f9c270d4de53f9402",
   "static": [
    "https://transport.data.gouv.fr/resources/83300/download",
@@ -6522,13 +6505,13 @@
   "auto": true,
   "rt": "https://proxy.transport.data.gouv.fr/resource/trenitalia-gtfs-rt",
   "center": [
-   45.5247,
-   5.6296
+   45.5331,
+   5.4452
   ],
-  "radius_km": 448.6,
+  "radius_km": 440.2,
   "region": "84",
-  "stops": 19,
-  "city": "Pressins",
+  "stops": 14,
+  "city": "Montagnieu",
   "cells": [
    [
     173,
@@ -6551,20 +6534,8 @@
     26
    ],
    [
-    180,
-    27
-   ],
-   [
-    180,
-    30
-   ],
-   [
     181,
     25
-   ],
-   [
-    181,
-    36
    ],
    [
     182,
@@ -6692,7 +6663,7 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83994/download",
    "https://www.data.gouv.fr/api/1/datasets/r/179d2464-f007-4005-976e-a7fd98eabcfe",
-   "https://static.data.gouv.fr/resources/telecabine-eau-dolle-express-allemond-oz/20261118-085259/gtfs-telecabine-eau-dolle-express-hiver-2026-avril-2027-b.zip"
+   "https://static.data.gouv.fr/resources/telecabine-eau-dolle-express-allemond-oz/179d2464-f007-4005-976e-a7fd98eabcfe/20261214-110832/gtfstelecabineeaudolleexpresshiver2026avril2027-c.zip"
   ],
   "auto": true,
   "center": [
@@ -6848,7 +6819,7 @@
   "static": [
    "https://transport.data.gouv.fr/resources/79728/download",
    "https://www.data.gouv.fr/api/1/datasets/r/15878ceb-7c8f-4546-bb0f-c540a15f2188",
-   "https://static.data.gouv.fr/resources/offre-de-transports-du-grand-albigeois-gtfs/20260622-084755/libea-reseau-navettes.zip"
+   "https://static.data.gouv.fr/resources/offre-de-transports-du-grand-albigeois-gtfs/15878ceb-7c8f-4546-bb0f-c540a15f2188/20261209-103506/libea-navettes.zip"
   ],
   "auto": true,
   "aom": "CA de l'Albigeois (C2A)",
@@ -7292,7 +7263,7 @@
   ]
  },
  "fr708ada1789-15": {
-  "label": "lecar",
+  "label": "RTM",
   "dataset": "5b3b3de988ee38708ada1789",
   "static": [
    "https://transport.data.gouv.fr/resources/81969/download",
@@ -7302,12 +7273,12 @@
   "auto": true,
   "aom": "Métropole d'Aix-Marseille-Provence",
   "center": [
-   43.4155,
+   43.4154,
    5.3843
   ],
   "radius_km": 84.4,
   "region": "93",
-  "stops": 5388,
+  "stops": 5387,
   "city": "Cabriès",
   "cells": [
    [
@@ -8044,24 +8015,24 @@
   ]
  },
  "fr77b679d377": {
-  "label": "AltoBus",
+  "label": "Némus",
   "dataset": "5ced52ed8b4c4177b679d377",
   "static": [
    "https://transport.data.gouv.fr/resources/81942/download",
    "https://transport.data.gouv.fr/resources/81942/download",
-   "https://static.data.gouv.fr/resources/base-de-donnees-multimodale-des-reseaux-de-transport-public-normands/20261201-080446/pt-th-offer-atoumod-gtfs-20261201-304-opendata.zip"
+   "https://static.data.gouv.fr/resources/base-de-donnees-multimodale-des-reseaux-de-transport-public-normands/3873ccc7-44d9-40f3-a133-920944af0c29/20261208-091741/pt-th-offer-atoumod-gtfs-20261208-561-opendata.zip"
   ],
   "auto": true,
-  "aom": "CU d'Alençon",
+  "aom": "CA Flers Agglo",
   "rt": "https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-trip-update",
   "subset": true,
   "center": [
    49.3043,
-   0.4157
+   0.415
   ],
   "radius_km": 154.9,
   "region": "28",
-  "stops": 7144,
+  "stops": 7142,
   "city": "Vannecrocq",
   "cells": [
    [
@@ -8767,6 +8738,160 @@
    ]
   ]
  },
+ "fr80a78cf407": {
+  "label": "Cars Auvergne-Rhône-Alpes",
+  "dataset": "61b36a0610344080a78cf407",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83112/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c379471b-c554-4838-9c00-39d7ced7b53a",
+   "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=CARS_REGION_EXPRESS&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "Conseil régional d’Auvergne-Rhône-Alpes",
+  "center": [
+   45.8794,
+   4.7202
+  ],
+  "radius_km": 163.8,
+  "region": "84",
+  "stops": 151,
+  "cells": [
+   [
+    177,
+    16
+   ],
+   [
+    177,
+    17
+   ],
+   [
+    178,
+    17
+   ],
+   [
+    178,
+    18
+   ],
+   [
+    179,
+    18
+   ],
+   [
+    179,
+    19
+   ],
+   [
+    180,
+    18
+   ],
+   [
+    181,
+    17
+   ],
+   [
+    181,
+    18
+   ],
+   [
+    181,
+    19
+   ],
+   [
+    182,
+    16
+   ],
+   [
+    183,
+    11
+   ],
+   [
+    183,
+    12
+   ],
+   [
+    183,
+    13
+   ],
+   [
+    183,
+    14
+   ],
+   [
+    183,
+    15
+   ],
+   [
+    183,
+    18
+   ],
+   [
+    183,
+    19
+   ],
+   [
+    184,
+    11
+   ],
+   [
+    184,
+    16
+   ],
+   [
+    184,
+    18
+   ],
+   [
+    184,
+    19
+   ],
+   [
+    184,
+    20
+   ],
+   [
+    184,
+    21
+   ],
+   [
+    184,
+    22
+   ],
+   [
+    184,
+    23
+   ],
+   [
+    184,
+    24
+   ],
+   [
+    185,
+    16
+   ],
+   [
+    185,
+    19
+   ],
+   [
+    185,
+    22
+   ],
+   [
+    185,
+    23
+   ],
+   [
+    185,
+    24
+   ],
+   [
+    187,
+    17
+   ]
+  ],
+  "city": "Chazay-d'Azergues",
+  "subset": true
+ },
  "fr81f6adfdf7": {
   "label": "SNCF",
   "dataset": "6853c089b3ed5781f6adfdf7",
@@ -8776,16 +8901,16 @@
    "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
   ],
   "auto": true,
-  "aom": "Conseil régional de Normandie",
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "rt": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
   "center": [
-   47.3241,
-   3.9054
+   47.3306,
+   3.8772
   ],
-  "radius_km": 538.5,
+  "radius_km": 538.8,
   "region": "27",
-  "stops": 3428,
-  "city": "Chalaux",
+  "stops": 3376,
+  "city": "Saint-Martin-du-Puy",
   "cells": [
    [
     165,
@@ -11281,10 +11406,6 @@
    ],
    [
     195,
-    25
-   ],
-   [
-    195,
     26
    ],
    [
@@ -11705,10 +11826,6 @@
    ],
    [
     199,
-    21
-   ],
-   [
-    199,
     26
    ],
    [
@@ -11990,12 +12107,12 @@
   "auto": true,
   "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "center": [
-   47.9391,
-   3.4843
+   47.9288,
+   3.487
   ],
-  "radius_km": 61.3,
+  "radius_km": 60.7,
   "region": "27",
-  "stops": 181,
+  "stops": 179,
   "city": "Charmoy",
   "cells": [
    [
@@ -12053,10 +12170,6 @@
    [
     191,
     15
-   ],
-   [
-    192,
-    11
    ],
    [
     192,
@@ -12354,12 +12467,12 @@
   "auto": true,
   "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "center": [
-   47.3469,
-   4.9792
+   47.3474,
+   4.9783
   ],
-  "radius_km": 69.9,
+  "radius_km": 69.8,
   "region": "27",
-  "stops": 686,
+  "stops": 688,
   "city": "Plombières-lès-Dijon",
   "cells": [
    [
@@ -12576,12 +12689,12 @@
   "auto": true,
   "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "center": [
-   46.7322,
-   4.6819
+   46.7369,
+   4.6812
   ],
-  "radius_km": 62.3,
+  "radius_km": 62.0,
   "region": "27",
-  "stops": 236,
+  "stops": 240,
   "city": "Bissey-sous-Cruchaud",
   "cells": [
    [
@@ -12663,6 +12776,10 @@
    [
     188,
     16
+   ],
+   [
+    188,
+    17
    ]
   ]
  },
@@ -12677,12 +12794,12 @@
   "auto": true,
   "aom": "Conseil régional d’Auvergne-Rhône-Alpes",
   "center": [
-   45.7101,
-   3.1622
+   45.71,
+   3.1619
   ],
   "radius_km": 63.9,
   "region": "84",
-  "stops": 2702,
+  "stops": 2703,
   "city": "Orcet",
   "cells": [
    [
@@ -12992,23 +13109,19 @@
   "static": [
    "https://transport.data.gouv.fr/resources/81455/download",
    "https://www.data.gouv.fr/api/1/datasets/r/3ee23301-f454-4175-ba53-4734c30d5245",
-   "https://static.data.gouv.fr/resources/donnees-de-transport-en-commun-reseau-altigo-communaute-de-communes-du-brianconnais-format-gtfs/20261201-140436/gtfs-altigo-hiver-26-27-v1.zip"
+   "https://static.data.gouv.fr/resources/donnees-de-transport-en-commun-reseau-altigo-communaute-de-communes-du-brianconnais-format-gtfs/3ee23301-f454-4175-ba53-4734c30d5245/20261208-074821/gtfs-altigo-hiv-26-27-v2.zip"
   ],
   "auto": true,
   "aom": "CC du Briançonnais",
   "center": [
-   44.9147,
-   6.6269
+   44.9131,
+   6.628
   ],
-  "radius_km": 34.1,
+  "radius_km": 34.2,
   "region": "93",
-  "stops": 163,
-  "city": "Saint-Chaffrey",
+  "stops": 161,
+  "city": "Briançon",
   "cells": [
-   [
-    179,
-    25
-   ],
    [
     179,
     26
@@ -13478,7 +13591,7 @@
   ],
   "radius_km": 16.8,
   "region": "32",
-  "stops": 143,
+  "stops": 144,
   "city": "Venette",
   "cells": [
    [
@@ -13795,7 +13908,7 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83510/download",
    "https://www.data.gouv.fr/api/1/datasets/r/13977931-86ae-4b7a-9598-d222333a5fbd",
-   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/13977931-86ae-4b7a-9598-d222333a5fbd/20261203-215002/gtfszipu4bz5g.zip"
+   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/13977931-86ae-4b7a-9598-d222333a5fbd/20261211-215003/gtfszipqspasx.zip"
   ],
   "auto": true,
   "center": [
@@ -13919,12 +14032,12 @@
   "auto": true,
   "aom": "CA de la Région Nazairienne et de l'Estuaire (CARENE)",
   "center": [
-   47.3179,
-   -2.2118
+   47.3182,
+   -2.2232
   ],
-  "radius_km": 32.9,
+  "radius_km": 31.1,
   "region": "52",
-  "stops": 812,
+  "stops": 896,
   "city": "Saint-Nazaire",
   "cells": [
    [
@@ -14290,13 +14403,13 @@
   "radius_km": 10.0,
   "region": "84",
   "stops": 25,
+  "city": "Huez",
   "cells": [
    [
     180,
     24
    ]
-  ],
-  "city": "Huez"
+  ]
  },
  "frc8a2e0e846": {
   "label": "Navettes Nav'esapce",
@@ -14418,12 +14531,12 @@
   "auto": true,
   "aom": "Conseil régional de Hauts-de-France",
   "center": [
-   50.4081,
-   2.4836
+   50.4083,
+   2.4853
   ],
   "radius_km": 77.3,
   "region": "32",
-  "stops": 1259,
+  "stops": 1260,
   "city": "Magnicourt-en-Comte",
   "cells": [
    [
@@ -14679,6 +14792,7 @@
   "radius_km": 17.9,
   "region": "76",
   "stops": 13,
+  "city": "Beaudéan",
   "cells": [
    [
     171,
@@ -14688,8 +14802,7 @@
     172,
     0
    ]
-  ],
-  "city": "Beaudéan"
+  ]
  },
  "frcf7bded873": {
   "label": "Réseau urbain Papillon",
@@ -14780,18 +14893,14 @@
   "auto": true,
   "rt": "https://app.pysae.com/api/v2/groups/pays-des-ecrins/gtfs-rt",
   "center": [
-   44.7981,
-   6.5553
+   44.8251,
+   6.4997
   ],
-  "radius_km": 17.7,
+  "radius_km": 15.5,
   "region": "93",
-  "stops": 44,
-  "city": "L'Argentière-la-Bessée",
+  "stops": 52,
+  "city": "Puy-Saint-Vincent",
   "cells": [
-   [
-    178,
-    25
-   ],
    [
     178,
     26
@@ -14888,11 +14997,11 @@
   "auto": true,
   "center": [
    45.3991,
-   6.6298
+   6.6315
   ],
-  "radius_km": 38.3,
+  "radius_km": 38.4,
   "region": "84",
-  "stops": 253,
+  "stops": 254,
   "city": "Pralognan-la-Vanoise",
   "cells": [
    [
@@ -14993,17 +15102,17 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83578/download",
    "https://transport.data.gouv.fr/resources/83578/download",
-   "https://static.data.gouv.fr/resources/gtfs-rentree/20261012-161539/gtfs-26-27-arvi.zip"
+   "https://static.data.gouv.fr/resources/gtfs-rentree/0602751c-36aa-445d-88e2-aa4c51c13205/20261211-182541/gtfs-arvi-1212202618042027-1.zip"
   ],
   "auto": true,
   "aom": "CC Cluses-Arve et Montagnes",
   "center": [
-   46.0657,
-   6.5706
+   46.0665,
+   6.5693
   ],
-  "radius_km": 15.5,
+  "radius_km": 15.4,
   "region": "84",
-  "stops": 96,
+  "stops": 92,
   "city": "Cluses",
   "cells": [
    [
@@ -15070,6 +15179,31 @@
     3
    ]
   ]
+ },
+ "frda617ad0dd": {
+  "label": "La Navette de Gaillac",
+  "dataset": "65a4f5a84d649fda617ad0dd",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82196/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6f4deabd-1cad-435c-8915-235132d74291",
+   "https://static.data.gouv.fr/resources/reseau-urbain-le-passe-pont-communes-de-couffouleux-et-de-rabastens/6f4deabd-1cad-435c-8915-235132d74291/20261207-103647/gtfs-passe-pont.zip"
+  ],
+  "auto": true,
+  "aom": "CA Gaillac-Graulhet",
+  "center": [
+   43.8227,
+   1.7296
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 18,
+  "cells": [
+   [
+    175,
+    6
+   ]
+  ],
+  "city": "Rabastens"
  },
  "frdb94a5651a": {
   "label": "Réseau saisonnier ligne Cogolin",
@@ -15195,8 +15329,165 @@
    ]
   ]
  },
+ "frde0b09e685": {
+  "label": "Réseau PACO",
+  "dataset": "6afae6588dfad1de0b09e685",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84341/download",
+   "https://transport.data.gouv.fr/resources/84341/download",
+   "https://static.data.gouv.fr/resources/horaires-des-lignes-dautocar-paco-gtfs/21c129a2-3bc5-4376-a89f-aca8c36bd872/20261214-161047/paco-gtfs.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.6886,
+   4.8282
+  ],
+  "radius_km": 570.5,
+  "region": "84",
+  "stops": 41,
+  "cells": [
+   [
+    172,
+    23
+   ],
+   [
+    173,
+    12
+   ],
+   [
+    173,
+    20
+   ],
+   [
+    173,
+    21
+   ],
+   [
+    174,
+    5
+   ],
+   [
+    174,
+    15
+   ],
+   [
+    174,
+    28
+   ],
+   [
+    175,
+    5
+   ],
+   [
+    175,
+    17
+   ],
+   [
+    179,
+    -3
+   ],
+   [
+    180,
+    22
+   ],
+   [
+    181,
+    22
+   ],
+   [
+    181,
+    26
+   ],
+   [
+    181,
+    27
+   ],
+   [
+    182,
+    19
+   ],
+   [
+    182,
+    20
+   ],
+   [
+    182,
+    23
+   ],
+   [
+    182,
+    26
+   ],
+   [
+    182,
+    27
+   ],
+   [
+    183,
+    12
+   ],
+   [
+    183,
+    24
+   ],
+   [
+    183,
+    26
+   ],
+   [
+    183,
+    27
+   ],
+   [
+    184,
+    -5
+   ],
+   [
+    184,
+    26
+   ],
+   [
+    188,
+    -7
+   ],
+   [
+    192,
+    -7
+   ],
+   [
+    194,
+    -6
+   ],
+   [
+    195,
+    9
+   ],
+   [
+    196,
+    -2
+   ],
+   [
+    196,
+    10
+   ],
+   [
+    197,
+    0
+   ],
+   [
+    202,
+    12
+   ],
+   [
+    204,
+    9
+   ]
+  ],
+  "city": "Irigny",
+  "subset": true
+ },
  "frdeaf48fe02": {
-  "label": "SIBRA",
+  "label": "COLIBRI",
   "dataset": "61f7b4f89e4131deaf48fe02",
   "static": [
    "https://transport.data.gouv.fr/resources/78904/download",
@@ -15204,14 +15495,14 @@
    "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=OURA&dataFormat=GTFS&dataProfil=OPENDATA"
   ],
   "auto": true,
-  "aom": "CA du Grand Annecy",
+  "aom": "CC de Miribel et du Plateau",
   "center": [
-   45.5594,
-   4.8535
+   45.5563,
+   4.8516
   ],
-  "radius_km": 197.8,
+  "radius_km": 198.0,
   "region": "84",
-  "stops": 17958,
+  "stops": 17774,
   "city": "Seyssuel",
   "cells": [
    [
@@ -15768,10 +16059,6 @@
    ],
    [
     185,
-    16
-   ],
-   [
-    185,
     19
    ],
    [
@@ -15853,10 +16140,6 @@
    [
     187,
     13
-   ],
-   [
-    187,
-    17
    ]
   ],
   "subset": true
@@ -15911,7 +16194,7 @@
   ]
  },
  "fre8bceb4ce1": {
-  "label": "Mobius",
+  "label": "carabus",
   "dataset": "6246416dbd6bdfe8bceb4ce1",
   "static": [
    "https://transport.data.gouv.fr/resources/82321/download",
@@ -15919,7 +16202,7 @@
    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/naq-aggregated-gtfs.zip"
   ],
   "auto": true,
-  "aom": "CA du Grand Angoulême",
+  "aom": "CA Royan Atlantique",
   "center": [
    45.2041,
    -0.4251
@@ -17202,7 +17485,8 @@
   ],
   "radius_km": 57.8,
   "region": "53",
-  "stops": 663,
+  "stops": 667,
+  "city": "Landévennec",
   "cells": [
    [
     191,
@@ -17288,8 +17572,7 @@
     194,
     -15
    ]
-  ],
-  "city": "Landévennec"
+  ]
  },
  "frf574c71b48-4": {
   "label": "BreizhGo",
@@ -17407,6 +17690,87 @@
     -11
    ]
   ]
+ },
+ "frf5caa80dcf": {
+  "label": "Fluo Grand Est",
+  "dataset": "63b4c3d306d317f5caa80dcf",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80417/download",
+   "https://transport.data.gouv.fr/resources/80417/download",
+   "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CG67"
+  ],
+  "auto": true,
+  "aom": "Conseil régional du Grand-Est",
+  "center": [
+   48.6124,
+   7.5839
+  ],
+  "radius_km": 47.7,
+  "region": "44",
+  "stops": 512,
+  "cells": [
+   [
+    192,
+    29
+   ],
+   [
+    192,
+    30
+   ],
+   [
+    193,
+    28
+   ],
+   [
+    193,
+    29
+   ],
+   [
+    193,
+    30
+   ],
+   [
+    193,
+    31
+   ],
+   [
+    194,
+    29
+   ],
+   [
+    194,
+    30
+   ],
+   [
+    194,
+    31
+   ],
+   [
+    195,
+    28
+   ],
+   [
+    195,
+    29
+   ],
+   [
+    195,
+    30
+   ],
+   [
+    195,
+    31
+   ],
+   [
+    195,
+    32
+   ],
+   [
+    196,
+    31
+   ]
+  ],
+  "city": "Hurtigheim"
  },
  "frf7658e70c8": {
   "label": "Réseau régional de transports des Hauts-de-France",

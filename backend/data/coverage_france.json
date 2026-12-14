@@ -20,13 +20,23 @@
    "communes": 4025,
    "population": 8205557,
    "served": 3493,
-   "served_pop": 8028808,
-   "live_pop": 5609216,
+   "served_pop": 8022608,
+   "live_pop": 5607873,
    "missing": [
+    {
+     "code": "74293",
+     "name": "Veigy-Foncenex",
+     "population": 4141
+    },
     {
      "code": "01378",
      "name": "Saint-Maurice-de-Gourdans",
      "population": 2903
+    },
+    {
+     "code": "43213",
+     "name": "Saint-Pal-de-Mons",
+     "population": 2358
     },
     {
      "code": "01192",
@@ -51,7 +61,7 @@
    ],
    "schedules": 98,
    "live": 68,
-   "networks": 48,
+   "networks": 50,
    "live_networks": 15
   },
   {
@@ -124,9 +134,9 @@
    "name": "Occitanie",
    "communes": 4446,
    "population": 6124653,
-   "served": 2478,
-   "served_pop": 5614638,
-   "live_pop": 5462377,
+   "served": 2495,
+   "served_pop": 5615592,
+   "live_pop": 5463331,
    "missing": [
     {
      "code": "12043",
@@ -141,7 +151,7 @@
    ],
    "schedules": 92,
    "live": 89,
-   "networks": 38,
+   "networks": 39,
    "live_networks": 20
   },
   {
@@ -149,8 +159,8 @@
    "name": "Hauts-de-France",
    "communes": 3782,
    "population": 5992194,
-   "served": 2822,
-   "served_pop": 5461818,
+   "served": 2824,
+   "served_pop": 5463813,
    "live_pop": 4349470,
    "missing": [
     {
@@ -266,7 +276,7 @@
    "population": 5563378,
    "served": 4290,
    "served_pop": 5329301,
-   "live_pop": 3793463,
+   "live_pop": 3790896,
    "missing": [
     {
      "code": "51380",
@@ -301,7 +311,7 @@
    ],
    "schedules": 96,
    "live": 68,
-   "networks": 13,
+   "networks": 14,
    "live_networks": 8
   },
   {
@@ -309,9 +319,9 @@
    "name": "Provence-Alpes-Côte d'Azur",
    "communes": 946,
    "population": 5218960,
-   "served": 766,
-   "served_pop": 5151235,
-   "live_pop": 4729635,
+   "served": 767,
+   "served_pop": 5151511,
+   "live_pop": 4730218,
    "missing": [
     {
      "code": "06095",
@@ -342,16 +352,16 @@
    "schedules": 99,
    "live": 91,
    "networks": 39,
-   "live_networks": 23
+   "live_networks": 22
   },
   {
    "code": "52",
    "name": "Pays de la Loire",
    "communes": 1228,
    "population": 3907156,
-   "served": 844,
-   "served_pop": 3575114,
-   "live_pop": 3571564,
+   "served": 847,
+   "served_pop": 3584820,
+   "live_pop": 3581270,
    "missing": [
     {
      "code": "85090",
@@ -367,11 +377,6 @@
      "code": "44163",
      "name": "Vair-sur-Loire",
      "population": 4944
-    },
-    {
-     "code": "44211",
-     "name": "La Turballe",
-     "population": 4850
     },
     {
      "code": "44096",
@@ -429,11 +434,6 @@
      "population": 2938
     },
     {
-     "code": "44125",
-     "name": "Piriac-sur-Mer",
-     "population": 2685
-    },
-    {
      "code": "85119",
      "name": "Les Landes-Genusson",
      "population": 2638
@@ -452,10 +452,20 @@
      "code": "85211",
      "name": "Sainte-Flaive-des-Loups",
      "population": 2585
+    },
+    {
+     "code": "85246",
+     "name": "Saint-Martin-des-Noyers",
+     "population": 2560
+    },
+    {
+     "code": "44048",
+     "name": "Couffé",
+     "population": 2535
     }
    ],
    "schedules": 92,
-   "live": 91,
+   "live": 92,
    "networks": 19,
    "live_networks": 19
   },
@@ -464,9 +474,9 @@
    "name": "Bretagne",
    "communes": 1202,
    "population": 3449370,
-   "served": 860,
-   "served_pop": 3138672,
-   "live_pop": 2806219,
+   "served": 861,
+   "served_pop": 3139614,
+   "live_pop": 2807161,
    "missing": [
     {
      "code": "56119",
@@ -679,9 +689,9 @@
    "name": "Bourgogne-Franche-Comté",
    "communes": 3685,
    "population": 2802670,
-   "served": 1999,
-   "served_pop": 2328591,
-   "live_pop": 1466257,
+   "served": 2002,
+   "served_pop": 2330074,
+   "live_pop": 1461506,
    "missing": [
     {
      "code": "25321",
@@ -1043,11 +1053,11 @@
   "schedules": 93,
   "live": 79,
   "communes": 34875,
-  "served": 24181,
-  "networks": 320,
-  "live_networks": 159
+  "served": 24208,
+  "networks": 324,
+  "live_networks": 158
  },
  "near_km": 2.5,
- "built": "2026-12-07",
+ "built": "2026-12-14",
  "source": "transport.data.gouv.fr (horaires GTFS et flux GTFS-RT), INSEE via geo.api.gouv.fr (communes, population)"
 }
