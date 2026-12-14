@@ -1105,21 +1105,29 @@ void rays(int cx, int cy, int r0, int r1, float from, float to, int n) {  // des
       display.drawLine(cx + sinf(a) * r0 + k, cy - cosf(a) * r0, cx + sinf(a) * r1 + k, cy - cosf(a) * r1, INK);
   }
 }
+// le cadre simple de « L'entrée » (le même dessin que l'aperçu de l'appli)
+void nouveauSimpleFrame() {
+  for (int k = 0; k < 5; k++) display.drawRoundRect(168 + k, 138 + k, 464 - 2 * k, 164 - 2 * k, 40 - k, INK);  // l'enseigne
+  for (int k = 0; k < 3; k++) display.drawRoundRect(182 + k, 152 + k, 436 - 2 * k, 136 - 2 * k, 28 - k, INK);
+  for (int k = 0; k < 4; k++) display.drawRoundRect(244 + k, 296 + k, 312 - 2 * k, 52 - 2 * k, 22 - k, INK);    // la date
+  display.fillRect(252, 296, 296, 5, INK);  // le cartouche accroché sous l'enseigne
+  display.fillTriangle(400, 122, 392, 134, 408, 134, INK);  // le losange
+  display.fillTriangle(392, 134, 408, 134, 400, 146, INK);
+}
 void drawNouveauClock(time_t, const struct tm& lt) {  // « L'entrée »
   drawRle(ART1900_NOUVEAU);
-  if (gX[3] == 1) {  // cadre simple : on efface les candélabres et leurs lampes
-    display.fillRect(0, 0, W, 124, PAPER);
-    display.fillRect(0, 124, 390, 13, PAPER);
-    display.fillRect(410, 124, W - 410, 13, PAPER);
-    display.fillRect(0, 137, 167, 170, PAPER);  // (jusqu'au bord de l'enseigne : les volutes qui s'y accrochent)
-    display.fillRect(633, 137, W - 633, 170, PAPER);
-    display.fillRect(0, 307, 158, H - 307, PAPER);
-    display.fillRect(642, 307, W - 642, H - 307, PAPER);
+  if (gX[3] == 1) {
+    // cadre simple : sans les candélabres ni les volutes ; l'enseigne et le cartouche de la date redessinés d'un trait
+    // net (double filet arrondi, le petit losange au-dessus), la grille du bas gardée
+    display.fillRect(0, 0, W, 350, PAPER);
+    display.fillRect(0, 350, 158, H - 350, PAPER);
+    display.fillRect(642, 350, W - 642, H - 350, PAPER);
+    nouveauSimpleFrame();
   } else if (gX[1] == 0) {  // les globes allumés : des rayons autour des deux lampes
     rays(257, 92, 30, 42, 1.3f, 4.2f, 6);
     rays(543, 92, 30, 42, 2.1f, 5.0f, 6);
   }
-  if (gX[2] == 1) display.fillRect(158, 352, 484, 126, PAPER);  // sans la grille du bas
+  if (gX[2] == 1) display.fillRect(150, 350, 500, H - 350, PAPER);  // sans la grille du bas
   int dy = gX[0] < 2 ? 6 : 0;
   digitsNV(W / 2, NV_TIME_CY + dy, hm1900(lt), false);
   if (gX[0] == 0) spacedCaps(W / 2, 168, String("Métropolitain"), 380, 5);
@@ -1538,17 +1546,23 @@ void drawFlipClock(time_t now, const struct tm& lt) {
   int rad = gX[1] == 0 ? 16 : 0;
   bool slit = gX[0] == 0, shadow = gX[2] == 1, pair = gX[4] == 1;
   int dg[4] = {lt.tm_hour / 10, lt.tm_hour % 10, lt.tm_min / 10, lt.tm_min % 10};
+  // sans le zéro devant l'heure (réglage de la famille) : pas de palette pour la dizaine des heures avant 10 h ; les
+  // trois autres recentrées
+  bool skip = !gClockOpts.zero && lt.tm_hour < 10;
+  if (skip) x0 -= (cw + gap) / 2;
   // les plaques : une par chiffre, ou une par paire (heures, minutes)
   for (int p = 0; p < (pair ? 2 : 4); p++) {
+    if (skip && !pair && p == 0) continue;
     int x = pair ? x0 + p * (2 * cw + gap + mid) : x0 + p * (cw + gap) + (p >= 2 ? mid - gap : 0);
     int w = pair ? 2 * cw + gap : cw;
+    if (skip && pair && p == 0) { x += cw + gap; w = cw; }
     if (shadow) for (int k = 0; k < 2; k++) display.drawRoundRect(x + 8 + k, y0 + 8 + k, w, ch, rad, INK);
     display.fillRoundRect(x, y0, w, ch, rad, INK);
     if (slit) display.fillRect(x, y0 + ch / 2 - 2, w, 4, PAPER);  // la fente du volet
     display.fillRect(x - 3, y0 + ch / 2 - 9, 6, 18, PAPER);  // charnières
     display.fillRect(x + w - 3, y0 + ch / 2 - 9, 6, 18, PAPER);
   }
-  for (int i = 0; i < 4; i++) {
+  for (int i = skip ? 1 : 0; i < 4; i++) {
     int x = x0 + i * (cw + gap) + (i >= 2 ? mid - gap : 0);
     String t(dg[i]);
     int tw = 2 * textWidth(t.c_str(), u8g2_font_logisoso92_tn);
@@ -1571,12 +1585,14 @@ void drawFlipClock(time_t now, const struct tm& lt) {
 // À côté (0 la journée, 1 rien) · Alignement (0 à gauche, 1 centré)
 void drawStackClock(time_t now, const struct tm& lt) {
   // toujours deux chiffres l'un sur l'autre (« 06 » sur « 05 ») : les deux nombres ont la même largeur
-  String hh = String(lt.tm_hour < 10 ? "0" : "") + lt.tm_hour, mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
+  // le zéro devant l'heure suit le réglage de la famille (« 6 » ou « 06 ») ; les minutes toujours sur deux chiffres
+  String hh = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + lt.tm_hour, mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
   bool nv = gX[0] == 1, rule = gX[1] == 0, side = gX[2] == 0, centered = gX[3] == 1;
   int bold = gFaceWeight == 2 ? 3 : 0;
   const uint8_t* big = u8g2_font_logisoso92_tn;
   int wh = nv ? digitsNVW(hh, true) : 2 * textWidth(hh.c_str(), big), wm = nv ? digitsNVW(mm, true) : 2 * textWidth(mm.c_str(), big);
   int tw = wh > wm ? wh : wm;
+  int hx = nv ? 0 : tw - wh;  // « 6 » sans zéro : calé à droite, au-dessus des unités des minutes
   int x = M + 24;
   if (centered) x = side ? (W * 55 / 100 - tw) / 2 : (W - tw) / 2;
   if (x < M) x = M;
@@ -1586,7 +1602,7 @@ void drawStackClock(time_t now, const struct tm& lt) {
       digitsNV(x + tw / 2 + k, H / 2 - 82, hh, true, -1);
       digitsNV(x + tw / 2 + k, H / 2 + 82, mm, true, -1);
     } else {
-      drawText2x(x + k, b1, hh.c_str(), big);
+      drawText2x(x + hx + k, b1, hh.c_str(), big);
       drawText2x(x + k, b2, mm.c_str(), big);
     }
   }

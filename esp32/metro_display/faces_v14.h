@@ -148,35 +148,54 @@ void drawCroisesClock(time_t now, const struct tm& lt) {
   const uint8_t* F = gX[1] == 1 ? (s >= 46 ? u8g2_font_ncenB24_tf : u8g2_font_ncenB18_tf) : (s >= 46 ? F_B24 : F_B18);
   // la grille pleine : toutes les cases du rectangle, noires sauf celles des mots
   if (gX[0] == 1) display.fillRect(gx, gy, cols * s, rows * s, INK);
-  char ch[2] = {0, 0};
-  for (int i = 0; i < k; i++)
-    for (int u = 0; u < cw[i].n; u++) {
-      int cx = (cw[i].down ? cw[i].x : cw[i].x + u) - minX, cy = (cw[i].down ? cw[i].y + u : cw[i].y) - minY;
-      int x = gx + cx * s, y = gy + cy * s;
-      display.fillRect(x, y, s, s, PAPER);
-      display.drawRect(x, y, s + 1, s + 1, INK);
-      display.drawRect(x + 1, y + 1, s - 1, s - 1, INK);
-      ch[0] = cw[i].w[u];
-      text(x + (s - textWidth(ch, F)) / 2, y + s / 2 + 9, ch, F);
-      if (u == 0 && gX[4] == 0) {
-        char num[3];
-        snprintf(num, sizeof num, "%d", i + 1);
-        u8g2.setFont(u8g2_font_helvR08_tf);
-        u8g2.drawUTF8(x + 3, y + 10, num);
+  // les numéros comme dans une vraie grille : de haut en bas, puis de gauche à droite
+  int order[4], rank[4];
+  for (int i = 0; i < k; i++) order[i] = i;
+  for (int a = 0; a < k; a++)
+    for (int b = a + 1; b < k; b++)
+      if (cw[order[b]].y < cw[order[a]].y || (cw[order[b]].y == cw[order[a]].y && cw[order[b]].x < cw[order[a]].x)) {
+        int t = order[a]; order[a] = order[b]; order[b] = t;
       }
-    }
+  for (int n = 0; n < k; n++) rank[order[n]] = n + 1;
+  char ch[2] = {0, 0};
+  for (int pass = 0; pass < 2; pass++)  // les cases et leurs lettres, puis les numéros par-dessus
+    for (int i = 0; i < k; i++)
+      for (int u = 0; u < cw[i].n; u++) {
+        int cx = (cw[i].down ? cw[i].x : cw[i].x + u) - minX, cy = (cw[i].down ? cw[i].y + u : cw[i].y) - minY;
+        int x = gx + cx * s, y = gy + cy * s;
+        if (pass == 0) {
+          display.fillRect(x, y, s, s, PAPER);
+          display.drawRect(x, y, s + 1, s + 1, INK);
+          display.drawRect(x + 1, y + 1, s - 1, s - 1, INK);
+          ch[0] = cw[i].w[u];
+          text(x + (s - textWidth(ch, F)) / 2, y + s / 2 + 9, ch, F);
+        } else if (u == 0 && gX[4] == 0) {
+          char num[3];
+          snprintf(num, sizeof num, "%d", rank[i]);
+          u8g2.setFont(u8g2_font_helvB08_tf);
+          u8g2.drawUTF8(x + 4, y + 12, num);
+        }
+      }
   // les définitions, à droite
   if (gX[3] == 0) {
-    static const char* FR[4] = {"l'heure qui arrive", "il en manque un peu", "combien de minutes", "et encore"};
-    static const char* EN[4] = {"how many minutes", "before or after", "the hour", "and then"};
+    // le sens de chaque mot (crossDef de l'appli) : l'heure (la première en français, la dernière en anglais),
+    // « moins », le quart, la demie, puis les minutes (« combien de minutes », « et encore »)
+    bool minus = false;
+    for (int i = 0; i < k; i++) if (!strcmp(cw[i].w, "MOINS")) minus = true;
+    int hourAt = en ? k - 1 : 0, first = -1;
+    auto special = [](const char* w) { return !strcmp(w, "MOINS") || !strcmp(w, "QUART") || !strcmp(w, "QUARTER") || !strcmp(w, "DEMIE") || !strcmp(w, "HALF"); };
+    for (int i = 0; i < k && first < 0; i++) if (i != hourAt && !special(cw[i].w)) first = i;
     int x = leftW + 30, y = gy + 20;
-    for (int i = 0; i < k && y < area; i++) {
-      // le sens de chaque mot : l'heure, « moins », les minutes (on devine d'après le mot)
+    for (int n = 0; n < k && y < area; n++) {
+      int i = order[n];
+      const char* w = cw[i].w;
       const char* def;
-      bool minus = !strcmp(cw[i].w, "MOINS");
-      if (en) def = i == 0 ? EN[0] : i == k - 1 ? EN[2] : EN[1];
-      else def = i == 0 ? FR[0] : minus ? FR[1] : FR[2];
-      String head = String(i + 1) + (cw[i].down ? " \xE2\x86\x93" : " \xE2\x86\x92");  // ↓ →
+      if (i == hourAt) def = en ? "the hour" : minus ? "l'heure qui arrive" : "l'heure";
+      else if (!strcmp(w, "MOINS")) def = "il en manque un peu";
+      else if (!strcmp(w, "QUART") || !strcmp(w, "QUARTER")) def = en ? "a quarter of an hour" : "un quart d'heure";
+      else if (!strcmp(w, "DEMIE") || !strcmp(w, "HALF")) def = en ? "half an hour" : "une demi-heure";
+      else def = i == first ? (en ? "how many minutes" : "combien de minutes") : (en ? "and then" : "et encore");
+      String head = String(n + 1) + (cw[i].down ? " \xE2\x86\x93" : " \xE2\x86\x92");  // ↓ →
       text(x, y, head.c_str(), F_B18);
       line(x, y + 26, W - M - x, String(def), F_R18);
       y += 70;
@@ -344,15 +363,16 @@ void drawNextMetroCorner(const struct tm& lt) {
   if (m < 0 || m > 99) return;
   String t = String(m) + " min";
   int tw = textWidth(t.c_str(), F_B18);
-  int x = W - M - tw, y = H - 18;
+  int x = W - M - 6 - tw, y = H - 24;
   text(x, y, t.c_str(), F_B18);
-  int bw = textWidth(gMetroCode, F_B14) + 14;
-  if (bw < 26) bw = 26;
-  int bx = x - 8 - bw;
-  display.fillRoundRect(bx, y - 20, bw, 26, 13, INK);
+  // la pilule de la ligne : à la taille du numéro, le numéro centré dedans, sur la même ligne que « 6 min »
+  int bw = textWidth(gMetroCode, F_B18) + 20;
+  if (bw < 36) bw = 36;
+  int bx = x - 10 - bw;
+  display.fillRoundRect(bx, y - 21, bw, 28, 14, INK);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  text(bx + (bw - textWidth(gMetroCode, F_B14)) / 2, y - 1, gMetroCode, F_B14);
+  text(bx + (bw - textWidth(gMetroCode, F_B18)) / 2, y, gMetroCode, F_B18);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }

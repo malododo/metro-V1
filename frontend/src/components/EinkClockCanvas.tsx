@@ -318,23 +318,28 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     let ch = 228;
     if (ch + info + 30 > area - 20) ch = Math.max(200, area - 50 - info);
     const total = 4 * cw + 2 * gap + mid;
-    const x0 = (W - total) / 2, y0 = (area - ch - info) / 2 + 2;
+    // sans le zéro devant l'heure (réglage de la famille) : pas de palette pour la dizaine des heures avant 10 h
+    const skip = !zero && data.hour < 10;
+    const x0 = (W - total) / 2 - (skip ? (cw + gap) / 2 : 0), y0 = (area - ch - info) / 2 + 2;
     const rad = X[1] === 0 ? 16 : 0, slit = X[0] === 0, pair = X[4] === 1;
     const dg = [Math.floor(data.hour / 10), data.hour % 10, Math.floor(data.minute / 10), data.minute % 10];
     const inv: Ctx = { ink: c.paper, paper: c.ink };
     for (let p = 0; p < (pair ? 2 : 4); p++) {
-      const x = pair ? x0 + p * (2 * cw + gap + mid) : x0 + p * (cw + gap) + (p >= 2 ? mid - gap : 0);
-      const w = pair ? 2 * cw + gap : cw;
+      if (skip && !pair && p === 0) continue;
+      let x = pair ? x0 + p * (2 * cw + gap + mid) : x0 + p * (cw + gap) + (p >= 2 ? mid - gap : 0);
+      let w = pair ? 2 * cw + gap : cw;
+      if (skip && pair && p === 0) { x += cw + gap; w = cw; }
       if (X[2] === 1) out.push(<View key={key()} style={{ position: "absolute", left: x + 8, top: y0 + 8, width: w, height: ch, borderRadius: rad, borderWidth: 2, borderColor: c.ink }} />);
       out.push(plate(c, x, y0, w, ch, rad));
       out.push(<View key={key()} style={{ position: "absolute", left: x - 3, top: y0 + ch / 2 - 9, width: 6, height: 18, backgroundColor: c.paper }} />);
       out.push(<View key={key()} style={{ position: "absolute", left: x + w - 3, top: y0 + ch / 2 - 9, width: 6, height: 18, backgroundColor: c.paper }} />);
     }
     dg.forEach((n, i) => {
+      if (skip && i === 0) return;
       const x = x0 + i * (cw + gap) + (i >= 2 ? mid - gap : 0);
       out.push(T(inv, x + cw / 2, y0 + (ch + 150) / 2, String(n), "N150", { w: cw + 40, align: "center" }));
     });
-    if (slit) out.push(<View key={key()} style={{ position: "absolute", left: x0, top: y0 + ch / 2 - 2, width: total, height: 4, backgroundColor: c.paper }} />);
+    if (slit) out.push(<View key={key()} style={{ position: "absolute", left: x0 + (skip ? cw + gap : 0), top: y0 + ch / 2 - 2, width: total - (skip ? cw + gap : 0), height: 4, backgroundColor: c.paper }} />);
     const cx = x0 + 2 * cw + gap + mid / 2;
     const dots = X[3] === 1 ? [-36, 36] : X[3] === 2 ? [0] : [];
     for (const dy of dots) out.push(<View key={key()} style={{ position: "absolute", left: cx - 7, top: y0 + ch / 2 + dy - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: c.ink }} />);
@@ -403,7 +408,8 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     // Empilé : « 06 » sur « 05 » ; à droite le jour, la date, la météo, le réveil, le message
     // V14 · Police (x0 : Helvetica, 1900) · Épaisseur · Trait entre les deux (x1) · À côté (x2 : la journée, rien) ·
     // Alignement (x3 : à gauche, centré)
-    const hh = pad(data.hour), mm = pad(data.minute);
+    // le zéro devant l'heure suit le réglage de la famille ; « 6 » sans zéro est calé à droite
+    const hh = zero ? pad(data.hour) : String(data.hour), mm = pad(data.minute);
     const nv = X[0] === 1, side = X[2] === 0, bold = o.weight === "gras";
     const nvW = (s: string) => s.split("").reduce((a, ch) => a + DIG1900_L.w[Number(ch)] - 2, 0);
     const tw = nv ? Math.max(nvW(hh), nvW(mm)) : digitsW("40", 184);
@@ -412,7 +418,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const b1 = 26 + 184, b2 = b1 + 18 + 184;
     if (nv) {
       for (const dx of bold ? [0, 3] : [0]) out.push(...Digits1900(c, x + tw / 2 + dx, H / 2 - 82, hh, true), ...Digits1900(c, x + tw / 2 + dx, H / 2 + 82, mm, true));
-    } else out.push(...bolder((dx) => [T(c, x + dx, b1, hh, "N184", { w: tw + 24 }), T(c, x + dx, b2, mm, "N184", { w: tw + 24 })], bold, 3));
+    } else out.push(...bolder((dx) => [T(c, x + dx, b1, hh, "N184", { w: tw, align: "right" }), T(c, x + dx, b2, mm, "N184", { w: tw + 24 })], bold, 3));
     if (!side) {
       if (message) out.push(...MessageRule(c, H - 44, message));
     } else {
@@ -600,9 +606,20 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const t = `${data.hour}:${pad(data.minute)}`;
     if (style === "nouveau") {
       // Enseigne (x0) · Globes allumés (x1) · Grille du bas (x2) · Cadre (x3 : orné, simple) · Date sous l'heure
-      if (X[3] === 1) out.push(paperR(0, 0, W, 124), paperR(0, 124, 390, 13), paperR(410, 124, W - 410, 13), paperR(0, 137, 167, 170), paperR(633, 137, W - 633, 170), paperR(0, 307, 158, H - 307), paperR(642, 307, W - 642, H - 307));
-      else if (X[1] === 0) out.push(rays(257, 92, 30, 42, 1.3, 4.2, 6), rays(543, 92, 30, 42, 2.1, 5.0, 6));
-      if (X[2] === 1) out.push(paperR(158, 352, 484, 126));
+      if (X[3] === 1) {
+        // cadre simple : sans les candélabres ni les volutes ; l'enseigne et le cartouche de la date redessinés d'un trait
+        // net (nouveauSimpleFrame de l'objet), la grille du bas gardée
+        const frame = (x: number, y: number, w: number, h: number, r: number, b: number) => <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: r, borderWidth: b, borderColor: c.ink }} />;
+        out.push(paperR(0, 0, W, 350), paperR(0, 350, 158, H - 350), paperR(642, 350, W - 642, H - 350));
+        out.push(frame(244, 296, 312, 52, 22, 4), paperR(250, 290, 300, 10), frame(168, 138, 464, 164, 40, 5), frame(182, 152, 436, 136, 28, 3));
+        out.push(paperR(252, 296, 296, 5, c.ink));
+        out.push(
+          <Svg key={key()} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+            <Polygon points="400,122 408,134 400,146 392,134" fill={c.ink} />
+          </Svg>,
+        );
+      } else if (X[1] === 0) out.push(rays(257, 92, 30, 42, 1.3, 4.2, 6), rays(543, 92, 30, 42, 2.1, 5.0, 6));
+      if (X[2] === 1) out.push(paperR(150, 350, 500, H - 350));
       out.push(...Digits1900(c, W / 2, LAYOUT1900.nouveau.timeCy + (X[0] < 2 ? 6 : 0), t, false));
       if (X[0] === 0) out.push(spaced(W / 2, 168, "Métropolitain", 380));
       else if (X[0] === 1 && data.station) out.push(spaced(W / 2, 168, data.station, 380));

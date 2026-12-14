@@ -2,13 +2,14 @@
 // La ligne, Le temps qui passe, Mots croisés, Le ticket, La frise, La journée en %. Les 5 réglages de chaque cadran sont
 // dans o.x (0 = le réglage d'origine), leur sens est écrit au-dessus de chaque dessin et dans src/clockSettings.ts.
 import React from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import Svg, { Circle, Path, Polygon, Rect } from "react-native-svg";
 
 import type { ClockOptions, ClockStyle } from "@/src/api";
 import { Ctx, key, SCREEN_H, SCREEN_W, T, textW } from "@/src/components/EinkCanvas";
 import type { ClockData } from "@/src/components/EinkClock";
-import { crossLayout, dayPercent, timeKeyWords, timeWords } from "@/src/clockWords";
+import { crossDef, crossLayout, crossOrder, dayPercent, timeKeyWords, timeWords } from "@/src/clockWords";
+import { inkFonts } from "@/src/theme";
 
 const W = SCREEN_W;
 const H = SCREEN_H;
@@ -141,25 +142,33 @@ export function v14Face(style: ClockStyle, c: Ctx, d: ClockData, o: O, area: num
     const gx = Math.max(M, M + (leftW - M - cols * s) / 2), gy = (ar - rows * s) / 2 + 12;
     const g: React.ReactNode[] = [];
     if (x[0] === 1) g.push(<Rect key="bg" x={gx} y={gy} width={cols * s} height={rows * s} fill={c.ink} />);
+    // les numéros comme dans une vraie grille : de haut en bas, puis de gauche à droite (crossOrder, comme l'objet)
+    const order = crossOrder(cw);
     const letters: React.ReactNode[] = [];
+    const nums: React.ReactNode[] = [];
+    const fs = Math.max(10, Math.round(s * 0.26));
     cw.forEach((w, i) =>
       [...w.w].forEach((ch, u) => {
         const px = gx + ((w.down ? w.x : w.x + u) - minX) * s, py = gy + ((w.down ? w.y + u : w.y) - minY) * s;
         g.push(<Rect key={`c${i}-${u}`} x={px + 1} y={py + 1} width={s - 1} height={s - 1} fill={c.paper} stroke={c.ink} strokeWidth={2} />);
         letters.push(T(c, px + s / 2, py + s / 2 + 9, ch, s >= 46 ? "B24" : "B18", { w: s, align: "center" }));
-        if (u === 0 && x[4] === 0) letters.push(T(c, px + 3, py + 12, String(i + 1), "R14", { w: 20 }));
+        // le numéro, petit, dans le coin en haut à gauche de la première case (dessiné après toutes les cases)
+        if (u === 0 && x[4] === 0)
+          nums.push(
+            <Text key={key()} style={{ position: "absolute", left: px + 4, top: py + 3, fontFamily: inkFonts.bold, fontSize: fs, lineHeight: fs + 1, color: c.ink, includeFontPadding: false }}>
+              {order.indexOf(i) + 1}
+            </Text>,
+          );
       }),
     );
-    out.push(svg(g), ...letters);
+    out.push(svg(g), ...letters, ...nums);
     if (x[3] === 0) {
-      const FR = ["l’heure qui arrive", "il en manque un peu", "combien de minutes"];
-      const EN = ["how many minutes", "before or after", "the hour"];
       let y = gy + 20;
-      cw.forEach((w, i) => {
+      order.forEach((i, n) => {
         if (y >= ar) return;
-        const def = wordsEn ? (i === 0 ? EN[0] : i === cw.length - 1 ? EN[2] : EN[1]) : i === 0 ? FR[0] : w.w === "MOINS" ? FR[1] : FR[2];
-        out.push(T(c, leftW + 30, y, `${i + 1} ${w.down ? "↓" : "→"}`, "B18", { w: 80 }));
-        out.push(T(c, leftW + 30, y + 26, def, "R18", { w: W - M - leftW - 30 }));
+        const w = cw[i];
+        out.push(T(c, leftW + 30, y, `${n + 1} ${w.down ? "↓" : "→"}`, "B18", { w: 80 }));
+        out.push(T(c, leftW + 30, y + 26, crossDef(cw, i, wordsEn), "R18", { w: W - M - leftW - 30 }));
         y += 70;
       });
     }
@@ -274,13 +283,16 @@ export function v14Face(style: ClockStyle, c: Ctx, d: ClockData, o: O, area: num
 export function metroCorner(c: Ctx, d: ClockData, o: ClockOptions, style: ClockStyle): React.ReactNode[] {
   if (!o.show_metro || !d.metro || d.metro.minutes < 0 || d.metro.minutes > 99) return [];
   if (style === "grid" || ["nouveau", "cartouche", "muguet", "plaque", "indicateur"].includes(style)) return [];
+  // le badge de la ligne : une pilule noire à la taille du numéro, le numéro centré dedans, posée sur la même ligne
+  // que « 6 min » (même dessin que drawNextMetroCorner de l'objet)
   const t = `${d.metro.minutes} min`;
   const tw = textW(t, "B18");
-  const x = W - M - tw, y = H - 18;
-  const bw = Math.max(26, textW(d.metro.code, "B14") + 14), bx = x - 8 - bw;
+  const x = W - M - 6 - tw, y = H - 24;
+  const bw = Math.max(36, textW(d.metro.code, "B18") + 20), bh = 28, bx = x - 10 - bw;
   return [
-    <View key={key()} style={{ position: "absolute", left: bx, top: y - 20, width: bw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />,
-    T({ ink: c.paper, paper: c.ink }, bx + bw / 2, y - 1, d.metro.code, "B14", { w: bw, align: "center" }),
+    <View key={key()} style={{ position: "absolute", left: bx, top: y - 21, width: bw, height: bh, borderRadius: bh / 2, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontFamily: inkFonts.bold, fontSize: 17, lineHeight: 20, color: c.paper, includeFontPadding: false }}>{d.metro.code}</Text>
+    </View>,
     T(c, x, y, t, "B18", { w: tw + 10 }),
   ];
 }

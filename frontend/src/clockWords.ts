@@ -62,6 +62,24 @@ export function crossLayout(words: string[]): CrossWord[] {
   return out;
 }
 
+/** l'ordre des numéros, comme dans une vraie grille : la première case de haut en bas, puis de gauche à droite */
+export function crossOrder(cw: CrossWord[]): number[] {
+  return cw.map((_, i) => i).sort((a, b) => cw[a].y - cw[b].y || cw[a].x - cw[b].x);
+}
+/** la définition d'un mot (FR : l'heure d'abord ; EN : l'heure en dernier), comme crossDef de l'objet */
+export function crossDef(cw: CrossWord[], i: number, en: boolean): string {
+  const w = cw[i].w;
+  const minus = cw.some((q) => q.w === "MOINS");
+  const hourAt = en ? cw.length - 1 : 0;
+  if (i === hourAt) return en ? "the hour" : minus ? "l’heure qui arrive" : "l’heure";
+  if (w === "MOINS") return "il en manque un peu";
+  if (w === "QUART" || w === "QUARTER") return en ? "a quarter of an hour" : "un quart d’heure";
+  if (w === "DEMIE" || w === "HALF") return en ? "half an hour" : "une demi-heure";
+  // les minutes : le premier mot, puis la suite (« vingt », « et encore » « cinq »)
+  const first = cw.findIndex((q, k) => k !== hourAt && !["MOINS", "QUART", "QUARTER", "DEMIE", "HALF"].includes(q.w));
+  return i === first ? (en ? "how many minutes" : "combien de minutes") : en ? "and then" : "et encore";
+}
+
 /** la part de la journée passée, en %, depuis minuit ou 6 h */
 export function dayPercent(hour: number, minute: number, fromHour: number) {
   let m = hour * 60 + minute - fromHour * 60;
