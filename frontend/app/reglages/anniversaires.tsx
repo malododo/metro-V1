@@ -23,12 +23,10 @@ import {
   whenLabel,
 } from "@/src/birthdays";
 import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
-import { useNotifPrefs } from "@/src/usePhone";
 
 const DISPLAY: { v: BirthdayDisplay; label: string; sub: string }[] = [
   { v: "wake", label: "Au réveil", sub: "Pendant une heure après votre réveil" },
@@ -41,7 +39,6 @@ export default function BirthdaysSettings() {
   const s = useStyles();
   const g = useGrouped();
   const m = useMetro();
-  const { prefs } = useNotifPrefs();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
   const [edit, setEdit] = useState<Birthday | null>(null);
   // V10.5 : « + » de la carte d'anniversaire (page Agenda) : on arrive directement sur « Ajouter »
@@ -156,17 +153,7 @@ export default function BirthdaysSettings() {
           options={DISPLAY.map((d) => ({ value: d.v, label: d.label, sub: d.sub }))}
           onChange={(v) => m.patchDevice({ birthday_display: v }, { birthday_display: v })}
         />
-        {/* 10.0 : le rappel du matin est une notification du téléphone : il se règle dans Réglages du téléphone › Notifications */}
-        <ElsewhereRow
-          testID="elsewhere-birthday-notify"
-          icon="bell"
-          tint={TINT.red}
-          label="Me prévenir le matin"
-          value={prefs?.birthdays === false ? "Non" : "9:00"}
-          side="telephone"
-          place="Notifications"
-          to="/reglages/notifications"
-        />
+        {/* V14 (point 9) : plus de notification le matin (le téléphone et Google Agenda le font déjà) : les anniversaires restent sur l'écran */}
       </Group>
 
       <Sheet visible={all} title={`Anniversaires · ${list.length}`} onClose={() => setAll(false)} testID="birthday-all-sheet">

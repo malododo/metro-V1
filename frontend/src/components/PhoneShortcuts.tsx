@@ -280,7 +280,9 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     mapLabel: first?.station,
     cell: cw,
   };
-  const cellOf = (k: ShortcutKey) => {
+  // V14 (point 8) : le dessin suit la taille VISÉE sous le doigt (celle que la grille passe pendant le geste), pas la
+  // taille enregistrée (qui ne change qu'au lâcher) : avant, le raccourci gardait son ancien dessin, recadré, jusqu'au lâcher
+  const cellOf = (k: ShortcutKey, size: number = sizeOf(k)) => {
     const x = tile(k);
     const off = !!ctx.offline && k === "alerts";
     // V14 (point 2, maquette « Un souci ») : en cas de souci sur une de tes lignes, la tuile Trafic prend un fond orange
@@ -290,7 +292,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     return (
       <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.96} style={{ width: "100%", height: "100%" }}>
         <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} accessibilityLabel={x.title} style={[s.cellBox, { backgroundColor: warnBg ?? tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
-          <ShortcutTile k={k} size={sizeOf(k)} d={tdata} title={k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title} />
+          <ShortcutTile k={k} size={size} d={tdata} title={k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title} />
         </View>
       </PressableScale>
     );
@@ -318,7 +320,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         gapY={10}
         radius={12}
         sizeOf={sizeOf}
-        render={(k) => cellOf(k)}
+        render={(k, size) => cellOf(k, size)}
         frameOf={(_size, w, h) => ({ x: 0, y: 0, w, h })}
         onOrder={setKeys}
         pos={pos}

@@ -1031,6 +1031,8 @@ export async function updateDevice(body: {
   alarms?: Alarm[];
   screen_schedule?: ScreenSchedule;
   message_text?: string; // "" = effacer
+  message_forget?: string[]; // V14 (point 7) : oublier ces messages récents
+  message_forget_all?: boolean; // … ou tous
   message_minutes?: number;
   message_sender?: string;
   auto_dark?: AutoDark;

@@ -876,14 +876,15 @@ export default function Dashboard() {
               gapY={10}
               radius={24}
               sizeOf={screenSize}
-              render={(k) =>
+              // V14 (point 8) : le dessin de la taille visée pendant le geste (n), pas celle enregistrée au lâcher
+              render={(k, n) =>
                 tilePreview && tilePicker?.replace === k ? (
                   // l'aperçu en place : le raccourci choisi, à la même place et à la même taille, entouré de bleu
                   <View style={{ borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary, padding: 2 }} testID="tile-preview">
                     {quickTile(tilePreview, true, wideTiles.includes(k))}
                   </View>
                 ) : (
-                  quickTile(k)
+                  quickTile(k, false, n > 0)
                 )
               }
               frameOf={(_n, w, h) => ({ x: 0, y: 0, w, h })}

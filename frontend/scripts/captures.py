@@ -2597,6 +2597,25 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         shot(page, "v14p23-7-famille", "Famille Chiffres : L'heure, Sur l'écran, Couleurs")
         page.close()
 
+    if want("v14p69"):
+        # V14 (14/12), points 6, 7 et 9 du plan : Réglages › Carte et ses pages, les messages récents, les Notifications
+        for route, name, note, wait in (
+            ("/reglages/carte", "v14p69-1-carte", "Réglages › Carte : l'aperçu, les 4 fonds en vignettes, Ouvrir sur, Mode sombre, les 4 pages", 7000),
+            ("/reglages/carte-voir", "v14p69-2-ce-quon-voit", "Carte › Ce qu'on voit : les lignes, les rames en direct, le détail, les rues, la 3D", 6000),
+            ("/reglages/carte-bouger", "v14p69-3-bouger", "Carte › Bouger la carte : tourner à deux doigts, l'élan", 6000),
+            ("/reglages/message", "v14p69-4-recents", "Envoyer à l'écran › Message : « Tout effacer » à droite de Récents", 7000),
+            ("/reglages/notifications", "v14p69-6-notifications", "Notifications : la pilule ronde, « Partir pour mes rendez-vous », sans Anniversaires ni Rappels de l'agenda", 6000),
+        ):
+            page = open_page(ctx, route, wait)
+            if name.endswith("recents"):
+                page.mouse.move(196, 500)
+                page.mouse.wheel(0, 2400)
+                page.wait_for_timeout(900)
+            shot(page, name, note)
+            if name.endswith("recents") and tap(page, "recent-clear", 1200):
+                shot(page, "v14p69-5-tout-effacer", "« Tout effacer » : la confirmation en bas de l'écran")
+            page.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

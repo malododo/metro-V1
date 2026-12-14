@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 
 import type { Birthday } from "@/src/api";
 import { t } from "@/src/i18n";
-import { loadNotifPrefs, Planned, replaceScheduled } from "@/src/notify";
+import { replaceScheduled } from "@/src/notify";
 
 export const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -48,26 +48,10 @@ export function sortByNext(list: Birthday[], from = new Date()) {
 export const newBirthdayId = () => `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 // Rappels : le matin même à 9 h, pour les 60 prochains jours (reprogrammés à chaque ouverture)
-export async function scheduleBirthdays(list: Birthday[]) {
-  const prefs = await loadNotifPrefs();
-  if (!prefs.birthdays) return replaceScheduled("bday-", []);
-  const out: Planned[] = [];
-  for (const b of list) {
-    const n = daysUntil(b);
-    if (n > 60) continue;
-    const d = nextOccurrence(b);
-    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0);
-    const age = ageAt(b, d);
-    out.push({
-      id: `bday-${b.id}-${d.getFullYear()}`,
-      title: t(`Anniversaire de ${b.name}`), // V10 : dans la langue de l’appli (les traductions existaient)
-      body: age ? t(`${age} ans aujourd’hui`) : t("C’est aujourd’hui"),
-      date: at,
-      channel: "birthdays",
-      data: { url: "/reglages/anniversaires" },
-    });
-  }
-  await replaceScheduled("bday-", out.slice(0, 40));
+export async function scheduleBirthdays(_list: Birthday[]) {
+  // V14 (point 9) : plus de notification d'anniversaire (le téléphone et Google Agenda le font déjà) ; les anniversaires
+  // restent sur l'écran de l'objet. On efface celles déjà programmées.
+  return replaceScheduled("bday-", []);
 }
 
 // Contacts du téléphone qui ont une date d'anniversaire

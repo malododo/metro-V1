@@ -18,12 +18,6 @@ import { askNotifications, notificationsAllowed } from "@/src/notify";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
 
-const LEADS = [
-  { v: 0 as const, label: "Aucun rappel" },
-  { v: 60 as const, label: "1 heure avant" },
-  { v: 120 as const, label: "2 heures avant" },
-  { v: 180 as const, label: "3 heures avant" },
-];
 export default function AgendaSettings() {
   const s = useStyles();
   const g = useGrouped();
@@ -47,7 +41,7 @@ export default function AgendaSettings() {
     const r = await linkAgenda();
     setDenied(r === "ok" ? null : r);
     if (r === "ok") {
-      if ((prefs?.agenda_lead ?? 60) > 0) setNotifOk(await askNotifications());
+      if (prefs?.rdv_leave !== false) setNotifOk(await askNotifications());
       await resync();
     }
     setBusy(false);
@@ -91,21 +85,22 @@ export default function AgendaSettings() {
 
   const accounts = Array.from(new Set((data?.calendars ?? []).map((c) => c.source)));
   const chosen = data?.chosen;
-  const lead = prefs?.agenda_lead ?? 60;
+  // V14 (point 9) : les rappels « Dans 1 h » sont retirés ; reste « Partir pour mes rendez-vous » (réglé dans Notifications)
+  const lead = prefs?.rdv_leave !== false;
 
   return (
     <SubPage title="Agendas et comptes" testID="settings-agenda">
       {/* 10.0 : les rappels sont des notifications du téléphone : ils se règlent dans Réglages du téléphone › Notifications */}
       <Group
-        title="Rappels sur ce téléphone"
+        title="Sur ce téléphone"
         footer={!notifOk && lead ? "Les notifications sont coupées pour OptiGo : autorisez-les dans les réglages du téléphone." : undefined}
       >
         <ElsewhereRow
           testID="elsewhere-agenda-reminders"
-          icon="bell"
-          tint={TINT.red}
-          label="Rappels"
-          value={lead ? LEADS.find((l) => l.v === lead)?.label : "Aucun"}
+          icon="calendar-days"
+          tint={TINT.pink}
+          label="Partir pour mes rendez-vous"
+          value={lead ? "Oui" : "Non"}
           side="telephone"
           place="Notifications"
           to="/reglages/notifications"

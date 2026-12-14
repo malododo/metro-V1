@@ -1,5 +1,6 @@
 // V11 (maquettes des réglages, Famille et partage) : une ligne qu'on glisse vers la gauche pour faire apparaître
 // « Retirer », comme sur iPhone. Un simple défilement horizontal aimanté (pas de bibliothèque : marche aussi sur le web).
+import Lucide from "@react-native-vector-icons/lucide";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -9,15 +10,17 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const ACTION = 88;
 
-export function SwipeRow({ children, onRemove, label = "Retirer", testID }: { children: React.ReactNode; onRemove: () => void; label?: string; testID?: string }) {
+// V14 (point 7) : `icon` — une icône devant le mot (la corbeille de « Supprimer »), `width` — la place du bouton rouge
+export function SwipeRow({ children, onRemove, label = "Retirer", testID, icon, width = ACTION }: { children: React.ReactNode; onRemove: () => void; label?: string; testID?: string; icon?: string; width?: number }) {
   const s = useStyles();
   const { colors } = useTheme();
   const [w, setW] = useState(0);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} testID={testID}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={[0, ACTION]} decelerationRate="fast" bounces={false} disableIntervalMomentum>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={[0, width]} decelerationRate="fast" bounces={false} disableIntervalMomentum>
         <View style={{ width: w || undefined }}>{children}</View>
-        <Pressable testID={testID ? `${testID}-remove` : undefined} accessibilityRole="button" accessibilityLabel={t(label)} onPress={onRemove} style={[s.action, { backgroundColor: colors.error }]}>
+        <Pressable testID={testID ? `${testID}-remove` : undefined} accessibilityRole="button" accessibilityLabel={t(label)} onPress={onRemove} style={[s.action, { width, backgroundColor: colors.error }, icon ? { flexDirection: "row", gap: 6 } : null]}>
+          {icon ? <Lucide name={icon as any} size={17} color="#FFFFFF" /> : null}
           <Text style={s.actionText}>{t(label)}</Text>
         </Pressable>
       </ScrollView>

@@ -51,14 +51,25 @@ function CascadeItem({ children }: { children: React.ReactNode }) {
   return <View>{children}</View>;
 }
 
-export function Group({ title, footer, children, testID }: { title?: string; footer?: string; children: React.ReactNode; testID?: string }) {
+// V14 (point 7) : `action` — un lien bleu à droite du titre du groupe (« Tout effacer » des Récents)
+export function Group({ title, footer, children, testID, action }: { title?: string; footer?: string; children: React.ReactNode; testID?: string; action?: { label: string; onPress: () => void; testID?: string } }) {
   const s = useStyles();
   const g = useGrouped();
+  const { colors } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
   const still = !!(globalThis as any).__STATIC || reduceMotionNow();
   return (
     <View style={s.group} testID={testID}>
-      {title ? <Text style={s.groupTitle}>{t(title)}</Text> : null}
+      {title && action ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <Text style={s.groupTitle}>{t(title)}</Text>
+          <Pressable onPress={action.onPress} hitSlop={10} testID={action.testID} style={{ paddingHorizontal: 16, paddingBottom: 7 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.brandPrimary }}>{t(action.label)}</Text>
+          </Pressable>
+        </View>
+      ) : title ? (
+        <Text style={s.groupTitle}>{t(title)}</Text>
+      ) : null}
       <View style={[s.card, { backgroundColor: g.card }]}>
         {/* V12 (point 18) : la clé de chaque ligne la suit (une ligne retirée se referme, les autres glissent à leur place) */}
         <LayoutAnimationConfig skipEntering>

@@ -3,7 +3,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import { DAY_LETTERS, DEFAULT_DAILY, DailyMessage } from "@/src/api";
@@ -13,6 +13,7 @@ import { AfterTransition, Group, Row, SubPage, TINT, ToggleRow, useGrouped } fro
 import { EmptyScreen } from "@/src/components/LitPreview";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { Sheet } from "@/src/components/Sheet";
+import { SwipeRow } from "@/src/components/SwipeRow";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { t } from "@/src/i18n";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
@@ -27,6 +28,34 @@ const untilMidnight = () => {
   d.setHours(24, 0, 0, 0);
   return Math.max(1, Math.round((d.getTime() - Date.now()) / 60000));
 };
+
+// V14 (point 7) : « Tout effacer » demande une confirmation, en bas de l'écran comme sur iPhone (maquette : le message,
+// « Tout effacer » en rouge, puis « Annuler » à part)
+function ClearSheet({ visible, count, onClose, onClear }: { visible: boolean; count: number; onClose: () => void; onClear: () => void }) {
+  const { colors, scheme } = useTheme();
+  const card = scheme === "dark" ? "rgba(44,44,46,0.98)" : "rgba(246,246,248,0.98)";
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.32)", justifyContent: "flex-end", padding: 10, paddingBottom: 34 }} onPress={onClose} testID="recent-clear-sheet">
+        <View style={{ backgroundColor: card, borderRadius: 14, overflow: "hidden" }}>
+          <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: "center" }}>
+              {count > 1 ? t(`Effacer les ${count} messages récents ?`) : t("Effacer le message récent ?")}
+              {"\n"}
+              {t("Ils seront aussi oubliés par le serveur.")}
+            </Text>
+          </View>
+          <Pressable onPress={onClear} style={{ height: 57, alignItems: "center", justifyContent: "center" }} testID="recent-clear-confirm">
+            <Text style={{ fontFamily: fonts.regular, fontSize: 20, color: "#FF3B30" }}>{t("Tout effacer")}</Text>
+          </Pressable>
+        </View>
+        <Pressable onPress={onClose} style={{ marginTop: 8, height: 57, borderRadius: 14, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF", alignItems: "center", justifyContent: "center" }} testID="recent-clear-cancel">
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.brandPrimary }}>{t("Annuler")}</Text>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
 
 export default function MessageSettings() {
   const router = useRouter();
@@ -60,7 +89,19 @@ export default function MessageSettings() {
     const next = { ...daily, ...p };
     m.patchDevice({ message_daily: next }, { message_daily: next });
   };
-  const history = (m.v?.message_history ?? d?.message_history ?? []).filter((h) => h !== msg?.text).slice(0, 5);
+  // V14 (point 7, maquette gardée le 13/12) : un message glissé vers la gauche, ou « Tout effacer », disparaît tout de
+  // suite de la liste et le serveur l'oublie aussi (il ne revient pas sur un autre téléphone)
+  const [gone, setGone] = useState<string[]>([]);
+  const [askClear, setAskClear] = useState(false);
+  const history = (m.v?.message_history ?? d?.message_history ?? []).filter((h) => h !== msg?.text && !gone.includes(h)).slice(0, 5);
+  const forget = (h: string) => {
+    setGone((g) => [...g, h]);
+    m.patchDevice({ message_forget: [h] } as any, { message_history: (d?.message_history ?? []).filter((x) => x !== h) } as any);
+  };
+  const forgetAll = () => {
+    setGone((g) => [...g, ...history]);
+    m.patchDevice({ message_forget_all: true } as any, { message_history: [] } as any);
+  };
 
   // 9/12 (maquette A choisie par Malo) : l'écran entier en petit, qui suit ce que l'on tape ; une seule carte pour écrire
   // (champ, idées, Durée et Signer en deux capsules, le bouton) ; les récents ; les messages automatiques en bas
@@ -144,9 +185,11 @@ export default function MessageSettings() {
       </View>
 
       {history.length ? (
-        <Group title="Récents" footer="Touchez un message pour le renvoyer.">
-          {history.map((h) => (
-            <Row key={h} label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color="#0A84FF" />} />
+        <Group title="Récents" action={{ label: "Tout effacer", onPress: () => setAskClear(true), testID: "recent-clear" }}>
+          {history.map((h, i) => (
+            <SwipeRow key={h} label="Supprimer" icon="trash-2" width={124} onRemove={() => forget(h)} testID={`recent-${i}`}>
+              <Row label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color="#0A84FF" />} />
+            </SwipeRow>
           ))}
         </Group>
       ) : null}
@@ -155,6 +198,16 @@ export default function MessageSettings() {
         <Row icon="repeat" tint={TINT.teal} testID="daily-open" label="Message de chaque jour" value={daily.enabled ? `${daily.start} – ${daily.end}` : "Non"} onPress={() => setDailyOpen(true)} />
         <ToggleRow icon="quote" tint={TINT.indigo} label="Pensée du jour" value={!!d?.quote_of_day} onChange={(x) => m.patchDevice({ quote_of_day: x }, { quote_of_day: x })} testID="quote-toggle" />
       </Group>
+
+      <ClearSheet
+        visible={askClear}
+        count={history.length}
+        onClose={() => setAskClear(false)}
+        onClear={() => {
+          setAskClear(false);
+          forgetAll();
+        }}
+      />
 
       <OptionSheet
         visible={durOpen}

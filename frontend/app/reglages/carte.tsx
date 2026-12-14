@@ -1,32 +1,95 @@
-// /reglages/carte — V13 (refonte de la carte, écrans 9 et 10) : Réglages › Carte. Où la carte s'ouvre, son fond, son
-// mode sombre, le détail ; les lignes montrées et les rames en direct ; l'élan quand on la lance ; ce que fait « Prévenir »
-// d'une station touchée ; la carte hors ligne et le banc d'essai. Tout s'applique tout de suite à la carte ouverte.
-// (Avant la V13, ce chemin menait à Réglages › Hors ligne : la carte hors ligne y reste, une ligne plus bas.)
+// /reglages/carte — V14 (point 6, maquette « Réglages de la carte, plus légers », gardée le 13/12) : une page courte.
+// En haut, l'aperçu de la vraie carte (MapPreview) ; puis les 3 réglages principaux : le fond de carte en 4 vignettes
+// (Plans, Transports, Sombre, Satellite), Ouvrir sur, Mode sombre ; puis 4 pages : Ce qu'on voit, Bouger la carte,
+// Station touchée, Hors ligne. Développeur (le banc d'essai) seulement sur le compte de l'organisateur.
+// (V13 : les 18 réglages étaient tous sur cette page.) Tout s'applique tout de suite à la carte ouverte.
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { Pressable, View } from "react-native";
+import Svg, { Path, Rect } from "react-native-svg";
 
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { useShowAdmin } from "@/src/adminView";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { MapPreview } from "@/src/components/MapPreview";
+import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { getGlide, loadGlide } from "@/src/map/glide";
 import { useMapLook } from "@/src/map/LayersSheet";
-import { MapDark, MapOpen, MapWarn, useMapPrefs } from "@/src/map/mapPrefs";
-import type { Detail, MapType, Show } from "@/src/map/style";
+import { MapDark, MapOpen, useMapPrefs } from "@/src/map/mapPrefs";
+import type { MapType } from "@/src/map/style";
+import { fonts, useTheme } from "@/src/theme";
+
+// une vignette par fond, dessinée comme sur la maquette : le fond, quelques rues, trois lignes de métro
+const BG: Record<MapType, { bg: string; street: string; lines: boolean }> = {
+  plans: { bg: "#F2F1EE", street: "#FFFFFF", lines: true },
+  transport: { bg: "#F7F6F3", street: "#E4E2DD", lines: true },
+  dark: { bg: "#1C1C1E", street: "#3A3A3C", lines: true },
+  satellite: { bg: "#8C9C82", street: "#A9B5A0", lines: false },
+};
+function Vignette({ type, w, h }: { type: MapType; w: number; h: number }) {
+  const v = BG[type];
+  const dim = type === "dark" ? 0.75 : 1;
+  return (
+    <Svg width={w} height={h} viewBox="0 0 80 56">
+      <Rect x={0} y={0} width={80} height={56} fill={v.bg} />
+      {[10, 24, 38, 52].map((y) => (
+        <Path key={`h${y}`} d={`M0 ${y} L80 ${y - 6}`} stroke={v.street} strokeWidth={2} />
+      ))}
+      {[14, 34, 54, 70].map((x) => (
+        <Path key={`v${x}`} d={`M${x} 0 L${x + 6} 56`} stroke={v.street} strokeWidth={2} />
+      ))}
+      {v.lines ? (
+        <>
+          <Path d="M16 0 L30 56" stroke="#0064B0" strokeWidth={2.4} opacity={dim} />
+          <Path d="M0 12 L34 20 L80 26" stroke="#FFCD00" strokeWidth={2.4} opacity={dim} />
+          <Path d="M64 0 L50 56" stroke="#00814F" strokeWidth={2.4} opacity={dim} />
+          <Path d="M0 50 L80 40" stroke="#CF009E" strokeWidth={2.4} opacity={dim} />
+        </>
+      ) : null}
+    </Svg>
+  );
+}
+
+export function MapBackgrounds() {
+  const [look, setLook] = useMapLook();
+  const { colors } = useTheme();
+  const g = useGrouped();
+  const types: { v: MapType; label: string }[] = [
+    { v: "plans", label: "Plans" },
+    { v: "transport", label: "Transports" },
+    { v: "dark", label: "Sombre" },
+    { v: "satellite", label: "Satellite" },
+  ];
+  return (
+    <View style={{ marginTop: 22 }}>
+      <Text style={{ paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: colors.muted, textTransform: "uppercase", letterSpacing: 0.4 }}>{t("Fond de carte")}</Text>
+      <View style={{ backgroundColor: g.card, borderRadius: 22, padding: 12, flexDirection: "row", gap: 8 }}>
+        {types.map(({ v, label }) => {
+          const on = look.type === v;
+          return (
+            <Pressable key={v} onPress={() => setLook({ ...look, type: v })} style={{ flex: 1, alignItems: "center", gap: 6 }} testID={`carte-type-${v}`} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <View style={{ width: "100%", aspectRatio: 80 / 56, borderRadius: 10, overflow: "hidden", borderWidth: on ? 3 : 1, borderColor: on ? colors.brandPrimary : colors.divider }}>
+                <Vignette type={v} w={200} h={140} />
+              </View>
+              <Text style={{ fontFamily: on ? fonts.semibold : fonts.regular, fontSize: 13, color: on ? colors.brandPrimary : colors.onSurface }} numberOfLines={1}>
+                {t(label)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export default function ReglagesCarte() {
-  const [look, setLook] = useMapLook();
   const [prefs, setPrefs] = useMapPrefs();
-  const [glide, setGlide] = useState(getGlide());
-  useEffect(() => {
-    loadGlide().then(setGlide);
-  }, []);
-  const show = (k: keyof Show, v: boolean) => {
-    const next = { ...look.show, [k]: v };
-    if (k !== "velib" && !next.metro && !next.rer && !next.tram && !next.bus) return; // au moins un mode reste
-    setLook({ ...look, show: next });
-  };
-  const ramesOn = look.rames == null || look.rames.length > 0;
+  const showAdmin = useShowAdmin();
   return (
     <SubPage title={t("Carte")} back={t("Réglages")} testID="reglages-carte">
+      <View style={{ marginTop: 14 }}>
+        <MapPreview />
+      </View>
+      <MapBackgrounds />
       <Group>
         <MenuRow<MapOpen>
           icon="navigation"
@@ -41,20 +104,6 @@ export default function ReglagesCarte() {
           onChange={(v) => setPrefs({ ...prefs, open: v })}
           testID="carte-open"
         />
-        <MenuRow<MapType>
-          icon="map"
-          tint={TINT.green}
-          label={t("Fond de carte")}
-          value={look.type}
-          options={[
-            { value: "plans", label: t("Plans") },
-            { value: "transport", label: t("Transports") },
-            { value: "dark", label: t("Sombre") },
-            { value: "satellite", label: t("Satellite") },
-          ]}
-          onChange={(v) => setLook({ ...look, type: v })}
-          testID="carte-type"
-        />
         <MenuRow<MapDark>
           icon="moon"
           tint={TINT.indigo}
@@ -68,63 +117,18 @@ export default function ReglagesCarte() {
           onChange={(v) => setPrefs({ ...prefs, dark: v })}
           testID="carte-dark"
         />
-        <MenuRow<Detail>
-          icon="text"
-          tint={TINT.gray}
-          label={t("Détail")}
-          value={look.detail}
-          options={[
-            { value: "simple", label: t("Simple") },
-            { value: "normal", label: t("Normal") },
-            { value: "all", label: t("Tout") },
-          ]}
-          onChange={(v) => setLook({ ...look, detail: v })}
-          testID="carte-detail"
-        />
       </Group>
-
-      <Group title={t("Lignes sur la carte")}>
-        <ToggleRow icon="train-front" tint={TINT.blue} label={t("Métro")} value={look.show.metro} onChange={(v) => show("metro", v)} testID="carte-metro" />
-        <ToggleRow icon="train-track" tint={TINT.purple} label={t("RER et trains")} value={look.show.rer} onChange={(v) => show("rer", v)} testID="carte-rer" />
-        <ToggleRow icon="tram-front" tint={TINT.green} label={t("Tram")} value={look.show.tram} onChange={(v) => show("tram", v)} testID="carte-tram" />
-        <ToggleRow icon="bus" tint={TINT.orange} label={t("Bus")} value={look.show.bus} onChange={(v) => show("bus", v)} testID="carte-bus" />
-        <ToggleRow icon="bike" tint={TINT.teal} label={t("Vélib’")} value={look.show.velib} onChange={(v) => show("velib", v)} testID="carte-velib" />
-        <ToggleRow icon="radio" tint={TINT.pink} label={t("Rames en direct")} sub={t("Les métros bougent sur la carte")} value={ramesOn} onChange={(v) => setLook({ ...look, rames: v ? null : [] })} testID="carte-rames" />
+      <Group>
+        <Row icon="eye" tint={TINT.green} label={t("Ce qu’on voit")} onPress={() => router.push("/reglages/carte-voir" as any)} testID="carte-voir" />
+        <Row icon="hand" tint={TINT.pink} label={t("Bouger la carte")} onPress={() => router.push("/reglages/carte-bouger" as any)} testID="carte-bouger" />
+        <Row icon="bell" tint={TINT.orange} label={t("Station touchée")} onPress={() => router.push("/reglages/carte-station" as any)} testID="carte-station" />
+        <Row icon="wifi-off" tint={TINT.gray} label={t("Hors ligne")} onPress={() => router.push("/reglages/hors-ligne" as any)} testID="carte-offline" />
       </Group>
-
-      <Group title={t("Sur la carte")}>
-        <ToggleRow icon="type" tint={TINT.orange} label={t("Noms des rues")} value={look.streets !== false} onChange={(v) => setLook({ ...look, streets: v })} testID="carte-streets" />
-        <ToggleRow icon="box" tint={TINT.purple} label={t("Bâtiments en 3D")} sub={t("De très près")} value={look.b3d !== false} onChange={(v) => setLook({ ...look, b3d: v })} testID="carte-3d" />
-      </Group>
-
-      <Group title={t("Bouger la carte")}>
-        <ToggleRow icon="rotate-cw" tint={TINT.gray} label={t("Tourner avec deux doigts")} value={prefs.rotate} onChange={(v) => setPrefs({ ...prefs, rotate: v })} testID="carte-rotate" />
-        <Row icon="hand" tint={TINT.pink} label={t("Élan quand on lance la carte")} value={t(glide.mode === "android" ? "Façon Google" : "Façon Apple")} onPress={() => router.push("/reglages/elan" as any)} testID="carte-elan" />
-      </Group>
-
-      <Group title={t("Station touchée")} footer={t("Ce que propose « Prévenir » quand vous touchez une station.")}>
-        <MenuRow<MapWarn>
-          icon="bell"
-          tint={TINT.orange}
-          label={t("Prévenir")}
-          value={prefs.warn}
-          options={[
-            { value: "leave", label: t("Quand partir") },
-            { value: "five", label: t("5 min avant") },
-            { value: "pass", label: t("Au passage") },
-          ]}
-          onChange={(v) => setPrefs({ ...prefs, warn: v })}
-          testID="carte-warn"
-        />
-      </Group>
-
-      <Group title={t("Hors ligne")}>
-        <Row icon="download" tint={TINT.blue} label={t("Garder la carte")} onPress={() => router.push("/reglages/hors-ligne" as any)} testID="carte-offline" />
-      </Group>
-
-      <Group title={t("Développeur")}>
-        <Row icon="chart-line" tint={TINT.gray} label={t("Banc d’essai de la carte")} onPress={() => router.push("/reglages/banc-carte" as any)} testID="carte-banc" />
-      </Group>
+      {showAdmin ? (
+        <Group title={t("Développeur")}>
+          <Row icon="chart-line" tint={TINT.gray} label={t("Banc d’essai de la carte")} onPress={() => router.push("/reglages/banc-carte" as any)} testID="carte-banc" />
+        </Group>
+      ) : null}
     </SubPage>
   );
 }

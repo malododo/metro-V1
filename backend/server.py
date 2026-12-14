@@ -918,6 +918,9 @@ class Device(BaseDocument):
 
 
 class DeviceUpdate(BaseModel):
+    # V14 (point 7) : oublier des messages récents (glissés vers la gauche), ou tous (« Tout effacer »)
+    message_forget: Optional[List[str]] = Field(default=None, max_length=8)
+    message_forget_all: Optional[bool] = None
     active_profile: Optional[Literal["home", "work"]] = None
     profile_key: Optional[Literal["home", "work"]] = None
     profile: Optional[dict[str, Any]] = None
@@ -3313,6 +3316,10 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
                                until=(now + timedelta(minutes=minutes)).isoformat()) if txt else None)
         if txt:  # derniers messages, pour les renvoyer d'un geste
             dev.message_history = ([txt] + [m for m in dev.message_history if m != txt])[:8]
+    if body.message_forget_all:
+        dev.message_history = []
+    elif body.message_forget:
+        dev.message_history = [m for m in dev.message_history if m not in body.message_forget]
     if body.night_skip_minutes is not None:
         dev.night_skip_until = (datetime.now(PARIS) + timedelta(minutes=body.night_skip_minutes)).isoformat() if body.night_skip_minutes else None
     if body.pause_minutes is not None:

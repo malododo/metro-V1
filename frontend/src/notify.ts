@@ -137,6 +137,7 @@ export type NotifPrefs = {
   quiet_from?: string; // « 22:00 »
   quiet_to?: string; // « 07:00 »
   leave?: boolean; // V11 (D15) : « Me prévenir de partir » — l'alerte de l'heure de partir, demandée depuis l'accueil
+  rdv_leave?: boolean; // V14 (point 9) : « Partir pour mes rendez-vous » (src/agenda.ts : plannedRdvLeave)
 };
 export const DEFAULT_NOTIF: NotifPrefs = {
   agenda_lead: 60,
@@ -146,6 +147,7 @@ export const DEFAULT_NOTIF: NotifPrefs = {
   traffic_weekend: false,
   traffic_eve: true,
   last_metro: false,
+  rdv_leave: true,
   quiet: false,
   quiet_from: "22:00",
   quiet_to: "07:00",
@@ -178,15 +180,17 @@ export function quietEnd(d: Date, p: NotifPrefs): Date {
 
 // ---- 10.0 : trois préréglages qui règlent l'ensemble ; Normal = les réglages d'origine (rien ne change sans vous)
 export type NotifPreset = "calme" | "normal" | "tout";
-const PRESET_KEYS = ["traffic", "traffic_weekend", "traffic_eve", "last_metro", "agenda_lead", "agenda_all_day", "birthdays", "quiet"] as const;
+// V14 (point 9) : les anniversaires et les rappels de l'agenda ne sont plus des notifications (retirés) ; « Partir pour mes
+// rendez-vous » entre dans les préréglages (éteint en Calme)
+const PRESET_KEYS = ["traffic", "traffic_weekend", "traffic_eve", "last_metro", "rdv_leave", "quiet"] as const;
 type PresetPart = Pick<NotifPrefs, (typeof PRESET_KEYS)[number]>;
 export const NOTIF_PRESETS: Record<NotifPreset, PresetPart> = {
   // l'essentiel : les grèves et travaux de demain, la veille ; rien la nuit
-  calme: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, agenda_lead: 0, agenda_all_day: false, birthdays: false, quiet: true },
+  calme: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, rdv_leave: false, quiet: true },
   // comme à l'installation
-  normal: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, agenda_lead: 60, agenda_all_day: true, birthdays: true, quiet: false },
+  normal: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, rdv_leave: true, quiet: false },
   // tout ce que l'appli sait dire
-  tout: { traffic: true, traffic_weekend: true, traffic_eve: true, last_metro: true, agenda_lead: 60, agenda_all_day: true, birthdays: true, quiet: false },
+  tout: { traffic: true, traffic_weekend: true, traffic_eve: true, last_metro: true, rdv_leave: true, quiet: false },
 };
 export const NOTIF_PRESET_LABEL: Record<NotifPreset, string> = { calme: "Calme", normal: "Normal", tout: "Tout" };
 /** Le préréglage qui correspond aux réglages, ou null (« Sur mesure ») */

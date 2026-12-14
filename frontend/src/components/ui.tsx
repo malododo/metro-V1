@@ -162,7 +162,8 @@ export function Segmented<T extends string>({
   const s = useStyles();
   const { scheme } = useTheme();
   const [w, setW] = useState(0);
-  const idx = Math.max(0, options.findIndex((o) => o.value === value));
+  const found = options.findIndex((o) => o.value === value);
+  const idx = Math.max(0, found); // (aucun choix — « Sur mesure » des Notifications : pas de pastille)
   const x = useRef(new Animated.Value(idx)).current;
   useEffect(() => {
     spring(x, { toValue: idx, useNativeDriver: true, ...SPRING }).start();
@@ -175,7 +176,7 @@ export function Segmented<T extends string>({
       testID={testID}
       onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
     >
-      {segW ? (
+      {segW && found >= 0 ? (
         <Animated.View
           style={[
             s.segPill,

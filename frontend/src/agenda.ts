@@ -8,7 +8,7 @@ import * as Calendar from "expo-calendar/legacy";
 import { eventColors } from "@/modules/app-icon";
 import { Platform } from "react-native";
 
-import { AgendaEvent, api, ensureDeviceId } from "@/src/api";
+import { AgendaEvent, api, Device, ensureDeviceId, fetchJourney, homeAddress, searchAddress } from "@/src/api";
 import { loadNotifPrefs, NotifPrefs, Planned, replaceScheduled } from "@/src/notify";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
@@ -167,6 +167,91 @@ export function plannedReminders(events: PhoneEvent[], prefs: NotifPrefs): Plann
   return out.slice(0, 48);
 }
 
+// ---- V14 (point 9, maquette gardée) : « Partir pour mes rendez-vous ». Les rappels de l'agenda (« Dans 1 h ») sont
+// retirés : Google Agenda et le téléphone les font déjà. À la place, un rendez-vous qui a une adresse dit quand partir et
+// avec quelle ligne, ce que l'agenda ne sait pas faire : 15 min avant de partir (« Départ dans 15 min · Dentiste ·
+// 18 rue Caulaincourt · 22 min de trajet »), puis au moment de partir (« Dentiste à 14 h 30 · Pars à 14 h 02 : la 12 à
+// Abbesses, arrivée à 14 h 24 »). Le trajet est celui de la page Itinéraire, de chez vous pour arriver à l'heure ; il est
+// gardé par rendez-vous et recalculé au plus toutes les 2 h.
+const hhm = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`;
+};
+type RdvTrip = { key: string; at: number; leaveAt: number | null; arrAt: number | null; minutes: number; line: string | null; from: string | null };
+const RDV_CACHE = "rdv_leave_trips";
+async function rdvTrip(e: PhoneEvent, now: number, cache: Record<string, RdvTrip>): Promise<RdvTrip | null> {
+  const key = `${e.id}|${e.start}|${e.location}`;
+  const c = cache[key];
+  if (c && now - c.at < 2 * HOUR) return c;
+  try {
+    const raw = await storage.getItem("device_cache", "");
+    const home = homeAddress(raw ? (JSON.parse(String(raw)) as Device) : null);
+    if (!home || !e.location) return c ?? null;
+    const to = (await searchAddress(e.location, { lat: home.lat, lon: home.lon }).catch(() => []))[0];
+    if (!to) return c ?? null;
+    const id = (lat: number, lon: number) => `${lon.toFixed(5)};${lat.toFixed(5)}`;
+    const r = await fetchJourney(id(home.lat, home.lon), id(to.lat, to.lon), "Domicile", e.location, { at: new Date(e.start), arrive: true }).catch(() => null);
+    const j = r?.journeys?.[0];
+    if (!j || r?.demo) return c ?? null;
+    const ride = j.legs.find((l) => l.kind === "ride");
+    const leaveAt = j.dep_ts ? j.dep_ts * 1000 : null;
+    const got: RdvTrip = {
+      key,
+      at: now,
+      leaveAt: leaveAt && leaveAt < e.start ? leaveAt : null,
+      arrAt: j.arr_ts ? j.arr_ts * 1000 : null,
+      minutes: j.minutes,
+      line: ride && ride.kind === "ride" ? ride.line.code : null,
+      from: ride && ride.kind === "ride" ? ride.from : null,
+    };
+    cache[key] = got;
+    return got;
+  } catch {
+    return c ?? null;
+  }
+}
+export async function plannedRdvLeave(events: PhoneEvent[], now = Date.now()): Promise<Planned[]> {
+  const out: Planned[] = [];
+  let cache: Record<string, RdvTrip> = {};
+  try {
+    const raw = await storage.getItem(RDV_CACHE, "");
+    cache = raw ? JSON.parse(String(raw)) : {};
+  } catch {}
+  for (const e of events) {
+    if (e.allDay || !e.location || e.start <= now || e.start > now + 24 * HOUR) continue;
+    const trip = await rdvTrip(e, now, cache);
+    if (!trip?.leaveAt) continue;
+    const h = hash(e.id + e.start);
+    const where = e.location.split(",")[0].trim();
+    if (trip.leaveAt - 15 * 60000 > now)
+      out.push({
+        id: `agenda-${h}-15`,
+        title: t("Départ dans 15 min"),
+        body: `${e.title} · ${where} · ${trip.minutes} ${t("min de trajet")}`,
+        date: new Date(trip.leaveAt - 15 * 60000),
+        channel: "agenda",
+        data: { url: "/" },
+      });
+    if (trip.leaveAt > now)
+      out.push({
+        id: `agenda-${h}-go`,
+        title: `${e.title} ${t("à")} ${hhm(e.start)}`,
+        body:
+          `${t("Pars à")} ${hhm(trip.leaveAt)}` +
+          (trip.line ? ` : ${t("la")} ${trip.line}${trip.from ? ` ${t("à")} ${trip.from}` : ""}` : "") +
+          (trip.arrAt ? `, ${t("arrivée à")} ${hhm(trip.arrAt)}.` : "."),
+        date: new Date(trip.leaveAt),
+        channel: "agenda",
+        data: { url: "/" },
+      });
+  }
+  // le cache ne garde que les rendez-vous à venir
+  const keep = new Set(events.map((e) => `${e.id}|${e.start}|${e.location}`));
+  for (const k of Object.keys(cache)) if (!keep.has(k)) delete cache[k];
+  storage.setItem(RDV_CACHE, JSON.stringify(cache));
+  return out.slice(0, 24);
+}
+
 // Ce que l'objet reçoit : titre et heure, sur 36 h
 export function forScreen(events: PhoneEvent[]): AgendaEvent[] {
   const lim = Date.now() + 36 * HOUR;
@@ -181,7 +266,8 @@ export async function syncAgenda(force = false): Promise<PhoneEvent[]> {
   if (!(await agendaLinked())) return [];
   const events = await upcomingEvents(7);
   const prefs = await loadNotifPrefs();
-  await replaceScheduled("agenda-", plannedReminders(events, prefs));
+  // V14 (point 9) : plus de rappels « Dans 1 h » ; seulement « Partir pour mes rendez-vous », si c'est allumé
+  await replaceScheduled("agenda-", prefs.rdv_leave === false ? [] : await plannedRdvLeave(events));
   const body = forScreen(events);
   const key = JSON.stringify(body);
   const last = String((await storage.getItem("agenda_pushed", "")) ?? "");
