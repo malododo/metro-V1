@@ -1,0 +1,53 @@
+# 100 % des grandes villes en temps réel (V14, point 12) — 14 décembre
+
+État lu dans le code (`backend/networks.json`, `realtime.py`). L'état réel se lit sur le serveur (Réglages › À propos ›
+Temps réel, ou `/api/realtime/coverage`) ; le serveur n'était pas joignable depuis l'atelier : rien ici n'a été vérifié
+en ligne.
+
+## Pourquoi des villes restaient « bientôt »
+
+Un flux « à l'essai » ne passe en direct que s'il a été **vu donner des minutes en direct** ces 14 derniers jours. Or ce
+passage n'arrivait que si quelqu'un, dans cette ville, ouvrait des horaires dans l'appli. À Mulhouse ou Valenciennes,
+personne : le flux pouvait marcher sans jamais être compté.
+
+**Changé :** pour les grandes villes encore à l'essai, le serveur fait lui-même ce passage toutes les 6 h, de 7 h à
+21 h (quelques arrêts près du centre, leurs prochains passages, comme `/realtime/live-check`). Un flux qui répond passe
+en direct tout seul ; un flux qui ne répond plus repasse « bientôt » au bout de 14 jours, tout seul. Le dernier passage
+se lit sur `/api/realtime/trial-sweep` (rien de secret). `TRIAL_SWEEP=0` le coupe.
+
+**Grenoble :** les données de Mobilités M ont changé d'adresse (`data.metromobilite.fr` → `data.mobilites-m.fr`, les
+horaires prévus y sont déjà lus, réseau SEM). Le temps réel est maintenant cherché aux deux adresses (la nouvelle d'abord) ;
+celle qui répond suffit.
+
+## Les 30 villes
+
+| Rang | Ville | Avant (code) | Après, si le flux répond |
+|---|---|---|---|
+| 1 | Paris et Île-de-France | direct (PRIM) | direct |
+| 2 | Lyon | direct (Grand Lyon, identifiants) | direct |
+| 3 | Marseille et Aix | **à l'essai** (SIRI, RTM et Aix en bus) | direct quand la sonde voit des minutes |
+| 4–9 | Lille, Toulouse, Bordeaux, Nice, Nantes, Toulon | direct | direct |
+| 10 | Douai et Lens | direct (par Lens ; Douai n'a que les horaires prévus) | direct |
+| 11 | Strasbourg | **à l'essai** (SIRI CTS, clé `CTS_API_TOKEN`) | direct si la clé est sur le serveur et acceptée |
+| 12–14, 16–19, 21–25, 27–30 | Rouen, Avignon, Montpellier, Saint-Étienne, Rennes, Tours, Béthune, Metz, Nancy, Orléans, Clermont-Ferrand, Bayonne, Dijon, Angers, Le Havre, Le Mans | direct | direct |
+| 15 | Grenoble | **à l'essai** (ancienne adresse) | direct si la nouvelle adresse répond |
+| 20 | Valenciennes | **à l'essai** (GTFS-RT enRoute) | direct si le flux répond ; sinon, le flux SIRI publié en juillet 2026 (à brancher) |
+| 26 | Mulhouse | **à l'essai** | direct : le flux est en ligne à 100 % ces 30 derniers jours d'après le Point d'accès national (proxy transport.data.gouv.fr, courses en direct) |
+
+Avant : 25 sur 30 en direct d'après le code. Après : jusqu'à 30 sur 30, **seulement quand la sonde le voit** — la page
+ne l'affirmera pas avant.
+
+## Ce que Malo doit faire (clés, comptes)
+
+| Ville | À faire | Où |
+|---|---|---|
+| Strasbourg | Vérifier que `CTS_API_TOKEN` est bien dans les secrets du serveur. Sinon, demander un jeton par e-mail à la CTS. | open-data@cts-strasbourg.fr (page « Open data » du site de la CTS) |
+| Lyon | Rien si `GRANDLYON_LOGIN` / `GRANDLYON_PASSWORD` sont déjà sur le serveur (la page Temps réel le dit). | — |
+| Marseille, Aix | Rien : SIRI ouvert (RequestorRef `open-data`), limité à 10–20 requêtes par minute. | — |
+| Grenoble, Mulhouse | Rien : sans clé. | — |
+| Valenciennes | Rien pour le flux actuel. Si la sonde ne le voit pas, le flux SIRI de juillet 2026 demandera peut-être une inscription (à vérifier sur sa page du Point d'accès national). | transport.data.gouv.fr |
+
+## À vérifier après la mise en ligne
+
+1. Le lendemain, la page Temps réel (ou `/api/realtime/trial-sweep`) : pour chaque ville, `live` > 0 ?
+2. Une ville toujours à 0 : `/api/realtime/live-check?net=<réseau>` donne l'erreur (adresse, format, clé).

@@ -9,7 +9,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { ApiError, PinError, ScreenState, switchDevice, useDevice, useScreenStates } from "@/src/api";
-import { Account, applyRestore, BackupSummary, changePassword, countLabel, deleteAccount, exportBackup, listBackups, logout, logoutOthers, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
+import { Account, applyRestore, BackupSummary, changePassword, countLabel, deleteAccount, exportBackup, listBackups, askLogout, logoutOthers, mailCode, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
 import { AccountForm, errText, Field } from "@/src/components/AccountForm";
 import { Avatar } from "@/src/components/Avatar";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
@@ -485,17 +485,24 @@ function Profile() {
   const { data: acc } = useAccount();
   const [delSheet, setDelSheet] = useState(false);
   const [old, setOld] = useState("");
+  const [code, setCode] = useState<string | null>(null); // V14 (point 11) : null = pas de code demandé
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!acc) return null;
 
+  const askCode = () => {
+    setMsg(null);
+    mailCode(acc.email)
+      .then(() => setCode(""))
+      .catch((e) => setMsg(errText(e)));
+  };
   const del = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      await deleteAccount(acc.email, old);
+      await deleteAccount(acc.email, code ? "" : old, code ?? "");
       setDelSheet(false);
-      router.back();
+      router.replace("/");
     } catch (e) {
       setMsg(errText(e));
     } finally {
@@ -532,23 +539,36 @@ function Profile() {
         <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
       </Group>
 
-      <Pressable testID="account-logout" onPress={() => logout().then(() => router.back())} style={({ pressed }) => [s.logoutCard, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>
+      <Pressable testID="account-logout" onPress={() => askLogout(() => router.replace("/"))} style={({ pressed }) => [s.logoutCard, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>
         <Text style={[s.logout, { color: colors.brandPrimary }]}>{t("Se déconnecter")}</Text>
       </Pressable>
       <View style={s.bottom}>
-        <Text testID="account-delete" style={[s.delete, { color: colors.error }]} onPress={() => (setMsg(null), setOld(""), setDelSheet(true))}>
+        <Text testID="account-delete" style={[s.delete, { color: colors.error }]} onPress={() => (setMsg(null), setOld(""), setCode(null), setDelSheet(true))}>
           {t("Supprimer le compte")}
         </Text>
       </View>
 
       <Sheet visible={delSheet} title="Supprimer le compte" onClose={() => setDelSheet(false)} testID="account-delete-sheet">
-        <Text style={s.note}>Confirmez avec votre mot de passe. C’est définitif. Les écrans gardent leurs réglages et restent accessibles avec leur code.</Text>
+        <Text style={s.note}>
+          {code == null
+            ? "Confirmez avec votre mot de passe. C’est définitif. Les écrans gardent leurs réglages et restent accessibles avec leur code."
+            : `Saisissez le code envoyé à ${acc.email}. C’est définitif. Les écrans gardent leurs réglages et restent accessibles avec leur code.`}
+        </Text>
         <View style={s.sheetCard}>
-          <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe" secure testID="del-password" />
+          {code == null ? (
+            <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe" secure testID="del-password" />
+          ) : (
+            <Field icon="mail" value={code} onChange={setCode} placeholder="Code reçu par e-mail" testID="del-code" />
+          )}
         </View>
+        {code == null ? (
+          <Text testID="del-ask-code" style={[s.link, { color: colors.brandPrimary, textAlign: "center", paddingTop: 10 }]} onPress={askCode}>
+            {t("Pas de mot de passe ? Recevoir un code")}
+          </Text>
+        ) : null}
         {msg ? <Text style={[s.note, { color: colors.error }]}>{msg}</Text> : null}
         <View style={{ marginTop: 14 }}>
-          <PrimaryButton testID="del-confirm" label="Supprimer définitivement" disabled={!old} loading={busy} onPress={del} />
+          <PrimaryButton testID="del-confirm" label="Supprimer définitivement" disabled={code == null ? !old : code.trim().length < 4} loading={busy} onPress={del} />
         </View>
       </Sheet>
     </>

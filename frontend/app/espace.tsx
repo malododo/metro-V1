@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
-import { logout, useAccount } from "@/src/account";
+import { askLogout, useAccount } from "@/src/account";
 import { api, DashboardView, switchDevice } from "@/src/api";
 import { AccountForm } from "@/src/components/AccountForm";
 import { isIosWeb } from "@/src/components/InstallHint";
@@ -94,7 +94,7 @@ export default function Space() {
           <Text style={s.brand}>OptiGo</Text>
         </Pressable>
         {acc ? (
-          <Pressable onPress={() => logout()} hitSlop={8} testID="space-logout">
+          <Pressable onPress={() => askLogout(() => router.replace("/"))} hitSlop={8} testID="space-logout">
             <Text style={[s.link, { color: colors.brandPrimary }]}>Se déconnecter</Text>
           </Pressable>
         ) : null}

@@ -82,6 +82,8 @@ async def lifespan(_app):
     await db.home_trips.create_index("until", expireAfterSeconds=0)  # « Prévenir la maison » : effacé après l'arrivée
     await db.home_trips.create_index("device_id")  # V13 : les bancs d'essai de la carte, 60 jours
     await account_secret()
+    await db.pin_fails.create_index("at", expireAfterSeconds=86400)  # V14 (point 11) : les erreurs de code PIN, 24 h
+    await load_pin_fails()
     # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
     import sys as _sys
@@ -94,7 +96,10 @@ async def lifespan(_app):
     warm = asyncio.create_task(warm_map()) if warm_on else None
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
+    sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)
     yield
+    if sweep_task:
+        sweep_task.cancel()
     rames_task.cancel()
     if punct_task:
         punct_task.cancel()
@@ -3104,6 +3109,27 @@ PIN_SALT = os.environ.get("PIN_SALT", "quai-d-heure")
 _pin_fails: dict[str, list] = {}
 
 
+def _pin_fail(did: str, fails: list) -> None:
+    """V14 (sécurité, point 11) : une erreur de code PIN est aussi écrite en base : avant, la mémoire du serveur
+    seule la gardait, et chaque redémarrage (une mise à jour du serveur) remettait le compteur des 30 essais par jour à zéro."""
+    now = time.time()
+    _pin_fails[did] = fails + [now]
+    try:
+        asyncio.get_running_loop().create_task(db.pin_fails.update_one(
+            {"_id": did}, {"$set": {"t": _pin_fails[did][-40:], "at": datetime.now(timezone.utc)}}, upsert=True))
+    except RuntimeError:  # pas de boucle (outils hors serveur) : la mémoire suffit
+        pass
+
+
+async def load_pin_fails() -> None:
+    """Au démarrage : les erreurs des dernières 24 h reviennent en mémoire."""
+    since = time.time() - 86400
+    async for d in db.pin_fails.find({}):
+        t = [x for x in d.get("t", []) if isinstance(x, (int, float)) and x > since]
+        if t:
+            _pin_fails[d["_id"]] = t
+
+
 def pin_hash(device_id: str, pin: str) -> str:
     return hashlib.sha256(f"{PIN_SALT}:{device_id}:{pin}".encode()).hexdigest()
 
@@ -3123,7 +3149,7 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
         raise HTTPException(429, "Too many attempts")
     if not x_pin or not hmac.compare_digest(pin_hash(dev.device_id, x_pin), dev.pin_hash):
         if x_pin:
-            _pin_fails[dev.device_id] = fails + [time.time()]
+            _pin_fail(dev.device_id, fails)
         raise HTTPException(403, "PIN required")
 
 
@@ -3318,6 +3344,12 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
             dev.message_history = ([txt] + [m for m in dev.message_history if m != txt])[:8]
     if body.message_forget_all:
         dev.message_history = []
+        # V14 (point 11) : « Tout effacer » efface aussi un message déjà passé, resté en base jusqu'au suivant
+        try:
+            if dev.message and datetime.fromisoformat(dev.message.until) < now:
+                dev.message = None
+        except (TypeError, ValueError):
+            pass
     elif body.message_forget:
         dev.message_history = [m for m in dev.message_history if m not in body.message_forget]
     if body.night_skip_minutes is not None:
@@ -7292,6 +7324,49 @@ async def live_check(net: str):
     return out
 
 
+# V14, point 12 (100 % des grandes villes) : un flux « à l'essai » ne passait « en direct » que si quelqu'un, dans cette
+# ville, avait ouvert des horaires dans l'appli et reçu des minutes en direct. Pour les grandes villes encore à l'essai,
+# le serveur fait lui-même ce passage (comme /realtime/live-check) toutes les 6 h, en journée : un flux qui répond passe
+# en direct sans attendre un utilisateur ; un flux qui ne répond plus repasse « bientôt » au bout de 14 jours, tout seul.
+TRIAL_SWEEP_EVERY = 6 * 3600
+_trial_sweep_last: dict[str, dict] = {}
+
+
+def trial_sweep_nets() -> List[str]:
+    """Les réseaux des 30 plus grandes villes encore à l'essai (Marseille, Aix, Strasbourg, Grenoble…)."""
+    big = [n for *_x, nets in realtime.TOP30 for n in nets]
+    return [n for n in dict.fromkeys(big) if (LISTED_NETWORKS.get(n) or {}).get("rt_trial") and LISTED_NETWORKS[n].get("center")]
+
+
+async def trial_sweep(nets: Optional[List[str]] = None) -> dict:
+    for net in nets or trial_sweep_nets():
+        try:
+            r = await asyncio.wait_for(live_check(net), 240)
+            _trial_sweep_last[net] = {"at": time.time(), "live": r.get("live_total", 0),
+                                      "stops": len(r.get("stops") or []), "errors": (r.get("errors") or [])[:3]}
+        except Exception as e:  # noqa: BLE001
+            _trial_sweep_last[net] = {"at": time.time(), "live": 0, "error": f"{type(e).__name__}: {e}"[:200]}
+    return _trial_sweep_last
+
+
+async def trial_sweep_loop():
+    await asyncio.sleep(300)  # après le démarrage (la carte se prépare d'abord)
+    while True:
+        h = datetime.now(PARIS).hour
+        if 7 <= h < 21:  # la nuit, pas de tram : un flux sans minutes ne prouverait rien
+            try:
+                await trial_sweep()
+            except Exception as e:  # noqa: BLE001
+                logger.info("trial_sweep: %s", e)
+        await asyncio.sleep(TRIAL_SWEEP_EVERY if 7 <= h < 21 else 3600)
+
+
+@api_router.get("/realtime/trial-sweep", include_in_schema=False)
+async def trial_sweep_state():
+    """Diagnostic (rien de secret) : le dernier passage de la sonde sur les grandes villes à l'essai."""
+    return {"nets": trial_sweep_nets(), "last": _trial_sweep_last}
+
+
 @api_router.get("/realtime/coverage")
 async def realtime_coverage():
     """10.0 · Réglages › À propos › Temps réel : les 30 plus grandes villes de France et, pour chacune, des minutes en
@@ -9565,16 +9640,35 @@ async def change_password(body: PasswordIn, authorization: Optional[str] = Heade
     return _auth_out(acc)
 
 
+class DeleteAccountIn(BaseModel):
+    email: str
+    password: str = Field(default="", max_length=200)
+    # V14 (sécurité, point 11) : un compte créé avec un code par e-mail (8.0) n'a pas de mot de passe connu de son
+    # propriétaire ; il prouve que c'est lui avec un code reçu à son adresse (POST /account/code)
+    code: str = Field(default="", max_length=12)
+
+
 @api_router.post("/account/delete")
-async def delete_account(body: LoginIn, authorization: Optional[str] = Header(default=None)):
+async def delete_account(body: DeleteAccountIn, authorization: Optional[str] = Header(default=None)):
     acc = await current_account(authorization)
-    if clean_email(body.email) != acc["email"] or not password_ok(body.password, acc.get("pw", "")):
+    if clean_email(body.email) != acc["email"]:
+        raise HTTPException(401, "Mot de passe incorrect")
+    if body.code:
+        rec = await db.mail_codes.find_one({"_id": acc["email"]})
+        if _code_fails_mail.blocked(acc["email"]) or not code_ok(rec, body.code):
+            if rec:
+                await db.mail_codes.update_one({"_id": acc["email"]}, {"$inc": {"n": 1}})
+                _code_fails_mail.hit(acc["email"])
+            raise HTTPException(401, "Code incorrect ou expiré")
+        await db.mail_codes.delete_one({"_id": acc["email"]})
+    elif not password_ok(body.password, acc.get("pw", "")):
         raise HTTPException(401, "Mot de passe incorrect")
     aid = str(acc["_id"])
-    for d in acc.get("devices", []):
-        doc = await db.devices.find_one({"device_id": d["id"]})
-        if doc:
-            await db.devices.update_one({"device_id": d["id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
+    # V14 (point 11) : son anniversaire quitte aussi les écrans où il avait été recopié (le sien et ceux qu'on lui partage)
+    acc["birthday"] = None
+    await spread_birthday(acc)
+    async for doc in db.devices.find({"account_ids": aid}, {"device_id": 1, "account_ids": 1}):
+        await db.devices.update_one({"_id": doc["_id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
     await db.backups.delete_many({"account_id": aid})  # 10.0 : ses sauvegardes automatiques partent avec lui
     await db.accounts.delete_one({"_id": acc["_id"]})
     _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
@@ -9824,7 +9918,7 @@ def pin_try(did: str, stored: Optional[str], pin: Optional[str]) -> bool:
         return False
     if hmac.compare_digest(pin_hash(did, pin), stored):
         return True
-    _pin_fails[did] = fails + [time.time()]
+    _pin_fail(did, fails)
     return False
 
 

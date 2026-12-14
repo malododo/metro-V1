@@ -1133,6 +1133,34 @@ export async function forgetEverything() {
   queryClient.clear();
 }
 
+// V14 (sécurité, point 11) : « Se déconnecter » ne garde rien du compte sur ce téléphone — ses écrans (et leurs codes
+// PIN), leurs copies en mémoire, les trajets récents et suivis, l'agenda relayé, les données du widget, les rappels déjà
+// programmés. Restent les réglages de l'appli elle-même (langue, police, couleurs, carte, notifications, bêta). En se
+// reconnectant, tout revient du serveur. Avant, un autre compte connecté ensuite reprenait les écrans du précédent.
+export const APP_KEYS_KEPT = [
+  "lang_pref", "font_pref", "accent_pref", "accent_icons", "a11y_prefs", "app_icon", "tutorial_seen", "tips_seen",
+  "install_hint_closed", "updates_auto", "updates_checked_at", "map_look", "map_prefs_v1", "map_offline", "labo_flags",
+  "admin_view", "beta_admin_key", "beta_token", "news_seen", "seen_alerts_v2", "notif_prefs", "home_page",
+  "phone_shortcuts_v1", "phone_home_v1", "board_opts_v1", "glide_params", "journey_margin", "trip_warn_prefs_v1",
+];
+export async function forgetAccountData(ids: string[]) {
+  const list = await myDevices().catch(() => [] as MyDevice[]);
+  for (const id of new Set([...ids, ...list.map((x) => x.id), ...(deviceIdMem ? [deviceIdMem] : [])])) {
+    await storage.secureRemove(`pin_${id}`).catch(() => undefined);
+    delete pinMem[id];
+  }
+  deviceIdMem = null;
+  const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
+  await AsyncStorage.multiRemove(keys.filter((k) => !APP_KEYS_KEPT.includes(k))).catch(() => undefined);
+  try {
+    const N = await import("expo-notifications");
+    await N.cancelAllScheduledNotificationsAsync();
+  } catch {
+    /* web, ou pas de permission */
+  }
+  queryClient.clear();
+}
+
 // ---------- adresses et lieux (8.0)
 // L'ancienne Base Adresse (api-adresse.data.gouv.fr) a fermé : les adresses françaises passent par son successeur
 // (Géoplateforme de l'IGN), et tout le reste — lieux connus, sommets, stations de ski, rues de village, l'étranger —

@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 // dans un fichier et la restauration (vérifiée par le serveur, puis confirmée) des réglages d'un écran.
 import { Linking, Platform } from "react-native";
 
-import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, forgetMyDevice, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken, switchDevice } from "@/src/api";
+import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, forgetAccountData, forgetMyDevice, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken, switchDevice } from "@/src/api";
+import { iosAlert } from "@/src/components/Dialog";
 import { getLang, t } from "@/src/i18n";
 
 // « 3 lieux », « 1 réveil » : le nombre et le mot, traduits ensemble (gabarits de src/i18n10/compte.ts). Une espace
@@ -96,8 +97,19 @@ export const mailCodeConfirm = (email: string, code: string, name = "") => enter
 export const login = (email: string, password: string) => enter("/account/login", { email, password });
 
 export async function logout() {
+  const acc = queryClientRef().getQueryData<Account>(["account"]) ?? null;
   await setToken(null);
   queryClientRef().setQueryData(["account"], null);
+  // V14 (point 11) : rien du compte ne reste sur ce téléphone (voir forgetAccountData)
+  await forgetAccountData(acc ? [...acc.devices, ...acc.shared].map((d) => d.id) : []).catch(() => undefined);
+}
+
+// V14 (sécurité, point 11) : se déconnecter efface de ce téléphone tout ce qui vient du compte : on le dit avant
+export function askLogout(then: () => void) {
+  iosAlert("Se déconnecter ?", "Ce téléphone oublie les écrans et les trajets de ce compte. Tout revient en vous reconnectant.", [
+    { text: "Annuler", style: "cancel" },
+    { text: "Se déconnecter", style: "destructive", onPress: () => logout().then(then).catch(() => undefined) },
+  ]);
 }
 
 export async function renameAccount(name: string) {
@@ -123,8 +135,9 @@ export async function changePassword(old: string, next: string) {
   await setToken(r.token);
 }
 
-export async function deleteAccount(email: string, password: string) {
-  await api("/account/delete", { method: "POST", body: JSON.stringify({ email, password }) });
+// V14 (point 11) : un compte créé avec un code par e-mail n'a pas de mot de passe connu : on le supprime avec un code
+export async function deleteAccount(email: string, password: string, code = "") {
+  await api("/account/delete", { method: "POST", body: JSON.stringify({ email, password, code: code.trim() }) });
   await logout();
 }
 

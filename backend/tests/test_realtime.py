@@ -297,3 +297,14 @@ def test_summary_says_live_or_scheduled():
     assert summarize_departures(deps, now, 6, True)["realtime"] is False  # le premier n'est plus attrapable
     assert summarize_departures([{"time": now + timedelta(minutes=4), "destination": "A"}], now, 0, False)["realtime"] is None
     assert summarize_departures([], now, 0, False)["realtime"] is None
+
+
+def test_v14_grandes_villes_a_lessai():
+    """V14, point 12 : les grandes villes encore à l'essai ont un centre (la sonde du serveur y cherche des passages
+    toutes les 6 h) ; Grenoble lit aussi la nouvelle adresse de Mobilités M (data.mobilites-m.fr, réseau SEM)."""
+    big = {n for *_x, nets in rt.TOP30 for n in nets}
+    trial = sorted(n for n in big if NETWORKS.get(n, {}).get("rt_trial"))
+    assert {"marseille", "aix", "strasbourg", "grenoble", "valenciennes", "mulhouse"} <= set(trial)
+    assert all(NETWORKS[n].get("center") for n in trial)
+    urls = [s["url"] for s in rt.rt_sources(NETWORKS["grenoble"]["rt"], {})]
+    assert urls[0].startswith("https://data.mobilites-m.fr/api/gtfs-rt/SEM/") and len(urls) == 2
