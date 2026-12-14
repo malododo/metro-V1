@@ -937,7 +937,6 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         ramesHere={rameList.length}
         deepOn={!!deep}
         onDeep={(on) => (on ? (setRameId(null), setIso(null), setLayersOpen(false), setDeep({ k: 1, hideStreets: false })) : setDeep(null))}
-        onSettings={() => (setLayersOpen(false), router.push("/reglages/carte" as any))}
         view={deep ? "deep" : tilt ? "tilt" : "flat"}
         onView={(v) =>
           v === "flat"

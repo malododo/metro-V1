@@ -8,12 +8,12 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
-import { useGrouped } from "@/src/components/IosList";
+import { MenuRow, useGrouped } from "@/src/components/IosList";
 import { LineBadge, Segmented, Toggle } from "@/src/components/ui";
 import { MODE_LABEL, type Line, type TransitMode } from "@/src/api";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
-import { DEFAULT_SHOW, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
+import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 import { haptic } from "@/src/a11y";
@@ -43,7 +43,9 @@ export function parseLook(raw: unknown): MapLook {
   for (const { k } of SHOW) if (typeof o.show?.[k] === "boolean") show[k] = o.show[k];
   const strs = (x: unknown) => (Array.isArray(x) ? x.filter((k) => typeof k === "string").slice(0, 300) : undefined);
   return {
-    type: MAP_TYPES.includes(o.type) ? o.type : DEFAULT_LOOK.type,
+    // V14 (point 6 bis, 14/12, Malo : « satellite ça sert à rien, c'est pas beau ») : Satellite est retiré ; un fond
+    // Satellite gardé d'avant repasse en Plans
+    type: MAP_TYPES.includes(o.type) && o.type !== "satellite" ? o.type : DEFAULT_LOOK.type,
     detail: DETAILS.includes(o.detail) ? o.detail : DEFAULT_LOOK.detail,
     show,
     ...(strs(o.hide)?.length ? { hide: strs(o.hide) } : {}),
@@ -127,18 +129,6 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
     tick();
     onChange({ ...look, show: next });
   };
-  const row = (icon: string, tint: string, label: string, sub: string | undefined, right: React.ReactNode, i: number, onPress?: () => void, testID?: string) => (
-    <Pressable key={label} onPress={onPress} disabled={!onPress} testID={testID} style={[s.row, i > 0 && [s.sep, { borderTopColor: colors.divider }]]}>
-      <View style={[s.rowIcon, { backgroundColor: tint }]}>
-        <Lucide name={icon as any} size={16} color="#FFFFFF" />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.rowLabel}>{t(label)}</Text>
-        {sub ? <Text style={s.rowSub}>{sub}</Text> : null}
-      </View>
-      {right}
-    </Pressable>
-  );
   const modes = ROWS.filter((x) => x.k !== "velib" || velibHere);
   // V14 (Malo, 13/12 : « je préfère juste avoir mes lignes ») : seulement tes lignes (celles de Mes lieux et de ton
   // écran) ; avant, les lignes lourdes autour de la vue s'y ajoutaient sous le même titre. Une ligne d'ici déjà cachée
@@ -174,7 +164,9 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
   // tes lignes dans une carte blanche (nom, rames ici, Suivre, interrupteur vert) ; Afficher en pilules ; puis Rames en
   // direct et Réglages de la carte dans la même carte. Le détail et Satellite sont dans Réglages › Carte (Satellite
   // reste ici tant qu'il est choisi).
-  const types = MAP_TYPES.filter((ty) => ty !== "satellite" || look.type === "satellite");
+  // V14 (point 6 bis, maquette gardée le 14/12) : la feuille garde ce qu'on regarde maintenant — 3 fonds (Satellite
+  // retiré), la vue, tes lignes, Afficher, Rames en direct et le Détail ; plus de « Réglages de la carte » en bas
+  const types = MAP_TYPES.filter((ty) => ty !== "satellite");
   const thumbW = Math.floor((win.width - 32 - (types.length - 1) * 10) / types.length);
   const name = (l: Line) => ((l.mode ?? "metro") === "metro" ? `${t("Ligne")} ${l.code}` : `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}`);
   const close = (
@@ -187,7 +179,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       <View style={s.types}>
         {types.map((ty) => {
           const on = look.type === ty;
-          const off = ty === "satellite" && !satHere;
+          const off = false; // (Satellite, le seul fond qui pouvait manquer ici, est retiré)
           return (
             <Pressable
               key={ty}
@@ -272,7 +264,19 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
             <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} tint={GREEN} testID="layers-deep" />
           </View>
         ) : null}
-        {onSettings ? row("settings", "#8E8E93", "Réglages de la carte", undefined, <Lucide name="chevron-right" size={18} color={colors.muted} />, 1, onSettings, "layers-settings") : null}
+        <View style={[s.sep, { borderTopColor: colors.divider }]}>
+          <MenuRow<Detail>
+            label="Détail"
+            value={look.detail}
+            options={[
+              { value: "simple", label: t("Simple") },
+              { value: "normal", label: t("Normal") },
+              { value: "all", label: t("Tout") },
+            ]}
+            onChange={(v) => (tick(), onChange({ ...look, detail: v }))}
+            testID="layers-detail"
+          />
+        </View>
       </View>
     </Sheet>
   );
