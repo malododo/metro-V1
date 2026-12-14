@@ -84,7 +84,7 @@ export const resetKeys = () => {
 };
 
 // Texte : (x, y) = début de la ligne de base, comme u8g2.drawUTF8 ; align droite/centre dans [x - w, x] / [x - w/2, x + w/2]
-export function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number; mono?: boolean } = {}) {
+export function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number; mono?: boolean; serif?: boolean } = {}) {
   const fs = fontSize(f);
   const w = opts.w ?? SCREEN_W;
   const align = opts.align ?? "left";
@@ -95,7 +95,7 @@ export function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, 
       key={key()}
       numberOfLines={opts.lines ?? 1}
       ellipsizeMode={(opts.lines ?? 1) === 1 ? "clip" : "tail"}
-      style={[fontStyle(f, c.ink), opts.mono ? { fontFamily: "monospace", fontWeight: "700" as const, letterSpacing: 0 } : null, { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
+      style={[fontStyle(f, c.ink), opts.mono ? { fontFamily: "monospace", fontWeight: "700" as const, letterSpacing: 0 } : null, opts.serif ? { fontFamily: "serif", fontWeight: "700" as const, letterSpacing: 0 } : null, { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
     >
       {s}
     </Text>

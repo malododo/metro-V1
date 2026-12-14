@@ -179,6 +179,9 @@ export function useMetro() {
     ),
     sun: v?.sun ?? null,
     moon: v?.moon ?? null,
+    station: (profile as any)?.station?.name ?? null,
+    fete: (v as any)?.fete ?? null,
+    rainHour: (v as any)?.weather?.rain_hour ?? null,
     // V14 : le prochain métro (la première ligne de Mes lignes) et les rendez-vous du jour, pour l'aperçu des cadrans
     metro: (() => {
       const e = ((v?.transit ?? []) as any[]).find((x) => x.state === "ok" && x.minutes != null && x.line);

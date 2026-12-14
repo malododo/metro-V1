@@ -173,7 +173,9 @@ const char* const* DAYS_LONG = DAYS_LONG_FR;
 const char* const* DAYS_CAP = DAYS_CAP_FR;
 const char* const* MONTHS_LONG = MONTHS_LONG_FR;
 const char* const* MONTHS_SHORT = MONTHS_SHORT_FR;
-bool gDateShort = false;  // V14 : la date courte (« mer. 9 déc. ») plutôt qu'en entier
+bool gDateShort = false;
+// V14 : les 5 réglages du cadran en train d'être dessiné (FaceOptions.x ; drawClockScreen les pose ; 0 = la maquette)
+uint8_t gX[5] = {0, 0, 0, 0, 0};  // V14 : la date courte (« mer. 9 déc. ») plutôt qu'en entier
 
 String tempTxt(int c);  // V14 : °C ou °F (faces_v14.h)
 String hhmmStr(int h, int m) {
@@ -442,18 +444,50 @@ void drawBatteryCorner() {
 // Barres à extrémités biseautées, sans cadre ni trait superflu. Fonctionne à n'importe quelle taille.
 const uint8_t SEG_BITS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};  // a b c d e f g = bits 0…6
 
-void segH(int x, int y, int len, int t) {
-  int hh = t / 2;
-  display.fillRect(x + hh, y, len - t, t, INK);
-  display.fillTriangle(x, y + hh, x + hh, y, x + hh, y + t - 1, INK);
-  display.fillTriangle(x + len - 1, y + hh, x + len - 1 - hh, y, x + len - 1 - hh, y + t - 1, INK);
+// V14 (Numérique · « Inclinaison » et « Segments éteints ») : les chiffres penchés (chaque point est décalé selon sa
+// hauteur, autour du milieu des chiffres) ; les segments éteints dessinés en contour fin
+float gShear = 0;
+int gShearY = 0;
+bool gGhost = false;
+inline int shx(int x, int y) { return gShear != 0 ? x + (int)lroundf((gShearY - y) * gShear) : x; }
+void triS(int x0, int y0, int x1, int y1, int x2, int y2) { display.fillTriangle(shx(x0, y0), y0, shx(x1, y1), y1, shx(x2, y2), y2, INK); }
+void rectS(int x, int y, int w, int h) {
+  if (w <= 0 || h <= 0) return;
+  if (gShear == 0) { display.fillRect(x, y, w, h, INK); return; }
+  triS(x, y, x + w - 1, y, x + w - 1, y + h - 1);
+  triS(x, y, x + w - 1, y + h - 1, x, y + h - 1);
+}
+void polyOutline(const int* px, const int* py, int n) {
+  for (int i = 0; i < n; i++) {
+    int j = (i + 1) % n;
+    for (int k = 0; k < 2; k++) display.drawLine(shx(px[i], py[i]) + k, py[i], shx(px[j], py[j]) + k, py[j], INK);
+  }
 }
 
-void segV(int x, int y, int len, int t) {
+void segH(int x, int y, int len, int t, bool on = true) {
   int hh = t / 2;
-  display.fillRect(x, y + hh, t, len - t, INK);
-  display.fillTriangle(x + hh, y, x, y + hh, x + t - 1, y + hh, INK);
-  display.fillTriangle(x + hh, y + len - 1, x, y + len - 1 - hh, x + t - 1, y + len - 1 - hh, INK);
+  if (!on) {
+    int px[6] = {x, x + hh, x + len - 1 - hh, x + len - 1, x + len - 1 - hh, x + hh};
+    int py[6] = {y + hh, y, y, y + hh, y + t - 1, y + t - 1};
+    polyOutline(px, py, 6);
+    return;
+  }
+  rectS(x + hh, y, len - t, t);
+  triS(x, y + hh, x + hh, y, x + hh, y + t - 1);
+  triS(x + len - 1, y + hh, x + len - 1 - hh, y, x + len - 1 - hh, y + t - 1);
+}
+
+void segV(int x, int y, int len, int t, bool on = true) {
+  int hh = t / 2;
+  if (!on) {
+    int px[6] = {x + hh, x + t - 1, x + t - 1, x + hh, x, x};
+    int py[6] = {y, y + hh, y + len - 1 - hh, y + len - 1, y + len - 1 - hh, y + hh};
+    polyOutline(px, py, 6);
+    return;
+  }
+  rectS(x, y + hh, t, len - t);
+  triS(x + hh, y, x, y + hh, x + t - 1, y + hh);
+  triS(x + hh, y + len - 1, x, y + len - 1 - hh, x + t - 1, y + len - 1 - hh);
 }
 
 void drawDigit7(int x, int y, int w, int h, int t, int g, int digit) {
@@ -461,11 +495,20 @@ void drawDigit7(int x, int y, int w, int h, int t, int g, int digit) {
   uint8_t m = SEG_BITS[digit];
   int half = h / 2;
   int hx = x + t / 2 + g, hl = w - t - 2 * g;
+  int vy1 = y + t / 2 + g, vl1 = half - t / 2 - 2 * g;
+  int vy2 = y + half + g, vl2 = h - half - t / 2 - 2 * g;
+  if (gGhost && w > t) {  // les segments éteints, en contour (le « 1 » étroit n'en a pas)
+    if (!(m & 0x01)) segH(hx, y, hl, t, false);
+    if (!(m & 0x40)) segH(hx, y + half - t / 2, hl, t, false);
+    if (!(m & 0x08)) segH(hx, y + h - t, hl, t, false);
+    if (!(m & 0x20)) segV(x, vy1, vl1, t, false);
+    if (!(m & 0x02)) segV(x + w - t, vy1, vl1, t, false);
+    if (!(m & 0x10)) segV(x, vy2, vl2, t, false);
+    if (!(m & 0x04)) segV(x + w - t, vy2, vl2, t, false);
+  }
   if (m & 0x01) segH(hx, y, hl, t);                             // a
   if (m & 0x40) segH(hx, y + half - t / 2, hl, t);              // g
   if (m & 0x08) segH(hx, y + h - t, hl, t);                     // d
-  int vy1 = y + t / 2 + g, vl1 = half - t / 2 - 2 * g;
-  int vy2 = y + half + g, vl2 = h - half - t / 2 - 2 * g;
   if (m & 0x20) segV(x, vy1, vl1, t);                           // f
   if (m & 0x02) segV(x + w - t, vy1, vl1, t);                   // b
   if (m & 0x10) segV(x, vy2, vl2, t);                           // e
@@ -488,9 +531,9 @@ void drawBigTime(int hour, int minute, int cx, int y, int dw, int dh, int t) {
   for (int i = skip ? 1 : 0; i < 4; i++) {
     if (i == 2) {  // les deux points (10.0 : ou un point au milieu, ou rien — réglage du cadran)
       if (gFaceSep == 0) {
-        display.fillRect(x, y + dh / 3 - t / 2, t, t, INK);
-        display.fillRect(x, y + 2 * dh / 3 - t / 2, t, t, INK);
-      } else if (gFaceSep == 1) display.fillRect(x, y + dh / 2 - t / 2, t, t, INK);
+        rectS(x, y + dh / 3 - t / 2, t, t);
+        rectS(x, y + 2 * dh / 3 - t / 2, t, t);
+      } else if (gFaceSep == 1) rectS(x, y + dh / 2 - t / 2, t, t);
       x += colonW + gap;
     }
     int w = digitW(d[i], dw, t);
@@ -657,12 +700,19 @@ void drawDigitalClock(time_t now, const struct tm& lt) {
   int info = (l1.length() ? 50 : 0) + (l2.length() ? 40 : 0);
   int dh = 236;
   if (dh + info + 30 > area - 36) dh = area - 36 - info - 30;  // chiffres un peu moins hauts s'il le faut
+  static const int SIZE[3] = {100, 80, 62};  // V14 · Taille : grande, moyenne, petite
+  dh = dh * SIZE[gX[0] % 3] / 100;
   int top = (area - dh - info - (info ? 10 : 0)) / 2;
   bool thin = gFaceWeight == 0;  // 10.0 : épaisseur du cadran (fine 7, normale 18, grasse 26 px)
   int tt = (thin ? 7 : gFaceWeight == 2 ? 26 : 18) * dh / 236;
   if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, top + dh * 3 / 4);  // 10.0 : « Midi »
   else {
+    gShear = gX[1] == 1 ? 0.14f : 0;  // V14 · Inclinaison : penchée
+    gShearY = top + dh / 2;
+    gGhost = gX[2] == 1;              // V14 · Segments éteints
     drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : gFaceWeight == 2 ? 124 : 120) * dh / 236, dh, tt < 5 ? 5 : tt);
+    gShear = 0;
+    gGhost = false;
     if (elevenEleven(lt.tm_hour, lt.tm_min)) drawStar(W - M - 6, top + 18, 16);  // 10.0 : 11:11
   }
   int y = top + dh + 52;
@@ -734,59 +784,94 @@ void drawNoonWord(const char* w, int cx, int base) {
   else centerText(cx, base, String(w), F);
 }
 
+// V14 : les chiffres « 1900 » (plus bas, avec la famille 1900) et leur largeur
+void digitsNV(int cx, int cy, const String& s, bool large, int32_t inkArg);
+int digitsNVW(const String& s, bool large);
+// V14 : une ligne d'infos centrée, ou à gauche (Alignement)
+void infoLine(int y, const String& s, const uint8_t* f, bool left) {
+  if (left) line(M, y, W - 2 * M, s, f);
+  else centerFit(W / 2, y, s, f, W - 2 * M);
+}
+
+// V14 · Police (0 moderne, 1 « 1900 ») · Taille (0 très grande, 1 grande) · Alignement (0 centré, 1 à gauche)
 void drawClassicClock(time_t now, const struct tm& lt) {
-  const uint8_t* F = u8g2_font_logisoso92_tn;
+  bool nv = gX[0] == 1, mid = gX[1] == 1, left = gX[2] == 1;
+  const uint8_t* F = mid ? u8g2_font_logisoso58_tf : u8g2_font_logisoso92_tn;
+  int capH = nv ? (mid ? DIGNV_H : DIGNVL_H) : (mid ? 116 : 184);
   String hh = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + lt.tm_hour;
   String mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
   String l1, l2;
   clockInfo(now, lt, l1, l2);
   int area = H - clockMsgH();
   int info = (l1.length() ? 54 : 0) + (l2.length() ? 40 : 0);
-  int base = (area - 184 - info) / 2 + 184;  // chiffres de 184 px, centrés avec leurs lignes
-  // 10.0 : les heures et les minutes dessinées à part, le séparateur entre elles (« : », un point, ou rien) ;
-  // « grasse » : chaque chiffre repassé 3 px plus loin
+  int base = (area - capH - info) / 2 + capH;  // chiffres centrés avec leurs lignes
   int bold = gFaceWeight == 2 ? 3 : 0;
-  int sw = 2 * textWidth(":", F);
-  int tw = 2 * textWidth(hh.c_str(), F) + sw + 2 * textWidth(mm.c_str(), F) + bold;
-  int x = (W - tw) / 2;
   if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) {  // 10.0 : « Midi », « Minuit »
     drawNoonWord(nw, W / 2, base - 20);
-    int y = base + 54;
-    if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
-    if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
-    return;
+  } else if (nv) {
+    String t = hh + (gFaceSep == 0 ? ":" : "") + mm;
+    int tw = digitsNVW(t, !mid);
+    int cx = left ? M + 10 + tw / 2 : W / 2;
+    for (int k = 0; k <= bold; k += 3) digitsNV(cx + k, base - capH / 2, t, !mid, -1);
+  } else {
+    // 10.0 : les heures et les minutes dessinées à part, le séparateur entre elles (« : », un point, ou rien) ;
+    // « grasse » : chaque chiffre repassé 3 px plus loin
+    int sw = 2 * textWidth(":", F);
+    int tw = 2 * textWidth(hh.c_str(), F) + sw + 2 * textWidth(mm.c_str(), F) + bold;
+    int x = left ? M + 10 : (W - tw) / 2;
+    if (elevenEleven(lt.tm_hour, lt.tm_min)) drawStar(W / 2, base - capH - 32, 16);  // 10.0 : 11:11, une petite étoile au-dessus
+    for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, hh.c_str(), F);
+    x += 2 * textWidth(hh.c_str(), F);
+    if (gFaceSep == 0) for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, ":", F);
+    else if (gFaceSep == 1) display.fillCircle(x + sw / 2, base - capH / 2, (mid ? 9 : 13) + bold, INK);
+    x += sw;
+    for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, mm.c_str(), F);
   }
-  if (elevenEleven(lt.tm_hour, lt.tm_min)) drawStar(W / 2, base - 216, 16);  // 10.0 : 11:11, une petite étoile au-dessus
-  for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, hh.c_str(), F);
-  x += 2 * textWidth(hh.c_str(), F);
-  if (gFaceSep == 0) for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, ":", F);
-  else if (gFaceSep == 1) display.fillCircle(x + sw / 2, base - 92, 13 + bold, INK);
-  x += sw;
-  for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, mm.c_str(), F);
   int y = base + 54;
-  if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
-  if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
+  if (l1.length()) { infoLine(y, l1, F_R24, left); y += 40; }
+  if (l2.length()) infoLine(y, l2, F_R18, left);
 }
 
 // ------------------------------------------------------------------ 4. l'heure en toutes lettres
+// V14 · Précision (0 5 minutes, 1 au quart d'heure) · Majuscules (0 non, 1 oui) · Taille (0 grande, 1 moyenne) ·
+// En gras (0 l'heure, 1 rien, 2 tout) · Alignement (0 à gauche, 1 centré)
+void wordsHM(const struct tm& lt, int* h, int* m) {  // l'heure arrondie au quart d'heure si demandé
+  *h = lt.tm_hour;
+  *m = lt.tm_min;
+  if (gX[0] != 1) return;
+  int q = (*m + 7) / 15 * 15;
+  if (q == 60) { q = 0; *h = (*h + 1) % 24; }
+  *m = q;
+}
 void drawWordsClock(time_t now, const struct tm& lt) {
   char w2[24], w3[24];
-  if (gClockOpts.wordsEn) englishTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);  // V14 : « Langue »
-  else frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  int hh, mm;
+  wordsHM(lt, &hh, &mm);
+  if (gClockOpts.wordsEn) englishTime(hh, mm, w2, sizeof w2, w3, sizeof w3);  // V14 : « Langue »
+  else frenchTime(hh, mm, w2, sizeof w2, w3, sizeof w3);
+  bool caps = gX[1] == 1, left = gX[4] == 0;
+  String a2 = caps ? upperFr(String(w2)) : String(w2), a3 = caps ? upperFr(String(w3)) : String(w3);
+  String il = gClockOpts.wordsEn ? "it's" : "il est";
+  if (caps) il = upperFr(il);
+  const uint8_t* F = gX[2] == 1 ? u8g2_font_logisoso42_tf : u8g2_font_logisoso58_tf;
+  int lh = gX[2] == 1 ? 64 : 84;
   String l1, l2;
   clockInfo(now, lt, l1, l2);
   int area = H - clockMsgH();
   int info = (l1.length() ? 52 : 0) + (l2.length() ? 36 : 0);
-  int block = 24 + 170 + info;
+  int block = 24 + 2 * lh + info;
   int y = (area - block) / 2 + 24;
-  centerText(W / 2, y, gClockOpts.wordsEn ? "it's" : "il est", F_R24);
-  for (int k = 0; k <= (gFaceWeight == 2 ? 2 : 0); k += 2) {  // 10.0 : « grasse » : les mots repassés 2 px plus loin
-    centerFit(W / 2 + k, y + 86, String(w2), u8g2_font_logisoso58_tf, W - 2 * M);
-    centerFit(W / 2 + k, y + 170, String(w3), u8g2_font_logisoso58_tf, W - 2 * M);
-  }
-  int b = y + 170 + 52;
-  if (l1.length()) { centerFit(W / 2, b, l1, F_R18, W - 2 * M); b += 36; }
-  if (l2.length()) centerFit(W / 2, b, l2, F_R18, W - 2 * M);
+  auto put = [&](int yy, const String& t, const uint8_t* f, int dx) {
+    if (left) line(M + dx, yy, W - 2 * M, t, f);
+    else centerFit(W / 2 + dx, yy, t, f, W - 2 * M);
+  };
+  put(y, il, F_R24, 0);
+  int b2 = gX[3] == 1 ? 0 : 2, b3 = gX[3] == 2 ? 2 : 0;  // repassés 2 px plus loin
+  for (int k = 0; k <= b2; k += 2) put(y + lh + 2, a2, F, k);
+  for (int k = 0; k <= b3; k += 2) put(y + 2 * lh + 2, a3, F, k);
+  int b = y + 2 * lh + 54;
+  if (l1.length()) { put(b, l1, F_R18, 0); b += 36; }
+  if (l2.length()) put(b, l2, F_R18, 0);
 }
 
 // ------------------------------------------------------------------ 2. horloge à aiguilles
@@ -825,16 +910,40 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   const int r = area / 2 - 14 < 196 ? area / 2 - 14 : 196, cy = area / 2;  // message en bas : un cadran un peu plus petit
   const int cx = infoH ? 250 : W / 2;  // sans informations à droite, le cadran est au centre de l'écran
   if (station) {
+    // V14 · Aiguilles (0 pleines, 1 évidées) · Graduations (0 minutes, 1 heures) · Chiffres (0 aucun, 1 12 3 6 9,
+    // 2 tous) · Bord (0 épais, 1 fin, 2 aucun) · Nom de ta station (0 oui, 1 non)
+    int ring = gX[3] == 0 ? 6 : gX[3] == 1 ? 2 : 0;
+    for (int k = 0; k < ring; k++) display.drawCircle(cx, cy, r + 3 + k, INK);
     for (int i = 0; i < 60; i++) {  // 12 bâtons épais pour les heures, 48 fins pour les minutes
       float a = i * PI / 30;
       if (i % 5 == 0) baton(cx, cy, a, r - 44, r - 4, 13);
-      else baton(cx, cy, a, r - 16, r - 4, 5);
+      else if (gX[1] == 0) baton(cx, cy, a, r - 16, r - 4, 5);
     }
+    for (int n = 1; n <= 12 && gX[2]; n++) {
+      if (gX[2] == 1 && n % 3) continue;
+      float a = n * PI / 6;
+      String t(n);
+      text(cx + sin(a) * (r - 74) - textWidth(t.c_str(), F_B24) / 2, cy - cos(a) * (r - 74) + 9, t.c_str(), F_B24);
+    }
+    if (gX[4] == 0 && gStationName[0]) centerFit(cx, cy + r * 2 / 5, upperFr(String(gStationName)), F_B14, r);
     float mA = lt.tm_min * PI / 30;
     float hA = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
     float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.4f : 1.0f;  // 10.0 : épaisseur des aiguilles
-    baton(cx, cy, hA, -36, (int)(r * 0.62f), (int)(24 * k));  // aiguilles droites, avec une petite queue
-    baton(cx, cy, mA, -46, (int)(r * 0.92f), (int)(17 * k));
+    int wh = (int)(24 * k), wm = (int)(17 * k);
+    baton(cx, cy, hA, -36, (int)(r * 0.62f), wh);  // aiguilles droites, avec une petite queue
+    baton(cx, cy, mA, -46, (int)(r * 0.92f), wm);
+    if (gX[0] == 1) {  // évidées : le dedans des aiguilles en blanc
+      float s1 = sin(hA), c1 = -cos(hA), s2 = sin(mA), c2 = -cos(mA);
+      auto hollow = [&](float s0, float c0, int from, int to, int w) {
+        if (w <= 8) return;
+        float px = -c0, py = s0, hw = (w - 8) / 2.0f;
+        float ax = cx + s0 * from, ay = cy + c0 * from, bx = cx + s0 * to, by = cy + c0 * to;
+        display.fillTriangle(ax + px * hw, ay + py * hw, ax - px * hw, ay - py * hw, bx - px * hw, by - py * hw, PAPER);
+        display.fillTriangle(ax + px * hw, ay + py * hw, bx - px * hw, by - py * hw, bx + px * hw, by + py * hw, PAPER);
+      };
+      hollow(s1, c1, 18, (int)(r * 0.62f) - 4, wh);
+      hollow(s2, c2, 18, (int)(r * 0.92f) - 4, wm);
+    }
     display.fillCircle(cx, cy, 9, INK);
   }
   for (int i = 0; i < 60 && gClockOpts.ticks < 2 && !station; i++) {  // graduations : 4 longues, 8 moyennes, minutes en points
@@ -853,11 +962,24 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
     text(cx + sin(a) * rr - textWidth(t.c_str(), f) / 2, cy - cos(a) * rr + (n % 3 ? 7 : 9), t.c_str(), f);
   }
   if (!station) {
+    // V14 · Aiguilles (0 bâtons, 1 effilées) · Bord (0 simple, 1 épais, 2 aucun) · Guichet de la date (0 oui, 1 non)
+    int ring = gX[1] == 0 ? 2 : gX[1] == 1 ? 6 : 0;
+    for (int k = 0; k < ring; k++) display.drawCircle(cx, cy, r + 2 + k, INK);
+    if (gX[2] == 0) {  // le guichet de la date, à 3 heures
+      int gx = cx + r * 58 / 100, gw = 44, gh = 32;
+      for (int k = 0; k < 2; k++) display.drawRect(gx - gw / 2 + k, cy - gh / 2 + k, gw - 2 * k, gh - 2 * k, INK);
+      centerText(gx, cy + 8, String(lt.tm_mday), F_B18);
+    }
     float mAngle = (lt.tm_min + lt.tm_sec / 60.0f) * PI / 30;
     float hAngle = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
     float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.5f : 1.0f;  // 10.0 : épaisseur des aiguilles
-    hand(cx, cy, hAngle, (int)(r * 0.52f), 18, (int)(16 * k));
-    hand(cx, cy, mAngle, (int)(r * 0.82f), 22, (int)(11 * k));
+    if (gX[0] == 1) {
+      hand(cx, cy, hAngle, (int)(r * 0.52f), 18, (int)(16 * k));
+      hand(cx, cy, mAngle, (int)(r * 0.82f), 22, (int)(11 * k));
+    } else {
+      baton(cx, cy, hAngle, -18, (int)(r * 0.52f), (int)(12 * k));
+      baton(cx, cy, mAngle, -22, (int)(r * 0.82f), (int)(8 * k));
+    }
     display.fillCircle(cx, cy, 11, INK);
     display.fillCircle(cx, cy, 3, PAPER);
   }
@@ -867,7 +989,7 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   int y = cy - infoH / 2 + 26;
   if (gClockOpts.date) {
     text(tx, y, DAYS_CAP[mondayFirst(lt)], F_B24);
-    text(tx, y + 38, (String(lt.tm_mday) + " " + MONTHS_LONG[lt.tm_mon]).c_str(), F_R24);
+    text(tx, y + 38, (String(lt.tm_mday) + " " + (gDateShort ? MONTHS_SHORT : MONTHS_LONG)[lt.tm_mon]).c_str(), F_R24);
     y += 96;
   }
   if (wx) {
@@ -917,6 +1039,16 @@ void digitsNV(int cx, int cy, const String& s, bool large, int32_t inkArg = -1) 
   }
 }
 
+int digitsNVW(const String& s, bool large) {
+  const uint8_t* wd = large ? DIGNVL_W : DIGNV_W;
+  int w = 0;
+  for (unsigned i = 0; i < s.length(); i++) {
+    int g = s[i] == ':' ? 10 : s[i] - '0';
+    if (g >= 0 && g <= 10) w += wd[g] - 2;
+  }
+  return w;
+}
+
 // En capitales (upperFr, widgets_minimal.h : é → É), espacées de « track » px, centrées ; plus serré si trop large
 void spacedCaps(int cx, int base, const String& s0, int maxW, int track) {
   String s = upperFr(s0);
@@ -941,31 +1073,106 @@ void spacedCaps(int cx, int base, const String& s0, int maxW, int track) {
 }
 
 // La ligne de la date (ou le message, s'il y en a un), à sa place dans le décor
-void line1900(int cx, int base, int maxW, const struct tm& lt, bool shortDate) {
+int nextMetroMinutes(const struct tm& lt);  // faces_v14.h
+// V14 (réglages de la famille 1900) : le message du téléphone à la place de la date (si on le veut) ; sinon ta station,
+// la date et le prochain métro, à la suite sur la même ligne (« ABBESSES · LUNDI 7 DÉCEMBRE · 12 DANS 4 MIN »)
+// what : 0 la date (et ce que la famille y ajoute), 1 ta station seulement, 2 rien (V14 · « Sous l'heure »)
+void line1900(int cx, int base, int maxW, const struct tm& lt, bool shortDate, int what = 0) {
   bool music;
-  String m = bandText(&music);
+  String m = gClockOpts.msg1900 ? bandText(&music) : String("");
   if (m.length()) { centerFit(cx, base, m, u8g2_font_ncenB14_tf, maxW); return; }
-  if (!gClockOpts.date) return;
-  String d = shortDate ? String(DAYS_LONG[mondayFirst(lt)]) + " " + lt.tm_mday : dateLong(lt);
+  if (what == 2) return;
+  if (what == 1) {
+    if (gStationName[0]) spacedCaps(cx, base, String(gStationName), maxW, 4);
+    return;
+  }
+  String d = gClockOpts.station1900 && gStationName[0] ? String(gStationName) : String("");
+  if (gClockOpts.date) d += (d.length() ? " \xC2\xB7 " : "") + (shortDate ? String(DAYS_LONG[mondayFirst(lt)]) + " " + lt.tm_mday : dateLong(lt));
+  int mm = gClockOpts.metro && gMetroCode[0] ? nextMetroMinutes(lt) : -1;
+  if (mm >= 0 && mm < 100) d += (d.length() ? " \xC2\xB7 " : "") + String(gMetroCode) + " dans " + mm + " min";
+  if (!d.length()) return;
   spacedCaps(cx, base, d, maxW, shortDate ? 4 : 3);
 }
 
 String hm1900(const struct tm& lt) { return String(lt.tm_hour) + ":" + (lt.tm_min < 10 ? "0" : "") + lt.tm_min; }
 
+// V14 · Enseigne (0 « Métropolitain », 1 ta station, 2 rien) · Globes allumés (0 oui, 1 non) · Grille du bas (0 oui,
+// 1 non) · Cadre (0 orné, 1 simple : sans les candélabres) · Date sous l'heure (gClockOpts.date)
+void rays(int cx, int cy, int r0, int r1, float from, float to, int n) {  // des rayons de lumière, de l'angle from à to
+  for (int i = 0; i < n; i++) {
+    float a = from + (to - from) * i / (n - 1);
+    for (int k = -1; k <= 1; k++)
+      display.drawLine(cx + sinf(a) * r0 + k, cy - cosf(a) * r0, cx + sinf(a) * r1 + k, cy - cosf(a) * r1, INK);
+  }
+}
 void drawNouveauClock(time_t, const struct tm& lt) {  // « L'entrée »
   drawRle(ART1900_NOUVEAU);
-  digitsNV(W / 2, NV_TIME_CY, hm1900(lt), false);
+  if (gX[3] == 1) {  // cadre simple : on efface les candélabres et leurs lampes
+    display.fillRect(0, 0, W, 124, PAPER);
+    display.fillRect(0, 124, 390, 13, PAPER);
+    display.fillRect(410, 124, W - 410, 13, PAPER);
+    display.fillRect(0, 137, 167, 170, PAPER);  // (jusqu'au bord de l'enseigne : les volutes qui s'y accrochent)
+    display.fillRect(633, 137, W - 633, 170, PAPER);
+    display.fillRect(0, 307, 158, H - 307, PAPER);
+    display.fillRect(642, 307, W - 642, H - 307, PAPER);
+  } else if (gX[1] == 0) {  // les globes allumés : des rayons autour des deux lampes
+    rays(257, 92, 30, 42, 1.3f, 4.2f, 6);
+    rays(543, 92, 30, 42, 2.1f, 5.0f, 6);
+  }
+  if (gX[2] == 1) display.fillRect(158, 352, 484, 126, PAPER);  // sans la grille du bas
+  int dy = gX[0] < 2 ? 6 : 0;
+  digitsNV(W / 2, NV_TIME_CY + dy, hm1900(lt), false);
+  if (gX[0] == 0) spacedCaps(W / 2, 168, String("Métropolitain"), 380, 5);
+  else if (gX[0] == 1 && gStationName[0]) spacedCaps(W / 2, 168, String(gStationName), 380, 4);
   line1900(W / 2, NV_DATE_Y + 6, NV_DATE_W, lt, false);
 }
 
+// V14 · Ornements (0 riches, 1 simples : sans les volutes) · Chiffres (0 Didot, 1 moderne) · Cadre (0 coup de fouet,
+// 1 simple) · Taille (0 grande, 1 moyenne) · Sous l'heure (0 la date, 1 ta station, 2 rien)
 void drawCartoucheClock(time_t, const struct tm& lt) {  // « Le cartouche »
-  drawRle(ART1900_CARTOUCHE);
-  digitsNV(W / 2, CA_TIME_CY, hm1900(lt), true);
-  line1900(W / 2, CA_DATE_Y + 6, CA_DATE_W, lt, false);
+  if (gX[2] == 1) {
+    for (int k = 0; k < 4; k++) display.drawRoundRect(110 + k, 80 + k, 580 - 2 * k, 320 - 2 * k, 46, INK);
+  } else {
+    drawRle(ART1900_CARTOUCHE);
+    if (gX[0] == 1) {  // les quatre volutes effacées
+      display.fillRect(78, 70, 40, 74, PAPER);
+      display.fillRect(78, 336, 40, 74, PAPER);
+      display.fillRect(682, 70, 40, 74, PAPER);
+      display.fillRect(682, 336, 40, 74, PAPER);
+    }
+  }
+  bool large = gX[3] == 0;
+  if (gX[1] == 1) {
+    String t = hm1900(lt);  // moderne : la police de 42 doublée (84 px), ou celle de 58 telle quelle
+    if (large) drawText2x(W / 2 - textWidth(t.c_str(), u8g2_font_logisoso42_tf), CA_TIME_CY + 42, t.c_str(), u8g2_font_logisoso42_tf);
+    else centerText(W / 2, CA_TIME_CY + 29, t, u8g2_font_logisoso58_tf);
+  } else digitsNV(W / 2, CA_TIME_CY, hm1900(lt), large);
+  line1900(W / 2, CA_DATE_Y + 6, CA_DATE_W, lt, false, gX[4]);
 }
 
+// V14 · Chiffres (0 arabes, 1 romains, 2 aucun) · Lampe allumée (0 oui, 1 non) · Tige (0 coup de fouet, 1 aucune) ·
+// Graduations (0 heures, 1 aucune) · Date (gClockOpts.date)
 void drawMuguetClock(time_t, const struct tm& lt) {  // « À aiguilles »
   drawRle(ART1900_MUGUET);
+  if (gX[0] != 0) {  // les chiffres du dessin effacés ; en romain si demandé
+    display.fillRect(374, 121, 53, 55, PAPER);
+    display.fillRect(493, 236, 35, 50, PAPER);
+    display.fillRect(269, 236, 35, 50, PAPER);
+    display.fillRect(381, 348, 35, 50, PAPER);
+    if (gX[0] == 1) {
+      centerText(400, 160, "XII", u8g2_font_ncenB24_tf);
+      centerText(510, 272, "III", u8g2_font_ncenB24_tf);
+      centerText(288, 272, "IX", u8g2_font_ncenB24_tf);
+      centerText(398, 384, "VI", u8g2_font_ncenB24_tf);
+    }
+  }
+  if (gX[3] == 1)  // sans les points des heures
+    for (int h = 1; h < 12; h++)
+      if (h % 3) display.fillCircle(MU_CX + sinf(h * PI / 6) * 140, MU_CY - cosf(h * PI / 6) * 140, 7, PAPER);
+  if (gX[2] == 1) {  // sans la tige : ni la lampe, ni le crochet du bas
+    display.fillRect(384, 0, 120, 86, PAPER);
+    display.fillRect(345, 441, 75, H - 441, PAPER);
+  } else if (gX[1] == 0) rays(458, 50, 32, 44, 1.0f, 4.0f, 6);  // la lampe allumée
   line1900(MU_CX, MU_DATE_Y, 190, lt, true);
   float ma = lt.tm_min * 6 * PI / 180, ha = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * 30 * PI / 180;
   hand(MU_CX, MU_CY, ma, 140, 22, 9);
@@ -976,20 +1183,50 @@ void drawMuguetClock(time_t, const struct tm& lt) {  // « À aiguilles »
 }
 
 // 9/12 (Malo : « la plaque et l'indicateur ») — « La plaque » : l'heure et la date en blanc sur la plaque émaillée
+// V14 · Fond (gFaceAlt) · Bordure (0 simple, 1 aucune) · Vis aux coins (0 oui, 1 non) · Taille (0 grande, 1 moyenne) ·
+// Sous l'heure (0 la date, 1 ta station, 2 rien)
 void drawPlaqueClock(time_t, const struct tm& lt) {
   drawRle(gFaceAlt ? ART1900_PLAQUE_UNI : ART1900_PLAQUE);  // V13 (10/12) : « Fond » carrelage ou uni
-  digitsNV(W / 2, PQ_TIME_CY, hm1900(lt), true, PAPER);
+  if (gX[0] == 1) {  // sans les deux filets blancs du bord
+    display.fillRect(104, 122, 592, 14, INK);
+    display.fillRect(104, 344, 592, 14, INK);
+    display.fillRect(104, 122, 14, 236, INK);
+    display.fillRect(682, 122, 14, 236, INK);
+  }
+  const int vx[4] = {126, 674, 126, 674}, vy[4] = {144, 144, 336, 336};
+  for (int i = 0; i < 4; i++) {
+    if (gX[1] == 1) display.fillCircle(vx[i], vy[i], 7, INK);
+    else if (gX[0] == 1) {  // les vis redessinées par-dessus le bord effacé
+      display.fillCircle(vx[i], vy[i], 6, PAPER);
+      display.fillCircle(vx[i], vy[i], 3, INK);
+    }
+  }
+  digitsNV(W / 2, PQ_TIME_CY, hm1900(lt), gX[2] == 0, PAPER);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  line1900(W / 2, PQ_DATE_Y + 6, PQ_DATE_W, lt, false);
+  line1900(W / 2, PQ_DATE_Y + 6, PQ_DATE_W, lt, false, gX[3]);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }
 
 // « L'indicateur » : d'après le plan lumineux de 1937 ; 12 ampoules, une toutes les 5 minutes (indicatorLit, logic.h) :
 // celles des minutes passées sont pleines, celle de la minute en cours est cerclée avec un point
+// V14 · Ampoules (gFaceAlt) · Cadre (0 laiton, 1 simple) · Ta ligne en titre (0 non, 1 oui) · Noms des stations
+// (0 oui, 1 non : les minutes sous les ampoules) · Date (gClockOpts.date)
 void drawIndicateurClock(time_t, const struct tm& lt) {
   drawRle(ART1900_INDICATEUR);
+  if (gX[0] == 1)  // un cadre fin : les 4 px extérieurs effacés
+    for (int k = 0; k < 4; k++) display.drawRoundRect(24 + k, 22 + k, 752 - 2 * k, 436 - 2 * k, 14 - k, PAPER);
+  if (gX[1] == 1 && gMetroCode[0]) {  // le titre : ta ligne
+    display.fillRect(40, 28, 720, 46, INK);
+    u8g2.setForegroundColor(PAPER);
+    u8g2.setBackgroundColor(INK);
+    String t = String(DAYS_LONG == DAYS_LONG_EN ? "Line " : "Ligne ") + gMetroCode + (gStationName[0] ? String(" \xC2\xB7 ") + gStationName : String(""));
+    spacedCaps(W / 2, 58, t, 680, 5);
+    u8g2.setForegroundColor(INK);
+    u8g2.setBackgroundColor(PAPER);
+  }
+  if (gX[2] == 1) display.fillRect(60, 396, 680, 22, PAPER);  // sans les minutes sous les ampoules
   digitsNV(W / 2, IN_TIME_CY, hm1900(lt), true);
   line1900(W / 2, IN_DATE_Y, IN_DATE_W, lt, false);
   int lit = indicatorLit(lt.tm_min);
@@ -1003,10 +1240,13 @@ void drawIndicateurClock(time_t, const struct tm& lt) {
   }
 }
 
+// V14 · Police (0 Helvetica, 1 classique) · Majuscules (0 non, 1 oui) · Taille (0 remplit l'écran, 1 grande) ·
+// Trait sous l'heure (0 non, 1 oui) · Alignement (0 à gauche, 1 centré)
 void drawPosterClock(time_t now, const struct tm& lt) {
   char w2[24], w3[24];
   if (gClockOpts.wordsEn) englishTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);  // V14 : « Langue »
   else frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  bool caps = gX[1] == 1, centered = gX[4] == 1, serif = gX[0] == 1;
   String lines[4];
   int n = 0;
   String a(w2);
@@ -1017,41 +1257,62 @@ void drawPosterClock(time_t now, const struct tm& lt) {
   }
   if (a.length()) lines[n - 1] += " " + a;
   if (w3[0]) lines[n++] = String(w3);  // « moins dix », « et quart » : sur une seule ligne
+  if (caps) for (int i = 0; i < n; i++) lines[i] = upperFr(lines[i]);
   String l1 = gClockOpts.date ? dateLong(lt) : String("");
   if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + tempTxt(gWxNow);
   String l2 = gClockOpts.alarm ? alarmLine(now) : String("");
   int area = H - clockMsgH();
   int info = (l1.length() ? 46 : 0) + (l2.length() ? 34 : 0);
-  const uint8_t* F = u8g2_font_logisoso42_tf;
+  // très grand : la police dessinée deux fois plus grande ; sinon la police telle quelle (Grande, ou si ça ne tient pas)
+  const uint8_t* F = serif ? u8g2_font_timB24_tf : u8g2_font_logisoso42_tf;
   bool big = true;
-  int lh = 96;
+  int lh = serif ? 64 : 96;
   int wmax = 0;
   for (int i = 0; i < n; i++) { int tw = textWidth(lines[i].c_str(), F); if (tw > wmax) wmax = tw; }
-  if (2 * wmax > W - 2 * M || 34 + n * lh + info + 30 > area) { big = false; F = u8g2_font_logisoso58_tf; lh = 70; }
+  if (gX[2] == 1 || 2 * wmax > W - 2 * M || 34 + n * lh + info + 30 > area) {
+    big = serif;  // classique : la police de 18 doublée ; Helvetica : la police de 58
+    F = serif ? u8g2_font_timB18_tf : u8g2_font_logisoso58_tf;
+    lh = serif ? 50 : 70;
+  }
   int bold = gFaceWeight == 2 ? 3 : 0;
   int y = (area - (34 + n * lh + (info ? 16 + info : 0))) / 2 + 28;
-  text(M, y, gClockOpts.wordsEn ? "It's" : "Il est", F_R24);
+  String il = gClockOpts.wordsEn ? "It's" : "Il est";
+  if (caps) il = upperFr(il);
+  if (centered) centerText(W / 2, y, il, F_R24);
+  else text(M, y, il.c_str(), F_R24);
+  int lastW = 0, lastX = M;
   for (int i = 0; i < n; i++) {
     y += lh;
+    int tw = (big ? 2 : 1) * textWidth(lines[i].c_str(), F);
+    if (tw > W - 2 * M) tw = W - 2 * M;
+    int x = centered ? (W - tw) / 2 : M;
     for (int k = 0; k <= bold; k += 3) {
-      if (big) drawText2x(M + k, y, lines[i].c_str(), F);
-      else line(M + k, y, W - 2 * M, lines[i], F);
+      if (big) drawText2x(x + k, y, lines[i].c_str(), F);
+      else line(x + k, y, W - 2 * M, lines[i], F);
     }
+    lastW = tw;
+    lastX = x;
   }
+  if (gX[3] == 1 && n) display.fillRect(lastX, y + 12, lastW, 4, INK);  // le trait sous l'heure
   y += 16;
-  if (l1.length()) { y += 38; line(M, y, W - 2 * M, l1, F_R24); }
-  if (l2.length()) { y += 34; line(M, y, W - 2 * M, l2, F_R18); }
+  if (l1.length()) { y += 38; if (centered) centerFit(W / 2, y, l1, F_R24, W - 2 * M); else line(M, y, W - 2 * M, l1, F_R24); }
+  if (l2.length()) { y += 34; if (centered) centerFit(W / 2, y, l2, F_R18, W - 2 * M); else line(M, y, W - 2 * M, l2, F_R18); }
 }
 
 // ------------------------------------------------------------------ 10.0 · Épuré : un cercle, deux aiguilles
 // Un cercle de 3 px, un seul repère à midi, deux aiguilles droites aux bouts arrondis ; la date et la météo, courtes,
 // dans le bas du cadran.
+// V14 · Cercle (0 fin, 1 épais, 2 aucun) · Repère de midi (0 aucun, 1 un trait, 2 un point) · Aiguilles (0 fines,
+// 1 normales, 2 épaisses) · Taille (0 grande, 1 moyenne) · Point au centre (0 oui, 1 non)
 void drawEpureClock(time_t now, const struct tm& lt) {
   int area = H - clockMsgH();
   int r = area / 2 - 16 < 200 ? area / 2 - 16 : 200, cx = W / 2, cy = area / 2;
-  for (int k = 0; k < 3; k++) display.drawCircle(cx, cy, r - k, INK);
-  baton(cx, cy, 0, r - 36, r - 10, 8);  // le seul repère : midi
-  float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.5f : 1.0f;
+  if (gX[3] == 1) r = r * 3 / 4;
+  int ring = gX[0] == 0 ? 2 : gX[0] == 1 ? 6 : 0;
+  for (int k = 0; k < ring; k++) display.drawCircle(cx, cy, r - k, INK);
+  if (gX[1] == 1) baton(cx, cy, 0, r - 36, r - 10, 8);  // le repère de midi : un trait
+  else if (gX[1] == 2) display.fillCircle(cx, cy - r + 22, 7, INK);  // ou un point
+  float k = gX[2] == 0 ? 0.6f : gX[2] == 2 ? 1.5f : 1.0f;
   float mA = lt.tm_min * PI / 30, hA = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
   int wh = (int)(14 * k), wm = (int)(9 * k);
   int lh = (int)(r * 0.5f), lm = (int)(r * 0.8f);
@@ -1059,7 +1320,8 @@ void drawEpureClock(time_t now, const struct tm& lt) {
   display.fillCircle(cx + sin(hA) * lh, cy - cos(hA) * lh, wh / 2, INK);
   baton(cx, cy, mA, 0, lm, wm);
   display.fillCircle(cx + sin(mA) * lm, cy - cos(mA) * lm, wm / 2, INK);
-  display.fillCircle(cx, cy, wh / 2 + 5, INK);
+  if (gX[4] == 0) display.fillCircle(cx, cy, wh / 2 + 5, INK);
+  else display.fillCircle(cx, cy, wh / 2, INK);
   String info = gClockOpts.date ? String(lt.tm_mday) + " " + MONTHS_SHORT[lt.tm_mon] : String("");
   if (gClockOpts.weather && gWxValid) info += (info.length() ? SEP : "") + tempTxt(gWxNow);
   // en bas du cadran, sauf si une aiguille y passe : alors en haut
@@ -1070,10 +1332,15 @@ void drawEpureClock(time_t now, const struct tm& lt) {
 
 // ------------------------------------------------------------------ 5. grille de lettres
 // Les mots de l'heure s'allument en blanc sur une pastille noire ; les autres lettres restent discrètes.
+// V14 · Lettres éteintes (0 grises, 1 cachées) · Police (0 machine, 1 Helvetica) · Espacement (0 normal, 1 serré) ·
+// Cadre (0 non, 1 oui) · Minutes dans les coins (0 non, 1 oui : un point par minute après les 5)
 void drawGridClock(time_t, const struct tm& lt) {
   GridWord w[8];
   int n = gridWords(lt.tm_hour, lt.tm_min, w);
-  const int x0 = 100, dx = 60, y0 = 64, dy = 39;  // centre de la première case, pas entre les cases
+  const int dx = gX[2] == 1 ? 52 : 60, dy = gX[2] == 1 ? 34 : 39;  // pas entre les cases
+  const int x0 = (W - 10 * dx) / 2, y0 = (H - 9 * dy) / 2;          // centre de la première case
+  const uint8_t* FL = gX[1] == 0 ? u8g2_font_inb16_mf : F_B18;      // lettres allumées
+  const uint8_t* FO = gX[1] == 0 ? u8g2_font_inr16_mf : F_R14;      // lettres éteintes
   bool lit[10][11] = {};
   for (int i = 0; i < n; i++) {
     for (int k = 0; k < w[i].n; k++) lit[w[i].r][w[i].c + k] = true;
@@ -1088,13 +1355,19 @@ void drawGridClock(time_t, const struct tm& lt) {
       if (lit[r][c]) {
         u8g2.setForegroundColor(PAPER);
         u8g2.setBackgroundColor(INK);
-        text(cx - textWidth(ch, F_B18) / 2, by + 9, ch, F_B18);
+        text(cx - textWidth(ch, FL) / 2, by + 8, ch, FL);
         u8g2.setForegroundColor(INK);
         u8g2.setBackgroundColor(PAPER);
-      } else {
-        text(cx - textWidth(ch, F_R14) / 2, by + 7, ch, F_R14);
+      } else if (gX[0] == 0) {
+        text(cx - textWidth(ch, FO) / 2, by + 7, ch, FO);
       }
     }
+  if (gX[3] == 1)
+    for (int k = 0; k < 3; k++) display.drawRoundRect(x0 - 44 + k, y0 - 34 + k, 10 * dx + 88 - 2 * k, 9 * dy + 68 - 2 * k, 18, INK);
+  if (gX[4] == 1) {  // les minutes après les 5 : un point par coin
+    const int px[4] = {M - 6, W - M + 6, W - M + 6, M - 6}, py[4] = {M - 6, M - 6, H - M + 6, H - M + 6};
+    for (int i = 0; i < lt.tm_min % 5; i++) display.fillCircle(px[i], py[i], 7, INK);
+  }
 }
 
 // Lune : disque, partie éclairée selon la phase (0 nouvelle … 4 pleine … 7)
@@ -1115,6 +1388,22 @@ void drawMoon(int cx, int cy, int r, int phase) {
 }
 
 // ------------------------------------------------------------------ 6. calendrier : le jour en grand
+// V14 : le numéro de la semaine (ISO 8601 : la semaine du premier jeudi de l'année est la semaine 1)
+int isoWeek(const struct tm& lt) {
+  int wd = (lt.tm_wday + 6) % 7;  // lundi 0
+  int y = lt.tm_year + 1900;
+  int thu = lt.tm_yday - wd + 3;  // le jeudi de cette semaine (jour de l'année)
+  auto leap = [](int yy) { return (yy % 4 == 0 && yy % 100 != 0) || yy % 400 == 0; };
+  if (thu < 0) {
+    int py = y - 1;
+    thu += leap(py) ? 366 : 365;
+  } else if (thu >= (leap(y) ? 366 : 365)) {
+    return 1;
+  }
+  return thu / 7 + 1;
+}
+// V14 · Phase de la lune (gClockOpts.moon) · Numéro de la semaine (0 oui, 1 non) · Fête du jour (0 non, 1 oui) ·
+// Prochain rendez-vous (0 non, 1 oui) · Les 7 jours (0 non, 1 oui)
 void drawCalendarClock(time_t now, const struct tm& lt) {
   String l1, l2;
   clockInfo(now, lt, l1, l2);
@@ -1124,10 +1413,44 @@ void drawCalendarClock(time_t now, const struct tm& lt) {
   centerText(W / 2, 250 - k, String(lt.tm_mday), u8g2_font_logisoso92_tn);
   centerText(W / 2, 298 - k, MONTHS_LONG[lt.tm_mon], F_R24);
   centerText(W / 2, 384 - 2 * k, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
-  if (l2.length()) centerFit(W / 2, 430 - 2 * k - (small ? 4 : 0), l2, F_R18, W - 2 * M);
-  if (gClockOpts.weather && gWxValid) {  // la météo du moment, discrète, en haut à gauche
-    iconWeather(gWxIcon, M + 4, 52);
-    text(M + 44, 76, (tempTxt(gWxNow)).c_str(), F_R18);
+  // en bas : le réveil et le soleil, la fête du jour, le prochain rendez-vous
+  String low[3];
+  int nl = 0;
+  if (l2.length()) low[nl++] = l2;
+  if (gX[1] == 1 && gFete[0]) low[nl++] = String(DAYS_LONG == DAYS_LONG_EN ? "Name day: " : "Fête : ") + gFete;
+  if (gX[2] == 1) {
+    int nowM = lt.tm_hour * 60 + lt.tm_min;
+    for (int i = 0; i < gEvN; i++)
+      if (gEvMin[i] >= nowM) { low[nl++] = hhmmStr(gEvMin[i] / 60, gEvMin[i] % 60) + "  " + gEvTxt[i]; break; }
+  }
+  int y = 430 - 2 * k - (small ? 4 : 0) - (nl - 1) * 14;
+  for (int i = 0; i < nl; i++, y += 28) centerFit(W / 2, y, low[i], F_R18, W - 2 * M);
+  int ty = 52;  // en haut à gauche : la semaine, puis la météo du moment
+  if (gX[0] == 0) {
+    text(M + 4, ty + 10, (String(DAYS_LONG == DAYS_LONG_EN ? "Week " : "Semaine ") + isoWeek(lt)).c_str(), F_R18);
+    ty += 38;
+  }
+  if (gClockOpts.weather && gWxValid) {  // la météo du moment, discrète
+    iconWeather(gWxIcon, M + 4, ty);
+    text(M + 44, ty + 24, (tempTxt(gWxNow)).c_str(), F_R18);
+  }
+  if (gX[3] == 1) {  // les 7 jours de la semaine, aujourd'hui dans un rond noir
+    static const char* FR = "LMMJVSD";
+    static const char* EN = "MTWTFSS";
+    const char* L = DAYS_LONG == DAYS_LONG_EN ? EN : FR;
+    int today = mondayFirst(lt);
+    for (int i = 0; i < 7; i++) {
+      int cx = W / 2 + (i - 3) * 34, cy = 54;
+      char ch[2] = {L[i], 0};
+      if (i == today) {
+        display.fillCircle(cx, cy, 15, INK);
+        u8g2.setForegroundColor(PAPER);
+        u8g2.setBackgroundColor(INK);
+      }
+      text(cx - textWidth(ch, F_B14) / 2, cy + 6, ch, F_B14);
+      u8g2.setForegroundColor(INK);
+      u8g2.setBackgroundColor(PAPER);
+    }
   }
   if (gClockOpts.moon && gMoon >= 0) drawMoon(W - M - 34, 74, 22, gMoon);  // phase de la lune, discrète, en haut à droite
 }
@@ -1135,9 +1458,14 @@ void drawCalendarClock(time_t now, const struct tm& lt) {
 // ------------------------------------------------------------------ 3. horloge + réveil (horloge de chevet)
 // La grande heure et la date ; sous le trait : le réveil à gauche, le soleil au milieu, la météo à droite.
 // Le message du téléphone se pose sur le trait.
+// V14 · Heure du réveil (0 en grand, 1 normale) · Chiffres gras la nuit (0 oui, 1 non) · Pluie dans l'heure (0 oui,
+// 1 non) · Températures du jour (0 oui, 1 non) · Premier départ (0 non, 1 oui)
+int nextMetroMinutes(const struct tm& lt);  // faces_v14.h
 void drawAlarmClock(time_t now, const struct tm& lt) {
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 44, 108, 208, 15);
+  bool night = lt.tm_hour >= 22 || lt.tm_hour < 7;
+  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 44, 108, 208, gX[1] == 0 && night ? 24 : 15);
   if (gClockOpts.date) centerText(W / 2, 302, dateLong(lt), F_R24);
+  if (gX[2] == 0 && gRainHour[0]) centerFit(W / 2, 338, String(gRainHour), F_B18, W - 2 * M);  // « Pluie vers 23h »
   const int ruleY = 356, base = 424;
   display.fillRect(M, ruleY, W - 2 * M, 2, INK);
   int ai = nextAlarmIndex(now);
@@ -1155,18 +1483,25 @@ void drawAlarmClock(time_t now, const struct tm& lt) {
   } else {
     lab = "Pas de réveil";
   }
+  const uint8_t* FA = gX[0] == 0 ? F_B24 : F_R18;
   text(M, base, lab.c_str(), F_R18);
   int lx = M + textWidth(lab.c_str(), F_R18) + 12;
-  if (al.length()) text(lx, base, al.c_str(), F_B24);
-  int left = lx + (al.length() ? textWidth(al.c_str(), F_B24) : 0), right = W - M;
-  if (gWxValid) {
+  if (al.length()) text(lx, base, al.c_str(), FA);
+  int left = lx + (al.length() ? textWidth(al.c_str(), FA) : 0), right = W - M;
+  if (gWxValid && gX[3] == 0) {
     String t = tempTxt(gWxMin) + " / " + tempTxt(gWxMax);
     int tw = textWidth(t.c_str(), F_B24);
     text(W - M, base, t.c_str(), F_B24, true);
     iconWeather(gWxIcon, W - M - tw - 40, base - 27);
     right = W - M - tw - 48;
   }
-  if (gClockOpts.sun && gSunValid) {  // lever et coucher, au milieu s'il y a la place
+  int mm = gX[4] == 1 && gMetroCode[0] ? nextMetroMinutes(lt) : -1;
+  if (mm >= 0) {  // le premier départ : la ligne et l'heure du passage, au milieu
+    int t = (lt.tm_hour * 60 + lt.tm_min + mm) % 1440;
+    String d = String(gMetroCode) + "  " + hhmmStr(t / 60, t % 60);
+    int dw = textWidth(d.c_str(), F_B18);
+    if (right - left > dw + 40) text((left + right - dw) / 2, base, d.c_str(), F_B18);
+  } else if (gClockOpts.sun && gSunValid) {  // lever et coucher, au milieu s'il y a la place
     String sun = String(gSunRise) + " · " + gSunSet;
     int sw = textWidth(sun.c_str(), F_R18) + 36;  // le petit soleil devant
     if (right - left > sw + 40) {
@@ -1187,6 +1522,8 @@ String pauseLine(time_t now) {
 }
 
 // Palettes (tableaux d'aéroport à volets) : chaque chiffre sur sa plaque noire, fendue en son milieu
+// V14 · Trait au milieu (0 oui, 1 non) · Coins arrondis (0 oui, 1 non) · Ombre (0 non, 1 oui) ·
+// Séparateur (0 aucun, 1 deux points, 2 un point) · Palettes (0 une par chiffre, 1 une pour les heures, une pour les minutes)
 void drawFlipClock(time_t now, const struct tm& lt) {
   String l1, l2;
   clockInfo(now, lt, l1, l2);
@@ -1198,20 +1535,31 @@ void drawFlipClock(time_t now, const struct tm& lt) {
   if (ch < 200) ch = 200;
   int total = 4 * cw + 2 * gap + mid;
   int x0 = (W - total) / 2, y0 = (area - ch - info) / 2 + 2;
+  int rad = gX[1] == 0 ? 16 : 0;
+  bool slit = gX[0] == 0, shadow = gX[2] == 1, pair = gX[4] == 1;
   int dg[4] = {lt.tm_hour / 10, lt.tm_hour % 10, lt.tm_min / 10, lt.tm_min % 10};
+  // les plaques : une par chiffre, ou une par paire (heures, minutes)
+  for (int p = 0; p < (pair ? 2 : 4); p++) {
+    int x = pair ? x0 + p * (2 * cw + gap + mid) : x0 + p * (cw + gap) + (p >= 2 ? mid - gap : 0);
+    int w = pair ? 2 * cw + gap : cw;
+    if (shadow) for (int k = 0; k < 2; k++) display.drawRoundRect(x + 8 + k, y0 + 8 + k, w, ch, rad, INK);
+    display.fillRoundRect(x, y0, w, ch, rad, INK);
+    if (slit) display.fillRect(x, y0 + ch / 2 - 2, w, 4, PAPER);  // la fente du volet
+    display.fillRect(x - 3, y0 + ch / 2 - 9, 6, 18, PAPER);  // charnières
+    display.fillRect(x + w - 3, y0 + ch / 2 - 9, 6, 18, PAPER);
+  }
   for (int i = 0; i < 4; i++) {
     int x = x0 + i * (cw + gap) + (i >= 2 ? mid - gap : 0);
-    display.fillRoundRect(x, y0, cw, ch, 16, INK);
     String t(dg[i]);
     int tw = 2 * textWidth(t.c_str(), u8g2_font_logisoso92_tn);
     drawText2x(x + (cw - tw) / 2 + 4, y0 + (ch + 184) / 2, t.c_str(), u8g2_font_logisoso92_tn, PAPER);
-    display.fillRect(x, y0 + ch / 2 - 2, cw, 4, PAPER);  // la fente du volet
-    display.fillRect(x - 3, y0 + ch / 2 - 9, 6, 18, PAPER);  // charnières
-    display.fillRect(x + cw - 3, y0 + ch / 2 - 9, 6, 18, PAPER);
+    if (slit) display.fillRect(x, y0 + ch / 2 - 2, cw, 4, PAPER);
   }
   int cx = x0 + 2 * cw + gap + mid / 2;
-  display.fillCircle(cx, y0 + ch / 2 - 36, 7, INK);
-  display.fillCircle(cx, y0 + ch / 2 + 36, 7, INK);
+  if (gX[3] == 1) {
+    display.fillCircle(cx, y0 + ch / 2 - 36, 7, INK);
+    display.fillCircle(cx, y0 + ch / 2 + 36, 7, INK);
+  } else if (gX[3] == 2) display.fillCircle(cx, y0 + ch / 2, 7, INK);
   int y = y0 + ch + 44;
   if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 38; }
   if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
@@ -1219,21 +1567,40 @@ void drawFlipClock(time_t now, const struct tm& lt) {
 
 // ------------------------------------------------------------------ 5.0 · empilé : les heures au-dessus des minutes
 // Deux grands nombres l'un sur l'autre, alignés à gauche ; à droite, le jour, la date, la météo, le réveil et le message.
+// V14 · Police (0 Helvetica, 1 « 1900 ») · Épaisseur (gFaceWeight) · Trait entre les deux (0 oui, 1 non) ·
+// À côté (0 la journée, 1 rien) · Alignement (0 à gauche, 1 centré)
 void drawStackClock(time_t now, const struct tm& lt) {
   // toujours deux chiffres l'un sur l'autre (« 06 » sur « 05 ») : les deux nombres ont la même largeur
   String hh = String(lt.tm_hour < 10 ? "0" : "") + lt.tm_hour, mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
+  bool nv = gX[0] == 1, rule = gX[1] == 0, side = gX[2] == 0, centered = gX[3] == 1;
+  int bold = gFaceWeight == 2 ? 3 : 0;
   const uint8_t* big = u8g2_font_logisoso92_tn;
-  int wh = textWidth(hh.c_str(), big), wm = textWidth(mm.c_str(), big);
-  int tw = 2 * (wh > wm ? wh : wm);
-  int x = M + 24, b1 = 26 + 184, b2 = b1 + 18 + 184;  // deux lignes de 184 px (police doublée)
-  drawText2x(x, b1, hh.c_str(), big);
-  drawText2x(x, b2, mm.c_str(), big);
+  int wh = nv ? digitsNVW(hh, true) : 2 * textWidth(hh.c_str(), big), wm = nv ? digitsNVW(mm, true) : 2 * textWidth(mm.c_str(), big);
+  int tw = wh > wm ? wh : wm;
+  int x = M + 24;
+  if (centered) x = side ? (W * 55 / 100 - tw) / 2 : (W - tw) / 2;
+  if (x < M) x = M;
+  int b1 = 26 + 184, b2 = b1 + 18 + 184;  // deux lignes de 184 px (police doublée)
+  for (int k = 0; k <= bold; k += 3) {
+    if (nv) {
+      digitsNV(x + tw / 2 + k, H / 2 - 82, hh, true, -1);
+      digitsNV(x + tw / 2 + k, H / 2 + 82, mm, true, -1);
+    } else {
+      drawText2x(x + k, b1, hh.c_str(), big);
+      drawText2x(x + k, b2, mm.c_str(), big);
+    }
+  }
+  if (!side) {
+    bool music;
+    if (bandText(&music).length()) drawClockMessage(H - 44);  // sans colonne : le message en bas, sur un trait
+    return;
+  }
   int cx = x + tw + 56, cw = W - M - cx;
-  display.fillRect(cx - 28, 46, 3, H - 92, INK);  // un trait vertical sépare l'heure des informations
+  if (rule) display.fillRect(cx - 28, 46, 3, H - 92, INK);  // un trait vertical sépare l'heure des informations
   int y = 92;
   if (gClockOpts.date) {
     line(cx, y, cw, DAYS_CAP[mondayFirst(lt)], F_B24);
-    line(cx, y + 38, cw, String(lt.tm_mday) + " " + MONTHS_LONG[lt.tm_mon], F_R24);
+    line(cx, y + 38, cw, gDateShort ? String(lt.tm_mday) + " " + MONTHS_SHORT[lt.tm_mon] : String(lt.tm_mday) + " " + MONTHS_LONG[lt.tm_mon], F_R24);
     y += 92;
   }
   if (gClockOpts.weather && gWxValid) {
@@ -1255,38 +1622,50 @@ const uint8_t DOT_FONT[10][7] = {
   {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E}, {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
   {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}, {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},
   {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}};
+bool gDotSquare = false, gDotGhost = false;  // V14 · Forme (carrés) · Points éteints
 void dotDigit(int x, int y, int d, int step, int r) {
   for (int row = 0; row < 7; row++)
     for (int col = 0; col < 5; col++) {
       int cx = x + col * step + step / 2, cy = y + row * step + step / 2;
-      if (DOT_FONT[d][row] & (0x10 >> col)) display.fillCircle(cx, cy, r, INK);
-      else display.fillCircle(cx, cy, 1, INK);
+      if (DOT_FONT[d][row] & (0x10 >> col)) {
+        if (gDotSquare) display.fillRect(cx - r, cy - r, 2 * r + 1, 2 * r + 1, INK);
+        else display.fillCircle(cx, cy, r, INK);
+      } else if (gDotGhost) display.fillCircle(cx, cy, 1, INK);
     }
 }
+// V14 · Forme (0 ronds, 1 carrés) · Taille (0 moyens, 1 petits, 2 gros) · Espacement (0 serré, 1 large) ·
+// Séparateur (gFaceSep) · Points éteints (0 cachés, 1 en petits repères)
 void drawDotsClock(time_t now, const struct tm& lt) {
   String l1, l2;
   clockInfo(now, lt, l1, l2);
   int area = H - clockMsgH();
   int info = (l1.length() ? 50 : 0) + (l2.length() ? 40 : 0);
-  int step = 28;
+  int step = gX[1] == 1 ? 22 : gX[1] == 2 ? 34 : 28;
+  bool wide = gX[2] == 1;
+  bool skip = !gClockOpts.zero && lt.tm_hour < 10;
+  auto totalW = [&](int st) { int g = wide ? st * 8 / 5 : st; return (skip ? 3 : 4) * 5 * st + (skip ? 2 : 3) * g + 2 * st; };
+  while (step > 8 && totalW(step) > W - 40) step--;
   if (7 * step + info + 40 > area) step = (area - info - 40) / 7;
   int r = step * 2 / 5;
-  int dw = 5 * step, gap = step, colon = 2 * step;
+  int dw = 5 * step, gap = wide ? step * 8 / 5 : step, colon = 2 * step;
   int d[4] = {lt.tm_hour / 10, lt.tm_hour % 10, lt.tm_min / 10, lt.tm_min % 10};
-  bool skip = !gClockOpts.zero && lt.tm_hour < 10;
-  int total = (skip ? 3 : 4) * dw + (skip ? 2 : 3) * gap + colon;
+  int total = totalW(step);
   int x = (W - total) / 2, y = (area - 7 * step - info) / 2;
+  gDotSquare = gX[0] == 1;
+  gDotGhost = gX[3] == 1;
   for (int i = skip ? 1 : 0; i < 4; i++) {
     if (i == 2) {  // 10.0 : séparateur du cadran (deux points, un point, ou rien)
+      int sx = x + colon / 2 - gap / 2;
       if (gFaceSep == 0) {
-        display.fillCircle(x + colon / 2 - gap / 2, y + 2 * step + step / 2, r, INK);
-        display.fillCircle(x + colon / 2 - gap / 2, y + 4 * step + step / 2, r, INK);
-      } else if (gFaceSep == 1) display.fillCircle(x + colon / 2 - gap / 2, y + 3 * step + step / 2, r, INK);
+        display.fillCircle(sx, y + 2 * step + step / 2, r, INK);
+        display.fillCircle(sx, y + 4 * step + step / 2, r, INK);
+      } else if (gFaceSep == 1) display.fillCircle(sx, y + 3 * step + step / 2, r, INK);
       x += colon;
     }
     dotDigit(x, y, d[i], step, r);
     x += dw + gap;
   }
+  gDotSquare = gDotGhost = false;
   int b = y + 7 * step + 46;
   if (l1.length()) { centerFit(W / 2, b, l1, F_R24, W - 2 * M); b += 40; }
   if (l2.length()) centerFit(W / 2, b, l2, F_R18, W - 2 * M);
@@ -1299,6 +1678,8 @@ int hmToMin(const char* s) {
   if (!s || sscanf(s, "%d:%d", &h, &m) != 2) return -1;
   return h * 60 + m;
 }
+// V14 · Horizon (0 une ligne, 1 pointillés) · Heure (0 en grand, 1 petite) · Graduations (0 oui, 1 non : un rond à
+// chaque heure pleine sur la courbe) · Heures du soleil (0 oui, 1 non) · La lune la nuit (0 oui, 1 non)
 void drawSunClock(time_t now, const struct tm& lt) {
   const int cx = W / 2, hy = 236, rx = 300, ry = 190;  // demi-ellipse posée sur l'horizon
   int rise = gSunValid ? hmToMin(gSunRise) : 7 * 60, set = gSunValid ? hmToMin(gSunSet) : 19 * 60;
@@ -1312,7 +1693,13 @@ void drawSunClock(time_t now, const struct tm& lt) {
     if (day && k <= f * 90) display.fillCircle(px, py, 3, INK);
     else if (k % 3 == 0) display.fillCircle(px, py, 2, INK);
   }
-  display.fillRect(M, hy, W - 2 * M, 2, INK);  // l'horizon
+  if (gX[2] == 0)  // les graduations : un rond à chaque heure pleine
+    for (int h = rise / 60 + 1; h * 60 < set; h++) {
+      float a = PI * (h * 60 - rise) / (set - rise);
+      display.fillCircle(cx - (int)(rx * cosf(a)), hy - (int)(ry * sinf(a)), 5, INK);
+    }
+  if (gX[0] == 0) display.fillRect(M, hy, W - 2 * M, 2, INK);  // l'horizon
+  else for (int x = M; x < W - M; x += 16) display.fillRect(x, hy, 8, 2, INK);
   if (day) {
     float a = PI * f;
     int sx = cx - (int)(rx * cosf(a)), sy = hy - (int)(ry * sinf(a));
@@ -1323,17 +1710,18 @@ void drawSunClock(time_t now, const struct tm& lt) {
       display.drawLine(sx + (int)(19 * cosf(b)), sy + (int)(19 * sinf(b)), sx + (int)(25 * cosf(b)), sy + (int)(25 * sinf(b)), INK);
     }
   } else {
-    drawMoon(cx, hy - ry / 2 - 6, 26, gMoon >= 0 ? gMoon : 4);
+    if (gX[4] == 0) drawMoon(cx, hy - ry / 2 - 6, 26, gMoon >= 0 ? gMoon : 4);
     int toRise = nowM < rise ? rise - nowM : 24 * 60 - nowM + rise;
     String t = String("Lever dans ") + (toRise >= 60 ? String(toRise / 60) + " h " + (toRise % 60 < 10 ? "0" : "") + toRise % 60
                                                      : String(toRise) + " min");
     centerText(cx, hy - 26, t, F_R18);
   }
-  if (gSunValid) {
+  if (gSunValid && gX[3] == 0) {
     text(cx - rx - 30, hy + 30, gSunRise, F_B18);
     text(cx + rx + 30, hy + 30, gSunSet, F_B18, true);
   }
-  drawBigTime(lt.tm_hour, lt.tm_min, cx, hy + 24, 66, 124, 11);
+  if (gX[1] == 0) drawBigTime(lt.tm_hour, lt.tm_min, cx, hy + 24, 66, 124, 11);
+  else centerText(cx, hy + 92, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
   bool music;
   if (bandText(&music).length()) drawClockMessage(H - 34);
   else if (gClockOpts.date) centerFit(cx, H - 26, dateLong(lt) + (gClockOpts.weather && gWxValid ? String(SEP) + tempTxt(gWxNow) : String("")), F_R18, W - 2 * M);
@@ -1352,7 +1740,7 @@ void drawClockScreen(JsonDocument&) {
   gFaceSep = faceSep(fo[1]);
   gFaceAlt = fo[4];
   gDateShort = fo[5] == 1;  // V14 : la date courte
-  for (int k = 0; k < 5; k++) gX[k] = isV14(gStyle) ? gFaceX[gStyle - STYLE_LIGNE][k] : 0;
+  for (int k = 0; k < 5; k++) gX[k] = gStyle < STYLE_ALL ? gFaceX[gStyle][k] : 0;  // V14 : les 5 réglages du cadran
   // V14 : la langue des jours pour la famille Journée (soleil, calendrier, chevet, frise, journée en %)
   bool day = gStyle == STYLE_SUN || gStyle == STYLE_CALENDAR || gStyle == STYLE_ALARM || gStyle == STYLE_FRISE || gStyle == STYLE_POURCENT;
   bool en = (day && all.daysEn) || ((gStyle == STYLE_TICKET || gStyle == STYLE_CROISES) && all.wordsEn);
@@ -1429,9 +1817,9 @@ void showClock(bool full) {
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
                "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;
   if (gStyle < STYLE_ALL) for (int k = 0; k < 6; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
-  if (isV14(gStyle)) for (int k = 0; k < 5; k++) sig += String(gFaceX[gStyle - STYLE_LIGNE][k]);  // V14
+  if (gStyle < STYLE_ALL) for (int k = 0; k < 5; k++) sig += String(gFaceX[gStyle][k]);  // V14
   // V14 : les réglages de famille, le prochain métro (les minutes changent), les rendez-vous du jour
-  sig += String("|") + gClockOpts.metro + gClockOpts.tempF + gClockOpts.wordsEn + gClockOpts.daysEn + gMetroCode + (gClockOpts.metro ? nextMetroMinutes(lt) : -1) + "|" + gEvN;
+  sig += String("|") + gClockOpts.metro + gClockOpts.tempF + gClockOpts.wordsEn + gClockOpts.daysEn + gClockOpts.station1900 + gClockOpts.msg1900 + gStationName + gMetroCode + (gClockOpts.metro || gStyle == STYLE_ALARM ? nextMetroMinutes(lt) : -1) + "|" + gEvN + gFete + gRainHour;
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;

@@ -525,6 +525,8 @@ struct ClockOpts {
   bool tempF = false;
   bool wordsEn = false;
   bool daysEn = false;
+  bool station1900 = false;  // V14 (famille 1900) : le nom de ta station avant la date
+  bool msg1900 = true;       // … et le message du téléphone à la place de la date
 };
 
 // ------------------------------------------------------------------ batterie

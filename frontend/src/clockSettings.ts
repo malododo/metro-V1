@@ -24,6 +24,8 @@ export const SET_TINT = {
   lang: "#32ADE6", // Langue
   temp: "#FF3B30", // Températures
   auto: "#FFCC00", // Changer de cadran tout seul
+  station: "#AF52DE", // Ta station (1900)
+  message: "#32ADE6", // Message du téléphone (1900)
   alarm: "#FF9500", // Prochain réveil
   sun: "#FFCC00", // Soleil
   moon: "#AF52DE", // Lune
@@ -61,8 +63,8 @@ export const NUMERAL_OPTIONS = [
   { value: "all" as const, label: "Tous" },
 ];
 export const TICK_OPTIONS = [
-  { value: "all" as const, label: "Toutes" },
-  { value: "hours" as const, label: "Heures seulement" },
+  { value: "all" as const, label: "Minutes" },
+  { value: "hours" as const, label: "Heures" },
   { value: "none" as const, label: "Aucune" },
 ];
 
@@ -87,11 +89,158 @@ export const familyStyles = (f: ClockFamily) => CLOCK_STYLES.filter((c) => c.fam
  *  centre de son carrousel en revenant */
 export const focusNext: { style: ClockStyle | null } = { style: null };
 
-// ------------------------------------------------------------------ V14 (point 4) : les 5 réglages des nouveaux cadrans
-// Chaque réglage est une case de FaceOptions.x (0 = le réglage d'origine, celui de la maquette) ; l'objet lit les mêmes
-// cases dans le même ordre (esp32/metro_display/faces_v14.h). Un interrupteur est allumé quand sa case vaut 0.
-export type V14Setting = { i: number; label: string; icon: string; tint: string; group: "Style" | "Affichage"; options?: string[] };
-export const V14_SETTINGS: Partial<Record<ClockStyle, V14Setting[]>> = {
+// ------------------------------------------------------------------ V14 : les 5 réglages de chaque cadran
+// (maquettes « Horloge · famille Chiffres / Aiguilles / Mots / Journée / 1900 » du 13/12, et point 4 pour les 6 nouveaux)
+// Chaque réglage est soit une case de FaceOptions.x (i : 0 à 4 ; 0 = le réglage de la maquette), soit un réglage qui
+// existait déjà (field : l'épaisseur, le séparateur, le fond, les ampoules, les chiffres et les graduations du cadran à
+// aiguilles, la lune du calendrier, la date du cadran). L'objet lit les mêmes cases dans le même ordre (gX,
+// clock_alarm.h et faces_v14.h). Un interrupteur est allumé quand sa case vaut 0, sauf « off » : éteint au départ,
+// allumé quand sa case vaut 1.
+export type FaceField = "weight" | "sep" | "bg" | "bulbs" | "numerals" | "ticks" | "moon" | "date";
+export type FaceSetting = { i: number; field?: FaceField; label: string; icon: string; tint: string; group: "Style" | "Affichage"; options?: string[]; off?: boolean };
+/** @deprecated nom d'avant (point 4) */
+export type V14Setting = FaceSetting;
+const F = (field: FaceField, label: string, icon: string, tint: string, group: "Style" | "Affichage" = "Style"): FaceSetting => ({ i: -1, field, label, icon, tint, group });
+export const FACE_SETTINGS: Partial<Record<ClockStyle, FaceSetting[]>> = {
+  // --- Chiffres
+  digital: [
+    F("weight", "Épaisseur", "bold", "#5856D6"),
+    F("sep", "Séparateur", "ellipsis-vertical", "#30B0C7"),
+    { i: 0, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Grande", "Moyenne", "Petite"] },
+    { i: 1, label: "Inclinaison", icon: "italic", tint: "#FF2D55", group: "Style", options: ["Droite", "Penchée"] },
+    { i: 2, label: "Segments éteints", icon: "circle-dashed", tint: "#8E8E93", group: "Affichage", off: true },
+  ],
+  classic: [
+    { i: 0, label: "Police", icon: "type", tint: "#8E8E93", group: "Style", options: ["Moderne", "1900"] },
+    F("weight", "Épaisseur", "bold", "#5856D6"),
+    F("sep", "Séparateur", "ellipsis-vertical", "#30B0C7"),
+    { i: 1, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Très grande", "Grande"] },
+    { i: 2, label: "Alignement", icon: "align-left", tint: "#32ADE6", group: "Affichage", options: ["Centré", "À gauche"] },
+  ],
+  stack: [
+    { i: 0, label: "Police", icon: "type", tint: "#8E8E93", group: "Style", options: ["Helvetica", "1900"] },
+    F("weight", "Épaisseur", "bold", "#5856D6"),
+    { i: 1, label: "Trait entre les deux", icon: "minus", tint: "#34C759", group: "Style" },
+    { i: 2, label: "À côté", icon: "panel-right", tint: "#FF3B30", group: "Affichage", options: ["La journée", "Rien"] },
+    { i: 3, label: "Alignement", icon: "align-left", tint: "#32ADE6", group: "Affichage", options: ["À gauche", "Centré"] },
+  ],
+  dots: [
+    { i: 0, label: "Forme", icon: "shapes", tint: "#FF3B30", group: "Style", options: ["Ronds", "Carrés"] },
+    { i: 1, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Moyens", "Petits", "Gros"] },
+    { i: 2, label: "Espacement", icon: "move-horizontal", tint: "#00C7BE", group: "Style", options: ["Serré", "Large"] },
+    F("sep", "Séparateur", "ellipsis-vertical", "#30B0C7"),
+    { i: 3, label: "Points éteints", icon: "circle-dashed", tint: "#8E8E93", group: "Affichage", off: true },
+  ],
+  flip: [
+    { i: 0, label: "Trait au milieu", icon: "minus", tint: "#34C759", group: "Style" },
+    { i: 1, label: "Coins arrondis", icon: "scan", tint: "#AF52DE", group: "Style" },
+    { i: 2, label: "Ombre", icon: "layers", tint: "#636366", group: "Style", off: true },
+    { i: 3, label: "Séparateur", icon: "ellipsis-vertical", tint: "#30B0C7", group: "Style", options: ["Aucun", "Deux points", "Un point"] },
+    { i: 4, label: "Palettes", icon: "copy", tint: "#FFCC00", group: "Affichage", options: ["Une par chiffre", "Une pour les heures, une pour les minutes"] },
+  ],
+  // --- Aiguilles
+  analog: [
+    { i: 0, label: "Aiguilles", icon: "clock", tint: "#FF9500", group: "Style", options: ["Bâtons", "Effilées"] },
+    F("numerals", "Chiffres", "clock-3", "#0A84FF"),
+    F("ticks", "Graduations", "sun", "#5856D6"),
+    { i: 1, label: "Bord", icon: "circle-dot", tint: "#A2845E", group: "Style", options: ["Simple", "Épais", "Aucun"] },
+    { i: 2, label: "Guichet de la date", icon: "calendar", tint: "#34C759", group: "Affichage" },
+  ],
+  station: [
+    { i: 0, label: "Aiguilles", icon: "clock", tint: "#FF9500", group: "Style", options: ["Pleines", "Évidées"] },
+    { i: 1, label: "Graduations", icon: "sun", tint: "#5856D6", group: "Style", options: ["Minutes", "Heures"] },
+    { i: 2, label: "Chiffres", icon: "clock-3", tint: "#0A84FF", group: "Style", options: ["Aucun", "12, 3, 6 et 9", "Tous"] },
+    { i: 3, label: "Bord", icon: "circle-dot", tint: "#A2845E", group: "Style", options: ["Épais", "Fin", "Aucun"] },
+    { i: 4, label: "Nom de ta station", icon: "signpost", tint: "#34C759", group: "Affichage" },
+  ],
+  epure: [
+    { i: 0, label: "Cercle", icon: "circle", tint: "#A2845E", group: "Style", options: ["Fin", "Épais", "Aucun"] },
+    { i: 1, label: "Repère de midi", icon: "crosshair", tint: "#FFCC00", group: "Style", options: ["Aucun", "Un trait", "Un point"] },
+    { i: 2, label: "Aiguilles", icon: "clock", tint: "#FF9500", group: "Style", options: ["Fines", "Normales", "Épaisses"] },
+    { i: 3, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Grande", "Moyenne"] },
+    { i: 4, label: "Point au centre", icon: "dot", tint: "#8E8E93", group: "Affichage" },
+  ],
+  // --- Mots
+  words: [
+    { i: 0, label: "Précision", icon: "target", tint: "#FF2D55", group: "Style", options: ["5 minutes", "Au quart d’heure"] },
+    { i: 1, label: "Majuscules", icon: "case-upper", tint: "#5856D6", group: "Style", off: true },
+    { i: 2, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Grande", "Moyenne"] },
+    { i: 3, label: "En gras", icon: "bold", tint: "#636366", group: "Style", options: ["L’heure", "Rien", "Tout"] },
+    { i: 4, label: "Alignement", icon: "align-left", tint: "#32ADE6", group: "Affichage", options: ["À gauche", "Centré"] },
+  ],
+  poster: [
+    { i: 0, label: "Police", icon: "type", tint: "#8E8E93", group: "Style", options: ["Helvetica", "Classique"] },
+    { i: 1, label: "Majuscules", icon: "case-upper", tint: "#5856D6", group: "Style", off: true },
+    { i: 2, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Remplit l’écran", "Grande"] },
+    { i: 3, label: "Trait sous l’heure", icon: "underline", tint: "#30B0C7", group: "Style", off: true },
+    { i: 4, label: "Alignement", icon: "align-left", tint: "#32ADE6", group: "Affichage", options: ["À gauche", "Centré"] },
+  ],
+  grid: [
+    { i: 0, label: "Lettres éteintes", icon: "square-dashed", tint: "#8E8E93", group: "Style", options: ["Grises", "Cachées"] },
+    { i: 1, label: "Police", icon: "type", tint: "#8E8E93", group: "Style", options: ["Machine", "Helvetica"] },
+    { i: 2, label: "Espacement", icon: "move-horizontal", tint: "#00C7BE", group: "Style", options: ["Normal", "Serré"] },
+    { i: 3, label: "Cadre", icon: "square", tint: "#A2845E", group: "Style", off: true },
+    { i: 4, label: "Minutes dans les coins", icon: "dot", tint: "#8E8E93", group: "Affichage", off: true },
+  ],
+  // --- Journée
+  sun: [
+    { i: 0, label: "Horizon", icon: "sunset", tint: "#FF9500", group: "Style", options: ["Une ligne", "Pointillés"] },
+    { i: 1, label: "Heure", icon: "hash", tint: "#636366", group: "Style", options: ["En grand", "Petite"] },
+    { i: 2, label: "Graduations", icon: "sun", tint: "#5856D6", group: "Style" },
+    { i: 3, label: "Heures du soleil", icon: "sunrise", tint: "#FFCC00", group: "Affichage" },
+    { i: 4, label: "La lune la nuit", icon: "moon", tint: "#5856D6", group: "Affichage" },
+  ],
+  calendar: [
+    F("moon", "Phase de la lune", "moon-star", "#AF52DE", "Affichage"),
+    { i: 0, label: "Numéro de la semaine", icon: "calendar-days", tint: "#8E8E93", group: "Affichage" },
+    { i: 1, label: "Fête du jour", icon: "party-popper", tint: "#FF9500", group: "Affichage", off: true },
+    { i: 2, label: "Prochain rendez-vous", icon: "calendar-days", tint: "#FF2D55", group: "Affichage", off: true },
+    { i: 3, label: "Les 7 jours", icon: "grid-3x3", tint: "#30B0C7", group: "Affichage", off: true },
+  ],
+  alarm: [
+    { i: 0, label: "Heure du réveil", icon: "alarm-clock", tint: "#FF9500", group: "Style", options: ["En grand", "Normale"] },
+    { i: 1, label: "Chiffres gras la nuit", icon: "bold", tint: "#636366", group: "Style" },
+    { i: 2, label: "Pluie dans l’heure", icon: "cloud-rain", tint: "#0A84FF", group: "Affichage" },
+    { i: 3, label: "Températures du jour", icon: "thermometer", tint: "#FF3B30", group: "Affichage" },
+    { i: 4, label: "Premier départ", icon: "train-front", tint: "#34C759", group: "Affichage", off: true },
+  ],
+  // --- 1900
+  nouveau: [
+    { i: 0, label: "Enseigne", icon: "signpost", tint: "#FF9500", group: "Style", options: ["Métropolitain", "Ta station", "Rien"] },
+    { i: 1, label: "Globes allumés", icon: "lightbulb", tint: "#FFCC00", group: "Style" },
+    { i: 2, label: "Grille du bas", icon: "grid-2x2", tint: "#AF52DE", group: "Style" },
+    { i: 3, label: "Cadre", icon: "square", tint: "#A2845E", group: "Style", options: ["Orné", "Simple"] },
+    F("date", "Date sous l’heure", "calendar", "#FF3B30", "Affichage"),
+  ],
+  cartouche: [
+    { i: 0, label: "Ornements", icon: "flower-2", tint: "#AF52DE", group: "Style", options: ["Riches", "Simples"] },
+    { i: 1, label: "Chiffres", icon: "clock-3", tint: "#0A84FF", group: "Style", options: ["Didot", "Moderne"] },
+    { i: 2, label: "Cadre", icon: "square", tint: "#A2845E", group: "Style", options: ["Coup de fouet", "Simple"] },
+    { i: 3, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Grande", "Moyenne"] },
+    { i: 4, label: "Sous l’heure", icon: "calendar", tint: "#FF3B30", group: "Affichage", options: ["La date", "Ta station", "Rien"] },
+  ],
+  muguet: [
+    { i: 0, label: "Chiffres", icon: "clock-3", tint: "#0A84FF", group: "Style", options: ["Arabes", "Romains", "Aucun"] },
+    { i: 1, label: "Lampe allumée", icon: "lamp", tint: "#FFCC00", group: "Style" },
+    { i: 2, label: "Tige", icon: "spline", tint: "#34C759", group: "Style", options: ["Coup de fouet", "Aucune"] },
+    { i: 3, label: "Graduations", icon: "sun", tint: "#5856D6", group: "Style", options: ["Heures", "Aucune"] },
+    F("date", "Date", "calendar", "#FF3B30", "Affichage"),
+  ],
+  plaque: [
+    F("bg", "Fond", "layout-grid", "#2F5A4C"),
+    { i: 0, label: "Bordure", icon: "square", tint: "#A2845E", group: "Style", options: ["Simple", "Aucune"] },
+    { i: 1, label: "Vis aux coins", icon: "disc", tint: "#8E8E93", group: "Style" },
+    { i: 2, label: "Taille", icon: "maximize-2", tint: "#FF9500", group: "Style", options: ["Grande", "Moyenne"] },
+    { i: 3, label: "Sous l’heure", icon: "calendar", tint: "#FF3B30", group: "Affichage", options: ["La date", "Ta station", "Rien"] },
+  ],
+  indicateur: [
+    F("bulbs", "Ampoules", "lightbulb", "#FF9F0A"),
+    { i: 0, label: "Cadre", icon: "square", tint: "#A2845E", group: "Style", options: ["Laiton", "Simple"] },
+    { i: 1, label: "Ta ligne en titre", icon: "heading", tint: "#34C759", group: "Affichage", off: true },
+    { i: 2, label: "Noms des stations", icon: "list", tint: "#0A84FF", group: "Affichage" },
+    F("date", "Date", "calendar", "#FF3B30", "Affichage"),
+  ],
+  // --- les 6 nouveaux (point 4)
   ligne: [
     { i: 0, label: "Rame", icon: "train-front", tint: "#34C759", group: "Style", options: ["Une rame", "Aucune"] },
     { i: 1, label: "Stations", icon: "ellipsis", tint: "#0A84FF", group: "Style", options: ["Toutes", "Les quatre", "Aucune"] },
@@ -135,3 +284,4 @@ export const V14_SETTINGS: Partial<Record<ClockStyle, V14Setting[]>> = {
     { i: 4, label: "Heure", icon: "hash", tint: "#636366", group: "Affichage" },
   ],
 };
+export const V14_SETTINGS = FACE_SETTINGS;

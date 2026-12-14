@@ -36,6 +36,7 @@ import random
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
+from fetes import fete_du_jour
 from transit import (parse_hhmm, delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, mine_or_default, MINE_MAX, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
@@ -566,6 +567,10 @@ class ClockOptions(BaseModel):
     words_lang: Literal["fr", "en"] = "fr"
     days_lang: Literal["fr", "en"] = "fr"
     auto_face: Literal["off", "day", "hour"] = "off"
+    # V14 (famille 1900, « Les textes ») : le nom de ta station sur l'enseigne, et le message du téléphone à la place
+    # de la date (ou pas)
+    station_1900: bool = False
+    msg_1900: bool = True
     faces: dict[ClockName, FaceOptions] = Field(default_factory=dict)  # 10.0 : réglages propres à chaque cadran
     # V13 : « Mes cadrans » — ceux que l'on garde, dans l'ordre (le carrousel de l'appli, l'appui long sur l'objet) ;
     # None : la liste de départ (voir transit.mine_or_default)
@@ -2672,6 +2677,8 @@ def weather_view(raw: dict) -> dict:
     start = now.replace(minute=0, second=0, microsecond=0)
     out["hourly"] = [{"label": f"{t.hour}h", **_wx(temp, code)} for t, temp, code in hours if t >= start][:8]
     out["precip"] = precip_text([(t, code) for t, temp, code in hours if start <= t < start + timedelta(hours=12)])
+    # V14 (Chevet, « Pluie dans l'heure ») : la pluie de l'heure en cours ou de la suivante
+    out["rain_hour"] = precip_text([(t, code) for t, temp, code in hours if start <= t < start + timedelta(hours=2)])
     return out
 
 
@@ -6920,6 +6927,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
     view["moon"] = moon_phase(now.astimezone(tz))
+    view["fete"] = fete_du_jour(now.astimezone(tz))  # V14 (Calendrier) : la fête du jour, pour l'aperçu
     view["away"] = away_view(dev, now, tz)
 
     last_seen = dev.last_seen
@@ -8482,16 +8490,22 @@ async def _display_payload(dev: Device) -> dict:
         # l'interrupteur « Écran » et la pause rapide, si.
         out = {"display_mode": "clock", "state": "ok", "screen_on": p.toggles.screen and paused is None,
                "demo": False, **common}
-        # V14 : le prochain métro (si on l'a allumé) et les rendez-vous du jour (La frise)
-        if dev.clock_options.show_metro:
+        # V14 : le prochain métro (si on l'a allumé) et les rendez-vous du jour (La frise) ; le nom de la station (1900)
+        # V14 (réglages des cadrans) : ta station (Gare, 1900), la fête du jour et le prochain rendez-vous (Calendrier),
+        # la pluie dans l'heure et le premier départ (Chevet)
+        if p.station:
+            out["station_name"] = p.station.name[:28]
+        if style == "calendar" or "calendar" in mine:
+            out["fete"] = fete_du_jour(now.astimezone(tz))
+        if dev.clock_options.show_metro or style == "alarm":
             out["next_metro"] = await next_metro_view(dev, key)
-        if style == "frise" or "frise" in mine:
+        if style in ("frise", "calendar") or "frise" in mine or "calendar" in mine:
             out["day_events"] = day_events_view(dev, now, tz)
         if (style == "alarm" or dev.clock_options.show_weather) and (p.address or p.station):
             src = p.address or p.station
             raw = await get_weather(src.lat, src.lon)
             wx = weather_view(raw) if raw else None
-            out["weather"] = {k: wx.get(k) for k in ("temperature", "icon", "day")} if wx else None
+            out["weather"] = {k: wx.get(k) for k in ("temperature", "icon", "day", "rain_hour")} if wx else None
         # la nuit aussi : un réveil peut avancer si une ligne de l'écran est perturbée (10.0 : n'importe quelle ligne
         # affichée, et dans le fuseau de l'objet)
         if needs_traffic(dev, now, p.timezone) and shown_lines(p):

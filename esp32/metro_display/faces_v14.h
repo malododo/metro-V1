@@ -8,8 +8,6 @@
 //   Journée · La journée en %    : où en est la journée, une barre et ce qu'il reste avant demain
 // Le même dessin est fait par l'appli pour l'aperçu (frontend/src/components/EinkClockV14.tsx).
 
-// les réglages du cadran en train d'être dessiné (drawClockScreen les pose)
-uint8_t gX[5] = {0, 0, 0, 0, 0};
 
 String tempTxt(int c);  // °C ou °F (plus bas, avec les réglages de la famille)
 

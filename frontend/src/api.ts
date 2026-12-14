@@ -85,6 +85,8 @@ export type ClockOptions = {
   words_lang?: "fr" | "en";
   days_lang?: "fr" | "en";
   auto_face?: "off" | "day" | "hour";
+  station_1900?: boolean; // V14 (famille 1900) : le nom de ta station sous l'heure
+  msg_1900?: boolean; // … et le message du téléphone à la place de la date
   mine?: ClockStyle[] | null; // V13 : « Mes cadrans », dans l'ordre (absent : la liste de départ, voir mineOrDefault)
 };
 // 10.0 : ce qu'un cadran règle pour lui seul (absent : comme les autres cadrans)
@@ -94,7 +96,7 @@ export type FaceBg = "tiles" | "plain";
 export type FaceBulbs = "fill" | "one";
 // V13 (10/12) : bg (La plaque : sur le carrelage ou sur un mur uni), bulbs (L'indicateur : les ampoules se remplissent, ou une seule)
 export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null; bg?: FaceBg | null; bulbs?: FaceBulbs | null;
-  x?: number[] | null; // V14 : les 5 réglages des nouveaux cadrans (src/clockSettings.ts : V14_SETTINGS)
+  x?: number[] | null; // V14 : les réglages propres à chaque cadran (src/clockSettings.ts : FACE_SETTINGS)
   date_long?: boolean | null; // V14 : la date en entier ou courte
 };
 // Les épaisseurs que chaque cadran sait dessiner (l'objet : clock_alarm.h), et ceux qui ont un séparateur
@@ -106,6 +108,7 @@ export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
   epure: ["fin", "normal", "gras"],
   words: ["normal", "gras"],
   poster: ["normal", "gras"],
+  stack: ["normal", "gras"], // V14 (maquette Empilé : « Épaisseur »)
 };
 export const FACE_SEP: ClockStyle[] = ["digital", "classic", "dots", "sun", "alarm"];
 export const FACE_DATE: ClockStyle[] = ["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"];
