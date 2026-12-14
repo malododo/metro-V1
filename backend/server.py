@@ -5267,6 +5267,20 @@ async def line_stations(line_id: str):
 from transit import device_api_url, line_neighbors, route_tables, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
+async def prim_stop_of(station_id: str, line_id: str) -> str:
+    """V14 (bug du 14/12 : « Fiche horaire indisponible » à Rome, ligne 2) : depuis V12.0.6, la recherche donne les stations
+    d'Île-de-France sous l'identifiant de l'index du serveur (« idfmap:IDFM:71408 »), que PRIM ne connaît pas. Les
+    directions et les lignes le traduisaient, mais pas la fiche horaire, les trains ni les arrêts voisins : PRIM répondait
+    « inconnu », d'où la fiche vide. → la zone d'arrêt PRIM de cette ligne (idf_stop_for_line, gardée 7 jours)."""
+    if not station_id.startswith("idfmap:"):
+        return station_id
+    ix = stop_index("idf")
+    st = ix.stations.get(station_id.split(":", 1)[1]) if ix is not None else None
+    if st:
+        return await idf_stop_for_line(Station(id=station_id, name=st.get("name", ""), lat=st["lat"], lon=st["lon"]), Line(id=line_id, code=""))
+    return await resolve_idfmap(station_id, "", None, None)
+
+
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
     """Les passages prévus d'une journée : (secondes depuis minuit, terminus), et la source. GtfsLoading pendant la
     première lecture d'un réseau ; une exception si la source ne répond pas."""
@@ -5282,6 +5296,7 @@ async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tupl
         data = await navitia_get(cov, f"/stop_areas/{sid}/lines/{line_id.split(':', 2)[2]}/stop_schedules", params)
         src = "navitia"
     else:
+        station_id = await prim_stop_of(station_id, line_id)
         data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/stop_schedules", params)
         src = "prim"
     out: list[tuple[int, str]] = []
@@ -5324,6 +5339,11 @@ async def line_trains(station_id: str, line_id: str, direction: str = "", group:
         return {"demo": True, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": [{"direction": "Saint-Germain-en-Laye", "stops": stops, "trains": trains}]}
     key = f"rs:{station_id}:{line_id}:{when.strftime('%Y%m%dT%H%M')}:{count}"
     data = cache_get(key)
+    try:
+        station_id = await prim_stop_of(station_id, line_id)  # V14 : « idfmap: » → la zone d'arrêt PRIM
+    except Exception as e:  # noqa: BLE001
+        logger.warning("trains idfmap %s: %s", station_id, e)
+        raise HTTPException(502, "Trains unavailable")
     if data is None:
         try:
             data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/route_schedules",
@@ -5355,6 +5375,7 @@ async def line_neighbors_api(station_id: str, line_id: str, direction: str = "",
         return c
     now = datetime.now(PARIS)
     try:
+        station_id = await prim_stop_of(station_id, line_id)  # V14 : « idfmap: » → la zone d'arrêt PRIM
         data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/route_schedules",
                               {"from_datetime": now.strftime("%Y%m%dT%H%M00"), "items_per_schedule": 1, "data_freshness": "base_schedule", "depth": 1})
     except Exception as e:  # noqa: BLE001
