@@ -7332,14 +7332,16 @@ TRIAL_SWEEP_EVERY = 6 * 3600
 _trial_sweep_last: dict[str, dict] = {}
 
 
-def trial_sweep_nets() -> List[str]:
-    """Les réseaux des 30 plus grandes villes encore à l'essai (Marseille, Aix, Strasbourg, Grenoble…)."""
-    big = [n for *_x, nets in realtime.TOP30 for n in nets]
-    return [n for n in dict.fromkeys(big) if (LISTED_NETWORKS.get(n) or {}).get("rt_trial") and LISTED_NETWORKS[n].get("center")]
+def trial_sweep_nets(small: bool = False) -> List[str]:
+    """Les réseaux encore à l'essai : ceux des 30 plus grandes villes (Marseille, Aix, Strasbourg, Grenoble…), ou
+    avec small=True ceux des autres villes (Niort, Caen, Perpignan…)."""
+    big = list(dict.fromkeys(n for *_x, nets in realtime.TOP30 for n in nets))
+    pool = [n for n in LISTED_NETWORKS if n not in big] if small else big
+    return [n for n in pool if (LISTED_NETWORKS.get(n) or {}).get("rt_trial") and LISTED_NETWORKS[n].get("center")]
 
 
 async def trial_sweep(nets: Optional[List[str]] = None) -> dict:
-    for net in nets or trial_sweep_nets():
+    for net in nets if nets is not None else trial_sweep_nets():
         try:
             r = await asyncio.wait_for(live_check(net), 240)
             _trial_sweep_last[net] = {"at": time.time(), "live": r.get("live_total", 0),
@@ -7351,11 +7353,16 @@ async def trial_sweep(nets: Optional[List[str]] = None) -> dict:
 
 async def trial_sweep_loop():
     await asyncio.sleep(300)  # après le démarrage (la carte se prépare d'abord)
+    small_at = 0.0
     while True:
         h = datetime.now(PARIS).hour
-        if 7 <= h < 21:  # la nuit, pas de tram : un flux sans minutes ne prouverait rien
+        if 7 <= h < 21:  # la nuit, pas de bus : un flux sans minutes ne prouverait rien
             try:
                 await trial_sweep()
+                # les autres villes à l'essai : une fois par jour (en journée), une ville après l'autre
+                if time.time() - small_at > 20 * 3600 and 9 <= h < 18:
+                    small_at = time.time()
+                    await trial_sweep(trial_sweep_nets(small=True))
             except Exception as e:  # noqa: BLE001
                 logger.info("trial_sweep: %s", e)
         await asyncio.sleep(TRIAL_SWEEP_EVERY if 7 <= h < 21 else 3600)
@@ -7364,7 +7371,7 @@ async def trial_sweep_loop():
 @api_router.get("/realtime/trial-sweep", include_in_schema=False)
 async def trial_sweep_state():
     """Diagnostic (rien de secret) : le dernier passage de la sonde sur les grandes villes à l'essai."""
-    return {"nets": trial_sweep_nets(), "last": _trial_sweep_last}
+    return {"nets": trial_sweep_nets(), "small": trial_sweep_nets(small=True), "last": _trial_sweep_last}
 
 
 @api_router.get("/realtime/coverage")

@@ -31,7 +31,7 @@ celle qui répond suffit.
 | 11 | Strasbourg | **à l'essai** (SIRI CTS, clé `CTS_API_TOKEN`) | direct si la clé est sur le serveur et acceptée |
 | 12–14, 16–19, 21–25, 27–30 | Rouen, Avignon, Montpellier, Saint-Étienne, Rennes, Tours, Béthune, Metz, Nancy, Orléans, Clermont-Ferrand, Bayonne, Dijon, Angers, Le Havre, Le Mans | direct | direct |
 | 15 | Grenoble | **à l'essai** (ancienne adresse) | direct si la nouvelle adresse répond |
-| 20 | Valenciennes | **à l'essai** (GTFS-RT enRoute) | direct si le flux répond ; sinon, le flux SIRI publié en juillet 2026 (à brancher) |
+| 20 | Valenciennes | **à l'essai** (GTFS-RT enRoute : il est vide, 15 octets) | SIRI d'enRoute branché (RequestorRef `open-data`) : direct quand la sonde voit des minutes |
 | 26 | Mulhouse | **à l'essai** | direct : le flux est en ligne à 100 % ces 30 derniers jours d'après le Point d'accès national (proxy transport.data.gouv.fr, courses en direct) |
 
 Avant : 25 sur 30 en direct d'après le code. Après : jusqu'à 30 sur 30, **seulement quand la sonde le voit** — la page
@@ -41,13 +41,26 @@ ne l'affirmera pas avant.
 
 | Ville | À faire | Où |
 |---|---|---|
-| Strasbourg | Vérifier que `CTS_API_TOKEN` est bien dans les secrets du serveur. Sinon, demander un jeton par e-mail à la CTS. | open-data@cts-strasbourg.fr (page « Open data » du site de la CTS) |
+| Strasbourg | Rien : `CTS_API_TOKEN` est déjà sur le serveur (Malo, 14/12). | — |
 | Lyon | Rien si `GRANDLYON_LOGIN` / `GRANDLYON_PASSWORD` sont déjà sur le serveur (la page Temps réel le dit). | — |
 | Marseille, Aix | Rien : SIRI ouvert (RequestorRef `open-data`), limité à 10–20 requêtes par minute. | — |
 | Grenoble, Mulhouse | Rien : sans clé. | — |
-| Valenciennes | Rien pour le flux actuel. Si la sonde ne le voit pas, le flux SIRI de juillet 2026 demandera peut-être une inscription (à vérifier sur sa page du Point d'accès national). | transport.data.gouv.fr |
+| Valenciennes | Rien : SIRI ouvert (`open-data`). | — |
 
 ## À vérifier après la mise en ligne
 
 1. Le lendemain, la page Temps réel (ou `/api/realtime/trial-sweep`) : pour chaque ville, `live` > 0 ?
 2. Une ville toujours à 0 : `/api/realtime/live-check?net=<réseau>` donne l'erreur (adresse, format, clé).
+
+## Les plus petites villes (recherche du 14/12 au soir)
+
+| Réseau | Trouvé | Fait |
+|---|---|---|
+| Niort · Tanlib | SIRI de Nouvelle-Aquitaine Mobilités (Okina), RequestorRef `opendata`, disponible ~96 % | Branché, à l'essai |
+| Valenciennes | voir plus haut | Branché, à l'essai |
+| Les autres villes à l'essai (Caen, Perpignan, La Rochelle, Chambéry, Lorient, Arras, Blois, Carcassonne, Tarbes, Auxerre) | flux déjà déclarés | La sonde y passe maintenant une fois par jour (9 h–18 h) : elles passent en direct toutes seules si le flux marche |
+| Pau · Idelis | SIRI (SOAP), ouvert à tous **après création d'un compte** sur api.idelis.fr | À faire par Malo : créer le compte, me donner le type d'accès ; je le branche ensuite |
+| Montbéliard · évolitY | SIRI, **inscription obligatoire** par e-mail (contact.evolity@moventia.net) | À faire par Malo |
+| Besançon · Ginko | un SIRI annoncé, mais son adresse n'est pas publiée (fichier de 116 octets) | À demander à Grand Besançon Métropole |
+| Bourg-en-Bresse · Rubis | seulement la position des bus (pas de minutes) | Rien à brancher pour l'instant |
+| Limoges, Annecy, Belfort, Colmar, Douai, Nevers, Saint-Quentin, Monaco, Ajaccio, Bastia, Périgueux, Brive, Montauban, Mâcon, Chalon | aucun flux temps réel publié | Horaires prévus seulement |

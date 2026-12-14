@@ -308,3 +308,13 @@ def test_v14_grandes_villes_a_lessai():
     assert all(NETWORKS[n].get("center") for n in trial)
     urls = [s["url"] for s in rt.rt_sources(NETWORKS["grenoble"]["rt"], {})]
     assert urls[0].startswith("https://data.mobilites-m.fr/api/gtfs-rt/SEM/") and len(urls) == 2
+
+
+def test_v14_siri_valenciennes_niort():
+    """V14, point 12 : le flux GTFS-RT de Transvilles est vide (15 octets) ; son SIRI (Ara d'enRoute, RequestorRef
+    « open-data ») est branché. Niort (Tanlib) : SIRI de Nouvelle-Aquitaine Mobilités (Okina), « opendata »."""
+    v = rt.siri_config(NETWORKS["valenciennes"], {})
+    assert v["url"] == "https://ara-api.enroute.mobi/transvilles/siri" and v["requestor"] == "open-data" and v["enabled"]
+    n = rt.siri_config(NETWORKS["niort"], {})
+    assert "datasetId=CA_DU_NIORTAIS" in n["url"] and n["requestor"] == "opendata" and NETWORKS["niort"]["rt_trial"]
+    assert rt.network_state("niort", NETWORKS["niort"], {}, {}) == ("soon", "trial")  # en direct seulement une fois vu

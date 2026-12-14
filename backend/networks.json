@@ -717,7 +717,13 @@
       "https://www.data.gouv.fr/api/1/datasets/r/982e0826-4118-42d9-9b73-c3d3b455cd4f"
     ],
     "rt": "https://ara-api.enroute.mobi/transvilles/gtfs",
-    "rt_trial": true
+    "rt_trial": true,
+    "siri": {
+      "url": "https://ara-api.enroute.mobi/transvilles/siri",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 10
+    }
   },
   "troyes": {
     "label": "Troyes · TCAT",
@@ -777,7 +783,14 @@
     "static": [
       "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/d724a6df-7dc4-4b2d-be15-fc8b1d52c8ea"
-    ]
+    ],
+    "siri": {
+      "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS",
+      "kind": "soap",
+      "requestor": "opendata",
+      "rate": 10
+    },
+    "rt_trial": true
   },
   "angouleme": {
     "label": "Angoulême · Möbius",
