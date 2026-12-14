@@ -1,16 +1,16 @@
 // Réglages › Horloge › « Réglages de ce cadran » (V14, point 3, maquette validée le 13/12) : l'aperçu du cadran en haut,
 // qui suit les réglages, puis ce que CE cadran règle pour lui seul (épaisseur, séparateur, fond, ampoules, chiffres,
 // graduations, lune). Ce qui marche sur tous les cadrans d'une famille (date, météo, réveil, couleurs…) est dans
-// « Réglages de la famille ». Une couleur par réglage, la même partout (src/clockSettings.ts).
-import { useLocalSearchParams, useRouter } from "expo-router";
+// « Réglages de la famille », sur la page Horloge (pas ici : on y est déjà passé). Une couleur par réglage, la même partout (src/clockSettings.ts).
+import { useLocalSearchParams } from "expo-router";
 import React from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { CLOCK_FAMILIES, CLOCK_STYLES, clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_WEIGHTS, FaceOptions, faceOptions } from "@/src/api";
+import { CLOCK_STYLES, clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_WEIGHTS, FaceOptions, faceOptions } from "@/src/api";
 import { FaceThumb } from "@/src/components/ClockFaces";
-import { Group, MenuRow, Row, SubPage, ToggleRow } from "@/src/components/IosList";
+import { Group, MenuRow, SubPage, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { BG_OPTIONS, BULB_OPTIONS, FACE_SETTINGS, FaceSetting, NUMERAL_OPTIONS, SEP_OPTIONS, SET_TINT, TICK_OPTIONS, WEIGHT_LABEL } from "@/src/clockSettings";
+import { BG_OPTIONS, BULB_OPTIONS, FACE_SETTINGS, FaceSetting, NUMERAL_OPTIONS, SEP_OPTIONS, TICK_OPTIONS, WEIGHT_LABEL } from "@/src/clockSettings";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -18,7 +18,6 @@ import { useMetro } from "@/src/useMetro";
 export default function FaceSettings() {
   const m = useMetro();
   const s = useStyles();
-  const router = useRouter();
   const { width: screenW } = useWindowDimensions();
   const params = useLocalSearchParams<{ style?: string }>();
   const style = (CLOCK_STYLES.some((c) => c.style === params.style) ? params.style : m.clockStyle) as ClockStyle;
@@ -68,7 +67,6 @@ export default function FaceSettings() {
     const l = list.filter((z) => z.group === g);
     return l.length ? <Group title={g} key={g}>{l.map(row)}</Group> : null;
   };
-  const famLabel = CLOCK_FAMILIES.find((f) => f.key === face.family)?.label ?? "";
   const w = Math.round(Math.min(screenW - 72, 360));
 
   return (
@@ -84,9 +82,6 @@ export default function FaceSettings() {
       ) : (
         <Text style={s.none} testID="face-none">{t("Ce cadran n’a pas de réglage à lui seul : la date, la météo et les couleurs sont dans les réglages de sa famille.")}</Text>
       )}
-      <Group>
-        <Row icon="layout-grid" tint={SET_TINT.family} label={`${t("Réglages de la famille")} ${t(famLabel)}`} onPress={() => router.push({ pathname: "/reglages/famille", params: { family: face.family, style } } as any)} testID="face-to-family" />
-      </Group>
     </SubPage>
   );
 }
