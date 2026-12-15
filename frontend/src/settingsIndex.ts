@@ -88,6 +88,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Apparence", "Thème sombre", "moon", C.indigo, "/reglages/apparence", "sombre dark nuit clair automatique"),
   E("telephone", "Apparence", "Couleur", "palette", C.blue, "/reglages/couleur", "couleur accent bleu rose vert ma ligne pastilles"),
   E("telephone", "Apparence", "Police", "type", C.gray, "/reglages/police-appli", "police de l'appli ecriture caracteres inter manrope"),
+  E("telephone", "Apparence", "Fond de l’accueil", "map", C.teal, "/reglages/fond-accueil", "fond de l accueil plan de metro cercle bandeau bleu entete lignes intensite ville"),
   E("telephone", "Apparence", "Icône", "app-window", C.gray, "/reglages/icone", "icone logo appli saison noel ete"),
   E("telephone", "Apparence", "Langue", "languages", C.blue, "/reglages/langue", "langue language idioma lingua sprache english espanol portugues russe hindi chinois nederlands turkce japonais coreen traduction"),
   E("telephone", "L’appli", "Accessibilité", "accessibility", C.blue, "/reglages/accessibilite", "accessibilite gros texte taille police lisible contraste animations vibrations lecteur d'ecran malvoyant"),

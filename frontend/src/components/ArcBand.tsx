@@ -10,7 +10,9 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
-export const ARC_RATIO = 0.775; // le rayon du cercle : 0,775 × la largeur (un cercle de 1,55 fois la largeur)
+// V14 (15/12, maquette « les angles du bas moins arrondis », Malo : 2,4) : un cercle de 2,4 fois la largeur (avant 1,55) :
+// le bas est plus plat, les côtés tombent moins
+export const ARC_RATIO = 1.2; // le rayon du cercle : 1,2 × la largeur
 export const ARC_ALONG_CARD = 27; // Mes transports : le bleu descend de 27 points le long des côtés de la carte
 const SIDE = 16; // la marge de la page : le bord de la carte (et de la pilule) est à 16 points du bord de l'écran
 
@@ -23,7 +25,7 @@ export const arcRise = (w: number, dx: number) => {
 /** Mes transports : de combien la première carte remonte sur le bandeau (pour que le bleu la longe de 27 points) */
 export const arcOverlap = (w: number) => Math.round(ARC_ALONG_CARD + arcRise(w, w / 2 - SIDE));
 
-export function ArcBand({ width, height, top, bottom, flat = false, glow, id }: {
+export function ArcBand({ width, height, top, bottom, flat = false, glow, plan, id }: {
   width: number;
   height: number;
   top: string;
@@ -31,6 +33,8 @@ export function ArcBand({ width, height, top, bottom, flat = false, glow, id }: 
   /** Mon écran : le bas plat sous la pilule, l'arc seulement aux deux coins */
   flat?: boolean;
   glow?: { cx: number; cy: number; r: number; color: string };
+  /** V14 (« le plan de métro en fond du bleu ») : le plan des lignes, en blanc très léger, à la place du rond clair */
+  plan?: { others: string; strong: string; dots: { x: number; y: number }[]; alpha: number; strongAlpha: number } | null;
   id: string;
 }) {
   if (width <= 0 || height <= 0) return null;
@@ -57,7 +61,17 @@ export function ArcBand({ width, height, top, bottom, flat = false, glow, id }: 
         </Defs>
         <G clipPath={`url(#${id}-c)`}>
           <Rect x="0" y="0" width={w} height={h} fill={`url(#${id}-g)`} />
-          {glow ? <Circle cx={glow.cx} cy={glow.cy} r={glow.r} fill={glow.color} /> : null}
+          {plan ? (
+            <>
+              {plan.others ? <Path d={plan.others} stroke="#FFFFFF" strokeOpacity={plan.alpha} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+              {plan.strong ? <Path d={plan.strong} stroke="#FFFFFF" strokeOpacity={plan.strongAlpha} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+              {plan.dots.map((p, i) => (
+                <Circle key={i} cx={p.x} cy={p.y} r={3} fill="#FFFFFF" fillOpacity={Math.min(1, plan.strongAlpha + 0.18)} />
+              ))}
+            </>
+          ) : glow ? (
+            <Circle cx={glow.cx} cy={glow.cy} r={glow.r} fill={glow.color} />
+          ) : null}
         </G>
       </Svg>
     </View>

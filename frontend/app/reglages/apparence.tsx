@@ -9,6 +9,7 @@ import { Text } from "@/src/components/TText";
 import { APP_FONTS } from "@/src/appFonts";
 import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { IconRow } from "@/src/components/AppRows";
+import { useHomeBg } from "@/src/homeBg";
 import { getLangPref, LANG_LABEL, langOf, phoneLocale, t, useLang } from "@/src/i18n";
 import { ACCENTS, fonts, makeStyles, setThemePreference, useAppearance, useTheme } from "@/src/theme";
 
@@ -22,6 +23,7 @@ export default function Appearance() {
   useLang();
   const font = APP_FONTS.find((f) => f.key === appFont) ?? APP_FONTS[0];
   const auto = preference === "auto";
+  const homeBg = useHomeBg();
 
   return (
     <SubPage title="Apparence" testID="settings-appearance">
@@ -37,6 +39,8 @@ export default function Appearance() {
       <Group>
         <Row testID="row-color" icon="palette" tint={TINT.blue} label="Couleur" value={ACCENTS[accent]?.label} onPress={() => router.push("/reglages/couleur" as any)} />
         <Row testID="row-font" icon="type" tint={TINT.gray} label="Police" value={font.label} onPress={() => router.push("/reglages/police-appli" as any)} />
+        {/* V14 (maquette « le plan de métro en fond du bleu ») : la seule ligne ajoutée à la page */}
+        <Row testID="row-home-bg" icon="map" tint={TINT.teal} label="Fond de l’accueil" value={t(homeBg.mode === "plan" ? "Plan" : "Cercle")} onPress={() => router.push("/reglages/fond-accueil" as any)} />
         <IconRow />
         <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue" as any)} />
       </Group>

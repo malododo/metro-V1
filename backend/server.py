@@ -4388,6 +4388,35 @@ async def map_networks():
     return {"networks": out}
 
 
+_HOME_PLAN: "OrderedDict[str, tuple]" = OrderedDict()
+
+
+@api_router.get("/home/plan")
+async def home_plan(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), net: Optional[str] = None):
+    """V14 (accueil, « le plan de métro en fond du bleu ») : le plan du métro (ou du tram) autour de chez soi, en petit,
+    pour le fond du bandeau. `net` : la ville choisie dans Réglages › Apparence › Fond de l'accueil (sinon celle du point).
+    Une ville choisie loin du point : le plan est centré sur la ville. Vide tant que la carte de la ville se prépare."""
+    import gzip
+    import homeplan
+    pick = homeplan.plan_net(networks_at(lat, lon), HEAVY_NETWORKS, net)
+    if not pick or pick not in NETWORKS:
+        return {"net": None, "city": None, "mode": None, "lines": [], "stations": [], "loading": False}
+    n = NETWORKS[pick]
+    clat, clon = (lat, lon) if pick in networks_at(lat, lon) else tuple(n["center"])
+    key = f"{pick}:{clat:.2f}:{clon:.2f}"
+    hit = _HOME_PLAN.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    gz, _ = await _network_payload(*n["center"])
+    data = await asyncio.to_thread(lambda: json.loads(gzip.decompress(gz)))
+    plan = await asyncio.to_thread(homeplan.build_plan, data.get("features") or [], round(clat, 2), round(clon, 2))
+    out = {"net": pick, "city": n.get("city") or n.get("label"), "center": [round(clon, 2), round(clat, 2)], **plan, "loading": bool(data.get("loading"))}
+    _HOME_PLAN[key] = (time.time() + (60 if out["loading"] else 6 * 3600), out)
+    while len(_HOME_PLAN) > 60:
+        _HOME_PLAN.popitem(last=False)
+    return out
+
+
 @api_router.get("/map/line/{line_id:path}")
 async def map_line(line_id: str, z: float = 13):
     """Le tracé entier d'une ligne (« line:IDFM:C01382 », « gtfs:nice:T1 ») : pour la montrer seule ou y faire avancer une

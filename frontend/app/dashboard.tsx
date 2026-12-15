@@ -15,6 +15,7 @@ import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Link
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { ArcBand, arcOverlap } from "@/src/components/ArcBand";
+import { planPaths, useHomeBg, useHomePlan } from "@/src/homeBg";
 import { Text } from "@/src/components/TText";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
@@ -33,7 +34,7 @@ import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Image as ExpoImage } from "expo-image";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, pictureSource, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, pictureSource, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { C as TC } from "@/src/components/ShortcutTiles";
@@ -952,6 +953,16 @@ export default function Dashboard() {
   // V10.5 : chaque page a son en-tête, qui glisse avec elle ; celui du Téléphone est dans le bandeau
   const band = visibleBlocks[0] === "journey";
   const hasLines = phoneLineRows(v, phoneHome).length > 0;
+  // V14 (« le plan de métro en fond du bleu ») : Réglages › Apparence › Fond de l'accueil (src/homeBg.ts)
+  const homeBg = useHomeBg();
+  const planOn = band && homeBg.mode === "plan";
+  const planQ = useHomePlan(homeAddress(device), homeBg.net, planOn);
+  const myCodes = homeBg.mine ? phoneLineRows(v, phoneHome).map((e: any) => String(e.line.code)).join(",") : "";
+  const planDraw = useMemo(() => {
+    if (!planOn) return null;
+    const p = planPaths(planQ.data, bandBox.w, bandBox.h, new Set(myCodes ? myCodes.split(",") : []));
+    return p ? { ...p, alpha: homeBg.intensity === "marquee" ? 0.24 : 0.14, strongAlpha: homeBg.intensity === "marquee" ? 0.55 : 0.4 } : null;
+  }, [planOn, planQ.data, bandBox.w, bandBox.h, myCodes, homeBg.intensity]);
   const onBand = band ? colors.onBrandPrimary : null;
   const journeyBlock = (
         <Appear delay={60}>
@@ -970,7 +981,7 @@ export default function Dashboard() {
               <>
                 {/* V10.5 (maquette C3) : dégradé de la couleur de l'appli, du plus clair en haut au plus foncé en bas */}
                 {/* V14 (point 2, maquette validée le 13/12) : le bas du bleu en arc de cercle (src/components/ArcBand.tsx) */}
-                <ArcBand id="qh-band-phone" width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} bottom={mixHex(colors.brandPrimary, "#000000", 0.1)} glow={{ cx: bandBox.w - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }} />
+                <ArcBand id="qh-band-phone" width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} bottom={mixHex(colors.brandPrimary, "#000000", 0.1)} glow={{ cx: bandBox.w - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }} plan={planDraw} />
                 <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
                 <View style={s.bandHeader}>{header(colors.onBrandPrimary, true, true, "Mes transports")}</View>
               </>
