@@ -1,6 +1,7 @@
 // V13 (point 32, maquette C3 « Réglages › La maison ») : l'objet est dans l'entrée, pour toute la maison. Chacun garde
 // son téléphone et ses trajets ; on choisit ce que l'objet montre : les départs du matin de chacun (ses réveils de
 // trajet), qui rentre (« Prévenir la maison » sur un trajet vers Maison), et un petit bip au départ.
+import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -60,7 +61,8 @@ export default function HousePage() {
 
   return (
     <SubPage title="La maison" testID="house">
-      <Group footer="Chacun garde son téléphone et ses trajets ; l’objet de l’entrée montre les départs de tous.">
+      {/* V14 (inventaire 6) : plus de phrase sous le bloc */}
+      <Group>
         {people.map((who, i) => {
           const d = depOf(who);
           return (
@@ -77,7 +79,14 @@ export default function HousePage() {
             </Pressable>
           );
         })}
-        <Row label={t("+ Ajouter quelqu’un")} chevron={false} onPress={() => setAdding(true)} testID="house-add" right={<View />} />
+        {/* V14 (inventaire 6) : comme les autres « Ajouter » de l'appli — un rond bleu avec +, le texte en bleu, aligné
+            sur les avatars */}
+        <Pressable onPress={() => setAdding(true)} style={({ pressed }) => [s.person, pressed && { backgroundColor: colors.surfaceTertiary }]} testID="house-add">
+          <View style={[s.avatar, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
+          </View>
+          <Text style={[s.name, { color: colors.brandPrimary }]}>{t("Ajouter quelqu’un")}</Text>
+        </Pressable>
       </Group>
 
       <Group title="Sur l’objet">

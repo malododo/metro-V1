@@ -141,9 +141,7 @@ export default function MessageSettings() {
             </Pressable>
           ) : null}
         </View>
-      ) : (
-        <Text style={s.hint}>{t("L’aperçu suit ce que vous écrivez")}</Text>
-      )}
+      ) : null /* V14 (inventaire 2) : plus de phrase d'aide sous l'aperçu, il se comprend tout seul */}
 
       <View style={[s.card, { backgroundColor: g.card }]}>
         <TextInput
@@ -286,7 +284,6 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
   clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
-  hint: { marginTop: 8, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
   opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },

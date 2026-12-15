@@ -154,7 +154,7 @@ export function Segmented<T extends string>({
   onChange,
   testID,
 }: {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: string; tint?: string }[]; // V14 (inventaire 7) : une petite icône de sa couleur
   value: T;
   onChange: (v: T) => void;
   testID: string;
@@ -188,7 +188,8 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable key={o.value} testID={`${testID}-${o.value}`} onPress={() => onChange(o.value)} style={s.segment} accessibilityRole="button" accessibilityState={{ selected: active }}>
+          <Pressable key={o.value} testID={`${testID}-${o.value}`} onPress={() => onChange(o.value)} style={[s.segment, o.icon ? { flexDirection: "row", gap: 6 } : null]} accessibilityRole="button" accessibilityState={{ selected: active }}>
+            {o.icon ? <Lucide name={o.icon as any} size={15} color={o.tint} /> : null}
             <Text style={[s.segmentLabel, active && s.segmentLabelActive]} numberOfLines={1}>
               {t(o.label)}
             </Text>

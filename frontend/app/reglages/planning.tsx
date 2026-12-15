@@ -231,37 +231,29 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
       setScreen(edit.slot.screen);
     }
   }, [edit]);
-  const tint = meta(screen).tint;
   const [open, setOpen] = useState<"a" | "b" | null>(null);
   useEffect(() => setOpen(null), [edit]);
   const same = slotDuration(a, b) == null;
   return (
-    <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} testID="slot-sheet">
-      <View style={s.chips}>
-        {choices.map((x) => {
-          const on = screen === x.v;
-          return (
-            <Pressable key={x.v} testID={`slot-screen-${x.v}`} onPress={() => setScreen(x.v)} style={[s.chip, { backgroundColor: on ? x.tint : g.card }]}>
-              <Lucide name={x.icon as any} size={14} color={on ? "#FFFFFF" : colors.muted} />
-              <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(x.label)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {/* V13 (11/12, maquette v13-heure, solution A) : les 4 moments en pilules, puis « Début » et « Fin » en deux lignes ;
-          on touche une heure et une petite roue s'ouvre dessous (par quart d'heure). Plus de grand cadran. */}
-      <View style={[s.presets, { marginTop: 16 }]}>
+    <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} grouped testID="slot-sheet">
+      {/* V14 (inventaire 7) : la pilule de l'appli (fond gris, choix en blanc), chaque choix garde sa petite icône */}
+      <Segmented testID="slot-screen" value={screen} onChange={setScreen} options={choices.map((x) => ({ value: x.v, label: x.label, icon: x.icon, tint: x.tint }))} />
+      {/* V13 (11/12, maquette v13-heure, solution A) : les 4 moments, puis Début et Fin ; on touche une heure et une
+          petite roue s'ouvre dessous (par quart d'heure). V14 (inventaire 7) : les moments sous « Quand » dans un bloc
+          blanc, le choix en bleu ; Début (orange), Fin (rouge) et Durée (violet) en lignes normales d'un bloc blanc. */}
+      <Text style={s.sheetTitle}>{t("Quand")}</Text>
+      <View style={[s.presets, { backgroundColor: g.card }]}>
         {PRESETS.map((p) => {
           const on = p.start === a && p.end === b;
           return (
-            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end), setOpen(null))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
-              <Text style={[s.presetText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(p.label)}</Text>
-              <Text style={[s.presetSub, { color: on ? "rgba(255,255,255,0.85)" : colors.muted }]}>{`${short(p.start)}–${short(p.end)}`}</Text>
+            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end), setOpen(null))} style={[s.preset, { backgroundColor: on ? `${colors.brandPrimary}1F` : colors.surfaceTertiary }]}>
+              <Text style={[s.presetText, { color: on ? colors.brandPrimary : colors.onSurface }]}>{t(p.label)}</Text>
+              <Text style={[s.presetSub, { color: on ? colors.brandPrimary : colors.muted }]}>{`${short(p.start)}–${short(p.end)}`}</Text>
             </Pressable>
           );
         })}
       </View>
-      <View style={[s.times, { backgroundColor: colors.surface, borderColor: colors.divider }]} testID="slot-times">
+      <View style={[s.times, { backgroundColor: g.card }]} testID="slot-times">
         {(["a", "b"] as const).map((k) => {
           const v = k === "a" ? a : b;
           const on = open === k;
@@ -269,10 +261,15 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
           const set = (h: number, m: number) => (k === "a" ? setA : setB)(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
           return (
             <View key={k}>
-              <Pressable onPress={() => setOpen(on ? null : k)} style={[s.timeRow, k === "b" && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]} testID={`slot-${k === "a" ? "start" : "end"}`} accessibilityRole="button">
-                <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t(k === "a" ? "Début" : "Fin")}</Text>
-                <View style={[s.timePill, { backgroundColor: on ? tint + "1F" : colors.surfaceTertiary }]}>
-                  <Text style={[s.timeText, { color: on ? tint : colors.onSurface }]}>{short(v)}</Text>
+              <Pressable onPress={() => setOpen(on ? null : k)} style={s.timeRow} testID={`slot-${k === "a" ? "start" : "end"}`} accessibilityRole="button">
+                <View style={[s.timeIcon, { backgroundColor: k === "a" ? TINT.orange : TINT.red }]}>
+                  <Lucide name="clock" size={17} color="#FFFFFF" />
+                </View>
+                <View style={[s.timeLine, k === "b" && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                  <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t(k === "a" ? "Début" : "Fin")}</Text>
+                  <View style={[s.timePill, { backgroundColor: on ? colors.brandPrimary + "1F" : colors.surfaceTertiary }]}>
+                    <Text style={[s.timeText, { color: on ? colors.brandPrimary : colors.onSurface }]}>{short(v)}</Text>
+                  </View>
                 </View>
               </Pressable>
               {on ? (
@@ -288,12 +285,20 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
             </View>
           );
         })}
+        {/* Mission P1.4 (12/12) : début = fin affichait « 24 h », alors que l'objet n'allume jamais un tel moment ; on le
+            dit, et Valider attend une fin différente */}
+        <View style={s.timeRow}>
+          <View style={[s.timeIcon, { backgroundColor: TINT.purple }]}>
+            <Lucide name="clock" size={17} color="#FFFFFF" />
+          </View>
+          <View style={[s.timeLine, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+            <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t("Durée")}</Text>
+            <Text style={[s.durValue, same ? { color: colors.error } : null]} testID="slot-duration" numberOfLines={2}>
+              {same ? t("Choisissez une fin différente") : [slotDuration(a, b), daysText(edit?.slot.days ?? [])].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
+        </View>
       </View>
-      {/* Mission P1.4 (12/12) : début = fin affichait « 24 h », alors que l'objet n'allume jamais un tel moment ; on le dit,
-          et Valider attend une fin différente */}
-      <Text style={[s.durNote, same ? { color: colors.error } : null]} testID="slot-duration">
-        {same ? t("Le début et la fin sont à la même heure : choisissez une fin différente.") : [slotDuration(a, b), daysText(edit?.slot.days ?? [])].filter(Boolean).join(" · ")}
-      </Text>
       <PressableScale testID="slot-save" disabled={same} onPress={() => edit && !same && onSave({ ...edit.slot, start: a, end: b, screen })} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary, opacity: same ? 0.4 : 1 }]}>
         <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
       </PressableScale>
@@ -320,18 +325,21 @@ const PRESETS: { label: string; start: string; end: string }[] = [
 ];
 const useStyles = makeStyles((c) => ({
   dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
-  presets: { flexDirection: "row", gap: 8, marginTop: 10 },
-  times: { marginTop: 14, borderRadius: 16, borderWidth: 1.5, overflow: "hidden" },
-  timeRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 11 },
+  presets: { flexDirection: "row", gap: 8, padding: 8, borderRadius: 22 },
+  sheetTitle: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 22, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  times: { marginTop: 22, borderRadius: 22, overflow: "hidden" },
+  timeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+  timeIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  timeLine: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 14, minHeight: 52, paddingVertical: 8 },
   timeLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17 },
+  durValue: { flexShrink: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   timePill: { borderRadius: 8, paddingHorizontal: 11, paddingVertical: 5 },
   timeText: { fontFamily: fonts.semibold, fontSize: 17, fontVariant: ["tabular-nums"] },
   colon: { fontFamily: fonts.bold, fontSize: 24 },
-  durNote: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: 10 },
   preset: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center", gap: 1 },
   presetText: { fontFamily: fonts.semibold, fontSize: 14 },
   presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
-  save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 26 },
   saveText: { fontFamily: fonts.semibold, fontSize: 17 },
   remove: { alignItems: "center", paddingVertical: 14 },
   removeText: { fontFamily: fonts.regular, fontSize: 16 },
@@ -342,7 +350,4 @@ const useStyles = makeStyles((c) => ({
   hours: { flexDirection: "row", justifyContent: "space-between" },
   hour: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, fontVariant: ["tabular-nums"] },
   note: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  chips: { flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "center" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14.5 },
 }));

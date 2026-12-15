@@ -30,7 +30,7 @@ import { VectorMap, VectorMapHandle } from "@/src/components/VectorMap";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { getLang } from "@/src/i18n";
 import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice, searchRefetch } from "@/src/api";
-import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { measureRect, Rect } from "@/src/components/ZoomPage";
 import { Text, TextInput } from "@/src/components/TText";
@@ -2023,18 +2023,22 @@ function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Journey | 
     haptic("success");
     onDone(ok ? t(`C’est noté : prévenu à ${hhmm(leaveAt)} pour partir.`) : t("Autorisez les notifications pour être prévenu."));
   };
-  const Row = ({ icon, tint, label, sub, value, onChange, testID }: { icon: string; tint: string; label: string; sub: string; value: boolean; onChange: (v: boolean) => void; testID: string }) => (
+  const Row = ({ icon, tint, label, sub, value, onChange, testID }: { icon: string; tint: string; label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; testID: string }) => (
     <ToggleRow icon={icon} tint={tint} label={label} sub={sub} value={value} onChange={onChange} testID={testID} />
   );
   return (
-    <Sheet visible={!!j} title={t("Me prévenir")} onClose={onClose} testID="journey-warn-sheet">
-      <Text style={s.sheetNote}>{`${t("Ma position")} → ${dest} · ${j.dep} → ${j.arr}`}</Text>
-      <View style={{ marginHorizontal: -16 }}>
-        <Row icon="clock" tint="#FF9500" label="Pour partir" sub={t(`${hhmm(leaveAt)} · 3 min avant de partir`)} value={leave} onChange={setLeave} testID="warn-leave" />
-        <Row icon="bell" tint="#007852" label="Pour descendre" sub={last ? t(`Un arrêt avant ${last.to}`) : t("Un arrêt avant la fin")} value={alight} onChange={setAlight} testID="warn-alight" />
-        <Row icon="triangle-alert" tint="#FF3B30" label="Si le trajet change" sub={t("Retard, panne, quai changé")} value={change} onChange={setChange} testID="warn-change" />
+    // V14 (inventaire 8) : la feuille passe en fond gris avec des blocs blancs, comme Personnaliser ; les petites phrases
+    // se raccourcissent ; « Comment » est un petit titre gris au-dessus de la pilule, « Aussi sur mon écran » a son bloc
+    <Sheet visible={!!j} title={t("Me prévenir")} onClose={onClose} grouped testID="journey-warn-sheet">
+      <Text style={s.warnSub} numberOfLines={1}>{`${dest} · ${j.dep} → ${j.arr}`}</Text>
+      <View style={{ marginTop: -18 }}>
+        <Group>
+          <Row icon="clock" tint="#FF9500" label="Pour partir" sub={hhmm(leaveAt)} value={leave} onChange={setLeave} testID="warn-leave" />
+          <Row icon="arrow-down" tint="#34C759" label="Pour descendre" value={alight} onChange={setAlight} testID="warn-alight" />
+          <Row icon="triangle-alert" tint="#FF3B30" label="Si le trajet change" value={change} onChange={setChange} testID="warn-change" />
+        </Group>
       </View>
-      <Text style={[s.sheetHead, { marginTop: 8 }]}>{t("Comment")}</Text>
+      <Text style={s.warnHead}>{t("Comment")}</Text>
       <Segmented
         options={[
           { value: "son", label: t("Son") },
@@ -2045,8 +2049,10 @@ function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Journey | 
         onChange={(v) => setHow(v as typeof how)}
         testID="warn-how"
       />
-      <View style={{ marginHorizontal: -16, marginTop: 8 }}>
-        <Row icon="monitor" tint="#AF52DE" label="Aussi sur mon écran" sub={t("L’objet montre le compte à rebours")} value={obj} onChange={setObj} testID="warn-object" />
+      <View style={{ marginTop: -6 }}>
+        <Group>
+          <Row icon="monitor" tint="#AF52DE" label="Aussi sur mon écran" value={obj} onChange={setObj} testID="warn-object" />
+        </Group>
       </View>
       <PressableScale testID="warn-ok" onPress={save} scaleTo={0.97} style={[s.planSave, { backgroundColor: colors.brandPrimary }]}>
         <Text style={[s.planSaveText, { color: colors.onBrandPrimary }]}>{t("OK")}</Text>
@@ -2534,6 +2540,8 @@ const useStyles = makeStyles((c) => ({
   planSave: { height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", marginTop: 12 },
   planSaveText: { fontFamily: fonts.semibold, fontSize: 16 },
   sheetHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 4 },
+  warnSub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, paddingHorizontal: 4, marginTop: -6 },
+  warnHead: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 24, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   sheetNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, paddingHorizontal: 4 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 14 },

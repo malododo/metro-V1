@@ -21,6 +21,8 @@ const FAQ: [string, string][] = [
   ["Un réveil n’a pas sonné", "Le téléphone doit pouvoir sonner en arrière-plan : vérifiez que les notifications sont permises et que l’économie de batterie ne bloque pas OptiGo. Signalez-le avec le diagnostic du réveil coché : on verra ce qui s’est passé."],
   ["Les minutes sont « prévues », pas en direct", "Certaines lignes n’ont pas de temps réel, ou il manque un moment : l’appli montre alors les horaires prévus. Le point vert à côté des minutes veut dire « en direct »."],
   ["Relier l’objet au Wi-Fi", "Quand l’objet ne trouve pas de Wi-Fi connu, il ouvre le réseau « OptiGo » : rejoignez-le avec le téléphone, puis choisissez votre Wi-Fi dans la page qui s’ouvre. Pour changer de Wi-Fi, maintenez le bouton BOOT de la carte 3 secondes en la rallumant."],
+  // V14 (inventaire 2) : l'explication quittée de la page Dessin
+  ["Un dessin sur l’écran", "Le dessin remplace l’écran habituel pendant la durée choisie, puis tout revient. Touchez « T » pour écrire un mot, puis faites-le glisser. Un appui sur le bouton de l’objet ne l’efface pas : retirez-le depuis Envoyer à l’écran › Dessin."],
   ["Partager un écran avec un proche", "Réglages de l’écran › Famille et partage : invitez la personne, elle règle le même écran depuis son téléphone."],
 ];
 

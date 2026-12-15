@@ -507,8 +507,10 @@ const useStyles = makeStyles((c) => ({
   navLine: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: c.divider },
   back: { height: 44, maxWidth: 140, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
-  partHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 40, marginBottom: -14, paddingHorizontal: 4 },
-  partTitle: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
+  // V14 (inventaire 5) : le titre d'une partie (« Réveils ») est un petit titre gris comme celui d'un groupe (« Son »),
+  // son action à droite sur la même ligne ; la partie colle à son titre comme les lignes d'un groupe
+  partHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 30, marginBottom: -16 },
+  partTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
   lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21.5, color: c.muted },
   action: { marginTop: 16, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },

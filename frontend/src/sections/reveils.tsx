@@ -7,7 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Text as RawText, View } from "react-native";
+import { Pressable, Text as RawText, View } from "react-native";
 
 import { MAX_ALARMS, newAlarm } from "@/src/api";
 import { whyText } from "@/src/alarmHealth";
@@ -87,9 +87,10 @@ export default function AlarmSettings() {
       title="Réveils"
       testID="settings-alarms"
       right={
-        <PressableScale testID="alarm-add" onPress={add} hitSlop={10} style={[s.plus, { backgroundColor: `${colors.brandPrimary}22` }, full && { opacity: 0.35 }]}>
-          <Lucide name="plus" size={20} color={colors.brandPrimary} />
-        </PressableScale>
+        // V14 (inventaire 5) : « Ajouter » en lien bleu à droite du petit titre, comme « Tout effacer » des récents
+        <Pressable testID="alarm-add" onPress={add} hitSlop={10} style={[s.add, full && { opacity: 0.35 }]}>
+          <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter")}</Text>
+        </Pressable>
       }
     >
       {/* V11 (D28, maquette « Réveil : l'état confirmé par l'objet ») : une carte par réveil ; sous un trait, ce que
@@ -130,11 +131,10 @@ export default function AlarmSettings() {
           <PressableScale testID="alarm-empty" onPress={add} style={[s.card, s.empty, { backgroundColor: g.card }]}>
             <Lucide name="alarm-clock" size={28} color={colors.muted} />
             <Text style={s.emptyTitle}>Aucun réveil</Text>
-            <Text style={s.sub}>Touchez « + » pour en créer un.</Text>
+            <Text style={s.sub}>Touchez « Ajouter » pour en créer un.</Text>
           </PressableScale>
         )}
       </View>
-      <Text style={s.foot}>{t("L’objet garde les réveils, même sans Wi‑Fi.")}</Text>
 
       <Group>
         <Row
@@ -189,7 +189,8 @@ export default function AlarmSettings() {
 
 const useStyles = makeStyles((c) => ({
   // 9/12 : le + dans une pastille ronde (comme Horloge d'iOS), et plus d'air entre « Réveils » et la première carte
-  plus: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  add: { paddingHorizontal: 16, paddingBottom: 7 },
+  addText: { fontFamily: fonts.regular, fontSize: 15 },
   list: { marginTop: 16, gap: 10 },
   subRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 2 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingHorizontal: 8, borderRadius: 100 },
@@ -203,7 +204,6 @@ const useStyles = makeStyles((c) => ({
   confirm: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.divider },
   confirmText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, flexShrink: 1 },
   spin: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
-  foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "62%" },
   stateText: { fontFamily: fonts.regular, fontSize: 16 },
 }));

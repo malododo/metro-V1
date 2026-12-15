@@ -187,9 +187,7 @@ export default function InstallerPage() {
             { value: "arduino", label: t("Avec Arduino") },
           ]}
         />
-        <Text style={s.note}>
-          {t(way === "web" ? "Le plus simple : rien à installer, le programme est déjà prêt. Environ 5 minutes." : "Pour ceux qui ont déjà Arduino IDE. Environ 15 minutes.")}
-        </Text>
+        {/* V14 (inventaire 3) : plus de phrase sous le choix, les étapes en dessous disent déjà tout */}
       </View>
 
       {way === "web" ? (
@@ -251,7 +249,6 @@ const useStyles = makeStyles((c) => ({
   okBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#34C759", alignItems: "center", justifyContent: "center" },
   statusTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   statusSub: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted },
-  note: { marginTop: 8, marginHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   step: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   num: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 1 },
   numText: { fontFamily: fonts.bold, fontSize: 14, color: "#FFFFFF" },

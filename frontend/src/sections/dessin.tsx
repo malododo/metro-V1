@@ -266,9 +266,7 @@ export default function Drawing() {
             <Text style={s.clear}>{t("Retirer")}</Text>
           </Pressable>
         </View>
-      ) : (
-        <Text style={s.tipText}>{t("Touchez « T » pour écrire un mot, puis faites-le glisser.")}</Text>
-      )}
+      ) : null /* V14 (inventaire 2) : plus de phrase d'aide sous l'aperçu */}
 
       <View style={[s.card, { backgroundColor: g.card }]}>
         {tools}
@@ -281,7 +279,6 @@ export default function Drawing() {
         </View>
         <PrimaryButton testID="drawing-send" label={sent ?? "Afficher sur l’écran"} loading={busy} disabled={empty} onPress={send} />
       </View>
-      <Text style={s.foot}>{t("Le dessin remplace l’écran habituel pendant ce temps, puis tout revient. Un appui sur le bouton de l’objet ne l’efface pas : retirez-le d’ici.")}</Text>
 
       <OptionSheet
         visible={durOpen}
@@ -352,7 +349,6 @@ export default function Drawing() {
 const useStyles = makeStyles((c) => ({
   canvasWrap: { width: "100%", aspectRatio: 5 / 3 },
   expand: { position: "absolute", right: 8, top: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
-  tipText: { marginTop: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center" },
   onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
@@ -361,7 +357,6 @@ const useStyles = makeStyles((c) => ({
   opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
-  foot: { marginTop: 8, marginHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   wbtn: { flex: 1, height: 36, borderRadius: 100, alignItems: "center", justifyContent: "center" },
   fullRoot: { flex: 1 },
   fullCanvas: { flex: 1, alignItems: "center", justifyContent: "center" },
