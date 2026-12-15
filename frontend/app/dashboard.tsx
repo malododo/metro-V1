@@ -175,7 +175,7 @@ export default function Dashboard() {
     }, [spin]),
   );
   const openSettings = () => {
-    move(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    move(spin, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
     setTimeout(() => router.push("/settings"), 120);
   };
   const cur = screens.findIndex((x) => x.id === device?.device_id);

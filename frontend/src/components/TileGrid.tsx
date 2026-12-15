@@ -8,7 +8,7 @@
 // - « Modifier l'accueil » : un cadre et un « − » sur chaque tuile, un « + » dans les places libres (seul endroit où
 //   l'on ajoute), on glisse directement ; toucher une tuile montre son arc et − / +.
 // Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
-import { RESIZE_SPRING } from "@/src/motion";
+import { DUR, RESIZE_SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -131,7 +131,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
   const hv = useSharedValue(H);
   useEffect(() => {
-    hv.value = reduceMotionNow() ? H : withTiming(H, { duration: 240 });
+    hv.value = reduceMotionNow() ? H : withTiming(H, { duration: DUR.close });
   }, [H, hv]);
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
@@ -613,7 +613,7 @@ function GridTile<K extends string>(p: {
     by.value = move(p.box.y);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
+    lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: DUR.small });
   }, [p.lifted, p.dragging, lift]);
   // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
   // (3 %) puis revient à sa taille, en 0,26 s, sans ressort

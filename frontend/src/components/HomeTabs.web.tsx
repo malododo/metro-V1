@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
-import { spring } from "@/src/motion";
+import { spring, SPRING } from "@/src/motion";
 import { strip } from "@/src/components/HomeSwipe";
 import { tileEditState } from "@/src/tileEdit";
 
@@ -40,7 +40,7 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
   }, []);
   useEffect(() => {
     setSeen((p) => (p.has(index) ? p : new Set([...p, index])));
-    spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
+    spring(x, { toValue: -index * W, useNativeDriver: true, ...SPRING }).start();
   }, [index, W, x]);
 
   // V11 (Q02) : la direction se décide dans les premiers millimètres et ne change plus : 8 px de côté (jusqu'à ~50° de
@@ -88,7 +88,7 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
           const quick = Date.now() - t0.current < 260; // un petit coup rapide
           if ((g.dx < -w * 0.18 || g.vx < -0.3 || (quick && g.dx < -36)) && i < n - 1) to = i + 1;
           else if ((g.dx > w * 0.18 || g.vx > 0.3 || (quick && g.dx > 36)) && i > 0) to = i - 1;
-          spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
+          spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, ...SPRING }).start();
           if (to !== i) {
             haptic("select");
             change(to);

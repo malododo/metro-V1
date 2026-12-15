@@ -47,7 +47,7 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
-import { spring, SPRING } from "@/src/motion";
+import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
@@ -247,7 +247,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   }, [panel, panelY, winH]);
   const closePanel = () => {
     Keyboard.dismiss();
-    Animated.timing(panelY, { toValue: winH, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => (setQ(""), setPanel(false)));
+    move(panelY, { toValue: winH, duration: DUR.close, easing: EASE.in, useNativeDriver: true }).start(() => (setQ(""), setPanel(false)));
   };
   const searchDrag = useSheetDrag({ onDown: () => (Keyboard.dismiss(), setQ(""), setPanel(false)), closeOnDown: () => true, shown: panel ? "search" : null });
   const center = region?.center ?? start;
@@ -1429,7 +1429,7 @@ function useSheetDrag(o: { onUp?: (dy: number) => void; onDown?: (dy: number) =>
           back();
         } else if (down && cb.current.onDown) {
           if (cb.current.closeOnDown()) {
-            Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => cb.current.onDown?.(g.dy));
+            move(y, { toValue: h.current + 60, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start(() => cb.current.onDown?.(g.dy));
           } else {
             haptic("select");
             cb.current.onDown(seen(g.dy));
@@ -1462,7 +1462,7 @@ function useDragToClose(onClose: () => void, shown: string | null) {
       onPanResponderMove: (_e, g) => y.setValue(g.dy > 0 ? g.dy : g.dy / 8),
       onPanResponderRelease: (_e, g) => {
         if (g.dy > h.current / 3 || (g.vy > 0.9 && g.dy > 20)) {
-          Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => close.current());
+          move(y, { toValue: h.current + 60, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start(() => close.current());
         } else back();
       },
       onPanResponderTerminate: back,

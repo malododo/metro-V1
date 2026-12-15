@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
+import { SPRING as APP_SPRING } from "@/src/motion";
 import { HomeSwipeContext, stripHold } from "@/src/components/HomeSwipe";
 
 // `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
@@ -20,7 +21,8 @@ export type HomeTab = { key: string; label: string; icon: string; tint?: string;
 // au-dessus
 export const PILL_TOP = 68;
 
-const SPRING = { damping: 24, stiffness: 220, mass: 0.9 };
+// V14 (point 5, une seule façon de bouger) : le ressort de l'appli (src/motion.ts), qui suit aussi la Vitesse des
+// animations — avant, l'accueil avait le sien (24 / 220 / 0,9)
 
 // V11 (Q02) : le glissement d'un accueil à l'autre passe par la gestion des gestes native (et non plus par le fil
 // JavaScript) : la direction se décide dans les premiers millimètres — 8 px de côté avant 12 px en hauteur : on change
@@ -31,6 +33,7 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
+  const SPRING = { damping: APP_SPRING.damping, stiffness: APP_SPRING.stiffness, mass: 1 }; // un objet simple pour les worklets
   const x = useSharedValue(-index * W);
   const start = useSharedValue(0);
   const cur = useSharedValue(index);

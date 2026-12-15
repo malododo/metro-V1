@@ -91,7 +91,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
       if (still) {
         drag.setValue(stillFrame("sheetY") ?? 0);
         if ((globalThis as any).__STATIC) return fade.setValue(1);
-        return Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+        return Animated.timing(fade, { toValue: 1, duration: DUR.small, useNativeDriver: true }).start();
       }
       drag.setValue(Math.min(700, Dimensions.get("window").height * 0.7));
       Animated.timing(fade, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
