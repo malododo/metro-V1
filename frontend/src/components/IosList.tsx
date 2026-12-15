@@ -121,6 +121,8 @@ export function Row({
   right,
   chevron = true,
   danger,
+  accent,
+  center,
   badge,
   testID,
 }: {
@@ -133,6 +135,8 @@ export function Row({
   right?: React.ReactNode;
   chevron?: boolean;
   danger?: boolean;
+  accent?: boolean; // V14 (5 suite) : libellé bleu de l'appli, comme « Se déconnecter »
+  center?: boolean; // V14 (5 suite) : libellé centré, pour une action seule (« Se déconnecter », « Supprimer le compte »)
   badge?: number; // pastille rouge, comme une mise à jour dans Réglages d'iPhone
   testID?: string;
 }) {
@@ -145,8 +149,8 @@ export function Row({
       {/* 10.0 : rien n'est coupé — le libellé passe à la ligne, et la valeur se met dessous quand les deux ne
           tiennent pas côte à côte */}
       <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 8 }}>
-        <View style={s.labelLine}>
-          <Text style={[s.label, danger && { color: colors.error }]}>{t(label)}</Text>
+        <View style={[s.labelLine, center && { justifyContent: "center" }]}>
+          <Text style={[s.label, center && { flex: 0, textAlign: "center" }, accent && { color: colors.brandPrimary }, danger && { color: colors.error }]}>{t(label)}</Text>
           {value ? <Text style={s.value}>{t(value)}</Text> : null}
         </View>
         {sub ? <Text style={s.sub}>{t(sub)}</Text> : null}

@@ -526,7 +526,7 @@ function Profile() {
 
       {!acc.email_verified ? <VerifyCard acc={acc} /> : null}
 
-      <Group footer={`${acc.email}${acc.email_verified ? ` · ${t("confirmée")}` : ""}`}>
+      <Group>
         <Row testID="account-email" icon="mail" tint={TINT.indigo} label="Adresse e-mail" onPress={() => router.push("/reglages/compte?vue=email" as any)} />
         <Row testID="account-security" icon="key-round" tint={TINT.gray} label="Mot de passe et appareils" onPress={() => router.push("/reglages/compte?vue=securite" as any)} />
         <Row testID="account-backup" icon="cloud" tint={TINT.blue} label="Sauvegarde" value={auto ? "Auto" : "Non"} onPress={() => router.push("/reglages/compte?vue=sauvegarde" as any)} />
@@ -539,14 +539,11 @@ function Profile() {
         <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
       </Group>
 
-      <Pressable testID="account-logout" onPress={() => askLogout(() => router.replace("/"))} style={({ pressed }) => [s.logoutCard, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>
-        <Text style={[s.logout, { color: colors.brandPrimary }]}>{t("Se déconnecter")}</Text>
-      </Pressable>
-      <View style={s.bottom}>
-        <Text testID="account-delete" style={[s.delete, { color: colors.error }]} onPress={() => (setMsg(null), setOld(""), setCode(null), setDelSheet(true))}>
-          {t("Supprimer le compte")}
-        </Text>
-      </View>
+      {/* V14 (inventaire, 5 suite) : les deux actions dans un même bloc blanc, centrées (Malo, 15/12) */}
+      <Group>
+        <Row testID="account-logout" label="Se déconnecter" accent center chevron={false} onPress={() => askLogout(() => router.replace("/"))} />
+        <Row testID="account-delete" label="Supprimer le compte" danger center chevron={false} onPress={() => (setMsg(null), setOld(""), setCode(null), setDelSheet(true))} />
+      </Group>
 
       <Sheet visible={delSheet} title="Supprimer le compte" onClose={() => setDelSheet(false)} testID="account-delete-sheet">
         <Text style={s.note}>
@@ -733,14 +730,10 @@ const useStyles = makeStyles((c) => ({
   perk: { flexDirection: "row", alignItems: "center", gap: 10 },
   perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
   hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
-  bottom: { alignItems: "center", gap: 14, marginTop: 18, paddingBottom: 8 },
-  logout: { fontFamily: fonts.regular, fontSize: 17 },
-  logoutCard: { marginTop: 30, borderRadius: 22, minHeight: 50, alignItems: "center", justifyContent: "center" },
   meCard: { marginTop: 10, borderRadius: 22, overflow: "hidden" },
   meRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   meName: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
   meSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  delete: { fontFamily: fonts.regular, fontSize: 14, paddingVertical: 4 },
   heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
