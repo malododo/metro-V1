@@ -101,77 +101,37 @@ const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Correction
 
 // V13 (point 13) : la page de la V13 comme celle de la V12 (idée 1) — les points forts, puis tout ce qui change, rangé
 // par endroit de l'appli ; les corrections repliées en bas, une ligne courte chacune, le détail en la touchant
+// V14 (maquette « Nouveautés de la V14 », validée le 15/12) : la même page, le contenu de la V14
 const STRONG: { icon: string | null; tint: string; title: string; sub: string }[] = [
-  { icon: "layout-grid", tint: "#FF9500", title: "Des raccourcis qui répondent", sub: "Chaque raccourci montre sa réponse en grand : tes minutes, l’état du trafic, l’heure de partir, la pluie, les vélos… dans un cadre ajusté." },
-  { icon: "route", tint: "#0A84FF", title: "Trajet : une seule page", sub: "Départ, arrivée, l’heure et la réponse au même endroit : on tape directement dans le champ, vos lieux en grandes cases, et « Partez dans 2 min » en grand." },
-  { icon: "alarm-clock", tint: "#FF3B30", title: "L’heure de partir", sub: "Arriver à l’heure : une réponse avec sa marge « Sûr » ou « Juste », le réveil de trajet, et l’objet qui dit quand partir." },
-  { icon: "map", tint: "#34C759", title: "La carte refaite", sub: "Chercher en bas, vos lieux et la station la plus proche ; une station touchée dit « Partez dans 3 min »." },
-  { icon: "clock", tint: "#FF9500", title: "Mes cadrans", sub: "Seulement vos cadrans à faire défiler, et « Ajouter un cadran » comme les widgets de l’iPhone." },
-  { icon: "lamp", tint: "#8E5A2B", title: "La famille 1900", sub: "Trois cadrans d’après les entrées de métro de Guimard : L’entrée, Le cartouche, À aiguilles." },
+  { icon: "search", tint: "#0A84FF", title: "Chercher, partout pareil", sub: "Où allez-vous ?, Trajet et la carte cherchent de la même façon : vos lieux, les stations, les adresses, et la vraie carte dans la fiche d’un lieu." },
+  { icon: "map", tint: "#30B0C7", title: "Le plan de métro en fond", sub: "Le bleu de Mes transports montre les lignes autour de chez vous, les vôtres un peu plus marquées. Ou le cercle, au choix." },
+  { icon: "clock", tint: "#FF9500", title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, une page par famille, et six nouveaux cadrans : La ligne, Le temps qui passe, Mots croisés, Le ticket, La frise, La journée en %." },
+  { icon: "route", tint: "#5856D6", title: "Trajet : le détail et Me prévenir", sub: "Le détail d’un trajet dans une feuille, et une alerte pour partir, pour descendre, ou si le trajet change." },
+  { icon: "radio", tint: "#34C759", title: "Le direct dans plus de villes", sub: "Marseille, Strasbourg, Grenoble, Valenciennes, Mulhouse, Niort : leurs minutes en direct dès que leur réseau répond." },
+  { icon: "shield-check", tint: "#8E8E93", title: "Votre compte, mieux protégé", sub: "Se déconnecter n’oublie plus rien du compte sur le téléphone ; supprimer son compte se fait avec un code reçu par e-mail." },
 ];
 const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] = [
-  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Les raccourcis redessinés, dans un cadre ajusté", "Changer la taille : un cadre bleu, droit à la bonne taille", "Les raccourcis gardent leur place, cases vides comprises", "Un raccourci lâché se pose simplement, sans rebond", "La liste suit la pilule de plus près", "La nuit : un bandeau, et « Voir maintenant »"] },
-  { name: "Horloge", icon: "clock", tint: "#FF9500", items: ["« Mes cadrans » : seulement les vôtres, dans le cadre en noyer", "« Ajouter un cadran » : chercher, les familles, faire glisser", "L’appui long sur l’objet fait le tour de vos cadrans"] },
-  { name: "Maison", icon: "house", tint: "#34C759", items: ["Régler une case : une demi-feuille, l’écran reste visible au-dessus", "La case change de taille sous vos yeux"] },
-  { name: "Itinéraire et réveils", icon: "route", tint: "#0A84FF", items: ["Trajet : une seule page, on tape directement dans le champ", "Vos lieux en grandes cases, avec le temps pour y aller", "L’heure de départ ou d’arrivée se règle dans la page", "Une réponse conseillée, avec sa marge « Sûr » ou « Juste »", "La carte du trajet en vignette, à agrandir", "Le réveil de trajet : réveil et départ calculés ensemble", "La maison : qui part le matin, qui rentre le soir"] },
-  { name: "La carte", icon: "map", tint: "#34C759", items: ["En bas : chercher, vos lieux et la station la plus proche", "Une station touchée dit quand partir ; tirée vers le haut, tous ses passages", "Prévenir avant le passage, d’un toucher", "« Sur la carte » et Réglages › Carte", "Le trajet : la feuille se descend jusqu’à sa pilule", "Jusqu’à 120 images par seconde, sans accroc"] },
-  { name: "Mon écran", icon: "monitor", tint: "#0A84FF", items: ["Le panneau de départ : « Partez dans 6 min », puis « C’est l’heure »", "Pourquoi le réveil a sonné plus tôt", "Les départs de la maison le matin, et qui rentre le soir", "Plus de raccourci Météo : l’écran l’affiche déjà"] },
-  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Un geste à la fois : les feuilles et « tirer pour mettre à jour »", "Glisser d’un écran à l’autre, sans à-coups"] },
-  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["Plus légers : 10 lignes, un bandeau s’il y a un souci", "Mes écrans : l’état de chaque écran, Régler, Partager, Retirer", "La langue rangée dans Apparence"] },
+  { name: "Recherche", icon: "search", tint: "#0A84FF", items: ["Une seule recherche pour Où allez-vous ?, Trajet et la carte", "La vraie carte dans la fiche d’un lieu", "Plus d’arrêts de bus en double dans les résultats"] },
+  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Le bas du bleu en arc, plus plat", "Le plan de métro en fond, ou le cercle", "« Où allez-vous ? » toujours en haut", "Autour de moi se range avec sa voisine", "Une ligne en souci et la tuile Trafic en orange, ensemble", "Le dessin d’un raccourci suit sa taille pendant le geste"] },
+  { name: "Horloge", icon: "clock", tint: "#FF9500", items: ["Réglages du cadran et de sa famille, chacun dans sa page", "Cinq réglages par cadran, appliqués tout de suite", "« Ajouter un cadran » devient une page", "Six nouveaux cadrans"] },
+  { name: "Trajet", icon: "route", tint: "#5856D6", items: ["La feuille du détail, qui défile", "Me prévenir : pour partir, pour descendre, si le trajet change"] },
+  { name: "La carte", icon: "map", tint: "#34C759", items: ["Réglages › Carte : une page courte, avec l’aperçu", "Le fond de carte et ce qu’on voit, dans le calque", "Satellite retiré"] },
+  { name: "Envoyer à l’écran", icon: "send", tint: "#AF52DE", items: ["Glisser un message récent pour l’effacer, ou Tout effacer", "Moins de phrases, l’aperçu suffit"] },
+  { name: "Notifications", icon: "bell", tint: "#FF3B30", items: ["La pilule toute ronde", "Partir pour mes rendez-vous", "Anniversaires et rappels de l’agenda retirés : l’agenda les envoie déjà"] },
+  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["Compte, Réveils, La maison, Nouveau moment : le même style partout", "Apparence › Fond de l’accueil"] },
+  { name: "Sécurité", icon: "shield-check", tint: "#8E8E93", items: ["Se déconnecter : plus rien du compte sur le téléphone", "Supprimer son compte avec un code", "Les essais de code PIN comptés même après une mise à jour"] },
+  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Une seule façon de bouger, partout"] },
 ];
 // les corrections suivent la version de l'appli installée : chacune avec la version qui l'apporte, une ligne courte, et
 // son détail (montré quand on la touche)
 const FIXES12: { since: string; text: string; detail: string }[] = [
-  { since: "12.5.36", text: "Le détail du trajet, dans la réponse", detail: "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné." },
-  { since: "12.5.35", text: "Choisir sur la carte, sans détour", detail: "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne." },
-  { since: "12.5.35", text: "Trafic ouvre l’info trafic", detail: "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double." },
-  { since: "12.5.34", text: "Les heures d’un moment, plus simples", detail: "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte." },
-  { since: "12.5.33", text: "Le trajet sur sa ligne", detail: "Sur la carte du trajet, seul le morceau qu’on prend est tracé, de la montée à la descente : plus de deuxième trait à côté." },
-  { since: "12.5.33", text: "La feuille du trajet s’agrandit", detail: "Sur la carte agrandie, la feuille se tire tout en haut (le conseil, les autres trajets), à mi-hauteur, ou jusqu’à sa pilule." },
-  { since: "12.5.33", text: "La feuille de la carte reste collée en bas", detail: "Tirée vers le haut, elle ne laisse plus voir la carte dessous, et repart de là où le doigt l’a laissée." },
-  { since: "12.5.33", text: "Rentrer : l’heure d’arrivée n’est plus coupée", detail: "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre." },
-  { since: "12.5.32", text: "Chercher un trajet, sans détour", detail: "Plus de fenêtre qui s’ouvre puis d’ancienne page Itinéraire au retour : tout se fait sur la page Trajet, et Retour ramène là d’où vous venez." },
-  { since: "12.5.32", text: "Ajouter un raccourci, avec ses vrais dessins", detail: "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter." },
-  { since: "12.5.31", text: "Plus de saut en changeant l’ordre", detail: "Dans Personnaliser cette page, Mes cadrans, les lignes et l’accueil : ce qu’on lâche se pose à sa place, sans revenir un instant en arrière." },
-  { since: "12.5.31", text: "La taille d’un raccourci, sans détour", detail: "Pour passer en 2×2, plus de passage par 2×1 : une taille n’apparaît que si le doigt la vise vraiment. Le contenu n’est plus recréé pendant le geste." },
-  { since: "12.5.4", text: "L’aperçu ne reste plus coincé", detail: "Entre deux écrans, la page se pose toujours pile, et la pilule avec." },
-  { since: "12.5.4", text: "Le titre ne passe plus sous l’heure", detail: "Une fois la page défilée, la barre du haut prend la couleur du bandeau." },
-  { since: "12.5.4", text: "Plus de grésillement en glissant", detail: "Les aperçus ne sont plus redessinés sous le doigt : la page glisse d’un bloc." },
-  { since: "12.5.5", text: "La pilule va jusqu’au bout", detail: "Toucher un onglet fait glisser la page jusqu’au bout, sans s’arrêter au milieu." },
-  { since: "12.5.5", text: "Ajouter un cadran, bien centré", detail: "Le défilé d’une famille est centré et ne revient plus au premier cadran." },
-  { since: "12.5.6", text: "Un geste à la fois", detail: "Une feuille ne se ferme plus dans la suite du même geste : il faut un nouveau geste vers le bas." },
-  { since: "12.5.6", text: "Plus de rebond entre deux écrans", detail: "La page ne descend plus quand on glisse l’aperçu sur le côté." },
-  { since: "12.5.7", text: "Moins de vide sous la pilule", detail: "La liste (Affichage, Mes lieux…) suit la pilule de près." },
-  { since: "12.5.8", text: "Glisser même après un court appui", detail: "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir." },
-  { since: "12.5.9", text: "Le raccourci Carte garde la vraie carte", detail: "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille." },
-  { since: "12.5.9", text: "La carte s’ouvre en douceur depuis un lieu", detail: "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement." },
-  { since: "12.5.13", text: "Toute l’appli sans réseau", detail: "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau." },
-  { since: "12.5.13", text: "Réglages › Hors ligne", detail: "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer." },
-  { since: "12.5.14", text: "Un raccourci agrandi reste à sa place", detail: "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent." },
-  { since: "12.5.14", text: "Gare : grandes lignes ou RER", detail: "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — »." },
-  { since: "12.5.15", text: "Transport › Gare, plus simple", detail: "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste." },
-  { since: "12.5.15", text: "L’écran Gare suit la taille du texte", detail: "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran." },
-  { since: "12.5.15", text: "Plus de ligne en haut des accueils", detail: "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu."  },
-  { since: "12.5.16", text: "Le coin des raccourcis suit le doigt", detail: "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case." },
-  { since: "12.5.17", text: "L’accueil glisse même depuis un raccourci", detail: "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil." },
-  { since: "12.5.17", text: "Le bois touche l’écran", detail: "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier." },
-  { since: "12.5.18", text: "Des mouvements plus doux et plus simples", detail: "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade." },
-  { since: "12.5.18", text: "Un fondu sous l’heure", detail: "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée." },
-  { since: "12.5.19", text: "Le programme de l’objet se télécharge de nouveau", detail: "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet." },
-  { since: "12.5.19", text: "Changer la taille d’un raccourci, comme sur HyperOS", detail: "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile." },
-  { since: "12.5.19", text: "Des cadrans dans leur vrai cadre", detail: "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus." },
-  { since: "12.5.20", text: "Deux nouveaux cadrans 1900", detail: "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54." },
-  { since: "12.5.20", text: "Installer le programme, pas à pas", detail: "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte." },
-  { since: "12.5.20", text: "Raccourcis façon widgets HyperOS, et la vitesse des animations", detail: "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports." },
-  { since: "12.5.21", text: "La bulle de l’objet toujours là", detail: "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans." },
-  { since: "12.5.22", text: "La taille des raccourcis, comme sur HyperOS 4", detail: "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin." },
-  { since: "12.5.23", text: "Envoyer à l’écran, plus simple", detail: "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle." },
-  { since: "12.5.24", text: "Photo : tous les moments visibles", detail: "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours." },
-  { since: "12.5.23", text: "Réveils : l’envoi en petite pastille", detail: "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller." },
-  { since: "12.5.25", text: "Les cadrans 1900 se règlent", detail: "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu." },
-  { since: "12.5.29", text: "Carte : les feuilles se tirent au doigt", detail: "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche." },
-  { since: "12.5.29", text: "Le retour ferme d’abord ce qui est ouvert", detail: "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire." },
-  { since: "12.5.26", text: "Carte : plus d’accroc à l’arrêt", detail: "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée." },
+  { since: "13.0", text: "La fiche horaire de chaque station", detail: "Certaines stations trouvées par la recherche (Rome, ligne 2…) donnaient « Fiche horaire indisponible » : leur fiche s’ouvre de nouveau." },
+  { since: "13.0", text: "Les chiffres des Mots croisés à leur place", detail: "Les numéros des cases sont dans le coin, dans l’ordre, et ne recouvrent plus les lettres." },
+  { since: "13.0", text: "Empilé ne déborde plus", detail: "Le dernier chiffre de l’heure restait coupé au bord de l’aperçu." },
+  { since: "13.0", text: "Les réglages s’appliquent tout de suite", detail: "Un réglage de cadran change l’aperçu et l’objet dès qu’on le touche, sans revenir en arrière." },
+  { since: "13.0", text: "Le cadre simple du cadran L’entrée, redessiné", detail: "Un cadre net et sobre à la place de l’ancien, qui se voyait mal sur l’encre." },
+  { since: "13.0", text: "Supprimer un compte créé avec un code", detail: "Sans mot de passe connu, la suppression était impossible : elle se fait avec un code reçu par e-mail." },
+  { since: "13.0", text: "Une famille s’ouvre en feuille", detail: "Dans « Ajouter un cadran », toucher une famille ouvre une feuille, comme avant ; la page du cadran n’a plus de ligne vers sa famille en double." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);
@@ -208,7 +168,7 @@ export default function WhatsNew() {
   }, [rel?.version]);
   return (
     <SubPage title="Nouveautés" back="À propos" testID="whats-new">
-      <LinesHero testID="whats-new-version" version={vnum(version) && vnum(version)![0] >= 12 ? t("Version 13 · décembre 2026").replace("13", version) : t("Version 13 · décembre 2026")} />
+      <LinesHero testID="whats-new-version" version={t("Version 14 · décembre 2026")} />
 
       <Text style={s.big}>{t("Les points forts")}</Text>
       {STRONG.map((f, i) => (
@@ -276,7 +236,7 @@ export default function WhatsNew() {
       </Sheet>
       <Sheet visible={sheet === "older"} title={t("Versions précédentes")} onClose={() => setSheet(null)} testID="news-older-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
-          {CHANGELOG.filter((r) => !r.version.startsWith("13")).map((r) => (
+          {CHANGELOG.filter((r) => !r.version.startsWith("14")).map((r) => (
             <View key={r.version} style={{ gap: 4 }}>
               <Text style={s.oldTitle}>{`OptiGo ${r.version} · ${t(r.title)}`}</Text>
               <Text style={s.oldDate}>{r.date}</Text>

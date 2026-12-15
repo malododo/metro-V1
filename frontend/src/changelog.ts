@@ -3,6 +3,30 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "14.0",
+    date: "décembre 2026",
+    title: "Chercher partout, régler chaque cadran",
+    items: [
+      "Une seule recherche pour Où allez-vous ?, Trajet et la carte, avec la vraie carte dans la fiche d’un lieu.",
+      "Le plan de métro en fond du bleu de Mes transports, ou le cercle (Réglages › Apparence › Fond de l’accueil).",
+      "Cinq réglages par cadran, une page par famille, et six nouveaux cadrans.",
+      "Trajet : la feuille du détail, et Me prévenir pour partir, descendre ou si le trajet change.",
+      "Le direct dans plus de villes, et votre compte mieux protégé.",
+    ],
+  },
+  {
+    version: "13.0",
+    date: "décembre 2026",
+    title: "Des raccourcis qui répondent",
+    items: [
+      "Chaque raccourci montre sa réponse en grand, dans un cadre ajusté.",
+      "Trajet : une seule page, l’heure de partir avec sa marge « Sûr » ou « Juste », et le réveil de trajet.",
+      "La carte refaite : chercher en bas, une station touchée dit quand partir.",
+      "Mes cadrans, « Ajouter un cadran » et la famille 1900.",
+      "Tout se règle la nuit ; toute l’appli marche sans réseau.",
+    ],
+  },
+  {
     version: "12.2",
     date: "décembre 2026",
     title: "Votre icône, partout",

@@ -1247,10 +1247,10 @@ export default function Dashboard() {
         <Text style={s.newsLead}>{t("Trois choses à savoir")}</Text>
         <View style={{ gap: 16, marginTop: 16 }}>
           {[
-            // V12.1 : les trois choses de la mise à jour 12.1
-            { icon: "map-pin", tint: "#30B0C7", title: "Mes lieux, refait", sub: "Le plan de vos lignes en fondu, les minutes en direct" },
-            { icon: "palette", tint: "#FF9500", title: "Des icônes pour vos lieux", sub: "16 icônes, une couleur, un emoji ou l’initiale" },
-            { icon: "user-round", tint: "#0A84FF", title: "Le compte, plus simple", sub: "Vous en haut, vos écrans tout de suite" },
+            // V14 : les trois premiers points forts de la page Nouveautés
+            { icon: "search", tint: "#0A84FF", title: "Chercher, partout pareil", sub: "La même recherche dans Où allez-vous ?, Trajet et la carte" },
+            { icon: "map", tint: "#30B0C7", title: "Le plan de métro en fond", sub: "Les lignes autour de chez vous, dans le bleu de l’accueil" },
+            { icon: "clock", tint: "#FF9500", title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, et six nouveaux cadrans" },
           ].map((x) => (
             <View key={x.title} style={s.newsRow}>
               <View style={[s.newsIcon, { backgroundColor: x.tint }]}>
