@@ -4533,7 +4533,7 @@ def ends_here(dest: str, here: str) -> bool:
     return bool(wa) and wa <= wb
 
 
-def group_by_destination(deps: List[dict], here: str, now: datetime) -> List[dict]:
+def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int = 2) -> List[dict]:
     """Les deux prochains départs de chaque direction (Autour de moi). V11 suite n°2, bug 5 : les directions sont
     regroupées par leur nom simplifié (« Cergy le Haut » et « Cergy-le-Haut » sont la même), sinon le 2e départ d'une
     direction tombait une heure plus loin (16:20 au lieu du train suivant, rangé sous l'autre orthographe)."""
@@ -4546,7 +4546,7 @@ def group_by_destination(deps: List[dict], here: str, now: datetime) -> List[dic
             continue
         names.setdefault(key, dest)
         by_dest.setdefault(key, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
-    return [{"destination": names[k], "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+    return [{"destination": names[k], "minutes": v[:keep]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
 
 
 @api_router.get("/around")
@@ -4669,7 +4669,9 @@ async def stop_next(station: Station):
             deps, _ = await fetch_stop_departures(st, ln, None, True, now)
         except Exception:  # noqa: BLE001
             deps = []
-        return {"line": ln.model_dump(), "directions": group_by_destination(deps, st.name, now)}
+        # 16/12 (Malesherbes à 12 min à pied, trains à 2, 3, 5 et 7 min : pas de « Partez dans… ») : cinq passages par
+        # sens, pour trouver le premier qu'on peut attraper en marchant
+        return {"line": ln.model_dump(), "directions": group_by_destination(deps, st.name, now, keep=5)}
 
     async def no_alerts() -> list:
         return []

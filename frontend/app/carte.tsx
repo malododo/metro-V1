@@ -593,9 +593,25 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     const w = Math.max(1, Math.round((m * 1.25) / 80));
     return w <= 30 ? { m, w } : null;
   };
-  const selWalk = walkTo(selStop);
+  // 16/12 (Malo : « Partez dans… » à Lyon alors qu'il est à Paris) : on part de MA position si la station est à moins de
+  // 30 min à pied, sinon du lieu enregistré le plus proche (Domicile, Travail…) s'il en est à moins de 30 min ; sinon,
+  // pas de « Partez dans… » (une station au hasard, trop loin : seulement les passages)
+  const selWalk = useMemo(() => {
+    const mine = walkTo(selStop);
+    if (mine || !selStop) return mine ? { ...mine, from: "" } : null;
+    let best: { m: number; w: number; from: string } | null = null;
+    for (const p of places) {
+      if (!p.address?.lat) continue;
+      const m = Math.hypot((p.address.lat - selStop.lat) * 111000, (p.address.lon - selStop.lon) * 111000 * Math.cos((selStop.lat * Math.PI) / 180));
+      const w = Math.max(1, Math.round((m * 1.25) / 80));
+      if (w <= 30 && (!best || m < best.m)) best = { m, w, from: p.name };
+    }
+    return best;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selStop?.id, me?.lat, me?.lon, places]);
   const bestRow = useMemo(() => {
-    const w = selWalk?.w ?? 0;
+    if (!selWalk) return null;
+    const w = selWalk.w;
     let out: { i: number; m: number; leave: number } | null = null;
     nextRows.forEach((r, i) => {
       const m = r.minutes.find((x) => x >= w);
@@ -1126,7 +1142,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             <View style={s.subRow}>
               {selStop.lines.filter((l) => l.mode !== "bus").slice(0, 5).map((l) => <MiniBadge key={l.id} line={l} />)}
               <Text style={[s.cardSub, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>
-                {[selWalk ? km(selWalk.m) : "", selWalk ? `${selWalk.w} ${t("min à pied")}` : "", next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : ""].filter(Boolean).map((x, i) => (i || selStop.lines.some((l) => l.mode !== "bus") ? ` · ${x}` : x)).join("")}
+                {[selWalk?.from ? `${t("depuis")} ${selWalk.from}` : "", selWalk ? km(selWalk.m) : "", selWalk ? `${selWalk.w} ${t("min à pied")}` : "", next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : ""].filter(Boolean).map((x, i) => (i || selStop.lines.some((l) => l.mode !== "bus") ? ` · ${x}` : x)).join("")}
               </Text>
             </View>
             </View>

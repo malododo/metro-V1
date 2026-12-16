@@ -32,6 +32,7 @@ export const D: Record<string, Row10> = {
   "Tout : les lieux, les numéros des rues et les lignes de bus.": ["All: places, street numbers and bus lines.", "Tutto: i luoghi, i numeri civici e le linee dei bus.", "Alles: Orte, Hausnummern und Buslinien.", "全部：地点、门牌号和公交线路。", "Todo: los lugares, los números de las calles y las líneas de autobús.", "Tudo: os lugares, os números das ruas e as linhas de ônibus.", "सभी: जगहें, मकान नंबर और बस लाइनें।", "Всё: места, номера домов и автобусные линии.", "Alles: plekken, huisnummers en buslijnen.", "Tümü: yerler, kapı numaraları ve otobüs hatları.", "すべて：場所、番地、バス路線。", "전체: 장소, 번지, 버스 노선."],
   // 16/12 : la fiche d'un arrêt de province pendant le chargement de ses horaires
   "Horaires en chargement…": ["Loading times…", "Orari in caricamento…", "Abfahrten werden geladen…", "正在加载时刻…", "Cargando horarios…", "A carregar horários…", "समय लोड हो रहे हैं…", "Загрузка расписания…", "Tijden laden…", "Saatler yükleniyor…", "時刻を読み込み中…", "시간표 불러오는 중…"],
+  "depuis": ["from", "da", "ab", "从", "desde", "a partir de", "से", "от", "vanaf", "şuradan", "から", "출발"],
   "Aucun passage prévu pour le moment": ["No departures scheduled for now", "Nessun passaggio previsto per ora", "Derzeit keine Abfahrten geplant", "暂无班次", "Ningún paso previsto por ahora", "Nenhuma passagem prevista por agora", "अभी कोई सेवा निर्धारित नहीं", "Пока рейсов нет", "Voorlopig geen vertrekken gepland", "Şimdilik planlanmış sefer yok", "現在、運行予定はありません", "지금은 예정된 운행이 없어요"],
 };
 
