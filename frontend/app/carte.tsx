@@ -1125,7 +1125,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             </View>
             <View style={s.subRow}>
               {selStop.lines.filter((l) => l.mode !== "bus").slice(0, 5).map((l) => <MiniBadge key={l.id} line={l} />)}
-              <Text style={s.cardSub} numberOfLines={1}>
+              <Text style={[s.cardSub, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>
                 {[selWalk ? km(selWalk.m) : "", selWalk ? `${selWalk.w} ${t("min à pied")}` : "", next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : ""].filter(Boolean).map((x, i) => (i || selStop.lines.some((l) => l.mode !== "bus") ? ` · ${x}` : x)).join("")}
               </Text>
             </View>
@@ -1169,7 +1169,10 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                   <Pressable onPress={() => setWarnRow({ ...nextRows[bestRow.i], station: selStop.name, walk: selWalk?.w ?? 0 })} style={[s.bestBox, { backgroundColor: colors.surfaceSecondary }]} testID="map-card-best">
                     <View style={s.subRow}>
                       <MiniBadge line={nextRows[bestRow.i].line} />
-                      <Text style={s.cardSub} numberOfLines={1}>{`${t("vers")} ${nextRows[bestRow.i].destination} · ${t(`passe dans ${bestRow.m} min`)}`}</Text>
+                      {/* 16/12 (photos de Malo : la ligne dépassait du cadre) : le terminus se coupe (« … ») s'il est trop long,
+                          « passe dans N min » reste toujours entier, et rien ne sort plus du cadre */}
+                      <Text style={[s.cardSub, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>{`${t("vers")} ${nextRows[bestRow.i].destination}`}</Text>
+                      <Text style={[s.cardSub, { flexShrink: 0 }]} numberOfLines={1}>{`· ${t(`passe dans ${bestRow.m} min`)}`}</Text>
                     </View>
                     <Text style={s.bestTitle} numberOfLines={1}>{bestRow.leave <= 0 ? t("Partez maintenant") : t(`Partez dans ${bestRow.leave} min`)}</Text>
                   </Pressable>
