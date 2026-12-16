@@ -373,7 +373,7 @@ def bridge(parts: list[list[Point]], strict: bool = True) -> list[list[Point]]:
 # 16/12 (photos de Malo : le T3b boulevard Berthier qui file tout droit puis fait une pointe, le RER A raccordé d'un
 # coude à Nanterre-Préfecture) : les fichiers d'IDFM et les shapes.txt sont grossiers par endroits (un point tous les
 # 300 m), parfois absents (les arrêts reliés en ligne droite). On prend alors les voies de la ligne dans OpenStreetMap
-# (tools/osm_routes.py, préparé par GitHub) : même numéro, même genre de ligne, au même endroit. Gardé seulement si ces
+# (tools/osm_overpass.py, préparé par GitHub) : même numéro, même genre de ligne, au même endroit. Gardé seulement si ces
 # voies suivent bien l'ancien tracé (sinon c'est une autre ligne du même nom, ou OpenStreetMap n'a pas tout) : l'ancien
 # tracé reste en secours.
 OSM_TYPES = {"metro": {"subway", "light_rail", "monorail", "funicular"}, "tram": {"tram", "light_rail"},
@@ -454,7 +454,7 @@ def chain(ways: list[list[Point]]) -> list[list[Point]]:
 
 
 class OsmIndex:
-    """Les relations d'OpenStreetMap par numéro de ligne, avec leurs voies (le JSON de tools/osm_routes.py)."""
+    """Les relations d'OpenStreetMap par numéro de ligne, avec leurs voies (le JSON de tools/osm_overpass.py)."""
 
     def __init__(self, data: dict):
         self.ways = data.get("ways") or {}

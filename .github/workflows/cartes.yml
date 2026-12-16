@@ -14,7 +14,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/lines.py", "backend/tools/osm_routes.py", ".github/workflows/cartes.yml"]
+    paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/lines.py", "backend/tools/osm_overpass.py", ".github/workflows/cartes.yml"]
 permissions:
   contents: write
 concurrency:
@@ -40,24 +40,17 @@ jobs:
           git fetch -q origin +refs/heads/cartes:refs/remotes/origin/cartes
           mkdir -p "$RUNNER_TEMP/cartes" && git archive origin/cartes | tar -x -C "$RUNNER_TEMP/cartes"
           rm -f "$RUNNER_TEMP/cartes/net.mbtiles"
-      # 16/12 (Malo : « fidèle au tracé des lignes ») : les vraies voies des lignes, lues dans OpenStreetMap (extrait France
-      # de Geofabrik, ~4,5 Go, réduit par osmium aux relations « route » de métro, tram, RER et train). Les tracés des
+      # 16/12 (Malo : « fidèle au tracé des lignes ») : les vraies voies des lignes, demandées à OpenStreetMap ville par
+      # ville (API Overpass, quelques Mo par ville ; l'extrait France entier, 4,5 Go, dépassait 25 min). Les tracés des
       # horaires restent en secours là où OpenStreetMap ne suit pas (backend/lines.py, refine_osm). Une panne ici
       # n'arrête rien : les cartes se font alors comme avant.
       - name: Les voies d'OpenStreetMap
         if: ${{ !inputs.tuiles }}
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
-          pip install -q osmium
           mkdir -p "$RUNNER_TEMP/osm"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osm/france.osm.pbf" https://download.geofabrik.de/europe/france-latest.osm.pbf
-          ls -la "$RUNNER_TEMP/osm/france.osm.pbf"
-          osmium tags-filter --overwrite -o "$RUNNER_TEMP/osm/routes.osm.pbf" "$RUNNER_TEMP/osm/france.osm.pbf" \
-            r/route=subway,tram,light_rail,train,monorail,funicular
-          rm -f "$RUNNER_TEMP/osm/france.osm.pbf"
-          python backend/tools/osm_routes.py "$RUNNER_TEMP/osm/routes.osm.pbf" "$RUNNER_TEMP/osm/osm_routes.json.gz"
+          python -u backend/tools/osm_overpass.py "$RUNNER_TEMP/osm/osm_routes.json.gz"
           ls -la "$RUNNER_TEMP/osm"
       - name: Préparer les cartes
         if: ${{ !inputs.tuiles }}
