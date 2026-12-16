@@ -178,7 +178,10 @@ export function AlarmSheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="alarm-backdrop" />
         <View style={s.backdrop} pointerEvents="box-none">
           <SheetBody drag={drag}>
-            <View style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+            {/* 16/12 (photo de Malo, clavier ouvert : la feuille ne montrait plus que « Nom », coupé) : la place du clavier était
+                comptée deux fois, ôtée de la hauteur ET ajoutée sous le contenu, il ne restait presque rien. Elle n'est plus
+                comptée qu'une fois, sous le contenu ; la hauteur totale reste 94 % de l'écran */}
+            <View style={[s.sheet, { maxHeight: winH * 0.94 + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + (lift.kb ? lift.kb + 12 : insets.bottom + 24) }]} testID="alarm-sheet">
               <SheetHead drag={drag}>
               <View style={s.grabber} />
               <View style={s.head}>
