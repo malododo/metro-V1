@@ -348,3 +348,55 @@ def test_close_gaps_refermes_partout():
     assert abs(p[-1][0] - 2.32754) < 1e-6 and abs(p[-1][1] - 48.87351) < 1e-6
     assert b["geometry"]["coordinates"] == [[[2.3270, 48.8738], [2.3250, 48.8745]]]
     assert L.close_gaps(feats) == 0  # plus rien à refermer
+
+
+import lines as lines_mod  # noqa: E402
+
+
+# ---------------------------------------------------------------- 16/12 : les vraies voies d'OpenStreetMap
+def _arc(lat0=48.8885, lon0=2.30, n=60, off=0.0):
+    """Une voie courbe de ~1,2 km (un quart de cercle), décalée de `off` degrés (l'autre voie)."""
+    import math as m
+    return [[lon0 + (0.012 + off) * m.cos(m.pi / 2 * k / (n - 1)), lat0 + (0.008 + off) * m.sin(m.pi / 2 * k / (n - 1))] for k in range(n)]
+
+
+def _osm(routes, ways):
+    return lines_mod.OsmIndex({"routes": routes, "ways": {str(k): v for k, v in ways.items()}})
+
+
+def test_osm_remplace_un_trace_grossier():
+    arc = _arc()
+    old = [arc[0], arc[30], arc[-1]]  # trois arrêts reliés tout droit : jusqu'à ~150 m de la vraie voie
+    a, b = arc[:31], arc[30:]          # deux voies bout à bout
+    other = _arc(off=0.00003)           # l'autre sens, à 3 m
+    osm = _osm([{"t": "tram", "ref": "T3b", "w": [1, 2]}, {"t": "tram", "ref": "T3b", "w": [3]},
+                {"t": "tram", "ref": "T3b", "w": [9]}],   # le T3b d'une autre ville : écarté
+               {1: a, 2: b, 3: other, 9: [[4.8, 45.7], [4.81, 45.71]]})
+    lines = [{"id": "line:IDFM:C01679", "code": "T3b", "mode": "tram", "parts": [old]}]
+    assert lines_mod.refine_osm(lines, osm) == 1
+    parts = lines[0]["parts"]
+    assert lines[0]["osm"] and len(parts) == 2           # les deux voies jointes en un trait, l'autre sens à part
+    assert max(len(p) for p in parts) == 60               # 31 + 30 points, le point commun une seule fois
+    assert all(abs(x - 4.8) > 1 for p in parts for x, _ in p)
+    tr = lines_mod.Traces(lines)
+    assert len(tr.lines["line:IDFM:C01679"]["parts"]) == 1  # l'autre sens, déjà dessiné, n'est pas doublé
+
+
+def test_osm_garde_l_ancien_trace_quand_il_ne_suit_pas():
+    arc = _arc()
+    lines = [{"id": "m4", "code": "4", "mode": "metro", "parts": [arc]}]
+    half = _osm([{"t": "subway", "ref": "4", "w": [1]}], {1: arc[:20]})  # OpenStreetMap n'a qu'un tiers de la ligne
+    assert lines_mod.refine_osm(lines, half) == 0 and lines[0]["parts"] == [arc]
+    wrong = _osm([{"t": "tram", "ref": "4", "w": [1]}], {1: arc})        # un tram « 4 » n'est pas le métro 4
+    assert lines_mod.refine_osm(lines, wrong) == 0
+    assert lines_mod.refine_osm(lines, None) == 0
+
+
+def test_osm_numero_de_metro():
+    arc = _arc()
+    osm = _osm([{"t": "subway", "ref": "M1", "w": [1]}], {1: arc})
+    lines = [{"id": "lille1", "code": "1", "mode": "metro", "parts": [[arc[0], arc[-1]]]}]
+    # le trait droit de bout en bout s'écarte trop de la vraie courbe (> 120 m) : rien n'est remplacé, prudence
+    assert lines_mod.refine_osm(lines, osm) == 0
+    lines = [{"id": "lille1", "code": "M1", "mode": "metro", "parts": [arc[::6]]}]
+    assert lines_mod.refine_osm(lines, osm) == 1

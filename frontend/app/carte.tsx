@@ -574,13 +574,17 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     queryKey: ["stop-next", selStop?.id ?? ""],
     enabled: !!selStop,
     queryFn: () =>
-      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null }>("/stop/next", {
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean }>("/stop/next", {
         method: "POST",
         body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
         timeout: 20000,
       }),
     staleTime: 30000,
+    // 16/12 (Malo, Foch à Lyon) : un réseau de province qui charge encore les horaires de l'arrêt répond « loading » ;
+    // la fiche redemande toute seule toutes les 3 s (au plus 2 min), comme si les horaires étaient là d'emblée à Paris
+    refetchInterval: (q: any) => (q.state.data?.loading && q.state.dataUpdateCount < 40 ? 3000 : false),
   });
+  const nextLoading = !!next.data?.loading;
   const nextRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d }))).slice(0, 4);
   // V13 : la marche jusqu'à la station touchée (depuis ma position), et le meilleur passage : celui qu'on attrape en partant le plus tôt
   const walkTo = (p: { lat: number; lon: number } | null) => {
@@ -1154,8 +1158,11 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 </View>
                 <Text style={[s.cardSub, { marginTop: 8, paddingHorizontal: 4 }]}>{t("En minutes. Touchez un passage pour être prévenu.")}</Text>
               </ScrollView>
-            ) : next.isLoading ? (
-              <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 14 }} />
+            ) : next.isLoading || nextLoading ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 }} testID="map-card-loading">
+                <ActivityIndicator size="small" color={colors.muted} />
+                {nextLoading ? <Text style={s.cardSub}>{t("Horaires en chargement…")}</Text> : null}
+              </View>
             ) : nextRows.length ? (
               <>
                 {bestRow ? (
@@ -1190,7 +1197,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 </Pressable>
               </>
             ) : (
-              <View style={s.cardLines}>{selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View>
+              // 16/12 : plus de deuxième rangée de pastilles (le « A » en double de Foch) ; les bus seulement, que la
+              // ligne du haut ne montre pas, puis une phrase quand aucun passage n'est prévu
+              <View style={{ gap: 8 }}>
+                {selStop.lines.some((l) => l.mode === "bus") ? <View style={s.cardLines}>{selStop.lines.filter((l) => l.mode === "bus").slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View> : null}
+                {next.data ? <Text style={s.cardSub} testID="map-card-none">{t("Aucun passage prévu pour le moment")}</Text> : null}
+              </View>
             )}
             {want === "lines" && places.length > 1 && params.for === "timetable" ? (
               <View style={s.fromRow}>

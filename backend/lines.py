@@ -369,6 +369,188 @@ def bridge(parts: list[list[Point]], strict: bool = True) -> list[list[Point]]:
     return out
 
 
+# ---------------------------------------------------------------------- les vraies voies (OpenStreetMap)
+# 16/12 (photos de Malo : le T3b boulevard Berthier qui file tout droit puis fait une pointe, le RER A raccordé d'un
+# coude à Nanterre-Préfecture) : les fichiers d'IDFM et les shapes.txt sont grossiers par endroits (un point tous les
+# 300 m), parfois absents (les arrêts reliés en ligne droite). On prend alors les voies de la ligne dans OpenStreetMap
+# (tools/osm_routes.py, préparé par GitHub) : même numéro, même genre de ligne, au même endroit. Gardé seulement si ces
+# voies suivent bien l'ancien tracé (sinon c'est une autre ligne du même nom, ou OpenStreetMap n'a pas tout) : l'ancien
+# tracé reste en secours.
+OSM_TYPES = {"metro": {"subway", "light_rail", "monorail", "funicular"}, "tram": {"tram", "light_rail"},
+             "rer": {"train", "light_rail"}, "train": {"train"}}
+OSM_NEAR_M = 250.0   # une voie de la relation à plus de 250 m de l'ancien tracé n'est pas à cette ligne-là (autre ville)
+OSM_COVER_M = 120.0  # l'ancien tracé doit passer à moins de 120 m des voies…
+OSM_COVER = 0.85     # … sur au moins 85 % de son parcours
+
+
+def osm_ref(code: str, mode: str) -> str:
+    """« M4 », « 4 », « m 4 » → « 4 » pour un métro ; « T3b » → « T3B » ; « RER A » → « A »."""
+    r = re.sub(r"[\s\-_.]", "", (code or "").upper())
+    r = re.sub(r"^(RER|LIGNE|LINE)", "", r)
+    if mode == "metro" and re.fullmatch(r"M\d+[A-Z]?", r):
+        r = r[1:]
+    return r
+
+
+def _grid(parts: list, xy, cell: float) -> set:
+    return set().union(*(_cells(p, xy, cell) for p in parts)) if parts else set()
+
+
+def _near(pt: Point, grid: set, xy, cell: float) -> bool:
+    x, y = xy(pt)
+    cx, cy = int(x // cell), int(y // cell)
+    return any((cx + i, cy + j) in grid for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+
+def _sample(parts: list, xy, step: float = 50.0) -> list[Point]:
+    out = []
+    for p in parts:
+        for a, b in zip(p, p[1:]):
+            (ax, ay), (bx, by) = xy(a), xy(b)
+            n = max(1, int(math.hypot(bx - ax, by - ay) / step))
+            out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+        if p:
+            out.append(tuple(p[-1]))
+    return out
+
+
+def chain(ways: list[list[Point]]) -> list[list[Point]]:
+    """Les voies bout à bout en traits continus : deux voies sont jointes là où elles se touchent et où personne d'autre
+    ne les rejoint (une fourche reste une fourche). Un trait plus long, c'est moins de petits morceaux sur la carte."""
+    ways = [[tuple(p) for p in w] for w in ways if len(w) >= 2]
+    deg: dict = defaultdict(int)
+    for w in ways:
+        deg[w[0]] += 1
+        deg[w[-1]] += 1
+    by_end: dict = defaultdict(list)
+    for i, w in enumerate(ways):
+        by_end[w[0]].append(i)
+        by_end[w[-1]].append(i)
+    used = [False] * len(ways)
+    out = []
+
+    for i, w in enumerate(ways):
+        if used[i]:
+            continue
+        used[i] = True
+        cur = list(w)
+        for at_end in (True, False):
+            while True:
+                tip = cur[-1] if at_end else cur[0]
+                if deg[tip] != 2:
+                    break
+                nxt = [j for j in by_end[tip] if not used[j]]
+                if not nxt:
+                    break
+                j = nxt[0]
+                used[j] = True
+                v = ways[j]
+                if at_end:
+                    cur += (v if v[0] == tip else v[::-1])[1:]
+                else:
+                    cur = (v if v[-1] == tip else v[::-1])[:-1] + cur
+        out.append(cur)
+    return out
+
+
+class OsmIndex:
+    """Les relations d'OpenStreetMap par numéro de ligne, avec leurs voies (le JSON de tools/osm_routes.py)."""
+
+    def __init__(self, data: dict):
+        self.ways = data.get("ways") or {}
+        self.by_ref: dict = defaultdict(list)
+        for r in data.get("routes") or []:
+            self.by_ref[r.get("ref", "").upper().replace(" ", "").replace("-", "")].append(r)
+
+    def candidates(self, code: str, mode: str) -> list[dict]:
+        types = OSM_TYPES.get(mode)
+        if not types:
+            return []
+        ref = osm_ref(code, mode)
+        keys = {ref, f"M{ref}" if mode == "metro" else ref, f"RER{ref}" if mode == "rer" else ref}
+        return [r for k in keys for r in self.by_ref.get(k, []) if r.get("t") in types]
+
+
+def refine_line(ln: dict, osm: OsmIndex) -> Optional[list[list[Point]]]:
+    """Les vraies voies d'une ligne (en traits continus), ou None si OpenStreetMap ne la suit pas bien."""
+    old = [[tuple(p[:2]) for p in part] for part in ln.get("parts") or [] if len(part) >= 2]
+    if not old:
+        return None
+    cands = osm.candidates(ln.get("code") or "", ln.get("mode") or "")
+    if not cands:
+        return None
+    lat0 = old[0][0][1]
+    xy = _xy(lat0)
+    cell = OSM_NEAR_M / 2
+    near_old = _grid(old, xy, cell)
+    seen, keep = set(), []
+    for r in cands:
+        for wid in r.get("w") or []:
+            k = str(wid)
+            if k in seen:
+                continue
+            seen.add(k)
+            w = osm.ways.get(k)
+            if not w or len(w) < 2:
+                continue
+            pts = [tuple(p) for p in w]
+            hits = sum(1 for p in pts if _near(p, near_old, xy, cell))
+            if hits >= 0.5 * len(pts):
+                keep.append(pts)
+    if not keep:
+        return None
+    ccell = OSM_COVER_M / 2
+    new_grid = _grid(keep, xy, ccell)
+    probe = _sample(old, xy)
+    if not probe or sum(1 for p in probe if _near(p, new_grid, xy, ccell)) < OSM_COVER * len(probe):
+        return None
+    return chain(keep)
+
+
+def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY) -> int:
+    """Remplace, ligne par ligne, le tracé par les voies d'OpenStreetMap quand elles le suivent (voir plus haut). Les
+    entrées d'une même ligne (plusieurs morceaux) sont regroupées. Renvoie le nombre de lignes remplacées."""
+    if not osm:
+        return 0
+    want = set(modes)
+    groups: dict = defaultdict(list)
+    for ln in lines:
+        if (ln.get("mode") or "") in want:
+            groups[ln["id"]].append(ln)
+    n = 0
+    for lid, lns in groups.items():
+        whole = {**lns[0], "parts": [p for x in lns for p in x.get("parts") or []]}
+        try:
+            parts = refine_line(whole, osm)
+        except Exception:  # noqa: BLE001  (une ligne mal lue garde son tracé)
+            parts = None
+        if not parts:
+            continue
+        lns[0]["parts"] = [[list(p) for p in part] for part in parts]
+        lns[0]["osm"] = True
+        for x in lns[1:]:
+            x["parts"] = []
+        n += 1
+    return n
+
+
+_OSM_CACHE: dict = {}
+
+
+def load_osm(path: Optional[str]) -> Optional[OsmIndex]:
+    """Le fichier des voies d'OpenStreetMap (gardé en mémoire), ou None s'il n'y en a pas."""
+    if not path:
+        return None
+    if path not in _OSM_CACHE:
+        import gzip
+        import os
+        if not os.path.exists(path):
+            return None
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            _OSM_CACHE[path] = OsmIndex(json.load(f))
+    return _OSM_CACHE[path]
+
+
 # ---------------------------------------------------------------------- l'index des tracés
 class Traces:
     """Les tracés d'un réseau, une entrée par ligne : {id, code, mode, color, text_color, parts: [[(lon, lat)…]…]}."""

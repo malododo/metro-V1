@@ -3852,6 +3852,12 @@ async def _traces_load(net: str):
             data = await asyncio.to_thread(L.from_gtfs, str(path), L.MODES, lambda rid: f"gtfs:{net}:{rid}", NETWORKS[net].get("remap"))
         else:  # Lausanne (transport.opendata.ch) : pas de tracés publiés
             data = []
+        # 16/12 : les vraies voies d'OpenStreetMap quand elles suivent la ligne (fichier préparé par GitHub, workflow
+        # Cartes ; absent sur le serveur, qui sert les cartes déjà faites)
+        osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES"))
+        if osm and data:
+            n_osm = await asyncio.to_thread(L.refine_osm, data, osm)
+            logger.info("Tracés %s : %d lignes sur les voies d'OpenStreetMap", net, n_osm)
         tr = await asyncio.to_thread(L.Traces, data)
         _TRACES[net] = (time.time(), tr)
         _TRACES_SEEN[net] = time.time()
@@ -4549,11 +4555,29 @@ async def around(lat: float, lon: float):
     return {"demo": demo, "stations": merged}
 
 
+STOP_NEXT_WAIT = float(os.environ.get("STOP_NEXT_WAIT") or "8")  # secondes d'attente d'un réseau qui charge un arrêt
+
+
 @api_router.post("/stop/next")
 async def stop_next(station: Station):
     """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
     sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
     now = datetime.now(PARIS)
+    # 16/12 (Malo, Foch à Lyon : fiche vide, « A » en double) : un grand réseau de province ne garde en mémoire que les
+    # horaires des arrêts déjà demandés. Au premier toucher d'un nouvel arrêt, on attend son chargement quelques secondes
+    # (comme les horaires de Paris, qui arrivent tout de suite), puis on dit « en chargement » : l'appli redemande seule.
+    loading = False
+    if station.id.startswith("gtfs:"):
+        try:
+            net, sid, _ = gtfs_ids(station.id)
+            if net in NETWORKS:
+                await gtfs_net(net, wait=STOP_NEXT_WAIT, need={sid})
+        except GtfsLoading:
+            loading = True
+        except Exception as e:  # noqa: BLE001
+            logger.info("stop/next %s : %s", station.id, e)
+    if loading:
+        return {"id": station.id, "name": station.name, "lines": [], "traffic": None, "loading": True}
 
     # V11 suite n°2 (fluidité) : les lignes et l'info trafic demandées en même temps (avant : l'une après l'autre)
     async def one(ln) -> dict:
@@ -4566,8 +4590,11 @@ async def stop_next(station: Station):
     async def no_alerts() -> list:
         return []
 
-    want_alerts = prim_key() is not None and any(not l.id.startswith("mock:") for l in station.lines)
-    out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(ln) for ln in station.lines[:4]]), lines_alerts(station.lines[:4]) if want_alerts else no_alerts())
+    # 16/12 : l'info trafic ne vient que de PRIM (Île-de-France) ; ailleurs on ne sait pas, et on ne dit plus « trafic
+    # normal » (Lyon l'affichait : la demande à PRIM échouait, et « aucune alerte » passait pour « tout va bien »)
+    idf_lines = [l for l in station.lines[:4] if l.id.startswith("line:IDFM:")]
+    want_alerts = prim_key() is not None and bool(idf_lines)
+    out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(ln) for ln in station.lines[:4]]), lines_alerts(idf_lines) if want_alerts else no_alerts())
     out = list(out_t)
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
