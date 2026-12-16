@@ -95,7 +95,9 @@ def main(out: str, prev_path: str, only: list) -> None:
             print(f"fichier précédent illisible : {e}", flush=True)
     todo = targets(nets, only)
     # les réseaux jamais faits d'abord, puis les plus anciens
-    seen_at = prev.get("nets") or {}
+    # un réseau « fait » sans aucune ligne (le premier passage raté du 16/12) compte comme jamais fait
+    with_routes = {r.get("n") for r in prev.get("routes") or []}
+    seen_at = {k: v for k, v in (prev.get("nets") or {}).items() if k in with_routes}
     todo.sort(key=lambda k: (k != "idf", seen_at.get(k, 0)))
     ways: dict = {}
     routes: list = []
