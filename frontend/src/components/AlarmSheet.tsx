@@ -6,7 +6,7 @@
 // Gardés de la 9.0 : réveil progressif, durée de la répétition (snooze), suppression.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { Pressable, View, useWindowDimensions, StyleSheet } from "react-native";
 import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll, SheetHead } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -173,9 +173,12 @@ export function AlarmSheet({
     <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
-        <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
+        {/* 16/12 (Malo : « Nouveau réveil » ne descendait plus au doigt) : le fond qu'on touche est DERRIÈRE la feuille,
+            comme dans Sheet ; deux « Pressable » imbriqués prenaient le doigt avant le geste de la feuille */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="alarm-backdrop" />
+        <View style={s.backdrop} pointerEvents="box-none">
           <SheetBody drag={drag}>
-            <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+            <View style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
               <SheetHead drag={drag}>
               <View style={s.grabber} />
               <View style={s.head}>
@@ -304,9 +307,9 @@ export function AlarmSheet({
                   </PressableScale>
                 ) : null}
               </SheetScroll>
-            </Pressable>
+            </View>
           </SheetBody>
-        </Pressable>
+        </View>
       </View>
     </SheetModal>
   );

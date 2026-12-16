@@ -621,9 +621,11 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
       } else if (X[1] === 0) out.push(rays(257, 92, 30, 42, 1.3, 4.2, 6), rays(543, 92, 30, 42, 2.1, 5.0, 6));
       if (X[2] === 1) out.push(paperR(150, 350, 500, H - 350));
       out.push(...Digits1900(c, W / 2, LAYOUT1900.nouveau.timeCy + (X[0] < 2 ? 6 : 0), t, false));
-      if (X[0] === 0) out.push(spaced(W / 2, 168, "Métropolitain", 380));
-      else if (X[0] === 1 && data.station) out.push(spaced(W / 2, 168, data.station, 380));
-      out.push(Line1900(c, W / 2, LAYOUT1900.nouveau.dateY + 6, LAYOUT1900.nouveau.dateW, data, o, false, message));
+      // 16/12 (photo de Malo : « pas centrés dans le cadre ») : l'enseigne entre le filet du cadre (y 154) et le haut des
+      // chiffres (y 176), la date au milieu de son cartouche (y 302 à 343) — ils étaient trop haut et trop bas
+      if (X[0] === 0) out.push(spaced(W / 2, 172, "Métropolitain", 380));
+      else if (X[0] === 1 && data.station) out.push(spaced(W / 2, 172, data.station, 380));
+      out.push(Line1900(c, W / 2, LAYOUT1900.nouveau.dateY + 1, LAYOUT1900.nouveau.dateW, data, o, false, message));
     } else if (style === "cartouche") {
       // Ornements (x0) · Chiffres (x1 : Didot, moderne) · Cadre (x2) · Taille (x3) · Sous l'heure (x4)
       if (X[2] === 1) out.push(<View key={key()} style={{ position: "absolute", left: 110, top: 80, width: 580, height: 320, borderRadius: 46, borderWidth: 4, borderColor: c.ink }} />);
@@ -643,7 +645,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         else if (X[0] === 1) out.push(dot(inv, x, vy[i], 6), dot(c, x, vy[i], 3));
       });
       out.push(...Digits1900(inv, W / 2, LAYOUT1900.plaque.timeCy, t, X[2] === 0));
-      out.push(under(X[3], W / 2, LAYOUT1900.plaque.dateY + 6, LAYOUT1900.plaque.dateW, inv));
+      out.push(under(X[3], W / 2, LAYOUT1900.plaque.dateY + 3, LAYOUT1900.plaque.dateW, inv)); // 16/12 : au milieu du bas de l'émail (y 293 à 345)
     } else if (style === "indicateur") {
       // 9/12 · L'indicateur (drawIndicateurClock) : 12 ampoules, celles des minutes passées pleines, celle de la minute
       // en cours cerclée avec un point (indicatorLit de logic.h) ; Ampoules · Cadre (x0) · Ta ligne en titre (x1) ·

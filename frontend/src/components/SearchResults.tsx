@@ -123,9 +123,12 @@ export function PlaceCard({ place, action, onClose, onConfirm }: {
   return (
     <SheetModal drag={drag} onRequestClose={onClose}>
       <SheetDim fade={drag.fade} />
-      <Pressable style={s.backdrop} onPress={onClose} testID="place-card-backdrop">
+      {/* 16/12 (Malo : « Nouveau réveil » ne descendait plus au doigt) : le fond qu'on touche est DERRIÈRE la feuille,
+          comme dans Sheet ; deux « Pressable » imbriqués prenaient le doigt avant le geste de la feuille */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="place-card-backdrop" />
+      <View style={s.backdrop} pointerEvents="box-none">
         <SheetBody drag={drag}>
-          <Pressable style={[s.sheet, { backgroundColor: colors.surface, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 20 }]} testID="place-card">
+          <View style={[s.sheet, { backgroundColor: colors.surface, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 20 }]} testID="place-card">
             <View style={[s.grabber, { backgroundColor: colors.border }]} />
             <Text style={s.name} numberOfLines={2}>{place.name}</Text>
             {place.sub || place.dist != null ? (
@@ -159,9 +162,9 @@ export function PlaceCard({ place, action, onClose, onConfirm }: {
             <PressableScale testID="place-card-go" onPress={() => (haptic("select"), onConfirm({ ...at, moved }))} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary }]}>
               <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{action}</Text>
             </PressableScale>
-          </Pressable>
+          </View>
         </SheetBody>
-      </Pressable>
+      </View>
     </SheetModal>
   );
 }

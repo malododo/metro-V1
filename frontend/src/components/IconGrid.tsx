@@ -1,6 +1,6 @@
 // Choix par icônes, comme le Centre de contrôle : une pastille de couleur et deux ou trois mots, rien de plus.
 import Lucide from "@react-native-vector-icons/lucide";
-import { Pressable, View } from "react-native";
+import { Pressable, View, StyleSheet } from "react-native";
 import { SHEET_APRON, SheetDim, useSheetDrag, SheetBody, SheetModal } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -51,9 +51,12 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
   return (
     <SheetModal drag={drag} onRequestClose={onClose}>
       <SheetDim fade={drag.fade} />
-      <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
+      {/* 16/12 (Malo : « Nouveau réveil » ne descendait plus au doigt) : le fond qu'on touche est DERRIÈRE la feuille,
+          comme dans Sheet ; deux « Pressable » imbriqués prenaient le doigt avant le geste de la feuille */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={`${testID}-backdrop`} />
+      <View style={s.backdrop} pointerEvents="box-none">
         <SheetBody drag={drag}>
-        <Pressable style={[s.sheet, { backgroundColor: g.page, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 20 }]} testID={testID}>
+        <View style={[s.sheet, { backgroundColor: g.page, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 20 }]} testID={testID}>
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
           <View style={s.grid}>
@@ -61,9 +64,9 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
               <IconTile key={o.value} testID={`${testID}-option-${o.value}`} icon={o.icon} label={o.label} tint={o.tint} on={o.value === value} onPress={() => onSelect(o.value)} width={96} />
             ))}
           </View>
-        </Pressable>
+        </View>
         </SheetBody>
-      </Pressable>
+      </View>
     </SheetModal>
   );
 }

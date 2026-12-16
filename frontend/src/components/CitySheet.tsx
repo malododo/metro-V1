@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View, StyleSheet } from "react-native";
 import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll, SheetHead } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -59,9 +59,12 @@ export function CitySheet({
     <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
-      <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
+      {/* 16/12 (Malo : « Nouveau réveil » ne descendait plus au doigt) : le fond qu'on touche est DERRIÈRE la feuille,
+          comme dans Sheet ; deux « Pressable » imbriqués prenaient le doigt avant le geste de la feuille */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="city-sheet-backdrop" />
+      <View style={s.backdrop} pointerEvents="box-none">
         <SheetBody drag={drag}>
-        <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + lift.kb }]} testID="city-sheet">
+        <View style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + lift.kb }]} testID="city-sheet">
           <SheetHead drag={drag}>
             <View style={s.grabber} />
             <Text style={s.title}>{title}</Text>
@@ -108,9 +111,9 @@ export function CitySheet({
               ) : null}
             </View>
           </SheetScroll>
-        </Pressable>
+        </View>
         </SheetBody>
-      </Pressable>
+      </View>
       </View>
     </SheetModal>
   );

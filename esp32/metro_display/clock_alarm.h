@@ -1130,9 +1130,11 @@ void drawNouveauClock(time_t, const struct tm& lt) {  // « L'entrée »
   if (gX[2] == 1) display.fillRect(150, 350, 500, H - 350, PAPER);  // sans la grille du bas
   int dy = gX[0] < 2 ? 6 : 0;
   digitsNV(W / 2, NV_TIME_CY + dy, hm1900(lt), false);
-  if (gX[0] == 0) spacedCaps(W / 2, 168, String("Métropolitain"), 380, 5);
-  else if (gX[0] == 1 && gStationName[0]) spacedCaps(W / 2, 168, String(gStationName), 380, 4);
-  line1900(W / 2, NV_DATE_Y + 6, NV_DATE_W, lt, false);
+  // 16/12 (Malo : « pas centrés dans le cadre ») : l'enseigne entre le filet du cadre (y 154) et le haut des chiffres
+  // (y 176) ; la date (ou le message) au milieu de son cartouche (y 302 à 343, capitales de 11 px)
+  if (gX[0] == 0) spacedCaps(W / 2, 171, String("Métropolitain"), 380, 5);
+  else if (gX[0] == 1 && gStationName[0]) spacedCaps(W / 2, 171, String(gStationName), 380, 4);
+  line1900(W / 2, NV_DATE_Y, NV_DATE_W, lt, false);  // capitales y 316 à 329 : au milieu du cartouche
 }
 
 // V14 · Ornements (0 riches, 1 simples : sans les volutes) · Chiffres (0 Didot, 1 moderne) · Cadre (0 coup de fouet,
@@ -1212,7 +1214,7 @@ void drawPlaqueClock(time_t, const struct tm& lt) {
   digitsNV(W / 2, PQ_TIME_CY, hm1900(lt), gX[2] == 0, PAPER);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  line1900(W / 2, PQ_DATE_Y + 6, PQ_DATE_W, lt, false, gX[3]);
+  line1900(W / 2, PQ_DATE_Y + 3, PQ_DATE_W, lt, false, gX[3]);  // 16/12 : au milieu du bas de l'émail (y 293 à 345)
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }

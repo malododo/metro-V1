@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState, useEffect } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, StyleSheet } from "react-native";
 import { SHEET_APRON, SheetDim, useSheetDrag, SheetBody, SheetModal } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,9 +46,12 @@ export function QuietHoursSheet({
   return (
     <SheetModal drag={drag} onRequestClose={onClose}>
       <SheetDim fade={drag.fade} />
-      <Pressable style={s.backdrop} onPress={onClose} testID="quiet-hours-backdrop">
+      {/* 16/12 (Malo : « Nouveau réveil » ne descendait plus au doigt) : le fond qu'on touche est DERRIÈRE la feuille,
+          comme dans Sheet ; deux « Pressable » imbriqués prenaient le doigt avant le geste de la feuille */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID="quiet-hours-backdrop" />
+      <View style={s.backdrop} pointerEvents="box-none">
         <SheetBody drag={drag}>
-        <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 }]} testID="quiet-hours-sheet">
+        <View style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 }]} testID="quiet-hours-sheet">
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
           <Text style={s.desc}>{description}</Text>
@@ -58,9 +61,9 @@ export function QuietHoursSheet({
             <TimeRow label="Fin" value={b} onChange={setB} testID="quiet-end" />
           </View>
           <PrimaryButton testID="quiet-hours-save-button" label="Enregistrer" onPress={() => onSave(a, b)} />
-        </Pressable>
+        </View>
         </SheetBody>
-      </Pressable>
+      </View>
     </SheetModal>
   );
 }
