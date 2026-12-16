@@ -47,10 +47,15 @@ jobs:
       - name: Les voies d'OpenStreetMap
         if: ${{ !inputs.tuiles }}
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 28
+        env:
+          OSM_BUDGET: "1080"
         run: |
           mkdir -p "$RUNNER_TEMP/osm"
-          python -u backend/tools/osm_overpass.py "$RUNNER_TEMP/osm/osm_routes.json.gz"
+          # le fichier de la semaine d'avant (branche « cartes ») : les villes pas redemandées cette fois le gardent
+          git fetch -q origin +refs/heads/cartes:refs/remotes/origin/cartes 2>/dev/null && \
+            git show origin/cartes:osm/osm_routes.json.gz > "$RUNNER_TEMP/osm/prev.json.gz" 2>/dev/null || rm -f "$RUNNER_TEMP/osm/prev.json.gz"
+          python -u backend/tools/osm_overpass.py "$RUNNER_TEMP/osm/osm_routes.json.gz" "$RUNNER_TEMP/osm/prev.json.gz"
           ls -la "$RUNNER_TEMP/osm"
       - name: Préparer les cartes
         if: ${{ !inputs.tuiles }}
@@ -81,6 +86,8 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/cartes"
+          # 16/12 : les voies d'OpenStreetMap gardées pour la semaine suivante
+          if [ -f "$RUNNER_TEMP/osm/osm_routes.json.gz" ]; then mkdir -p osm && cp "$RUNNER_TEMP/osm/osm_routes.json.gz" osm/; fi
           n=$(ls *.json.gz 2>/dev/null | wc -l)
           echo "$n fichiers" && cat LISEZ-MOI.txt
           [ "$n" -ge 10 ] || { echo "::error::Trop peu de cartes ($n) : rien n'est remplacé"; exit 1; }
