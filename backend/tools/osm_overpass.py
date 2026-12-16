@@ -108,8 +108,10 @@ def main(out: str, prev_path: str, only: list) -> None:
         n = nets[net]
         s, w, no, e = box(net, n)
         types = TYPES if net == "idf" else "subway|tram|light_rail|monorail|funicular"
+        # « out body geom » : les membres de chaque relation avec la géométrie de leurs voies (16/12 : « out tags » ne
+        # donnait que les noms, sans aucun membre — 0 ligne partout au premier passage)
         q = (f'[out:json][timeout:{300 if net == "idf" else 180}];relation["route"~"^({types})$"]({s},{w},{no},{e});'
-             f"out tags geom({s},{w},{no},{e});")
+             f"out body geom({s},{w},{no},{e});")
         t = time.time()
         try:
             data = ask(q)
