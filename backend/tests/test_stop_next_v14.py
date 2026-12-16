@@ -67,3 +67,12 @@ def test_les_bus_du_meme_nom_dans_la_fiche(monkeypatch):
     out = asyncio.run(S.stop_next(st))
     assert [l["line"]["code"] for l in out["lines"]] == ["A", "38"]
     assert seen and {"S5081", "3333"} <= seen[0]
+
+
+def test_stations_lourdes_toujours_chargees():
+    """Lyon (réseau chargé en partie) : toutes les stations de métro et de tram sont dans le chargement, l'arrêt de bus non."""
+    S._GTFS_HEAVY.pop("lyon", None)
+    heavy = S._gtfs_heavy("lyon")
+    assert {"S5182", "S5081"} <= heavy and "3333" not in heavy
+    around = S._gtfs_around("lyon", {"3333"})
+    assert {"3333", "S5081"} <= around

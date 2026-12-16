@@ -1872,8 +1872,10 @@ async def gtfs_net(net: str, wait: float = 30, need: Optional[set] = None):
     subset = bool(NETWORKS[net].get("subset"))
     if subset:
         want = await _gtfs_want(net)
-        if need and not need <= want:
-            want |= need
+        if need and not need <= want and not need <= _gtfs_heavy(net):
+            # 16/12 (Malo : « attendre 5 secondes… ») : un arrêt pas encore chargé fait relire tout le réseau ; on prend
+            # alors aussi tous les arrêts à moins de 400 m, pour que les voisins répondent ensuite tout de suite
+            want |= need | _gtfs_around(net, need)
             await _gtfs_want_save(net)
     hit = _GTFS.get(net)
     if hit is not None:
@@ -1908,9 +1910,50 @@ async def _gtfs_want(net: str) -> set:
     return _GTFS_WANT[net]
 
 
+def _gtfs_prewarm(lat: float, lon: float) -> None:
+    """16/12 : la carte s'ouvre dans une ville de province : ses horaires se chargent déjà en arrière-plan, pour que la
+    première station touchée réponde tout de suite."""
+    try:
+        for k in networks_at(lat, lon)[:1]:  # le réseau de la ville seulement (pas ceux de la région, très gros)
+            if NETWORKS.get(k, {}).get("provider") == "gtfs" and k not in _GTFS:
+                _gtfs_start(k)
+    except Exception as e:  # noqa: BLE001
+        logger.info("prewarm : %s", e)
+
+
+HEAVY_KEEP = ("metro", "tram", "rer", "train")
+_GTFS_HEAVY: dict = {}
+
+
+def _gtfs_heavy(net: str) -> set:
+    """16/12 : les stations de métro, tram et train d'un gros réseau (d'après son index) : toujours chargées, pour que la
+    fiche d'une station touchée sur la carte réponde tout de suite, comme à Paris (avant : seulement les arrêts déjà
+    demandés, et chaque nouvelle station faisait relire tout le réseau, de longues secondes)."""
+    if net not in _GTFS_HEAVY:
+        ix = stop_index(net)
+        if not ix:
+            return set()
+        _GTFS_HEAVY[net] = {sid for sid in ix.stations if any(r["mode"] in HEAVY_KEEP for r in ix.station_lines(sid))}
+    return _GTFS_HEAVY[net]
+
+
+def _gtfs_around(net: str, sids: set, r_m: float = 400) -> set:
+    """Les arrêts de l'index à moins de `r_m` mètres des arrêts donnés."""
+    ix = stop_index(net)
+    if not ix:
+        return set()
+    pts = [ix.station(s) for s in sids]
+    pts = [p for p in pts if p]
+    out = set()
+    for k, st in ix.stations.items():
+        if any(abs(st["lat"] - p["lat"]) < 0.005 and abs(st["lon"] - p["lon"]) < 0.007 and haversine_m(st["lat"], st["lon"], p["lat"], p["lon"]) <= r_m for p in pts):
+            out.add(k)
+    return out
+
+
 async def _gtfs_want_save(net: str):
     try:
-        await db.gtfs_want.update_one({"_id": net}, {"$set": {"stations": sorted(_GTFS_WANT[net])[-400:]}}, upsert=True)
+        await db.gtfs_want.update_one({"_id": net}, {"$set": {"stations": sorted(_GTFS_WANT[net])[-3000:]}}, upsert=True)
     except Exception:  # noqa: BLE001
         pass
 
@@ -1966,7 +2009,7 @@ async def _gtfs_load(net: str):
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
     async with lock:
         subset = bool(NETWORKS[net].get("subset"))
-        keep = set(await _gtfs_want(net)) if subset else None
+        keep = (set(await _gtfs_want(net)) | _gtfs_heavy(net)) if subset else None
         hit = _GTFS.get(net)
         if hit and time.time() - hit[0] < 86400 and (not subset or keep <= (hit[1].keep or set())):
             return hit[1]
@@ -3742,6 +3785,7 @@ async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, for
 async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
     """V10 : tous les arrêts de la région (réseaux présents au point), pour que la carte les garde dans le téléphone et
     trouve elle-même ceux autour de la vue, sans attendre le serveur ni le réseau (voir stopsdump.py)."""
+    _gtfs_prewarm(lat, lon)
     gz, max_age = await _region_stops_payload(lat, lon)
     return _gz_json(request, gz, max_age)
 
@@ -4215,6 +4259,7 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
     for k in networks_at(lat, lon)[:3]:
         _NET_USED[k] = time.time()
+    _gtfs_prewarm(lat, lon)
     gz, max_age = await _network_payload(lat, lon, modes)
     return _gz_json(request, gz, max_age)
 
