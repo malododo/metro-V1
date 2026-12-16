@@ -51,6 +51,20 @@ function nearNet(s: AppStop, pts: NetPts): boolean {
       }
   return false;
 }
+/** 16/12 (Malo, Masséna à Lyon : « plusieurs points pour la même station ») : l'arrêt de bus du même nom, à moins de
+ *  250 m d'une station du réseau, n'a plus son propre rond ; ses bus sont dans la fiche de la station (serveur, /stop/next). */
+export function busUnderStation(s: { lat: number; lon: number; name: string }, pts?: NetPts): boolean {
+  const n = normName(s.name);
+  if (!pts || !n) return false;
+  const cx = Math.floor(s.lon / 0.005);
+  const cy = Math.floor(s.lat / 0.005);
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++)
+      for (const p of pts[`${cx + dx}:${cy + dy}`] ?? []) {
+        if (p.n && (p.n === n || p.n.includes(n) || n.includes(p.n)) && hav(s.lat, s.lon, p.lat, p.lon) < 250) return true;
+      }
+  return false;
+}
 /** Les grandes stations de l'appli (arrêts autour) absentes du réseau dessiné. V12.0.3 : une station du réseau à côté
  *  (autre identifiant, position réelle à côté du dessin) compte comme la même — avant, deux ronds pour une station. */
 export function netExtras(list: AppStop[], ids: Record<string, 1>, pts?: NetPts): AppStop[] {

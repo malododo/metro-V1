@@ -4555,6 +4555,41 @@ async def around(lat: float, lon: float):
     return {"demo": demo, "stations": merged}
 
 
+def same_name_stops(station: "Station", room: int) -> list:
+    """Les arrêts du même nom à moins de 250 m d'une station d'un réseau GTFS (l'arrêt de bus devant la station de
+    métro) et leurs lignes que la station n'a pas : [(Station, Line)], au plus `room`."""
+    if room <= 0:
+        return []
+    try:
+        net, sid, _ = gtfs_ids(station.id)
+        ix = stop_index(net)
+    except Exception:  # noqa: BLE001
+        return []
+    if not ix:
+        return []
+    from gtfs import norm as gnorm
+    me = ix.resolve(sid)
+    n = gnorm(station.name)
+    have = {l.id for l in station.lines}
+    out = []
+    for k, st in ix.stations.items():
+        if k == me or not n or ix._norm.get(k) != n:
+            continue
+        if haversine_m(station.lat, station.lon, st["lat"], st["lon"]) > 250:
+            continue
+        sib = Station(id=f"gtfs:{net}:{k}", name=st["name"], lat=st["lat"], lon=st["lon"], distance_m=0, lines=[])
+        for r in ix.station_lines(k):
+            lid = f"gtfs:{net}:{r['id']}"
+            if lid in have:
+                continue
+            have.add(lid)
+            mode = r.get("mode") if r.get("mode") in ("metro", "rer", "train", "bus", "tram") else "bus"
+            out.append((sib, Line(id=lid, code=r["code"], color=r.get("color") or "#000000", text_color=r.get("text_color") or "#FFFFFF", mode=mode)))
+            if len(out) >= room:
+                return out
+    return out
+
+
 STOP_NEXT_WAIT = float(os.environ.get("STOP_NEXT_WAIT") or "8")  # secondes d'attente d'un réseau qui charge un arrêt
 
 
@@ -4567,11 +4602,15 @@ async def stop_next(station: Station):
     # horaires des arrêts déjà demandés. Au premier toucher d'un nouvel arrêt, on attend son chargement quelques secondes
     # (comme les horaires de Paris, qui arrivent tout de suite), puis on dit « en chargement » : l'appli redemande seule.
     loading = False
+    pairs = [(station, ln) for ln in station.lines[:4]]
     if station.id.startswith("gtfs:"):
+        # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
+        # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
+        pairs += same_name_stops(station, 8 - len(pairs))
         try:
             net, sid, _ = gtfs_ids(station.id)
             if net in NETWORKS:
-                await gtfs_net(net, wait=STOP_NEXT_WAIT, need={sid})
+                await gtfs_net(net, wait=STOP_NEXT_WAIT, need={sid} | {gtfs_ids(st.id)[1] for st, _ in pairs})
         except GtfsLoading:
             loading = True
         except Exception as e:  # noqa: BLE001
@@ -4580,12 +4619,12 @@ async def stop_next(station: Station):
         return {"id": station.id, "name": station.name, "lines": [], "traffic": None, "loading": True}
 
     # V11 suite n°2 (fluidité) : les lignes et l'info trafic demandées en même temps (avant : l'une après l'autre)
-    async def one(ln) -> dict:
+    async def one(st, ln) -> dict:
         try:
-            deps, _ = await fetch_stop_departures(station, ln, None, True, now)
+            deps, _ = await fetch_stop_departures(st, ln, None, True, now)
         except Exception:  # noqa: BLE001
             deps = []
-        return {"line": ln.model_dump(), "directions": group_by_destination(deps, station.name, now)}
+        return {"line": ln.model_dump(), "directions": group_by_destination(deps, st.name, now)}
 
     async def no_alerts() -> list:
         return []
@@ -4594,7 +4633,7 @@ async def stop_next(station: Station):
     # normal » (Lyon l'affichait : la demande à PRIM échouait, et « aucune alerte » passait pour « tout va bien »)
     idf_lines = [l for l in station.lines[:4] if l.id.startswith("line:IDFM:")]
     want_alerts = prim_key() is not None and bool(idf_lines)
-    out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(ln) for ln in station.lines[:4]]), lines_alerts(idf_lines) if want_alerts else no_alerts())
+    out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(st, ln) for st, ln in pairs]), lines_alerts(idf_lines) if want_alerts else no_alerts())
     out = list(out_t)
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)

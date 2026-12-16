@@ -349,7 +349,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
         "symbol-placement": "line", "symbol-spacing": 420, "text-max-angle": 28, "text-letter-spacing": 0.02, "text-padding": 6 },
       paint: { "text-color": p.roadLabel, "text-halo-color": p.halo, "text-halo-width": 1.5 } },
     { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", minzoom: all ? 15 : 16,
-      filter: all ? ["<=", ["coalesce", ["get", "rank"], 99], 40] : ["all", ["<=", ["coalesce", ["get", "rank"], 99], 12], cls("park", "museum", "attraction", "hospital", "college", "stadium", "town_hall", "castle", "monument", "theatre", "cinema", "library", "railway")],
+      // 16/12 (Malo, Masséna à Lyon : trois « Masséna » à l'écran) : plus les noms de gares, stations et arrêts du fond de
+      // carte ; les nôtres (station du réseau, arrêt de bus) suffisent
+      filter: all ? ["all", ["<=", ["coalesce", ["get", "rank"], 99], 40], ["!", cls("railway", "bus")]] : ["all", ["<=", ["coalesce", ["get", "rank"], 99], 12], cls("park", "museum", "attraction", "hospital", "college", "stadium", "town_hall", "castle", "monument", "theatre", "cinema", "library")],
       layout: { "text-field": name, "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-max-width": 8, "text-padding": 4, ...vis(!simple && (!transport || all)) },
       paint: {
         "text-color": ["match", ["get", "class"],

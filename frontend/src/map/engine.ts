@@ -9,6 +9,7 @@
 import { NET_LEVELS } from "@/src/map/mapHtml";
 import { diskGet, diskPut, diskDelete } from "@/src/map/diskCache";
 import {
+  busUnderStation,
   netExtras,
   netExtrasSig,
   netPoints,
@@ -386,6 +387,8 @@ export class MapEngine {
     }
   }
   private extraSig = "";
+  /** 16/12 : vrai si le réseau de la vue est chargé (sinon shownKeys rend les autres réseaux gardés en mémoire) */
+  private viewHasNet = false;
   /** V11 (fluidité) : les réseaux que la vue touche ; les autres restent en mémoire mais ne chargent pas la carte */
   private shownKeys(): string[] {
     const all = Object.keys(this.whole).sort();
@@ -396,6 +399,7 @@ export class MapEngine {
       if (k) on.add(k);
     }
     const out = all.filter((k) => on.has(k));
+    this.viewHasNet = out.length > 0;
     return out.length ? out : all;
   }
   private pushNet() {
@@ -427,7 +431,10 @@ export class MapEngine {
     // les grandes stations de l'appli absentes du réseau : leur propre petite source
     // V12.0.3 : avec les tuiles, les stations sont déjà dessinées : tant que le réseau de la vue n'est pas là (pour
     // comparer), aucune station en plus (sinon deux ronds pour une même station)
-    const extra = this.tiles && !wk.length ? [] : netExtras(this.appStops, this.wholeIds, this.wholePts);
+    // 16/12 (Malo, Masséna à Lyon : deux ronds pour une station) : avec les tuiles, on ne compare qu'au réseau de la VUE.
+    // Avant, s'il n'était pas encore là, on comparait aux réseaux gardés d'ailleurs (Paris) : aucune station de Lyon n'y
+    // était, et chaque station de Lyon reprenait un second rond à sa vraie position, à côté de celui des tuiles.
+    const extra = this.tiles && (!wk.length || !this.viewHasNet) ? [] : netExtras(this.appStops, this.wholeIds, this.wholePts);
     const xs = netExtrasSig(extra);
     if (xs !== this.extraSig) {
       this.extraSig = xs;
@@ -559,12 +566,13 @@ export class MapEngine {
 
   // ------------------------------------------------------------ arrêts de bus de l'appli (couche regroupée)
   private pushBus() {
-    const sig = this.appStops.filter((s) => !s.big).map((s) => s.id).join(",");
+    const list = this.appStops.filter((s) => !s.big && !busUnderStation(s, this.wholePts));
+    const sig = list.map((s) => s.id).join(",");
     if (sig === this.busSig) return;
     this.busSig = sig;
     this.emit("qh-bus", {
       type: "FeatureCollection",
-      features: this.appStops.filter((s) => !s.big).map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { id: s.id, name: s.name, color: s.color } })),
+      features: list.map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { id: s.id, name: s.name, color: s.color } })),
     });
   }
 

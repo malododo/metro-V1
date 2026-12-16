@@ -39,3 +39,31 @@ def test_pas_de_trafic_normal_hors_idf(monkeypatch):
     monkeypatch.setattr(S, "prim_key", lambda: "cle")
     out = asyncio.run(S.stop_next(_station("gtfs:lyon:S5182", "gtfs:lyon:A")))
     assert out["traffic"] is None and not out.get("loading")
+
+
+def test_les_bus_du_meme_nom_dans_la_fiche(monkeypatch):
+    """Masséna à Lyon : la station du métro A et, à 80 m, l'arrêt de bus « Masséna » (bus 38) : une seule fiche."""
+    import gzip
+    import json
+    from gtfs import StopIndex
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "stops", "lyon.json.gz")
+    with open(path, "rb") as f:
+        ix = StopIndex(json.loads(gzip.decompress(f.read())))
+    monkeypatch.setattr(S, "stop_index", lambda net: ix)
+    st = S.Station(id="gtfs:lyon:S5081", name="Masséna", lat=45.76958, lon=4.85337, distance_m=0,
+                   lines=[S.Line(id="gtfs:lyon:A", code="A", color="#E8308A", mode="metro")])
+    pairs = S.same_name_stops(st, 4)
+    assert [(s.id, l.code, l.mode) for s, l in pairs] == [("gtfs:lyon:3333", "38", "bus")]
+
+    seen = []
+
+    async def ready(net, wait=30, need=None):
+        seen.append(need)
+
+    async def deps(station_id, line_id):
+        return []
+    monkeypatch.setattr(S, "gtfs_net", ready)
+    monkeypatch.setattr(S, "other_departures", deps)
+    out = asyncio.run(S.stop_next(st))
+    assert [l["line"]["code"] for l in out["lines"]] == ["A", "38"]
+    assert seen and {"S5081", "3333"} <= seen[0]
