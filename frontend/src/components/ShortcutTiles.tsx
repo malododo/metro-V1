@@ -393,7 +393,7 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
               <View key={`${r.time}-${i}`} style={[{ flex: 1, maxHeight: 44, flexDirection: "row", alignItems: "center" }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
                 <Text allowFontScaling={false} style={{ width: DX, alignSelf: "flex-start", marginTop: 5, fontFamily: fonts.bold, fontSize: 13.5, fontVariant: ["tabular-nums"], color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{r.time}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.onSurface }}>{wide ? r.dest : shortName(r.dest)}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.onSurface }}>{wide ? r.dest : shortName(r.dest)}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
                     {tl ? <Badge line={tl} size={12} /> : r.type ? <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 10, color: colors.muted }}>{r.type}</Text> : null}
                     <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 10.5, color: r.cancelled ? colors.error : late ? orange : green }}>{state}</Text>
@@ -430,7 +430,7 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
           <View key={`${r.line.id}-${r.destination}-${i}`} style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, size > 1 && { flex: 1, maxHeight: 46 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
             <Badge line={r.line} size={16} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onSurface }}>{r.destination}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onSurface }}>{r.destination}</Text>
               {size > 1 ? (
                 <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 10.5, color: colors.muted }}>
                   <Text style={{ fontFamily: fonts.bold, color: green }}>{`${r.minutes[0]} min`}</Text>

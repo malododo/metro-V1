@@ -2456,11 +2456,12 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
         info = e.get("informationStatus") or {}
         status = str(info.get("trainStatus") or "")
         traffic = e.get("traffic") or {}
-        line = e.get("trainLine")
+        # V14 (20/12, captures) : la ligne n'est pas toujours une lettre : Gares & Connexions écrit « Île-de-France » à la
+        # place de la ligne L de Saint-Lazare ; seule une vraie lettre (« J », « C ») devient une pastille
+        line = str(e.get("trainLine") or "").strip()
+        line = line.upper() if re.fullmatch(r"[A-Z][0-9]?", line.upper()) else ""
         kind = str(e.get("trainType") or "")
-        # V14 (20/12, captures) : Gares & Connexions écrit aussi « Île-de-France » pour les trains de banlieue (la ligne L
-        # de Saint-Lazare) : c'est un Transilien, avec sa lettre s'il y en a une
-        local = gc_local(kind)
+        local = gc_local(kind) or gc_local(str(e.get("trainLine") or ""))
         if local:
             kind = (("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)) if line else "Transilien"
         # V13 (09/12) : un train qui finit ici n'est pas un départ (ni un train qui en part, une arrivée) — la source en
