@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
       "Cinq réglages par cadran, une page par famille, et six nouveaux cadrans.",
       "Trajet : la feuille du détail, et Me prévenir pour partir, descendre ou si le trajet change.",
       "Le direct dans plus de villes, et votre compte mieux protégé.",
+      "« J’ai déjà un compte » dès Bienvenue, et plus jamais d’écran vide au démarrage.",
     ],
   },
   {

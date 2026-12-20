@@ -2726,6 +2726,106 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             except Exception as e:  # noqa: BLE001
                 done.append(f"{route} impossible : {e}"[:200])
 
+    if want("v14auth"):
+        # V14, lot 2 (AUTH-01 à AUTH-04) : Bienvenue sans écran créé, « J'ai déja un compte », Compte en chargement, en erreur,
+        # une sous-page sans compte, et le lancement sans réseau (borné à 8 s). Chaque capture dit ce qu'elle prouve.
+        import time as _t
+
+        def actx(extra="", device=True):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+            base = INIT if device else INIT.replace(f'localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});\n', "")
+            c.add_init_script(base + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
+            return c
+
+        # AUTH-01 / AUTH-02 : un téléphone neuf arrive sur Bienvenue ; aucune demande ne crée d'écran
+        try:
+            c = actx(device=False)
+            page = c.new_page()
+            seen = []
+            page.on("request", lambda rq: seen.append(f"{rq.method} {rq.url.split('/api', 1)[-1][:60]}") if "/api/devices" in rq.url else None)
+            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            page.wait_for_timeout(7000)
+            shot(page, "v14auth-1-bienvenue", f"AUTH-01/02 · téléphone neuf : Bienvenue, « J'ai déjà un compte » sous « Rejoindre » ; demandes d'écran : {len(seen)} {seen[:3]}")
+            if tap(page, "welcome-login", 3000):
+                shot(page, "v14auth-2-connexion", "AUTH-02 · « J'ai déjà un compte » ouvre la connexion")
+            done.append(f"v14auth : demandes /devices pendant Bienvenue et la connexion : {seen[:6]}")
+            page.close()
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14auth bienvenue impossible : {e}"[:200])
+
+        # AUTH-03 : Compte pendant le chargement (la réponse du compte retenue), puis en erreur (serveur injoignable)
+        tok = 'localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));\n'
+        try:
+            c = actx(tok)
+            page = c.new_page()
+            held = []
+            page.route("**/api/account", lambda r, *_: held.append(r))
+            page.goto(f"{APP}/reglages/compte", wait_until="load", timeout=90000)
+            page.wait_for_timeout(5000)
+            shot(page, "v14auth-3-compte-chargement", "AUTH-03 · Compte pendant le chargement : l'indicateur, pas de page blanche ni de formulaire")
+            for r in held:
+                try:
+                    r.abort()
+                except Exception:  # noqa: BLE001
+                    pass
+            page.close()
+            page = c.new_page()
+            page.route("**/api/account", lambda r, *_: r.abort("failed"))
+            page.goto(f"{APP}/reglages/compte", wait_until="load", timeout=90000)
+            page.wait_for_timeout(8000)
+            shot(page, "v14auth-4-compte-injoignable", "AUTH-03 · Compte, serveur injoignable : « Compte injoignable » et Réessayer, pas le formulaire")
+            page.goto(f"{APP}/reglages/compte?vue=moi", wait_until="load", timeout=90000)
+            page.wait_for_timeout(8000)
+            shot(page, "v14auth-5-moi-injoignable", "AUTH-03 · la sous-page Moi actualisée, serveur injoignable : jamais blanche")
+            page.close()
+            c.close()
+            c = actx()
+            page = c.new_page()
+            page.goto(f"{APP}/reglages/compte?vue=moi", wait_until="load", timeout=90000)
+            page.wait_for_timeout(6000)
+            shot(page, "v14auth-6-moi-sans-compte", "AUTH-03 · la sous-page Moi sans compte : renvoie à Compte, jamais blanche")
+            page.close()
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14auth compte impossible : {e}"[:200])
+
+        # AUTH-04 : lancement sans réseau et sans rien de gardé : un message en 8 s au plus (chronométré)
+        try:
+            c = actx()
+            page = c.new_page()
+            page.route("**/api/**", lambda r, *_: r.abort("failed"))
+            t0 = _t.time()
+            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            try:
+                page.get_by_test_id("boot-error").first.wait_for(timeout=20000)
+                took = f"{_t.time() - t0:.1f} s"
+            except Exception:  # noqa: BLE001
+                took = "pas de message en 20 s"
+            shot(page, "v14auth-7-sans-reseau", f"AUTH-04 · lancement sans réseau ni écran gardé : « Pas de connexion · Réessayer » après {took}")
+            done.append(f"v14auth : message sans réseau après {took}")
+            page.close()
+            c.close()
+            # réseau très lent : l'écran ne répond jamais (la demande reste en attente)
+            c = actx()
+            page = c.new_page()
+            stuck = []
+            page.route(re.compile(r".*/api/devices/.*"), lambda r, *_: stuck.append(r))
+            t0 = _t.time()
+            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            try:
+                page.get_by_test_id("boot-error").first.wait_for(timeout=20000)
+                took = f"{_t.time() - t0:.1f} s"
+            except Exception:  # noqa: BLE001
+                took = "pas de message en 20 s"
+            shot(page, "v14auth-8-reseau-lent", f"AUTH-04 · réseau qui ne répond pas : un message après {took} (au plus 8 s attendu)")
+            done.append(f"v14auth : message réseau lent après {took}")
+            page.close()
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14auth lancement impossible : {e}"[:200])
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
