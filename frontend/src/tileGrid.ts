@@ -76,6 +76,7 @@ export function canAdd<K>(keys: K[], sizeOf: (k: K) => number, size: number, g: 
 
 /** La taille que vise le doigt qui tire l'arc du coin (dx, dy en points ; cw, rh : une colonne, une rangée). */
 export function sizeFromDrag(base: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec, max = g.maxSize): number {
+  g = { ...g, rows: Math.max(g.rows, 8) };
   const b = spanOf(base, g);
   const full = max >= 3 && !!g.full;
   const huge = max >= 4 && !!g.huge;
@@ -96,6 +97,12 @@ function sizeOfSpan(w: number, h: number, g: GridSpec, full: boolean, huge: bool
  * moindre tremblement du doigt ne fait plus passer la taille d'avant en arrière à chaque image.
  */
 export function sizeFromDragH(base: number, cur: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec, max = g.maxSize): number {
+  // V14 (vidéo de Malo du 20/12, 19 h 58, rejouée dans scripts/test-bugs.mjs) : LA cause de « j'ai même pas fait la
+  // moitié du chemin » : la grille reçue est celle des tailles du MOMENT. Dès que la tuile passait à Moyen, la grille
+  // n'avait plus que 2 rangées, et « Très grand » (le point de départ du doigt) y était lu comme 4 × 2 au lieu de 4 × 4 :
+  // le même doigt valait d'un coup deux rangées de plus, la tuile tombait à Large ; en revenant un peu, elle remontait à
+  // Très grand. Les tailles sont maintenant lues dans une grille assez haute pour elles.
+  g = { ...g, rows: Math.max(g.rows, 8) };
   const b = spanOf(base, g);
   const c = spanOf(cur, g);
   const full = max >= 3 && !!g.full;

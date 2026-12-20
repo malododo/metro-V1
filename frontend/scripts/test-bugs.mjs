@@ -287,6 +287,20 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(G.sizeFromDragH(2, 2, 0, -50, 74, 84, P), 2);
   assert.equal(G.sizeFromDragH(2, 2, 0, -60, 74, 84, P), 1);
   assert.equal(G.sizeFromDragH(0, 0, 180, 180, 170, 70, S), 1); // jamais « grand » sur Mon écran
+  // V14 (vidéo du 20/12, 19 h 58) : le geste rejoué, avec la grille des tailles du moment (comme TileGrid). Avant : Moyen,
+  // puis Large au même endroit (la grille rétrécie faisait lire « Très grand » comme 4 × 2), puis Très grand en revenant.
+  {
+    const KK = ["timetables", "map", "weather", "traffic", "home"];
+    let cur = 4;
+    const seen = [];
+    for (let i = 0; i <= 20; i++) {
+      const g = G.phoneGridFor(KK.map((x) => (x === "timetables" ? cur : 0)));
+      const n = G.sizeFromDragH(4, cur, (-107 * i) / 20, (-67 * i) / 20, 86, 84, g, 4);
+      if (n !== cur) seen.push(n);
+      cur = n;
+    }
+    assert.deepEqual(seen, [2], "Très grand → Moyen, et rien d'autre, sur le geste de la vidéo");
+  }
   // V14 (vidéo du 20/12, 18 h 45) : réduire « Très grand » ne tombe plus à Moyen au premier quart du chemin
   assert.equal(G.sizeFromDragH(4, 4, -80, -24, 86, 84, G.phoneGridFor([4]), 4), 4);
   assert.equal(G.sizeFromDragH(4, 4, -160, -48, 86, 84, G.phoneGridFor([4]), 4), 2);

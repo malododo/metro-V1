@@ -14,7 +14,7 @@ import Svg, { Path } from "react-native-svg";
 import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { closeTileFocus, patchTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
+import { closeTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 const MENU: { key: TileAction; label: string; icon: string; danger?: boolean }[] = [
@@ -118,29 +118,32 @@ export function TileFocusLayer() {
       onTouchStart={() => (backdropDown.current = true)}
       testID="tile-focus"
     >
-      {/* V14 (vidéo de Malo du 20/12, 19 h 24, doigt suivi image par image : immobile de 0 à 1,58 s, le menu se ferme
-          à l'instant où il se lève) : le fond qui ferme le menu apparaît SOUS le doigt de l'appui long ; en se levant, ce
-          doigt pouvait compter comme un toucher du fond (Android). Le fond ne ferme plus que sur un toucher commencé
-          sur lui, après l'ouverture du menu. */}
-      {interactive ? (
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={(e) => {
-            const fresh = backdropDown.current;
-            backdropDown.current = false;
-            if (!fresh) return;
-            // V14 (modèle HyperOS 4 de Malo, 20/12, 19 h 43) : le menu ouvert, toucher la tuile elle-même ne ferme pas tout :
-            // le menu s'en va et la tuile reste prête à changer de taille, son arc au coin (comme le dossier d'HyperOS).
-            // Toucher ailleurs ferme, comme avant.
-            const { locationX: x, locationY: y } = e.nativeEvent;
-            const inTile = x >= r.x + f.x && x <= r.x + f.x + f.w && y >= r.y + f.y && y <= r.y + f.y + f.h;
-            if (inTile && focus.phase === "menu") patchTileFocus({ phase: "size" });
-            else if (!inTile) closeTileFocus();
-          }}
-          testID="tile-focus-backdrop"
-          accessibilityLabel={t("Fermer")}
-        />
-      ) : null}
+      {/* Le fond qui ferme le menu.
+          - V14 (vidéo de Malo du 20/12, 19 h 24) : il apparaît SOUS le doigt de l'appui long ; il ne ferme que sur un
+            toucher commencé après l'ouverture du menu.
+          - V14 (vidéo de 19 h 58 : « quand je rappuie longtemps ça marche plus ») : il ne couvre plus la tuile. Il entoure
+            sa place (quatre bandes) : un nouveau toucher sur la tuile va à la tuile elle-même ; un appui long rouvre son
+            menu, un toucher bref le ferme (src/components/PhoneShortcuts.tsx). Partout ailleurs, il ferme. */}
+      {interactive
+        ? (() => {
+            const tx = r.x + f.x;
+            const ty = r.y + f.y;
+            const close = () => {
+              const fresh = backdropDown.current;
+              backdropDown.current = false;
+              if (fresh) closeTileFocus();
+            };
+            const bands = [
+              { key: "top", left: 0, top: 0, right: 0, height: Math.max(0, ty) },
+              { key: "bottom", left: 0, top: ty + f.h, right: 0, bottom: 0 },
+              { key: "left", left: 0, top: ty, width: Math.max(0, tx), height: f.h },
+              { key: "right", left: tx + f.w, top: ty, right: 0, height: f.h },
+            ];
+            return bands.map(({ key, ...b }) => (
+              <Pressable key={key} style={[{ position: "absolute" }, b]} onPress={close} testID={key === "top" ? "tile-focus-backdrop" : `tile-focus-backdrop-${key}`} accessibilityLabel={t("Fermer")} />
+            ));
+          })()
+        : null}
       {showCopy ? (
         <>
           {/* un voile très léger en plus du flou (le flou n'existe pas avant Android 12) */}

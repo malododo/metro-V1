@@ -73,6 +73,13 @@ export const blockTilePress = () => {
   blockedUntil = Date.now() + 700;
 };
 export const tilePressBlocked = () => !!state.focus || Date.now() < blockedUntil;
+/** V14 (20/12) : un toucher bref sur la tuile en main (menu ouvert) ferme le menu ; jamais le doigt de l'appui long */
+export const tapOnFocusedTile = (): boolean => {
+  const f = state.focus;
+  if (!f || f.phase === "lift" || Date.now() < blockedUntil) return false;
+  closeTileFocus();
+  return true;
+};
 export function useTileEdit(): State {
   return useSyncExternalStore(sub, () => state, () => state);
 }
