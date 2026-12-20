@@ -2738,13 +2738,14 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             c.add_init_script(base + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
             return c
 
-        # AUTH-01 / AUTH-02 : un téléphone neuf arrive sur Bienvenue ; aucune demande ne crée d'écran
+        # AUTH-01 / AUTH-02 : un téléphone neuf arrive sur Bienvenue ; aucune demande ne crée d'écran (sur le web, l'appli
+        # démarre à /demarrer : « / » est la page du site)
         try:
             c = actx(device=False)
             page = c.new_page()
             seen = []
             page.on("request", lambda rq: seen.append(f"{rq.method} {rq.url.split('/api', 1)[-1][:60]}") if "/api/devices" in rq.url else None)
-            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            page.goto(f"{APP}/demarrer", wait_until="load", timeout=90000)
             page.wait_for_timeout(7000)
             shot(page, "v14auth-1-bienvenue", f"AUTH-01/02 · téléphone neuf : Bienvenue, « J'ai déjà un compte » sous « Rejoindre » ; demandes d'écran : {len(seen)} {seen[:3]}")
             if tap(page, "welcome-login", 3000):
@@ -2797,7 +2798,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = c.new_page()
             page.route("**/api/**", lambda r, *_: r.abort("failed"))
             t0 = _t.time()
-            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            page.goto(f"{APP}/demarrer", wait_until="load", timeout=90000)
             try:
                 page.get_by_test_id("boot-error").first.wait_for(timeout=20000)
                 took = f"{_t.time() - t0:.1f} s"
@@ -2813,7 +2814,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             stuck = []
             page.route(re.compile(r".*/api/devices/.*"), lambda r, *_: stuck.append(r))
             t0 = _t.time()
-            page.goto(f"{APP}/", wait_until="load", timeout=90000)
+            page.goto(f"{APP}/demarrer", wait_until="load", timeout=90000)
             try:
                 page.get_by_test_id("boot-error").first.wait_for(timeout=20000)
                 took = f"{_t.time() - t0:.1f} s"

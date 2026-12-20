@@ -98,7 +98,10 @@ async def lifespan(_app):
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)
+    pin_task = asyncio.create_task(gtfs_pin_warm()) if os.environ.get("GTFS_PIN_WARM", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None
     yield
+    if pin_task:
+        pin_task.cancel()
     if sweep_task:
         sweep_task.cancel()
     rames_task.cancel()
@@ -1839,11 +1842,35 @@ _GTFS: "OrderedDict[str, tuple[float, Any]]" = OrderedDict()
 GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 16)
 
 
+# V14 (lot 1, MAP-03, mesuré sur le serveur le 20/12) : la fiche d'une station de Toulouse ou de Bordeaux disait « en
+# chargement » 8 s puis encore une minute après : le réseau de la ville n'était pas en mémoire (oublié pour un autre, ou
+# jamais lu depuis le démarrage) et sa lecture prend plus d'une minute. Les grandes villes de province (métro ou tram)
+# sont maintenant lues dès le démarrage, une à une, et ne sont plus jamais oubliées.
+GTFS_PINNED = [n for n in (os.environ.get("GTFS_PINNED") or "lyon marseille lille toulouse bordeaux nantes strasbourg rennes montpellier").split()]
+
+
 def _gtfs_keep(net: str, entry: tuple[float, Any]):
     _GTFS[net] = entry
     _GTFS.move_to_end(net)
     while len(_GTFS) > GTFS_KEEP:
-        _GTFS.popitem(last=False)
+        old = next((k for k in _GTFS if k not in GTFS_PINNED), None)
+        if old is None:
+            break
+        _GTFS.pop(old)
+
+
+async def gtfs_pin_warm():
+    """Au démarrage : les réseaux épinglés lus une fois, l'un après l'autre (sans gêner les réponses)."""
+    await asyncio.sleep(40)
+    for net in GTFS_PINNED:
+        if NETWORKS.get(net, {}).get("provider") != "gtfs":
+            continue
+        try:
+            t0 = time.time()
+            await gtfs_net(net, wait=600)
+            logger.info("GTFS %s prêt d'avance (%.0f s)", net, time.time() - t0)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("GTFS %s d'avance : %s", net, e)
 
 
 _GTFS_LOCKS: dict[str, asyncio.Lock] = {}
@@ -3607,6 +3634,35 @@ async def _map_gtfs(net: str, lat: float, lon: float, r: float) -> list:
     return out
 
 
+def _station_net(sid: str) -> str:
+    return sid.split(":", 2)[1] if sid.startswith("gtfs:") else "idf"
+
+
+def _name_key(name: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    return "".join(ch for ch in t if ch.isalnum())
+
+
+def drop_cross_network_dupes(stations: list, primary: Optional[set] = None) -> list:
+    """V14 (lot 1, MAP-04, 20/12 : trois « Hôtel de Ville » à Bordeaux, venus du réseau de la ville et de celui de la
+    région) : une station d'un réseau secondaire (région, car, train) qui porte le même nom qu'une station d'un réseau
+    de ville à moins de 150 m est la même station : on ne garde que celle du réseau de la ville."""
+    primary = primary if primary is not None else set(HEAVY_NETWORKS)
+    main = [st for st in stations if _station_net(st["id"]) in primary]
+    if not main:
+        return stations
+    keys = [(_name_key(st["name"]), st["lat"], st["lon"]) for st in main]
+    out = []
+    for st in stations:
+        if _station_net(st["id"]) not in primary:
+            k = _name_key(st["name"])
+            if any(k == mk and haversine_m(st["lat"], st["lon"], la, lo) <= 150 for mk, la, lo in keys):
+                continue
+        out.append(st)
+    return out
+
+
 async def _map_idf(lat: float, lon: float, r: float) -> list:
     """Île-de-France : l'index des stations (fait par GitHub d'après le GTFS d'IDFM, identifiants de PRIM), sinon PRIM
     mode par mode (moins complet, compté dans le quota)."""
@@ -3777,6 +3833,7 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     for x in res:
         if not isinstance(x, Exception):
             out += x
+    out = drop_cross_network_dupes(out)
     # les grandes stations (métro, tram, train) d'abord, puis les arrêts de bus les plus proches
     out.sort(key=lambda st: (0 if any(m != "bus" for m in st["modes"]) else 1, st["distance_m"]))
     out = out[:150]
@@ -3844,6 +3901,10 @@ async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, for
                 logger.warning("arrêts de la région %s : %s", net, e)
                 found = None
             parts.append((net, found))
+        # les mêmes stations venues d'un réseau de région, retirées (comme /map/stops)
+        allst = [st for _, f in parts if f for st in f]
+        keep_ids = {st["id"] for st in drop_cross_network_dupes(allst)}
+        parts = [(n, [st for st in f if st["id"] in keep_ids] if f else f) for n, f in parts]
         gz = await asyncio.to_thread(lambda: gzip.compress(json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode(), 6))
         _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
         await asyncio.to_thread(_net_disk_put, "region:" + key, gz)
@@ -5410,9 +5471,15 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
         s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
     stations.sort(key=lambda s: search_rank(q, s["name"], s["distance_m"]))
     # la même station trouvée deux fois (la gare SNCF et la station du réseau, à 150 m) : on garde la première
+    # V14 (lot 1, 20/12 : « Masséna » à Lyon ne trouvait que l'arrêt de bus, 100 m plus près que la station du métro A,
+    # qui disparaissait) : entre deux homonymes, la station de métro, tram ou train l'emporte sur l'arrêt de bus
+    heavy = lambda x: any(m != "bus" for m in (x.get("modes") or []))  # noqa: E731
     seen: list = []
     for s in stations:
-        if any(norm(o["name"]) == norm(s["name"]) and haversine_m(o["lat"], o["lon"], s["lat"], s["lon"]) < 250 for o in seen):
+        i = next((j for j, o in enumerate(seen) if norm(o["name"]) == norm(s["name"]) and haversine_m(o["lat"], o["lon"], s["lat"], s["lon"]) < 250), None)
+        if i is not None:
+            if heavy(s) and not heavy(seen[i]):
+                seen[i] = s
             continue
         seen.append(s)
     return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": prim_key() is None, "partial": bool(hit.get("partial"))}
