@@ -37,18 +37,6 @@ function layoutFree<K extends string>(order: K[], saved: (k: K) => number, now: 
   }
   return place(order, now, g, pos);
 }
-// V14 (vidéo de Malo du 20/12, 19 h 07, image par image) : pendant un changement de taille, les voisins qui changeaient
-// de place glissaient tous en même temps, sur des chemins qui se croisent : à 4,08 s et 6,17 s, Météo passait sur
-// Trafic, Carte sur la Horaires, et la Horaires elle-même n'était qu'une fine bande. Il n'y a plus de trajet : pendant
-// un changement de taille (et 0,9 s après), chaque tuile est posée directement à sa nouvelle place et à sa nouvelle
-// taille, et celles qui ont bougé apparaissent en fondu rapide. Rien ne peut plus se croiser ni se chevaucher.
-let sizingUntil = 0;
-const markSizing = () => {
-  sizingUntil = Date.now() + 900;
-};
-const sizingNow = () => Date.now() < sizingUntil;
-export const tileSizingNow = sizingNow;
-
 const move = (v: number) => (reduceMotionNow() ? v : withSpring(v, RESIZE_SPRING));
 
 export type TileGridProps<K extends string> = {
@@ -169,17 +157,14 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const shownRows = Math.max(1, used, editing && p.addSlots === "all" ? maxRows : 0);
   const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
   const hv = useSharedValue(H);
-  // V14 (vidéo de Malo du 20/12, 18 h 36, 120 i/s : l'arc « se promène ») : tant qu'une tuile est en main (menu ou arc),
-  // la grille ne rapetisse pas. Sinon la page, plus courte, redescendait pendant le geste : la tuile, et donc son coin,
-  // bougeait sous l'arc, qui courait après. Elle rapetisse quand on a fini.
-  // (vidéo de 18 h 45 : après le lâcher, la grande carte vide restait) : seulement pendant que le doigt tire l'arc
-  const keepTall = !!focus && edit.dragging;
+  // la grille s'agrandit tout de suite (sinon les tuiles qui descendent passent par-dessus « Personnaliser cette page ») ;
+  // elle rapetisse avec le même ressort que les tuiles, qui ne la dépassent donc jamais.
+  // V14 (vidéo de Malo du 20/12, 19 h 24) : elle ne reste plus haute pendant le geste (une grande carte vide sous la
+  // tuile réduite) ; l'arc est relu quand la page se pose (plus bas).
   useEffect(() => {
-    if (keepTall && H < hv.value) return;
-    // la grille s'agrandit tout de suite (sinon les tuiles qui descendent passent par-dessus « Personnaliser cette
-    // page ») ; elle rapetisse avec le même ressort que les tuiles, qui ne la dépassent donc jamais
-    hv.value = reduceMotionNow() || H > hv.value || sizingNow() ? H : move(H);
-  }, [H, hv, keepTall]);
+    hv.value = reduceMotionNow() || H > hv.value ? H : move(H);
+  }, [H, hv]);
+  const arcDown = !!focus && edit.dragging;
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
   // la place du raccourci tenu, en coordonnées de la fenêtre (pour la couche du dessus)
@@ -259,7 +244,6 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       if (n < 0 || n > (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize)) return;
       if (fits(k, n)) {
         haptic("select");
-        markSizing();
         P.current.onSize(k, n);
         patchTileFocus({ noRoom: false });
       } else {
@@ -320,7 +304,6 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       if (pv.n === P.current.sizeOf(pv.k)) showPreview(pv.k, null);
       else {
         // la seule écriture du geste ; le cadre reste jusqu'à ce que la nouvelle taille soit là (voir plus bas)
-        markSizing();
         P.current.onSize(pv.k, pv.n);
         setTimeout(() => {
           if (!sizeRef.current && previewRef.current === pv) showPreview(pv.k, null);
@@ -336,12 +319,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       setGhost(null);
       setTileDragging(false);
       const pv = previewRef.current;
-      if (pv && pv.n !== P.current.sizeOf(pv.k)) (markSizing(), P.current.onSize(pv.k, pv.n));
+      if (pv && pv.n !== P.current.sizeOf(pv.k)) P.current.onSize(pv.k, pv.n);
       else showPreview(k, null);
     },
   });
   function showPreview(k: K, n: number | null) {
-    markSizing();
     const from = previewRef.current?.k === k ? previewRef.current.from : P.current.sizeOf(k);
     const v = n === null || (n === from && n === P.current.sizeOf(k)) ? null : { k, n, from };
     previewRef.current = v;
@@ -526,7 +508,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
   // V14 : au lâcher de l'arc, la grille rapetisse et la page peut redescendre : la place de la tuile est relue
   useEffect(() => {
-    if (!focus || keepTall) return;
+    if (!focus || arcDown) return;
     const ids = [60, 200, 400, 700].map((ms) =>
       setTimeout(() => {
         const f = tileEditState().focus;
@@ -534,7 +516,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       }, ms),
     );
     return () => ids.forEach(clearTimeout);
-  }, [keepTall]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [arcDown, H]); // eslint-disable-line react-hooks/exhaustive-deps
   // V13 (09/12, capture de Malo : l'arc flottait à côté de la case, la bulle sortait de l'écran) : la place du raccourci
   // était mesurée une seule fois, à l'ouverture ; si la page défilait juste après (l'accueil remonte les raccourcis pour
   // les montrer), tout restait à l'ancienne place. Elle est relue un peu après l'ouverture, le temps que la page s'arrête.
@@ -678,17 +660,17 @@ function GridTile<K extends string>(p: {
   const ty = useSharedValue(0);
   const lift = useSharedValue(0);
   const held = useSharedValue(0);
-  const front = useSharedValue(p.front ? 1 : 0);
-  const appear = useSharedValue(1);
-  // (vidéo de Malo du 20/12, 18 h 55 : en passant de Grand à Moyen, Carte et Météo remontaient en passant par-dessus la
-  // Horaires) : la tuile en main reste devant, encore 0,6 s après, le temps que les voisins se posent
+  // V14 (vidéos de Malo du 20/12, 19 h 07 et 19 h 24) : la tuile en main passe devant ses voisins, qui glissent dessous
+  // en changeant de place ; encore 0,6 s après, le temps qu'ils se posent. (Un « zIndex » animé n'est pas appliqué par
+  // Android : c'est un style ordinaire, redessiné par React.)
+  const [front, setFront] = useState(p.front);
   useEffect(() => {
-    if (p.front) front.value = 1;
+    if (p.front) setFront(true);
     else {
-      const id = setTimeout(() => (front.value = 0), 600);
+      const id = setTimeout(() => setFront(false), 600);
       return () => clearTimeout(id);
     }
-  }, [p.front, front]);
+  }, [p.front]);
   p.svs[k] = { bx, by, tx, ty };
   const first = useRef(true);
   useEffect(() => {
@@ -697,16 +679,6 @@ function GridTile<K extends string>(p: {
       return;
     }
     if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
-    if (sizingNow() && !reduceMotionNow()) {
-      const moved = Math.abs(bx.value - p.box.x) > 0.5 || Math.abs(by.value - p.box.y) > 0.5;
-      bx.value = p.box.x;
-      by.value = p.box.y;
-      if (moved) {
-        appear.value = 0.25;
-        appear.value = withTiming(1, { duration: 180 });
-      }
-      return;
-    }
     bx.value = move(p.box.x);
     by.value = move(p.box.y);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -740,7 +712,7 @@ function GridTile<K extends string>(p: {
   useEffect(() => {
     const id = oldId.current;
     const grows = p.box.w > aw.value + 0.5 || p.box.h > ah.value + 0.5;
-    if (reduceMotionNow() || !grows || sizingNow()) {
+    if (reduceMotionNow() || !grows) {
       aw.value = p.box.w;
       ah.value = p.box.h;
       return;
@@ -755,7 +727,6 @@ function GridTile<K extends string>(p: {
     lastKids.current = p.children;
   });
   const clipStyle = useAnimatedStyle(() => ({ width: aw.value, height: ah.value }));
-  const appearStyle = useAnimatedStyle(() => ({ opacity: appear.value }));
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -764,7 +735,6 @@ function GridTile<K extends string>(p: {
   }, [p.dragging, settle]);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value - 0.03 * settle.value }],
-    zIndex: held.value ? 50 : front.value ? 5 : 1,
   }));
 
   // V11 suite n°2 : l'appui (0,4 s) soulève ; le doigt bouge de plus de 8 points : on déplace ; il se lève sans bouger :
@@ -842,9 +812,9 @@ function GridTile<K extends string>(p: {
   const gesture = useExclusiveGestures(useSimultaneousGestures(longPress, pan), tap);
   const f = p.frame;
   return (
-    <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
+    <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h, zIndex: p.dragging ? 50 : front ? 5 : 1 }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
-        <Animated.View collapsable={false} style={[{ width: "100%", height: "100%" }, appearStyle]} pointerEvents={p.editing ? "box-only" : "auto"}>
+        <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
           <Animated.View style={[st.abs, { left: 0, top: 0, overflow: "hidden", borderRadius: p.radius }, clipStyle]}>
             {old ? (
               <View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: old.w, height: old.h }]}>

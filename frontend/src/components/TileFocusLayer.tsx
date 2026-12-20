@@ -52,6 +52,7 @@ export function TileFocusLayer() {
   const gw = useSharedValue(1);
   const gh = useSharedValue(1);
   const apiRef = useRef(api);
+  const backdropDown = useRef(false);
   apiRef.current = api;
   const arcMove = React.useCallback((dx: number, dy: number) => apiRef.current?.onArcMove(dx, dy), []);
   const arcEnd = React.useCallback(() => apiRef.current?.onArcEnd(), []);
@@ -68,14 +69,16 @@ export function TileFocusLayer() {
   });
   const arcStyle = useAnimatedStyle(() => ({ transform: [{ translateX: gx.value + gw.value - 30 }, { translateY: gy.value + gh.value - 30 }] }));
   const focusId = focus ? `${focus.owner}:${focus.key}` : "";
+  // une nouvelle tuile en main : aucun doigt n'est encore « posé dans la couche »
+  React.useEffect(() => {
+    backdropDown.current = false;
+  }, [focusId]);
   const shownFor = useRef("");
   // le cadre de la taille d'aujourd'hui (dans la couche) ; doigt levé, tout y va
   const goal = focus ? { x: focus.rect.x - origin.x + focus.frame.x, y: focus.rect.y - origin.y + focus.frame.y, w: focus.frame.w, h: focus.frame.h } : null;
   React.useLayoutEffect(() => {
     if (!goal) return;
-    // V14 (vidéo de Malo du 20/12, 19 h 07) : pendant un changement de taille, la tuile est posée directement à sa
-    // nouvelle taille (TileGrid) ; l'arc aussi, sur son coin, sans trajet qui le ferait « se promener »
-    if (shownFor.current !== focusId || reduceMotionNow() || focus?.phase === "size") {
+    if (shownFor.current !== focusId || reduceMotionNow()) {
       shownFor.current = focusId;
       gx.value = goal.x;
       gy.value = goal.y;
@@ -106,8 +109,30 @@ export function TileFocusLayer() {
   const showCopy = focus.phase === "lift" || focus.phase === "menu";
   const interactive = focus.phase !== "lift";
   return (
-    <View ref={ref} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x: number, y: number) => setOrigin({ x, y }))} testID="tile-focus">
-      {interactive ? <Pressable style={StyleSheet.absoluteFill} onPress={closeTileFocus} testID="tile-focus-backdrop" accessibilityLabel={t("Fermer")} /> : null}
+    <View
+      ref={ref}
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+      onLayout={() => ref.current?.measureInWindow((x: number, y: number) => setOrigin({ x, y }))}
+      // un doigt qui se POSE dans la couche (et pas celui, déjà posé, de l'appui long)
+      onTouchStart={() => (backdropDown.current = true)}
+      testID="tile-focus"
+    >
+      {/* V14 (vidéo de Malo du 20/12, 19 h 24, doigt suivi image par image : immobile de 0 à 1,58 s, le menu se ferme
+          à l'instant où il se lève) : le fond qui ferme le menu apparaît SOUS le doigt de l'appui long ; en se levant, ce
+          doigt pouvait compter comme un toucher du fond (Android). Le fond ne ferme plus que sur un toucher commencé
+          sur lui, après l'ouverture du menu. */}
+      {interactive ? (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            if (backdropDown.current) closeTileFocus();
+            backdropDown.current = false;
+          }}
+          testID="tile-focus-backdrop"
+          accessibilityLabel={t("Fermer")}
+        />
+      ) : null}
       {showCopy ? (
         <>
           {/* un voile très léger en plus du flou (le flou n'existe pas avant Android 12) */}
