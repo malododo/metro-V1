@@ -26,7 +26,7 @@ export function GlassButton({
   onPress: () => void;
   label: string;
   testID?: string;
-  /** la couleur du dessin (par défaut celle du texte) ; bleue quand un filtre est posé */
+  /** la couleur du dessin : par défaut celle du texte, et pour le retour celle de l'appli (20/12, Malo) */
   tint?: string;
   style?: StyleProp<ViewStyle>;
   size?: number;
@@ -73,7 +73,7 @@ export function GlassButton({
             {text}
           </Text>
         ) : icon ? (
-          <Lucide name={icon as any} size={size} color={tint ?? colors.onSurface} />
+          <Lucide name={icon as any} size={size} color={tint ?? (icon === "chevron-left" ? colors.brandPrimary : colors.onSurface)} />
         ) : null)}
     </Pressable>
   );
