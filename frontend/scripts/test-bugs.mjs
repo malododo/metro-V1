@@ -369,8 +369,30 @@ console.log("Bugs V10 : tous les tests passent");
       assert.deepEqual(n.map, { c: 1, r: 0 });
       const after = G.place(four, sz({ map: 1 }), P, n).placed.map((p) => [p.k, p.c, p.r]);
       assert.deepEqual(after.find((x) => x[0] === "map"), ["map", 1, 0]);
-      assert.deepEqual(after.find((x) => x[0] === "leave"), ["leave", 3, 0]);
-      assert.deepEqual(after.find((x) => x[0] === "alerts"), ["alerts", 0, 1]);
+      // V14 (20/12) : le recouvert et ceux qui le suivent se rangent à la suite, dans l'ordre où on les voit
+      assert.deepEqual(after.find((x) => x[0] === "alerts"), ["alerts", 3, 0]);
+      assert.deepEqual(after.find((x) => x[0] === "leave"), ["leave", 0, 1]);
+      // V14 (vidéo de Malo du 20/12, 18 h 11) : Horaires Moyen en haut à gauche, puis Grand, Très grand, Petit, Moyen :
+      // elle reste en haut à gauche à chaque fois, aucun trou au milieu, et les autres gardent leur ordre
+      {
+        const K5 = ["map", "weather", "traffic", "home", "timetables"];
+        let ps = { timetables: { c: 0, r: 0 }, map: { c: 2, r: 0 }, weather: { c: 3, r: 0 }, traffic: { c: 2, r: 1 }, home: { c: 3, r: 1 } };
+        let cur = 2;
+        for (const nn of [3, 4, 0, 2, 4, 1, 3, 0]) {
+          const now = (x) => (x === "timetables" ? nn : 0);
+          const gg = G.phoneGridFor(K5.map(now));
+          ps = G.resizeAt(K5, (x) => (x === "timetables" ? cur : 0), gg, ps, "timetables", nn);
+          assert.ok(ps, `taille ${nn}`);
+          cur = nn;
+          const pl = G.place(K5, now, gg, ps).placed;
+          assert.deepEqual(ps.timetables, { c: 0, r: 0 }, `Horaires reste en haut à gauche (taille ${nn})`);
+          const seen = [...pl].sort((a, b) => a.r - b.r || a.c - b.c).map((x) => x.k).filter((x) => x !== "timetables");
+          assert.deepEqual(seen, ["map", "weather", "traffic", "home"], `ordre gardé (taille ${nn})`);
+          const bottom = pl.reduce((m, x) => Math.max(m, x.r + x.h), 0);
+          const holes = G.freeCells(pl, gg, bottom).filter((f) => f.r < bottom - 1);
+          assert.equal(holes.filter((f) => pl.some((x) => x.r > f.r || (x.r === f.r && x.c > f.c))).length, 0, `pas de trou avant une tuile (taille ${nn})`);
+        }
+      }
       // en grand (2 × 2) : toujours en place, les autres en dessous / à côté
       n = G.resizeAt(four, sz({}), P, moved, "map", 2);
       assert.deepEqual(n.map, { c: 1, r: 0 });

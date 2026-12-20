@@ -18,7 +18,7 @@ import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValu
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDragH, spanOf } from "@/src/tileGrid";
+import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, resizeAt, sizeFromDragH, spanOf } from "@/src/tileGrid";
 import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, stopTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
@@ -28,6 +28,15 @@ type Box = Frame;
 // V13 (point 20) : la vitesse « petit changement » ; 9/12 : lue à chaque fois (Vitesse des animations), et un peu plus
 // longue, comme le dossier qui change de taille dans la vidéo HyperOS 4 de Malo (environ 0,22 s, ralenti à la fin)
 // 12/12 : le ressort de la vidéo (motion.RESIZE_SPRING), pour la case, ses voisins et l'arc
+/** Les places des tuiles « posées à la main ». Avec une taille en aperçu : la même chose que ce que resizeAt enregistrera
+ *  au lâcher (la tuile reste où elle est, les voisins se poussent), pour que rien ne saute entre l'aperçu et la fin. */
+function layoutFree<K extends string>(order: K[], saved: (k: K) => number, now: (k: K) => number, g: GridSpec, pos: Pos<K>, pv: { k: K; n: number } | null) {
+  if (pv && pv.n !== saved(pv.k)) {
+    const at = resizeAt(order, saved, g, pos, pv.k, pv.n);
+    if (at) return place([pv.k, ...order.filter((x) => x !== pv.k)], now, g, at);
+  }
+  return place(order, now, g, pos);
+}
 const move = (v: number) => (reduceMotionNow() ? v : withSpring(v, RESIZE_SPRING));
 
 export type TileGridProps<K extends string> = {
@@ -121,7 +130,15 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const sig = order.map((k) => `${k}:${sizeNow(k)}`).join("|") + psig;
   const specSig = p.specOf ? JSON.stringify(p.specOf(sizeNow)) : JSON.stringify(p.spec);
   const specNow: GridSpec = useMemo(() => JSON.parse(specSig), [specSig]);
-  const placed = useMemo(() => (free_ ? place(order, sizeNow, specNow, curPos ?? {}) : pack(order, sizeNow, specNow)).placed, [sig, specNow, free_]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V14 (vidéo de Malo du 20/12, 18 h 11, image par image) : pendant qu'on tire l'arc, la grille se rangeait autrement
+  // qu'au lâcher. L'aperçu plaçait les tuiles dans l'ordre de la liste avec leurs anciennes places : la Horaires agrandie
+  // trouvait sa place prise par Carte, Météo… et partait en bas (un trou à sa place, la tuile sous le lien et la barre),
+  // puis l'enregistrement (resizeAt : elle reste où elle est, les voisins se poussent) la remettait en haut : deux sauts.
+  // L'aperçu calcule maintenant exactement ce qui sera enregistré.
+  const placed = useMemo(
+    () => (free_ ? layoutFree(order, p.sizeOf, sizeNow, specNow, curPos ?? {}, preview) : pack(order, sizeNow, specNow)).placed,
+    [sig, specNow, free_], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const { cols, rows: maxRows } = specNow;
   const cw = width ? (width - p.gapX * (cols - 1)) / cols : 0;
   // la largeur d'une colonne, toujours celle du moment (les gestes la lisent plus tard)
@@ -156,7 +173,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const sizeRef = useRef<{ k: K; base: number } | null>(null);
   const boxOfKey = (k: K) => {
     const sp = specWith(effOf);
-    const pl = (P.current.onPlace ? place(orderRef.current, effOf, sp, posRef.current ?? {}) : pack(orderRef.current, effOf, sp)).placed.find((x) => x.k === k);
+    const pl = (P.current.onPlace ? layoutFree(orderRef.current, P.current.sizeOf, effOf, sp, posRef.current ?? {}, previewRef.current) : pack(orderRef.current, effOf, sp)).placed.find((x) => x.k === k);
     return pl ? boxOf(pl.c, pl.r, pl.w, pl.h) : null;
   };
   const measure = (k: K, then: (rect: Box, frame: Frame) => void) => {

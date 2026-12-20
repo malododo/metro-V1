@@ -256,10 +256,31 @@ export function moveTo<K extends string>(keys: K[], sizeOf: (k: K) => number, g:
  * bougé les raccourcis. `null` : ça ne tiendrait pas.
  */
 export function resizeAt<K extends string>(keys: K[], sizeOf: (k: K) => number, g: GridSpec, pos: Pos<K> | undefined, k: K, size: number): Pos<K> | null {
-  const now = place(keys, sizeOf, g, pos).placed;
+  // V14 (20/12, vidéo de Malo) : la grille d'avant se lit avec assez de rangées pour les tailles d'avant. `g` est celle
+  // des NOUVELLES tailles : en réduisant « Très grand », elle n'a plus que 2 rangées, la grande tuile y était écrasée et
+  // les voisins replacés au hasard (la Horaires, devenue petite, descendait d'une rangée).
+  const now = place(keys, sizeOf, { ...g, rows: g.rows + 12 }, pos).placed;
   const at = posOf(now);
-  const order = [k, ...keys.filter((x) => x !== k)];
   const sz = (x: K) => (x === k ? size : sizeOf(x));
+  // en rapetissant, les voisins qu'elle avait poussés sous elle remontent dans les places qu'elle libère, dans l'ordre où
+  // on les voit ; ceux qui étaient à côté d'elle ne bougent pas
+  const was = now.find((p) => p.k === k);
+  const smaller = !!was && (spanOf(size, g).w < was.w || spanOf(size, g).h < was.h);
+  const reading = (a: Placed<K>, b: Placed<K>) => a.r - b.r || a.c - b.c;
+  let under: K[] = smaller && was ? now.filter((p) => p.k !== k && p.r >= was.r + was.h).sort(reading).map((p) => p.k) : [];
+  // en grandissant, ceux qu'elle recouvre et tous ceux qui les suivent se rangent à la suite, dans l'ordre où on les
+  // voit (avant, le recouvert sautait à la première place libre et passait devant les autres)
+  if (was && !smaller) {
+    const sp = spanOf(size, g);
+    const a = fitIn(was.c, was.r, sp.w, sp.h, g);
+    const hit = now.filter((p) => p.k !== k && p.c < a.c + sp.w && a.c < p.c + p.w && p.r < a.r + sp.h && a.r < p.r + p.h);
+    if (hit.length) {
+      const first = [...hit].sort(reading)[0];
+      under = now.filter((p) => p.k !== k && reading(p, first) >= 0).sort(reading).map((p) => p.k);
+    }
+  }
+  for (const x of under) delete at[x];
+  const order = [k, ...keys.filter((x) => x !== k && !under.includes(x)), ...under];
   const res = place(order, sz, g, at);
   if (!res.overflow.length) return posOf(res.placed);
   // V14 (20/12, Malo : « Plus de place » en passant à Très grand) : les voisins, laissés à leur place, peuvent hacher les
