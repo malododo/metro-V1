@@ -181,6 +181,42 @@ jobs:
             CHEMINS=""
           fi
           # « base » : quelle base l'API utilise (hôte seulement, sans mot de passe) et combien de comptes et d'appareils elle contient
+          # « traces-idf » (V14, 20/12) : les tracés d'Île-de-France tels que le serveur les fait SANS OpenStreetMap (le jeu
+          # d'IDFM seul), autour de quelques points (lat,lon séparés par des espaces après le mot) : un GeoJSON compact
+          if [ "${CHEMINS%% *}" = traces-idf ]; then
+            PTS="${CHEMINS#traces-idf}" docker exec -i -e PTS="${CHEMINS#traces-idf}" deploy-api-1 python - <<'PY'
+          import asyncio, gzip, json, math, os
+          import server as S
+          W = ("metro", "rer", "train", "tram")
+          pts = [tuple(float(x) for x in p.split(",")) for p in os.environ.get("PTS", "").split()]
+          async def m():
+              nets = S.networks_at(48.8566, 2.3522)[:3]
+              gz, _ = await S._network_build1(48.8566, 2.3522, nets, W, "essai-traces-idf")
+              d = json.loads(gzip.decompress(gz))
+              out = []
+              for f in d.get("features", []):
+                  g = f["geometry"]; pr = f["properties"]
+                  if pr.get("kind") == "st":
+                      x, y = g["coordinates"]
+                      if any(abs(y - la) < 0.012 and abs(x - lo) < 0.016 for la, lo in pts):
+                          out.append({"k": "st", "n": pr.get("name"), "c": [round(x, 5), round(y, 5)]})
+                      continue
+                  if pr.get("kind") != "line":
+                      continue
+                  parts = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+                  keep = [[[round(a, 5), round(b, 5)] for a, b in part] for part in parts
+                          if any(abs(b - la) < 0.012 and abs(a - lo) < 0.016 for a, b in part for la, lo in pts)]
+                  if keep:
+                      out.append({"k": "l", "code": pr.get("code"), "mode": pr.get("mode"), "color": pr.get("color"), "p": keep})
+              s = json.dumps(out, separators=(",", ":"))
+              print("TRACES-DEBUT")
+              for i in range(0, len(s), 3000):
+                  print(s[i:i + 3000])
+              print("TRACES-FIN")
+          asyncio.run(m())
+          PY
+            CHEMINS=""
+          fi
           if [ "${CHEMINS%% *}" = base ]; then
             docker exec deploy-api-1 python -c '
           import os, re, asyncio

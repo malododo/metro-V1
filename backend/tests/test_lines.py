@@ -3,7 +3,12 @@ fabriqué à la main (avec et sans shapes.txt)."""
 import io
 import json
 import os
+import math
 import zipfile
+
+import pytest
+
+import lines as LN
 
 from lines import LEVELS, Traces, around_box, bridge, clip, dedupe, from_gtfs, from_idfm, is_hub, simplify, station_feature
 
@@ -438,3 +443,57 @@ def test_osm_troncons_sans_voie_commune():
     assert all(tuple(p) in pts for p in a + b)
     assert not any(tuple(p) in pts for p in ra + rb)
     assert len(lines[0]["parts"]) == 1                    # les deux tronçons bout à bout en un seul trait
+
+
+# ── V14 (carte, 20/12) : jonctions en Y et stations entre toutes leurs lignes ──────────────────────────────────────
+
+def _ln(code, parts, mode="train"):
+    return {"type": "Feature", "properties": {"kind": "line", "mode": mode, "code": code},
+            "geometry": {"type": "MultiLineString", "coordinates": parts}}
+
+
+def test_fix_hooks_branche_en_y():
+    # tronc ouest-est ; branche qui arrive du nord-ouest en descendant, puis un petit crochet à angle droit vers le tronc
+    lat = 48.9
+    m = 1 / 111320 / math.cos(math.radians(lat))
+    tronc = [[2.20, lat], [2.20 + 2000 * m, lat]]
+    branche = [[2.20 + 500 * m, lat + 600 / 110540], [2.20 + 900 * m, lat + 100 / 110540],
+               [2.20 + 900 * m, lat]]  # dernier bout : 100 m plein sud (un crochet de 39°)
+    feats = [_ln("L", [tronc, branche])]
+    assert LN.fix_hooks(feats) == 1
+    end = feats[0]["geometry"]["coordinates"][1][-1]
+    assert abs(end[1] - lat) < 1e-6                   # toujours sur le tronc
+    assert (end[0] - 2.20) / m == pytest.approx(980, abs=5)  # mais droit devant (en Y), pas à angle droit
+
+
+def test_fix_hooks_terminus_et_noeud_intouches():
+    lat = 48.9
+    m = 1 / 111320 / math.cos(math.radians(lat))
+    tronc = [[2.20, lat], [2.20 + 2000 * m, lat]]
+    libre = [[2.20 + 500 * m, lat + 600 / 110540], [2.20 + 900 * m, lat + 200 / 110540], [2.20 + 900 * m, lat + 100 / 110540]]
+    feats = [_ln("L", [tronc, libre])]
+    assert LN.fix_hooks(feats) == 0                    # bout libre : un terminus, on n'y touche pas
+    # deux branches qui se rejoignent au même nœud : on ne décroche pas l'une de l'autre
+    n = [2.20 + 900 * m, lat]
+    a = [[2.20 + 500 * m, lat + 600 / 110540], [2.20 + 900 * m, lat + 200 / 110540], n]
+    b = [n, [2.20 + 900 * m, lat - 500 / 110540]]
+    feats = [_ln("L", [tronc, a, b])]
+    before = json.dumps(feats)
+    LN.fix_hooks(feats)
+    assert feats[0]["geometry"]["coordinates"][1][-1] == n or json.dumps(feats) == before
+
+
+def test_snap_station_entre_toutes_ses_lignes():
+    # deux lignes parallèles à 60 m l'une de l'autre ; la station est au milieu : elle reste au milieu (à ≤ 31 m de
+    # chacune), au lieu de finir sur la dernière projetée
+    lat = 48.87
+    d = 60 / 110540
+    l1 = _ln("1", [[[2.29, lat], [2.30, lat]]], "metro")
+    l6 = _ln("6", [[[2.29, lat + d], [2.30, lat + d]]], "metro")
+    st = {"type": "Feature", "properties": {"kind": "st", "name": "Étoile", "lines": json.dumps(
+        [{"mode": "metro", "code": "1"}, {"mode": "metro", "code": "6"}])},
+        "geometry": {"type": "Point", "coordinates": [2.295, lat + d / 2 + 10 / 110540]}}
+    feats = [l1, l6, st]
+    LN.snap_stations(feats)
+    y = st["geometry"]["coordinates"][1]
+    assert abs(y - lat) * 110540 <= 31 and abs(y - lat - d) * 110540 <= 31

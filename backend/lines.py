@@ -883,15 +883,26 @@ def snap_stations(feats: list[dict], max_m: float = 350.0) -> int:
         if not cands:
             continue
         pt = min(cands, key=lambda c: c[1])[0]
-        if len(traces) > 1:  # là où ses lignes se croisent : projections successives sur chacune (elles convergent)
-            p = pt
-            for _ in range(8):
-                for t in traces:
-                    p = nearest(t, p, xy)[0] or p
-            qx, qy = xy(q)
-            px, py = xy(p)
-            if math.hypot(px - qx, py - qy) <= max_m:
-                pt = p
+        if len(traces) > 1:
+            # V14 (carte, 20/12) : le point le plus près de TOUTES ses lignes à la fois (le plus grand écart le plus petit
+            # possible). Avant : projections successives sur chacune, qui finissaient sur la dernière seulement (à
+            # Charles de Gaulle – Étoile, le rond était sur la 2 et le RER A mais à côté de la 1 et de la 6).
+            near_t = [t for t in traces if nearest(t, q, xy)[1] <= max_m] or traces
+            projs = [nearest(t, q, xy)[0] for t in near_t]
+            projs = [c for c in projs if c is not None]
+            if projs:
+                p = (sum(c[0] for c in projs) / len(projs), sum(c[1] for c in projs) / len(projs))
+                step = 0.5
+                for _ in range(40):
+                    far = max(((nearest(t, p, xy)) for t in near_t), key=lambda c: c[1])
+                    if far[0] is None or far[1] < 1.0:
+                        break
+                    p = (p[0] + step * (far[0][0] - p[0]), p[1] + step * (far[0][1] - p[1]))
+                    step = max(0.05, step * 0.9)
+                qx, qy = xy(q)
+                px, py = xy(p)
+                if math.hypot(px - qx, py - qy) <= max_m:
+                    pt = p
         pr["lon0"], pr["lat0"] = q[0], q[1]
         f["geometry"]["coordinates"] = [round(pt[0], 6), round(pt[1], 6)]
         moved += 1
@@ -1358,6 +1369,69 @@ def close_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0,
             else:
                 parts[i].append(p)
             fixed += 1
+    return fixed
+
+
+def fix_hooks(feats: list[dict], max_hook_m: float = 160.0, min_turn: float = 30.0, reach_m: float = 250.0) -> int:
+    """V14 (carte, 20/12, « des petits ergots aux jonctions ») : là où une branche rejoint le tronc de sa ligne, les
+    données (ou le comblement d'un trou) la raccrochent souvent par un petit bout de travers, presque à angle droit
+    (Bécon-les-Bruyères sur la L, les deux bouts de la branche de Cergy du RER A à Nanterre). Ce dernier bout (moins de
+    `max_hook_m`, qui tourne de plus de `min_turn` degrés) est remplacé par le prolongement de la branche, droit devant,
+    jusqu'au tronc (à moins de `reach_m`, et de trois fois le crochet) : une jonction en Y, comme sur le terrain. Sans tronc droit devant, rien ne
+    change. Renvoie le nombre de jonctions redressées."""
+    groups: dict = defaultdict(list)
+    for f in feats:
+        pr = f.get("properties") or {}
+        g = f.get("geometry") or {}
+        if pr.get("kind") not in (None, "line") or g.get("type") != "MultiLineString":
+            continue
+        groups[(pr.get("mode"), (pr.get("code") or pr.get("id") or "").upper())].append(g)
+    fixed = 0
+    for gs in groups.values():
+        parts = [part for g in gs for part in g["coordinates"] if len(part) >= 2]
+        if len(parts) < 2:
+            continue
+        xy = _xy(parts[0][0][1])
+        for i, part in enumerate(parts):
+            for end in (-1, 0):
+                if len(part) < 3:
+                    break
+                q = part if end == -1 else part[::-1]  # q[-1] : le bout qui touche
+                others = [o for j, o in enumerate(parts) if j != i]
+                if _dist_to_parts(q[-1], others, xy) > 5.0:
+                    continue  # un bout libre (terminus) : pas une jonction
+                ex0, ey0 = xy(q[-1])
+                if any(math.hypot(ex0 - x, ey0 - y) <= 5.0 for o in others for x, y in (xy(o[0]), xy(o[-1]))):
+                    continue  # un nœud où se rejoignent plusieurs bouts : le bouger en décrocherait un autre
+                (ax, ay), (bx, by), (cx, cy) = xy(q[-3]), xy(q[-2]), xy(q[-1])
+                ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
+                nu, nv = math.hypot(ux, uy), math.hypot(vx, vy)
+                if nu < 1.0 or nv < 1.0 or nv > max_hook_m:
+                    continue
+                turn = math.degrees(math.acos(max(-1.0, min(1.0, (ux * vx + uy * vy) / nu / nv))))
+                if turn < min_turn:
+                    continue
+                dx, dy = ux / nu, uy / nu  # l'élan de la branche avant le crochet
+                lim = min(reach_m, max(150.0, 3.0 * nv))  # pas un long trait presque parallèle au tronc
+                best = None
+                for o in others:
+                    P = [xy(p) for p in o]
+                    for (sx, sy), (ex, ey), a, b in zip(P, P[1:], o, o[1:]):
+                        wx, wy = ex - sx, ey - sy
+                        den = dx * wy - dy * wx
+                        if abs(den) < 1e-9:
+                            continue
+                        t = ((sx - bx) * wy - (sy - by) * wx) / den   # le long de l'élan, depuis q[-2]
+                        u = ((sx - bx) * dy - (sy - by) * dx) / den   # le long du segment du tronc
+                        if 0.0 < t <= lim and 0.0 <= u <= 1.0 and (best is None or t < best[0]):
+                            best = (t, [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])])
+                if best is None:
+                    continue
+                q[-1] = [round(best[1][0], 6), round(best[1][1], 6)]
+                if end == 0:
+                    part[:] = q[::-1]
+                fixed += 1
+        # les géométries pointent vers les mêmes listes : rien à recopier
     return fixed
 
 

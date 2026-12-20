@@ -4290,6 +4290,7 @@ async def _network_build1(lat: float, lon: float, nets: list, want: tuple, key: 
     await asyncio.to_thread(L.round_corners, feats)
     await asyncio.to_thread(L.merge_twins, feats)
     await asyncio.to_thread(L.close_gaps, feats)  # V12 (B5) : les trous d'une même ligne refermés, partout
+    await asyncio.to_thread(L.fix_hooks, feats)  # V14 : les branches rejoignent leur tronc en Y, sans ergot de travers
     await asyncio.to_thread(L.snap_stations, feats)
     await asyncio.to_thread(L.add_depths, feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
