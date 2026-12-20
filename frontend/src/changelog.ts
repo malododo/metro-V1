@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
       "Trajet : la feuille du détail, et Me prévenir pour partir, descendre ou si le trajet change.",
       "Le direct dans plus de villes, et votre compte mieux protégé.",
       "« J’ai déjà un compte » dès Bienvenue, et plus jamais d’écran vide au démarrage.",
+      "Me localiser répond toujours, et les tracés de la carte suivent les vraies voies.",
     ],
   },
   {

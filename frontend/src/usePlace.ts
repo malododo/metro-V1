@@ -6,6 +6,7 @@ import { AppState, Platform } from "react-native";
 
 import type { Address, Station } from "@/src/api";
 import { storage } from "@/src/utils/storage";
+import { somePosition } from "@/src/position";
 
 export type Place = "home" | "work" | "away" | "unknown";
 const NEAR_M = 450;
@@ -32,7 +33,7 @@ export function usePlace(home?: Address | Station | null, work?: Address | Stati
         if (!(await placeEnabled())) return alive && setPlace("unknown");
         const perm = await Location.getForegroundPermissionsAsync();
         if (!perm.granted) return alive && setPlace("unknown");
-        const pos = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        const pos = await somePosition(10 * 60000); // V14 (MAP-06) : 10 s au plus
         if (!pos || !alive) return;
         const me = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         if (home && dist(me, home) < NEAR_M) setPlace("home");

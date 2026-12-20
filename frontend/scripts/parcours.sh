@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# V14 (QA-01) : les 5 parcours importants (frontend/maestro), joués par Maestro sur l'émulateur, après les gestes.
+# Lancé par .github/workflows/android-tests.yml seulement si on le demande (entrée « parcours » : un numéro, ou « tous »).
+# Une capture à la fin de chaque parcours ; le résultat de chacun dans parcours.txt.
+#   bash parcours.sh <tous|1|2|3|4|5> <dossier des photos>
+set -u
+WHICH="$1"; OUT="$2"
+DIR="$(cd "$(dirname "$0")/../maestro" && pwd)"
+mkdir -p "$OUT"
+# le compte d'essai, sur le serveur de test seulement (valeurs d'essai, rien de réel)
+export PARCOURS_EMAIL="parcours@optigo.test" PARCOURS_PW="Parcours-essai-2026"
+curl -s -X POST http://localhost:8001/api/account/signup -H "Content-Type: application/json" \
+  -d "{\"email\":\"$PARCOURS_EMAIL\",\"password\":\"$PARCOURS_PW\",\"name\":\"Parcours\"}" -o /dev/null -w "compte d'essai : HTTP %{http_code}\n" || true
+if [ "$WHICH" = "tous" ]; then FLOWS=$(ls "$DIR"/[1-5]-*.yaml); else FLOWS=$(ls "$DIR"/"$WHICH"-*.yaml); fi
+RC=0
+: > "$OUT/parcours.txt"
+for f in $FLOWS; do
+  name=$(basename "$f" .yaml)
+  t0=$(date +%s)
+  if (cd "$OUT" && maestro test -e PARCOURS_EMAIL="$PARCOURS_EMAIL" -e PARCOURS_PW="$PARCOURS_PW" "$f") > "$OUT/$name.log" 2>&1; then
+    echo "$name : réussi en $(( $(date +%s) - t0 )) s" | tee -a "$OUT/parcours.txt"
+  else
+    echo "$name : ÉCHEC après $(( $(date +%s) - t0 )) s (voir $name.log)" | tee -a "$OUT/parcours.txt"
+    tail -n 25 "$OUT/$name.log"
+    adb exec-out screencap -p > "$OUT/$name-echec.png" 2>/dev/null || true
+    RC=1
+  fi
+done
+exit $RC

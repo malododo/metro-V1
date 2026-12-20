@@ -1,0 +1,24 @@
+# V14 (QA-01) · parcours 2 : connexion depuis Bienvenue, déconnexion (retour à Bienvenue), reconnexion.
+# Le compte d'essai est créé sur le serveur de test par scripts/parcours.sh (variables PARCOURS_EMAIL et PARCOURS_PW).
+appId: com.emergent.metroeink.cero7c
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: "welcome-login" }
+    timeout: 60000
+- runFlow: _connexion.yaml
+- takeScreenshot: parcours-2a-connecte
+- tapOn: { id: "open-settings" }
+- tapOn: { id: "row-account" }
+- scrollUntilVisible:
+    element: { id: "account-logout" }
+    direction: DOWN
+- tapOn: { id: "account-logout" }
+- tapOn: "Se déconnecter"
+- extendedWaitUntil:
+    visible: { id: "welcome-screen" }
+    timeout: 30000
+- takeScreenshot: parcours-2b-deconnecte
+- runFlow: _connexion.yaml
+- takeScreenshot: parcours-2c-reconnecte

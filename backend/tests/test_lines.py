@@ -497,3 +497,17 @@ def test_snap_station_entre_toutes_ses_lignes():
     LN.snap_stations(feats)
     y = st["geometry"]["coordinates"][1]
     assert abs(y - lat) * 110540 <= 31 and abs(y - lat - d) * 110540 <= 31
+
+
+def test_fix_hooks_branche_parallele_en_biais():
+    # la branche longe le tronc à 30 m au nord, puis un crochet plein sud : droit devant ne croise jamais le tronc ;
+    # elle le rejoint en biais, plus loin dans son sens de marche (au moins 40 m)
+    lat = 48.9
+    m = 1 / 111320 / math.cos(math.radians(lat))
+    tronc = [[2.20, lat], [2.20 + 2000 * m, lat]]
+    branche = [[2.20 + 200 * m, lat + 30 / 110540], [2.20 + 900 * m, lat + 30 / 110540], [2.20 + 900 * m, lat]]
+    feats = [_ln("L", [tronc, branche])]
+    assert LN.fix_hooks(feats) == 1
+    end = feats[0]["geometry"]["coordinates"][1][-1]
+    assert abs(end[1] - lat) < 1e-6
+    assert (end[0] - 2.20) / m == pytest.approx(960, abs=5)  # 900 m + deux fois l'écart (30 m)

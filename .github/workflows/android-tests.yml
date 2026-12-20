@@ -8,6 +8,15 @@
 name: Gestes sur Android
 on:
   workflow_dispatch:
+    inputs:
+      parcours:
+        description: "V14 (QA-01) : les parcours Maestro à jouer après les gestes (vide = aucun, un numéro de 1 à 5, ou « tous »)"
+        required: false
+        default: ""
+      seulement_parcours:
+        description: "Ne pas jouer les gestes, seulement les parcours"
+        type: boolean
+        default: false
   workflow_call:
   push:
     branches: [main]
@@ -143,7 +152,9 @@ jobs:
           disk-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+          script: |
+            SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+            if [ -n "${{ inputs.parcours }}" ]; then bash frontend/scripts/parcours.sh "${{ inputs.parcours }}" "$RUNNER_TEMP/shots"; fi
       - name: Ranger les photos sur la branche « android-tests »
         if: always()
         env:

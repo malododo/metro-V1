@@ -71,6 +71,8 @@ import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
+import { quiet } from "@/src/quiet";
+import { markHomeReady, scrollFps } from "@/src/perf";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
@@ -152,6 +154,12 @@ export default function Dashboard() {
   const [laboFlags] = useLabo(); // V11 suite n°2, point 5 : le compteur d'images par seconde, aussi sur l'accueil
   const m = useMetro();
   const { device, profile, v, dash } = m;
+  // V14 (PERF-01) : le premier contenu de l'accueil (l'écran et sa vue sont là), mesuré une fois par lancement
+  useEffect(() => {
+    if (device && v) markHomeReady();
+  }, [device, v]);
+  const fps = useRef(scrollFps()).current;
+  useEffect(() => () => fps.stop(), [fps]);
   const [refreshing, setRefreshing] = useState(false);
   const titleRef = useRef<any>(null); // vue native (measureInWindow)
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -359,7 +367,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!showLastMetro || lastRemind) return;
     loadNotifPrefs().then((p) => {
-      if (p.last_metro) remindLast().catch(() => undefined);
+      if (p.last_metro) remindLast().catch(quiet("dashboard:362"));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLastMetro]);
@@ -454,12 +462,12 @@ export default function Dashboard() {
     setTimerSheet(false);
     const end = Date.now() + min * 60000;
     m.sendMessage(`${TIMER_PREFIX}${t("fin à")} ${hm(end)}`, min);
-    replaceScheduled("timer-", [{ id: "timer-end", title: t("Minuteur terminé"), body: t(`${min} min`), date: new Date(end), channel: "traffic" }]).catch(() => undefined);
+    replaceScheduled("timer-", [{ id: "timer-end", title: t("Minuteur terminé"), body: t(`${min} min`), date: new Date(end), channel: "traffic" }]).catch(quiet("dashboard:457"));
     flash(`${t("Minuteur")} : ${min} min`);
   };
   const stopTimer = () => {
     m.clearMessage();
-    replaceScheduled("timer-", []).catch(() => undefined);
+    replaceScheduled("timer-", []).catch(quiet("dashboard:462"));
     flash("Minuteur arrêté");
   };
   const nextBday = sortByNext(device?.birthdays ?? [])[0];
@@ -522,7 +530,7 @@ export default function Dashboard() {
       return <ShortcutTile testID="quick-message" icon={v?.message?.text && msgOn ? "message-square-x" : "message-square"} label="Message" state={msgOn ? "Retirer" : "Écrire"} color={meta.tint} on={msgOn} onPress={go} onLongPress={lp} />;
     }
     if (k === "drawing") {
-      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
+      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(quiet("dashboard:525")), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
       if (big)
         return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), mini: drawingOn ? <MiniPicture kind="drawing" v={v?.picture?.v} /> : undefined, right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
       return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={go} onLongPress={lp} />;
@@ -1045,7 +1053,7 @@ export default function Dashboard() {
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true), list: allAlerts },
-              lastMetro: { at: hm(lastMetro.getTime()), on: !!lastRemind, onPress: () => (lastRemind ? undefined : remindLast().catch(() => undefined)) },
+              lastMetro: { at: hm(lastMetro.getTime()), on: !!lastRemind, onPress: () => (lastRemind ? undefined : remindLast().catch(quiet("dashboard:1048"))) },
               offline,
             }}
           />
@@ -1095,7 +1103,7 @@ export default function Dashboard() {
                 </PressableScale>
               ) : null}
               {card.onClose ? (
-                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8}>
+                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Masquer l’alerte")}>
                   <Lucide name="x" size={20} color="#FFFFFF" />
                 </Pressable>
               ) : null}
@@ -1206,6 +1214,11 @@ export default function Dashboard() {
                 scrollEnabled={!tileEdit.dragging && !tileEdit.focus}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
                 scrollEventThrottle={32}
+                onScrollBeginDrag={() => fps.start()}
+                onScrollEndDrag={(e) => {
+                  if (!e.nativeEvent.velocity || (Math.abs(e.nativeEvent.velocity.y ?? 0) < 0.05)) fps.stop(); // sans élan : fini
+                }}
+                onMomentumScrollEnd={() => fps.stop()}
                 onScroll={(e) => {
                   const y = e.nativeEvent.contentOffset.y;
                   if (i === 0) screenY.current = y;
@@ -1388,7 +1401,7 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
           ))}
           <View style={{ flex: 1 }} />
           {more > 0 ? <Text style={s.alertMore}>{`+${more}`}</Text> : null}
-          <Pressable testID="dismiss-traffic-alert-button" onPress={onDismiss} hitSlop={10}>
+          <Pressable testID="dismiss-traffic-alert-button" onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Masquer l’alerte")}>
             <Lucide name="x" size={18} color={colors.muted} />
           </Pressable>
         </View>
@@ -1429,7 +1442,7 @@ function Around({ embedded = false }: { embedded?: boolean }) {
     try {
       const p = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
       if (!p.granted) {
-        if (ask && p.canAskAgain === false) Linking.openSettings().catch(() => undefined); // refusée pour de bon : la page du téléphone
+        if (ask && p.canAskAgain === false) Linking.openSettings().catch(quiet("dashboard:1432")); // refusée pour de bon : la page du téléphone
         return setPerm(ask || p.status === "denied" ? "denied" : "unknown");
       }
       setPerm("granted");
@@ -1464,13 +1477,13 @@ function Around({ embedded = false }: { embedded?: boolean }) {
   // d'un toucher. Il prenait toute la page alors qu'on n'en a pas besoin à chaque fois.
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    storage.getItem("around_open", "").then((v) => setOpen(String(v) === "1")).catch(() => undefined);
+    storage.getItem("around_open", "").then((v) => setOpen(String(v) === "1")).catch(quiet("dashboard:1467"));
   }, []);
   const toggle = () => {
     if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(DUR.small, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
     haptic("select");
     setOpen((o) => {
-      storage.setItem("around_open", o ? "0" : "1").catch(() => undefined);
+      storage.setItem("around_open", o ? "0" : "1").catch(quiet("dashboard:1473"));
       return !o;
     });
   };
@@ -1682,7 +1695,7 @@ function MiniPicture({ kind, v }: { kind: "drawing" | "photo"; v?: number | null
   const [src, setSrc] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
   useEffect(() => {
     let alive = true;
-    pictureSource(kind, v).then((x) => alive && setSrc(x)).catch(() => undefined);
+    pictureSource(kind, v).then((x) => alive && setSrc(x)).catch(quiet("dashboard:1685"));
     return () => {
       alive = false;
     };

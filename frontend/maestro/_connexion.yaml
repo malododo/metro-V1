@@ -1,0 +1,16 @@
+# Depuis Bienvenue : « J'ai déjà un compte », puis l'adresse et le mot de passe du compte d'essai, jusqu'à l'accueil.
+appId: com.emergent.metroeink.cero7c
+---
+- tapOn: { id: "welcome-login" }
+- extendedWaitUntil:
+    visible: { id: "account-email" }
+    timeout: 20000
+- tapOn: { id: "account-email" }
+- inputText: ${PARCOURS_EMAIL}
+- tapOn: { id: "account-password" }
+- inputText: ${PARCOURS_PW}
+- hideKeyboard
+- tapOn: { id: "account-go" }
+- extendedWaitUntil:
+    visible: { id: "dashboard-screen" }
+    timeout: 60000

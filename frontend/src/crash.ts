@@ -8,6 +8,7 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import { Crash, CrashKind, makeCrash, pushCrash } from "@/src/crashLog";
+import { quietReport } from "@/src/quiet";
 import { scrub } from "@/src/scrub";
 import { storage } from "@/src/utils/storage";
 
@@ -51,17 +52,28 @@ export function recordCrash(err: unknown, kind: CrashKind): Promise<void> {
 export async function sendCrashes(): Promise<void> {
   if (__DEV__ || !BACKEND) return;
   const sent = await load();
-  if (!sent.length) return;
+  // V14 (STAB-01) : les erreurs comptées par quiet() partent avec, une ligne par endroit (genre « quiet »)
+  const q = await quietReport().catch(() => null);
+  const version = Constants.expoConfig?.version ?? "?";
+  const os = `${Platform.OS} ${Platform.Version}`;
+  const quietOnes = (q?.items ?? []).slice(0, Math.max(0, 20 - sent.length)).map((x) => ({ at: Date.now(), kind: "quiet", msg: x.msg, stack: "", where: x.where, version, os, count: x.count }));
+  if (!sent.length && !quietOnes.length) return;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const r = await fetch(`${BACKEND}/api/crash`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ crashes: sent }),
+      body: JSON.stringify({ crashes: [...sent, ...quietOnes] }),
       signal: ctrl.signal,
     });
     if (!r.ok && r.status !== 422) return; // 422 : refusés pour de bon, inutile de les renvoyer
+    if (quietOnes.length && q) {
+      const gone = new Set(quietOnes.map((x) => x.where));
+      const items = q.items.filter((x) => gone.has(x.where));
+      q.items.splice(0, q.items.length, ...items);
+      q.done();
+    }
     await queue(async () => {
       const now = await load();
       const left = now.filter((x) => !sent.some((y) => y.at === x.at && y.msg === x.msg && y.where === x.where));

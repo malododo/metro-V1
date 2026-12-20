@@ -1,0 +1,20 @@
+# V14 (QA-01) · parcours 4 : calculer un trajet depuis l'accueil (« Où allez-vous ? »), jusqu'à la réponse.
+appId: com.emergent.metroeink.cero7c
+---
+- launchApp
+- extendedWaitUntil:
+    visible: { id: "dashboard-screen" }
+    timeout: 60000
+- tapOn: { id: "home-tab-telephone" }
+- tapOn: { id: "phone-journey" }
+- inputText: "Gare de Lyon"
+- extendedWaitUntil:
+    visible: "Gare de Lyon"
+    timeout: 30000
+- tapOn:
+    text: "Gare de Lyon"
+    index: 1
+- extendedWaitUntil:
+    visible: { id: "journey-answer" }
+    timeout: 60000
+- takeScreenshot: parcours-4-trajet

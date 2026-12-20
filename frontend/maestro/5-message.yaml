@@ -1,0 +1,16 @@
+# V14 (QA-01) · parcours 5 : envoyer un message à l'objet (serveur de test), puis le voir « sur l'écran ».
+appId: com.emergent.metroeink.cero7c
+---
+- launchApp
+- openLink: "frontend:///reglages/envoyer"
+- extendedWaitUntil:
+    visible: { id: "message-input" }
+    timeout: 60000
+- tapOn: { id: "message-input" }
+- inputText: "Essai du parcours 5"
+- hideKeyboard
+- tapOn: { id: "message-send" }
+- extendedWaitUntil:
+    visible: { id: "message-active" }
+    timeout: 30000
+- takeScreenshot: parcours-5-message

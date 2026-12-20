@@ -23,6 +23,7 @@ export function PressableScale({
   hitSlop,
   scaleTo = 0.96,
   accessibilityLabel,
+  accessibilityRole = "button",
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +34,7 @@ export function PressableScale({
   hitSlop?: number;
   scaleTo?: number;
   accessibilityLabel?: string;
+  accessibilityRole?: "button" | "link" | "tab" | "none"; // V14 (A11Y-01) : un bouton pour le lecteur d'écran, par défaut
 }) {
   const a = useRef(new Animated.Value(1)).current;
   // « Réduire les animations » : le bouton ne rapetisse plus sous le doigt
@@ -51,6 +53,7 @@ export function PressableScale({
       disabled={disabled}
       hitSlop={hitSlop}
       accessibilityLabel={accessibilityLabel}
+      accessibilityRole={accessibilityRole}
       onPressIn={() => !disabled && to(scaleTo)}
       onPressOut={() => to(1)}
       style={[style, { transform: [{ scale: a }] }]}

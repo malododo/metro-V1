@@ -19,7 +19,7 @@ import { Hit, Mine, usePlaceSearch } from "@/src/placeSearch";
 import { PlaceCard, SearchResults } from "@/src/components/SearchResults";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { GestureDetector, useNativeGesture, usePanGesture } from "react-native-gesture-handler";
 import { ActivityIndicator, Animated, Keyboard, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -55,6 +55,8 @@ import { GlassButton } from "@/src/components/GlassButton";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
+import { somePosition } from "@/src/position";
+import { quiet } from "@/src/quiet";
 
 type End = { id: string; name: string; sub?: string; icon?: string };
 type When = { mode: "now" | "depart" | "arrive"; at: Date };
@@ -142,11 +144,11 @@ export default function JourneyPage() {
   // V11 (P05) : « Arriver avant 9:00 » garde une marge (réglable, retenue sur ce téléphone)
   const [margin, setMarginState] = useState(10);
   useEffect(() => {
-    storage.getItem("journey_margin", "10").then((x) => setMarginState(Math.max(0, Math.min(30, Number(x) || 0)))).catch(() => undefined);
+    storage.getItem("journey_margin", "10").then((x) => setMarginState(Math.max(0, Math.min(30, Number(x) || 0)))).catch(quiet("itineraire:146"));
   }, []);
   const setMargin = (n: number) => {
     setMarginState(n);
-    storage.setItem("journey_margin", String(n)).catch(() => undefined);
+    storage.setItem("journey_margin", String(n)).catch(quiet("itineraire:150"));
   };
   const [toast, setToast] = useState<string | null>(null);
   const [plan, setPlan] = useState<Journey | null>(null); // « Réveil pour ce trajet »
@@ -172,7 +174,8 @@ export default function JourneyPage() {
       try {
         const perm = await Location.getForegroundPermissionsAsync();
         if (!perm.granted) throw new Error("no permission");
-        const pos = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        const pos = await somePosition(10 * 60000); // V14 (MAP-06) : 10 s au plus
+        if (!pos) throw new Error("no position");
         setFrom((f) => f ?? coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
       } catch {
         if (places[0]) setFrom((f) => f ?? placeEnd(places[0]));
@@ -292,7 +295,7 @@ export default function JourneyPage() {
   };
   const share = (j: Journey) => {
     const lines = ridesOf(j).map((l) => l.line.code).join(" → ");
-    Share.share({ message: `${t("Je pars à")} ${j.dep} (${lines}), ${t("arrivée vers")} ${j.arr} · ${to?.name ?? ""}` }).catch(() => undefined);
+    Share.share({ message: `${t("Je pars à")} ${j.dep} (${lines}), ${t("arrivée vers")} ${j.arr} · ${to?.name ?? ""}` }).catch(quiet("itineraire:297"));
   };
   // V14 (Malo, 13/12) : toucher un trajet (le conseillé, sa carte, un autre trajet) l'ouvre sur la carte, SEUL, avec
   // son déroulé dans la feuille (avant : une feuille de détail à part, et la carte agrandie mélangeait tous les trajets)
@@ -320,7 +323,7 @@ export default function JourneyPage() {
     if (!pairKey) return;
     const next = { ...usual, [pairKey]: sigOf(j) };
     setUsual(next);
-    storage.setItem("usual_routes_v1", JSON.stringify(next)).catch(() => undefined);
+    storage.setItem("usual_routes_v1", JSON.stringify(next)).catch(quiet("itineraire:325"));
   };
   // V11 (P03) : une correspondance de 3 min ou moins : le plan B, le trajet suivant qui ne la prend pas
   const tightOf = (j: Journey) => {
@@ -472,7 +475,8 @@ export default function JourneyPage() {
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return;
-      const pos = (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      const pos = await somePosition(5 * 60000); // V14 (MAP-06) : 10 s au plus
+      if (!pos) return;
       pick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
     } catch {
     } finally {
@@ -513,7 +517,7 @@ export default function JourneyPage() {
   }, []);
   const setPrep = (n: number) => {
     setPrepState(n);
-    storage.setItem(PLAN_KEY, JSON.stringify({ prep: n })).catch(() => undefined);
+    storage.setItem(PLAN_KEY, JSON.stringify({ prep: n })).catch(quiet("itineraire:519"));
   };
   const wakeWorth = arriveBy && when.at.getTime() - Date.now() > 2 * 3600000;
   const dayKey = `${when.at.getFullYear()}-${pad(when.at.getMonth() + 1)}-${pad(when.at.getDate())}`;
@@ -583,16 +587,16 @@ export default function JourneyPage() {
   };
   const [homeOn, setHomeOn] = useState(false);
   useEffect(() => {
-    storage.getItem("home_notify_v1", "0").then((x) => setHomeOn(String(x) === "1")).catch(() => undefined);
+    storage.getItem("home_notify_v1", "0").then((x) => setHomeOn(String(x) === "1")).catch(quiet("itineraire:589"));
   }, []);
   const setHome = (v: boolean) => {
     setHomeOn(v);
-    storage.setItem("home_notify_v1", v ? "1" : "0").catch(() => undefined);
+    storage.setItem("home_notify_v1", v ? "1" : "0").catch(quiet("itineraire:593"));
   };
   const toHome = !!to && !!places[0] && to.id === placeEnd(places[0]).id;
   const goAll = async (j: Journey) => {
     await go(j);
-    if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(() => undefined);
+    if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(quiet("itineraire:598"));
   };
   // V13 (11/12, Malo : « on perd la feuille qui est grande ») : sur la carte agrandie, la feuille a trois hauteurs : à
   // mi-écran (à l'ouverture), tout en haut (le conseil agrandi : tout le trajet, les autres trajets…), ou réduite à sa
@@ -1117,7 +1121,7 @@ export default function JourneyPage() {
                     const bike = walk.kind === "bike";
                     const web = `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=${bike ? "bicycling" : "walking"}`;
                     const url = Platform.OS === "android" ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=${bike ? "b" : "w"}` : web;
-                    Linking.openURL(url).catch(() => Linking.openURL(web).catch(() => undefined));
+                    Linking.openURL(url).catch(() => Linking.openURL(web).catch(quiet("itineraire:1123")));
                   }}
                   scaleTo={0.98}
                   style={[s.easy, { backgroundColor: colors.brandHalo }]}
@@ -1403,8 +1407,15 @@ function lookOf(look: any, j: Journey | null | undefined) {
   return { ...look, only: ["__trajet__"], stopsOf: codes };
 }
 
-// V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir
-function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; height?: number; onPress: () => void }) {
+// V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir.
+// V14 (MAP-08, vidéo du 20/12 à 11 h 54 : la vignette disparaît environ 30 ms à chaque toucher d'une action sous
+// « Partir ») : un toucher redessinait la vignette avec de nouvelles sources d'image ; elle ne se redessine plus que si
+// ce qu'elle montre change (le trajet, les deux bouts, le mode sombre, la taille), et ses photos gardent leur source.
+const RouteThumb = memo(RouteThumbIn, (p, q) =>
+  p.shape === q.shape && p.dark === q.dark && Math.round(p.width) === Math.round(q.width) && p.height === q.height &&
+  JSON.stringify([p.a, p.b, p.look]) === JSON.stringify([q.a, q.b, q.look]),
+);
+function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; height?: number; onPress: () => void }) {
   const s = useStyles();
   const ref = useRef<VectorMapHandle>(null);
   const H = height;
@@ -1443,6 +1454,10 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   const [prev, setPrev] = useState<string | null>(null); // la photo d'avant, gardée dessous pendant que la nouvelle s'affiche
   const [readyKey, setReadyKey] = useState("");
   const live = !!v && photo?.key !== key;
+  const photoSrc = useMemo(() => (photo ? { uri: photo.uri } : null), [photo?.uri]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prevSrc = useMemo(() => (prev ? { uri: prev } : null), [prev]);
+  const press = useRef(onPress);
+  press.current = onPress;
   useEffect(() => {
     if (!v || readyKey !== key || photo?.key === key) return;
     let tries = 0;
@@ -1461,20 +1476,20 @@ function RouteThumb({ shape, a, b, look, dark, width, height = 176, onPress }: {
   }, [key, readyKey]);
   if (!v) return null;
   return (
-    <Pressable onPress={onPress} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
+    <Pressable onPress={() => press.current()} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
       {live ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
         </View>
       ) : null}
-      {prev ? (
+      {prevSrc ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <ExpoImage source={{ uri: prev }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
+          <ExpoImage source={prevSrc} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} recyclingKey={prevSrc.uri} />
         </View>
       ) : null}
-      {photo ? (
+      {photoSrc ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <ExpoImage source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} testID="journey-thumb-photo" />
+          <ExpoImage source={photoSrc} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} recyclingKey={photoSrc.uri} testID="journey-thumb-photo" />
         </View>
       ) : null}
       <View style={s.thumbChip} pointerEvents="none">
@@ -2007,7 +2022,7 @@ function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Journey | 
   const last = rides[rides.length - 1];
   const leaveAt = new Date(j.dep_ts * 1000 - 3 * 60000);
   const save = async () => {
-    storage.setItem("trip_warn_prefs_v1", JSON.stringify({ leave, alight, change, how, obj })).catch(() => undefined);
+    storage.setItem("trip_warn_prefs_v1", JSON.stringify({ leave, alight, change, how, obj })).catch(quiet("itineraire:2024"));
     const ok = await askNotifications();
     if (ok) {
       if (leave) await scheduleLeave(j, dest);
@@ -2016,8 +2031,8 @@ function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Journey | 
       else await replaceScheduled("trip-wake-", []);
     }
     if (change && ends)
-      storage.setItem(WATCH_KEY, JSON.stringify({ from: { id: ends.from.id, name: ends.from.name }, to: { id: ends.to.id, name: ends.to.name }, dep_ts: j.dep_ts, arr_ts: j.arr_ts ?? null, dest, lines: rides.map((l) => l.line.code), how })).catch(() => undefined);
-    else storage.removeItem(WATCH_KEY).catch(() => undefined);
+      storage.setItem(WATCH_KEY, JSON.stringify({ from: { id: ends.from.id, name: ends.from.name }, to: { id: ends.to.id, name: ends.to.name }, dep_ts: j.dep_ts, arr_ts: j.arr_ts ?? null, dest, lines: rides.map((l) => l.line.code), how })).catch(quiet("itineraire:2033"));
+    else storage.removeItem(WATCH_KEY).catch(quiet("itineraire:2034"));
     if (obj) onObject(j);
     haptic("success");
     onDone(ok ? t(`C’est noté : prévenu à ${hhmm(leaveAt)} pour partir.`) : t("Autorisez les notifications pour être prévenu."));
@@ -2194,7 +2209,8 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return;
-      const pos = (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      const pos = await somePosition(5 * 60000); // V14 (MAP-06) : 10 s au plus
+      if (!pos) return;
       pick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
     } catch {
     } finally {

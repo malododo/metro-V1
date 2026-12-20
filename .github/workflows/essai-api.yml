@@ -183,6 +183,16 @@ jobs:
           # « base » : quelle base l'API utilise (hôte seulement, sans mot de passe) et combien de comptes et d'appareils elle contient
           # « traces-idf » (V14, 20/12) : les tracés d'Île-de-France tels que le serveur les fait SANS OpenStreetMap (le jeu
           # d'IDFM seul), autour de quelques points (lat,lon séparés par des espaces après le mot) : un GeoJSON compact
+          # « brut <chemin> <chemin>… » (V14, QA-03) : la réponse ENTIÈRE de chaque chemin, en base64 entre deux repères (pour en
+          # faire des données d'essai), sans la couper à 6000 caractères
+          if [ "${CHEMINS%% *}" = brut ]; then
+            for p in ${CHEMINS#brut}; do
+              echo "BRUT-DEBUT $p"
+              curl -sS --max-time 40 "https://optigoing.fr/api$p" | base64 -w 3000; echo
+              echo "BRUT-FIN"
+            done
+            CHEMINS=""
+          fi
           if [ "${CHEMINS%% *}" = traces-idf ]; then
             PTS="${CHEMINS#traces-idf}" docker exec -i -e PTS="${CHEMINS#traces-idf}" deploy-api-1 python - <<'PY'
           import asyncio, gzip, json, math, os

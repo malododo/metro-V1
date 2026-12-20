@@ -314,8 +314,8 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const bad = k === "alerts" && !off ? badOf(tdata) : null;
     const warnBg = bad?.color ? bad.color + (scheme === "dark" ? "33" : "1F") : null;
     return (
-      <PressableScale testID={`phone-${k}`} disabled={off} onLongPress={NO_LONG_PRESS} onPress={() => (tilePressBlocked() ? void tapOnFocusedTile() : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.96} style={{ width: "100%", height: "100%" }}>
-        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} accessibilityLabel={x.title} style={[s.cellBox, { backgroundColor: warnBg ?? tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
+      <PressableScale testID={`phone-${k}`} accessibilityRole="button" accessibilityLabel={t(k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title)} disabled={off} onLongPress={NO_LONG_PRESS} onPress={() => (tilePressBlocked() ? void tapOnFocusedTile() : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.96} style={{ width: "100%", height: "100%" }}>
+        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} style={[s.cellBox, { backgroundColor: warnBg ?? tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
           <ShortcutTile k={k} size={size} d={tdata} title={k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title} />
         </View>
       </PressableScale>

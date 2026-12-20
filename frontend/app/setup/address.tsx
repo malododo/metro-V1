@@ -20,6 +20,7 @@ import { pickOnMap } from "@/src/mapPick";
 import { PlaceAddress } from "@/src/components/PlaceAddress";
 import { SheetBody, SheetDim, SheetModal, useSheetDrag } from "@/src/components/Sheet";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { freshPosition } from "@/src/position";
 
 type PermState = null | "explain" | "blocked";
 
@@ -105,7 +106,8 @@ function SetupAddress() {
     setPerm(null);
     setLocating(true);
     try {
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await freshPosition(); // V14 (MAP-06) : 10 s au plus
+      if (!pos) throw new Error("no position");
       const a = await reverseAddress(pos.coords.latitude, pos.coords.longitude);
       skipSearch.current = true;
       setQuery(a.label);

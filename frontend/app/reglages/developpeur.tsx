@@ -36,6 +36,7 @@ export default function Developpeur() {
 
       <Group title="Serveur">
         <Row testID="dev-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
+        <Row testID="dev-mesures" icon="activity" tint={TINT.orange} label="Mesures et erreurs" onPress={() => router.push("/reglages/mesures" as any)} />
       </Group>
 
       {native ? (

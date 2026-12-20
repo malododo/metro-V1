@@ -1,3 +1,4 @@
+import "@/src/perf"; // V14 (PERF-01) : l'heure d'ouverture de l'appli, lue en tout premier
 import { DUR, EASE } from "@/src/motion";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -35,6 +36,7 @@ import { loadBeta } from "@/src/beta";
 import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
+import { quiet } from "@/src/quiet";
 
 // Disable logbox errors etc so that users can see the app
 // and agent works as expected.
@@ -141,7 +143,7 @@ function PinGate({ children }: { children: React.ReactNode }) {
   // 10.0 (Labo) : la zone du « Départ automatique » suit le Domicile (posée ou retirée selon le Labo)
   const home = device?.places?.find((p) => p.icon === "house") ?? device?.places?.[0];
   useEffect(() => {
-    if (Platform.OS !== "web" && device) loadLabo().then(() => syncAutoDepart(device)).catch(() => undefined);
+    if (Platform.OS !== "web" && device) loadLabo().then(() => syncAutoDepart(device)).catch(quiet("layout:144"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home?.address?.lat, home?.address?.lon]);
   // V12 (point 2) : le fond de carte de la ville (20 km autour du Domicile, 10 km autour des lieux éloignés) gardé sur
@@ -155,7 +157,7 @@ function PinGate({ children }: { children: React.ReactNode }) {
   const spotsSig = spots.map((p) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join(";");
   useEffect(() => {
     if (Platform.OS === "web" || !spots.length) return;
-    const h = setTimeout(() => autoCityMap(spots).catch(() => undefined), 15000);
+    const h = setTimeout(() => autoCityMap(spots).catch(quiet("layout:158")), 15000);
     return () => clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spotsSig]);
@@ -178,28 +180,28 @@ function PinGate({ children }: { children: React.ReactNode }) {
 function useForegroundSync() {
   useEffect(() => {
     // V12 : le jeton bêta tout de suite (une seule lecture), pour que À propos et la bêta le montrent dès l'ouverture
-    const beta = loadBeta().catch(() => undefined);
+    const beta = loadBeta().catch(quiet("layout:181"));
     if (Platform.OS === "web") return;
-    setupNotifications().then(registerBackground).catch(() => undefined);
-    syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
-    const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
-    const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
+    setupNotifications().then(registerBackground).catch(quiet("layout:183"));
+    syncTile().catch(quiet("layout:184")); // tuile « Pause de l'écran » d'Android
+    const t = setTimeout(() => syncAll().catch(quiet("layout:185")), 1500);
+    const crashes = setTimeout(() => sendCrashes().catch(quiet("layout:186")), 4000); // V10 : les plantages des fois précédentes
     // V10, point 8 bis : mise à jour de l'appli cherchée et téléchargée en arrière-plan (installée à la prochaine ouverture)
-    const upd = setTimeout(() => beta.then(loadUpdatePrefs).then(autoUpdate).catch(() => undefined), 6000);
+    const upd = setTimeout(() => beta.then(loadUpdatePrefs).then(autoUpdate).catch(quiet("layout:188")), 6000);
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
-    flushWrites().catch(() => undefined);
+    flushWrites().catch(quiet("layout:190"));
     const retry = setInterval(() => {
-      if (pendingCount()) flushWrites().catch(() => undefined);
+      if (pendingCount()) flushWrites().catch(quiet("layout:192"));
     }, 20000);
     // V13, point 7 : la file part dès que le serveur répond de nouveau (sans attendre les 20 s)
     const back = subscribeNet((down) => {
-      if (!down && pendingCount()) setTimeout(() => flushWrites().catch(() => undefined), 300);
+      if (!down && pendingCount()) setTimeout(() => flushWrites().catch(quiet("layout:196")), 300);
     });
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") {
-        syncAll().catch(() => undefined);
-        flushWrites().catch(() => undefined);
-        autoUpdate().catch(() => undefined);
+        syncAll().catch(quiet("layout:200"));
+        flushWrites().catch(quiet("layout:201"));
+        autoUpdate().catch(quiet("layout:202"));
       }
     });
     // Toucher une notification ouvre la bonne page (agenda, anniversaires…)
@@ -239,11 +241,11 @@ export default function RootLayout() {
     // (+ police, icône et secrets choisis : l'appli s'ouvre directement avec la bonne apparence)
     Promise.all([
       loadThemePreference(),
-      loadLang().catch(() => undefined),
-      restoreAppFont().catch(() => undefined),
-      loadIcon().catch(() => undefined),
-      loadSecrets().catch(() => undefined),
-      primeFromCache().catch(() => undefined),
+      loadLang().catch(quiet("layout:242")),
+      restoreAppFont().catch(quiet("layout:243")),
+      loadIcon().catch(quiet("layout:244")),
+      loadSecrets().catch(quiet("layout:245")),
+      primeFromCache().catch(quiet("layout:246")),
     ]).finally(() => setPrefLoaded(true));
     return watchIconChange();
   }, []);

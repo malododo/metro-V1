@@ -70,6 +70,27 @@ CITIES = {
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# V14 (STAB-01) : les erreurs rattrapées ne passent plus sans trace. Un compteur par fonction : celles qu'on laisse
+# passer exprès (_quiet(), sans message) et tous les avertissements du journal. Visible dans /labo/serveur (« errors »)
+# et dans l'appli, Réglages › Développeur › Mesures et erreurs. Remis à zéro à chaque relance du serveur.
+_ERRS: "Counter[str]" = __import__("collections").Counter()
+
+
+def _quiet() -> None:
+    try:
+        _ERRS[sys._getframe(1).f_code.co_name] += 1
+    except Exception:  # noqa: BLE001 — le compteur lui-même ne doit jamais gêner
+        pass
+
+
+class _CountWarnings(logging.Handler):
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.levelno >= logging.WARNING:
+            _ERRS[record.funcName or "?"] += 1
+
+
+logging.getLogger().addHandler(_CountWarnings())
+
 @asynccontextmanager
 async def lifespan(_app):
     await db.devices.create_index("device_id", unique=True)
@@ -1859,10 +1880,45 @@ def _gtfs_keep(net: str, entry: tuple[float, Any]):
         _GTFS.pop(old)
 
 
+# V14 (STAB-03 · MAP-05) : les réseaux demandés dans les dernières 24 h sont notés en base (une fois par heure au plus
+# et par réseau) ; après une relance du serveur, ils sont relus d'avance comme les réseaux épinglés, l'un après l'autre,
+# pour que la première fiche d'une ville déjà servie la veille ne dise plus « en chargement ».
+_GTFS_SEEN: dict[str, float] = {}
+
+
+def gtfs_mark_used(net: str) -> None:
+    now = time.time()
+    if now - _GTFS_SEEN.get(net, 0) < 3600:
+        return
+    _GTFS_SEEN[net] = now
+
+    async def save():
+        try:
+            await db.gtfs_recent.update_one({"_id": net}, {"$set": {"at": now}}, upsert=True)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("GTFS %s : usage non noté (%s)", net, e)
+    try:
+        asyncio.get_running_loop().create_task(save())
+    except RuntimeError:
+        pass
+
+
+async def gtfs_recent_nets(within_s: float = 86400) -> list[str]:
+    """Les réseaux GTFS demandés depuis `within_s` secondes, du plus récent au plus ancien (hors épinglés)."""
+    try:
+        rows = await db.gtfs_recent.find({"at": {"$gte": time.time() - within_s}}).sort("at", -1).to_list(200)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("GTFS : liste des réseaux récents illisible (%s)", e)
+        return []
+    out = [r["_id"] for r in rows if r.get("_id") in NETWORKS and r["_id"] not in GTFS_PINNED and NETWORKS[r["_id"]].get("provider") == "gtfs"]
+    return out[: max(0, GTFS_KEEP - len(GTFS_PINNED))]  # jamais plus que ce que la mémoire garde
+
+
 async def gtfs_pin_warm():
-    """Au démarrage : les réseaux épinglés lus une fois, l'un après l'autre (sans gêner les réponses)."""
+    """Au démarrage : les réseaux épinglés, puis ceux servis dans les dernières 24 h, lus une fois, l'un après l'autre
+    (sans gêner les réponses)."""
     await asyncio.sleep(40)
-    for net in GTFS_PINNED:
+    for net in GTFS_PINNED + await gtfs_recent_nets():
         if NETWORKS.get(net, {}).get("provider") != "gtfs":
             continue
         try:
@@ -1898,6 +1954,8 @@ async def gtfs_net(net: str, wait: float = 30, need: Optional[set] = None):
     (une trentaine de secondes sur un petit serveur), on attend au plus `wait` secondes, puis GtfsLoading.
     `need` : les stations dont il faut les horaires (gros réseaux)."""
     subset = bool(NETWORKS[net].get("subset"))
+    if wait < 600:  # une vraie demande (pas la lecture d'avance du démarrage)
+        gtfs_mark_used(net)
     if subset:
         want = await _gtfs_want(net)
         if need and not need <= want and not need <= _gtfs_heavy(net):
@@ -1934,6 +1992,7 @@ async def _gtfs_want(net: str) -> set:
             doc = await db.gtfs_want.find_one({"_id": net})
             _GTFS_WANT[net] = set((doc or {}).get("stations") or [])
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     return _GTFS_WANT[net]
 
@@ -1983,6 +2042,7 @@ async def _gtfs_want_save(net: str):
     try:
         await db.gtfs_want.update_one({"_id": net}, {"$set": {"stations": sorted(_GTFS_WANT[net])[-3000:]}}, upsert=True)
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
 
 
@@ -2079,6 +2139,7 @@ async def rt_served(net: str, deps: List[dict]):
         try:
             await db.rt_probe.update_one({"_id": net}, {"$set": {"live_at": time.time()}}, upsert=True)
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
 
 
@@ -2480,6 +2541,7 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
             act_s = e.get("actualTime")
             act = datetime.fromisoformat(str(act_s).replace("Z", "+00:00")).astimezone(PARIS) if act_s else sched
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             continue
         info = e.get("informationStatus") or {}
         status = str(info.get("trainStatus") or "")
@@ -3309,6 +3371,7 @@ def caller_ip(request: Optional[Request]) -> str:
     try:
         return guard.client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return "?"
 
 
@@ -3580,6 +3643,7 @@ async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
             try:
                 more = await other_nearby(other, lat, lon, mode)
             except Exception:  # noqa: BLE001
+                _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
                 continue
             if more.get("demo") or more.get("loading"):
                 continue
@@ -3623,6 +3687,7 @@ async def _map_gtfs(net: str, lat: float, lon: float, r: float) -> list:
     try:
         g = stop_index(net) or await gtfs_net(net, wait=0)
     except Exception:  # noqa: BLE001  (réseau pas encore chargé : la carte redemandera)
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return []
     out = []
     for k, st in g.stations.items():
@@ -3722,6 +3787,7 @@ async def resolve_idfmap(station_id: str, name: str, lat: Optional[float], lon: 
         if sa:
             found = sa[0]["id"]
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
     if not found and lat is not None:
         data = await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", {"type[]": "stop_area", "distance": 250, "count": 10, "depth": 0})
@@ -3975,6 +4041,7 @@ async def line_traces(net: str, wait: float = 0):
     try:
         return await asyncio.wait_for(asyncio.shield(_TRACES_TASKS[net]), wait)
     except Exception:  # noqa: BLE001  (délai dépassé : « loading », la carte redemandera)
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return None
 
 
@@ -4745,6 +4812,7 @@ def same_name_stops(station: "Station", room: int) -> list:
         net, sid, _ = gtfs_ids(station.id)
         ix = stop_index(net)
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return []
     if not ix:
         return []
@@ -7335,6 +7403,7 @@ def _tiles_db():
             if _TILES["db"] is not None:
                 _TILES["db"].close()
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
         _TILES["db"] = sqlite3.connect(f"file:{f}?mode=ro&immutable=1", uri=True, check_same_thread=False)
         _TILES["mtime"] = mt
@@ -7380,6 +7449,7 @@ def _base_db():
             if _BASE["db"] is not None:
                 _BASE["db"].close()
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
         _BASE["db"] = sqlite3.connect(f"file:{BASEMAP_FILE}?mode=ro&immutable=1", uri=True, check_same_thread=False)
         _BASE["mtime"] = mt
@@ -7434,7 +7504,8 @@ async def labo_serveur():
                   "total": sum(" : " in x for x in lines[1:])}
     has_key = prim_key() is not None
     return {"memory": mem, "veille": veille, "cartes": cartes, "uptime_h": round((time.time() - _STARTED_AT) / 3600, 1),
-            "live": has_key and _prim_last["ok"] is not False}
+            "live": has_key and _prim_last["ok"] is not False,
+            "errors": [{"where": k, "n": v} for k, v in _ERRS.most_common(25)]}  # V14 (STAB-01)
 
 
 @api_router.get("/status")
@@ -7448,6 +7519,7 @@ async def server_status(check: bool = False):
             await prim_get("/v2/navitia/coord/2.347;48.8584/places_nearby",
                            {"type[]": "stop_area", "distance": 300, "count": 1, "depth": 0})
         except Exception:
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass  # noté par prim_get
     db_ok = True
     try:
@@ -7873,6 +7945,7 @@ def _draw_font(px: int):
         try:
             return ImageFont.truetype(path, px)
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     try:
         return ImageFont.load_default(size=px)  # Pillow ≥ 10.1 : police vectorielle intégrée
@@ -8180,6 +8253,7 @@ async def google_get(device_id: str, refresh: str, path: str, params: Optional[d
             r = await c.get(f"{GOOGLE_TASKS}{path}", params=params or {}, headers={"Authorization": f"Bearer {tok}"})
         return r.json() if r.status_code == 200 else None
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return None
 
 
@@ -8218,6 +8292,7 @@ async def gmail_unread(device_id: str, refresh: str) -> Optional[List[dict]]:
             ids = [m["id"] for m in r.json().get("messages", [])]
             metas = await asyncio.gather(*[c.get(f"{GMAIL_API}/messages/{i}", params=[("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject")], headers=H) for i in ids])
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return hit[1] if hit else None
     out = []
     for m in metas:
@@ -8278,6 +8353,7 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
                                                  "redirect_uri": f"{public_url(request)}/api/google/callback", "grant_type": "authorization_code"})
         j = r.json()
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return google_page("Pas relié", "Google ne répond pas. Réessayez dans un instant.", False)
     refresh = j.get("refresh_token")
     if r.status_code != 200 or not refresh:
@@ -8288,6 +8364,7 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
         payload = j.get("id_token", "").split(".")[1]
         email = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("email", "")
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
     lists = await google_get(device_id, refresh, "/users/@me/lists", {"maxResults": "50"})
     ls = [{"id": x["id"], "title": x.get("title", "")} for x in (lists or {}).get("items", [])]
@@ -8361,6 +8438,7 @@ async def google_unlink(device_id: str, request: Request = None, x_pin: Optional
             async with httpx.AsyncClient(timeout=8) as c:
                 await c.post("https://oauth2.googleapis.com/revoke", params={"token": dev.google.refresh_token})
         except Exception:
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     _google_access.pop(dev.device_id, None)
     for k in [k for k in _google_cache if k[0] == dev.device_id]:
@@ -8789,6 +8867,7 @@ async def next_metro_view(dev: Device, key: str) -> Optional[dict]:
     try:
         v = await build_view(dev, key)
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return None
     for e in v.get("transit") or []:
         if e.get("state") != "ok" or not e.get("time") or not e.get("line"):
@@ -9119,6 +9198,7 @@ def read_token(tok: Optional[str]) -> Optional[dict]:
     try:
         d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return None
     return d if d.get("x", 0) > time.time() else None
 
@@ -9133,6 +9213,7 @@ def password_ok(pw: str, stored: str) -> bool:
         _, salt, h = stored.split("$")
         return hmac.compare_digest(hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1, dklen=32).hex(), h)
     except Exception:
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return False
 
 
@@ -9311,6 +9392,7 @@ async def load_mail_state() -> None:
         MAIL_STATE["last_ok"] = MAIL_STATE["last_ok"] or doc.get("last_ok")
         MAIL_STATE["last_fail"] = MAIL_STATE["last_fail"] or doc.get("last_fail")
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
 
 
@@ -9327,6 +9409,7 @@ async def note_mail(ok: bool, via: str, error: str = "") -> None:
         await db.settings.update_one({"_id": "mail_status"}, {"$set": {"last_ok": MAIL_STATE["last_ok"], "last_fail": MAIL_STATE["last_fail"]}},
                                      upsert=True)
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
 
 
@@ -9386,6 +9469,7 @@ async def _gmail_send(to: str, subject: str, text: str, html: str) -> Optional[s
             _MAILER["token"] = None
         return f"Gmail : erreur {r.status_code} ({r.text[:120]})"
     except Exception as e:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return f"Gmail injoignable : {type(e).__name__}"
 
 
@@ -10057,6 +10141,7 @@ async def reclaim_device(device_id: str) -> Device:
         try:
             await db.devices.insert_one(Device(device_id=did).to_mongo())
         except Exception:  # noqa: BLE001  deux téléphones en même temps : l'autre l'a déjà recréé
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     await db.deleted_devices.delete_one({"_id": did})
     return Device.from_mongo(await db.devices.find_one({"device_id": did}))
@@ -10154,6 +10239,7 @@ async def erase_device(dev: Device) -> dict:
             async with httpx.AsyncClient(timeout=8) as c:
                 await c.post("https://oauth2.googleapis.com/revoke", params={"token": dev.google.refresh_token})
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     # le code est noté supprimé AVANT d'effacer : l'objet ne voit jamais « Code inconnu » entre les deux
     await db.deleted_devices.update_one({"_id": did}, {"$set": {"at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
@@ -10414,6 +10500,7 @@ def read_backup_token(tok: str) -> Optional[dict]:
     try:
         d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return None
     return d if d.get("x", 0) > time.time() else None
 
@@ -10898,6 +10985,7 @@ async def mailer_callback(request: Request, code: str) -> Response:
                                                  "redirect_uri": f"{public_url(request)}/api/google/callback", "grant_type": "authorization_code"})
         j = r.json()
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         return google_page("Pas relié", "Google ne répond pas. Réessayez dans un instant.", False, back=back)
     if r.status_code != 200 or not j.get("refresh_token") or GMAIL_SEND_SCOPE not in (j.get("scope") or ""):
         return google_page("Pas relié", "Google n'a pas donné le droit d'envoyer des e-mails. Recommencez et cochez la case.", False, back=back)
@@ -10906,6 +10994,7 @@ async def mailer_callback(request: Request, code: str) -> Response:
         payload = j.get("id_token", "").split(".")[1]
         email = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("email", "")
     except Exception:  # noqa: BLE001
+        _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
         pass
     await db.settings.update_one({"_id": "mail_gmail"}, {"$set": {"refresh": j["refresh_token"], "email": email[:120], "at": time.time()}}, upsert=True)
     _MAILER.update(doc=None, token=j.get("access_token"), exp=time.time() + int(j.get("expires_in", 3600)))
@@ -10944,6 +11033,7 @@ async def beta_mailer_unlink(body: BetaDevice, x_beta_key: Optional[str] = Heade
             async with httpx.AsyncClient(timeout=8) as c:
                 await c.post("https://oauth2.googleapis.com/revoke", params={"token": gm["refresh"]})
         except Exception:  # noqa: BLE001
+            _quiet()  # V14 (STAB-01) : comptée, plus avalée sans trace
             pass
     await db.settings.delete_one({"_id": "mail_gmail"})
     _MAILER.update(doc={}, at=time.time(), token=None, exp=0.0)

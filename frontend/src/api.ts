@@ -12,6 +12,7 @@ import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
 import { setTileConfig } from "@/modules/app-icon";
+import { quiet } from "@/src/quiet";
 
 export const BACKEND = process.env.EXPO_PUBLIC_WEB_BASE_PATH === "/app" && typeof window !== "undefined"
   ? window.location.origin
@@ -801,7 +802,7 @@ export async function setPin(id: string, pin: string) {
   pinMem[id] = pin;
   if (pin) await storage.secureSet(`pin_${id}`, pin);
   else await storage.secureRemove(`pin_${id}`);
-  syncTile().catch(() => undefined);
+  syncTile().catch(quiet("api:804"));
 }
 // Tuile « Pause de l'écran » du volet rapide d'Android : l'objet en cours et son code PIN
 export async function syncTile() {
@@ -894,7 +895,7 @@ let probedAt = 0;
 export async function probeNet() {
   if (Date.now() - probedAt < 20000) return;
   probedAt = Date.now();
-  await api("/ping", { timeout: 6000 }).catch(() => undefined);
+  await api("/ping", { timeout: 6000 }).catch(quiet("api:897"));
 }
 
 // État du serveur : horaires en temps réel (clé PRIM acceptée) ou démonstration
@@ -972,8 +973,8 @@ async function loadCachedDevice(): Promise<Device | null> {
 // Démarrage instantané : on affiche tout de suite les dernières données connues ; le serveur répond ensuite.
 // (Offre gratuite de Render : le serveur s'endort après 15 min et met jusqu'à une minute à se réveiller.)
 export async function primeFromCache() {
-  if (BACKEND) fetch(`${BACKEND}/health`).catch(() => undefined); // on le réveille dès l'ouverture
-  await startOfflineCache().catch(() => undefined); // V13, point 7 : le reste de l'appli, gardé pour le hors ligne
+  if (BACKEND) fetch(`${BACKEND}/health`).catch(quiet("api:975")); // on le réveille dès l'ouverture
+  await startOfflineCache().catch(quiet("api:976")); // V13, point 7 : le reste de l'appli, gardé pour le hors ligne
   const d = await loadCachedDevice();
   if (!d) return;
   queryClient.setQueryData(["device"], d, { updatedAt: 1 }); // « périmé » : rechargé aussitôt en arrière-plan
@@ -996,7 +997,7 @@ export async function showCachedDevice(): Promise<boolean> {
   return true;
 }
 export function cacheDashboard(key: unknown[], data: DashboardView) {
-  storage.setItem("dash_cache", JSON.stringify({ key, data })).catch(() => undefined);
+  storage.setItem("dash_cache", JSON.stringify({ key, data })).catch(quiet("api:999"));
 }
 
 export function useDeviceId() {
@@ -1155,11 +1156,11 @@ export async function pictureSource(kind: "photo" | "drawing" | `week${number}`,
 // ---------- réinitialiser l'appli : ce téléphone oublie tout (l'objet garde ses réglages, sur le serveur)
 export async function forgetEverything() {
   const list = await myDevices().catch(() => [] as MyDevice[]);
-  for (const x of list) await storage.secureRemove(`pin_${x.id}`).catch(() => undefined);
-  if (deviceIdMem) await storage.secureRemove(`pin_${deviceIdMem}`).catch(() => undefined);
+  for (const x of list) await storage.secureRemove(`pin_${x.id}`).catch(quiet("api:1158"));
+  if (deviceIdMem) await storage.secureRemove(`pin_${deviceIdMem}`).catch(quiet("api:1159"));
   for (const k of Object.keys(pinMem)) delete pinMem[k];
   deviceIdMem = null;
-  await setToken(null).catch(() => undefined); // déconnecté du compte (le compte, lui, reste)
+  await setToken(null).catch(quiet("api:1162")); // déconnecté du compte (le compte, lui, reste)
   await AsyncStorage.clear();
   queryClient.clear();
 }
@@ -1178,13 +1179,13 @@ export const APP_KEYS_KEPT = [
 export async function forgetAccountData(ids: string[]) {
   const list = await myDevices().catch(() => [] as MyDevice[]);
   for (const id of new Set([...ids, ...list.map((x) => x.id), ...(deviceIdMem ? [deviceIdMem] : [])])) {
-    await storage.secureRemove(`pin_${id}`).catch(() => undefined);
+    await storage.secureRemove(`pin_${id}`).catch(quiet("api:1181"));
     delete pinMem[id];
   }
   deviceIdMem = null;
   freshId = false;
   const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
-  await AsyncStorage.multiRemove(keys.filter((k) => !APP_KEYS_KEPT.includes(k))).catch(() => undefined);
+  await AsyncStorage.multiRemove(keys.filter((k) => !APP_KEYS_KEPT.includes(k))).catch(quiet("api:1187"));
   try {
     const N = await import("expo-notifications");
     await N.cancelAllScheduledNotificationsAsync();
@@ -1407,7 +1408,7 @@ export async function rememberDevice(id: string, name?: string) {
   const isNew = !list.some((x) => x.id === id);
   if (isNew) list.push({ id, name: name || `Écran ${list.length + 1}` });
   await saveMyDevices(list);
-  if (isNew) linkToAccount(id, list.find((x) => x.id === id)?.name).catch(() => undefined);
+  if (isNew) linkToAccount(id, list.find((x) => x.id === id)?.name).catch(quiet("api:1410"));
 }
 // Connecté à un compte : chaque écran ajouté sur ce téléphone y est relié (on le retrouvera partout)
 export async function linkToAccount(id: string, name?: string) {
@@ -1454,7 +1455,7 @@ export async function switchDevice(id: string) {
   const d = await peekDevice(id);
   await activateDevice(id, d);
   if (d) setSearchBias(homeAddress(d));
-  syncTile().catch(() => undefined);
+  syncTile().catch(quiet("api:1457"));
   markLastDevice(id);
 }
 // V11 suite (point 11) : le compte retient le dernier écran ouvert, pour le rouvrir en se connectant ailleurs
@@ -1487,7 +1488,7 @@ export async function dropDevice(id: string): Promise<string | null> {
   const list = (await storedDevices()).filter((x) => x.id !== id);
   await saveMyDevices(list);
   delete pinMem[id];
-  await storage.secureRemove(`pin_${id}`).catch(() => undefined);
+  await storage.secureRemove(`pin_${id}`).catch(quiet("api:1490"));
   queryClient.removeQueries({ queryKey: ["web-dash", id] });
   const acc = queryClient.getQueryData<{ devices: MyDevice[]; shared: MyDevice[] }>(["account"]);
   if (acc) queryClient.setQueryData(["account"], { ...acc, devices: acc.devices.filter((x) => x.id !== id), shared: acc.shared.filter((x) => x.id !== id) });
@@ -1506,7 +1507,7 @@ export async function dropDevice(id: string): Promise<string | null> {
     return next;
   }
   await activateDevice(next, await peekDevice(next));
-  syncTile().catch(() => undefined);
+  syncTile().catch(quiet("api:1509"));
   return next;
 }
 // Supprime l'écran sur le serveur (réglages, cases, photo, dessin, son, partages, comptes) puis partout dans l'appli.

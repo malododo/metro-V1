@@ -439,3 +439,52 @@ console.log("Bugs V10 : tous les tests passent");
   eq(afterDrag(["A", "B", "C", "D"], ["A", "B", "D", "C"], 2, 4), 2, "rangée dans la réserve");
   console.log("page Transport (Sur l’écran / En réserve) : ok");
 }
+
+// ---- V14 (MAP-06) : une attente de position jamais sans fin
+{
+  const { within } = await import("../src/timebox.ts");
+  const never = new Promise(() => {});
+  const t0 = Date.now();
+  assert.equal(await within(never, 60), null);                  // le GPS ne répond pas : null après le délai
+  assert.ok(Date.now() - t0 < 1000);
+  assert.equal(await within(Promise.resolve(7), 60), 7);        // une réponse à temps passe
+  assert.equal(await within(Promise.reject(new Error("x")), 60), null); // une erreur ne remonte pas
+  console.log("MAP-06 : attente bornée ok");
+}
+
+// ---- V14 (STAB-01) : les erreurs comptées par endroit, envoyées une seule fois
+{
+  const { bumpQuiet, quietToSend, quietMarkSent, quietMsg, QUIET_MAX } = await import("../src/quietLog.ts");
+  let l = [];
+  l = bumpQuiet(l, "api:12", quietMsg(new TypeError("Network request failed")), 1);
+  l = bumpQuiet(l, "api:12", "Network request failed", 2);
+  l = bumpQuiet(l, "carte:40", "Abort", 3);
+  assert.equal(l.length, 2);
+  assert.equal(l.find((x) => x.where === "api:12").n, 2);
+  assert.equal(quietMsg(new TypeError("x")), "TypeError: x");
+  let out = quietToSend(l);
+  assert.deepEqual(out.map((x) => [x.where, x.count]).sort(), [["api:12", 2], ["carte:40", 1]]);
+  l = quietMarkSent(l, out);
+  assert.equal(quietToSend(l).length, 0);                   // rien n'est renvoyé deux fois
+  l = bumpQuiet(l, "api:12", "encore", 4);
+  assert.deepEqual(quietToSend(l).map((x) => [x.where, x.count]), [["api:12", 1]]); // seulement la nouvelle
+  for (let i = 0; i < 100; i++) l = bumpQuiet(l, `x:${i}`, "m", 10 + i);
+  assert.equal(l.length, QUIET_MAX);
+  console.log("STAB-01 : erreurs comptées ok");
+}
+
+// ---- V14 (PERF-01) : les trois mesures gardées (20 au plus), médiane, images par seconde
+{
+  const { pushPerf, median, fpsOf, PERF_KEEP } = await import("../src/perfLog.ts");
+  let l = {};
+  for (let i = 1; i <= 25; i++) l = pushPerf(l, "home", i * 100);
+  assert.equal(l.home.length, PERF_KEEP);
+  assert.equal(l.home[0], 600);                    // les plus anciennes partent
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 2, 3]), 2.5);
+  assert.equal(median([]), null);
+  assert.equal(pushPerf(l, "map", NaN), l);        // une mesure absurde n'entre pas
+  assert.equal(fpsOf(60, 1000), 60);
+  assert.equal(fpsOf(10, 200), null);              // trop court pour dire quelque chose
+  console.log("PERF-01 : mesures ok");
+}

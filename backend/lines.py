@@ -1372,6 +1372,49 @@ def close_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0,
     return fixed
 
 
+def _merge_ahead(others: list, xy, b: tuple, d: tuple, lim: float) -> Optional[tuple]:
+    """Le point du tronc où une branche presque parallèle le rejoint en biais : depuis le point du tronc le plus proche
+    de `b` (le bout de la branche avant le crochet), on avance le long du tronc dans le sens `d` de deux fois l'écart
+    (40 m au moins). None si le tronc est trop loin (plus de `lim`) ou part à l'opposé."""
+    bx, by = b
+    near = None  # (écart, morceau, segment, t)
+    for o in others:
+        P = [xy(p) for p in o]
+        for k, ((sx, sy), (ex, ey)) in enumerate(zip(P, P[1:])):
+            wx, wy = ex - sx, ey - sy
+            L2 = wx * wx + wy * wy
+            t = 0.0 if not L2 else max(0.0, min(1.0, ((bx - sx) * wx + (by - sy) * wy) / L2))
+            dd = math.hypot(sx + t * wx - bx, sy + t * wy - by)
+            if near is None or dd < near[0]:
+                near = (dd, P, o, k, t)
+    if near is None or near[0] > lim or near[0] < 1.0:
+        return None
+    gap, P, o, k, t = near
+    (sx, sy), (ex, ey) = P[k], P[k + 1]
+    fwd = (ex - sx) * d[0] + (ey - sy) * d[1] >= 0  # le tronc dans le sens de la branche
+    want = max(40.0, 2.0 * gap)
+    # on avance le long du tronc de `want` mètres à partir du point le plus proche
+    cur = (sx + t * (ex - sx), sy + t * (ey - sy))
+    idx = k + 1 if fwd else k
+    left = want
+    while 0 <= idx < len(P):
+        nx, ny = P[idx]
+        seg = math.hypot(nx - cur[0], ny - cur[1])
+        if seg >= left:
+            f = left / seg if seg else 0.0
+            px, py = cur[0] + f * (nx - cur[0]), cur[1] + f * (ny - cur[1])
+            # retour en degrés : par interpolation entre les deux sommets du tronc qui encadrent le point
+            a, c = (o[idx - 1], o[idx]) if fwd else (o[idx + 1], o[idx])
+            (ax, ay), (cx, cy) = xy(a), xy(c)
+            L = math.hypot(cx - ax, cy - ay) or 1.0
+            g = math.hypot(px - ax, py - ay) / L
+            return (want, [a[0] + g * (c[0] - a[0]), a[1] + g * (c[1] - a[1])])
+        left -= seg
+        cur = (nx, ny)
+        idx = idx + 1 if fwd else idx - 1
+    return None
+
+
 def fix_hooks(feats: list[dict], max_hook_m: float = 160.0, min_turn: float = 30.0, reach_m: float = 250.0) -> int:
     """V14 (carte, 20/12, « des petits ergots aux jonctions ») : là où une branche rejoint le tronc de sa ligne, les
     données (ou le comblement d'un trou) la raccrochent souvent par un petit bout de travers, presque à angle droit
@@ -1425,6 +1468,11 @@ def fix_hooks(feats: list[dict], max_hook_m: float = 160.0, min_turn: float = 30
                         u = ((sx - bx) * dy - (sy - by) * dx) / den   # le long du segment du tronc
                         if 0.0 < t <= lim and 0.0 <= u <= 1.0 and (best is None or t < best[0]):
                             best = (t, [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])])
+                if best is None:
+                    # V14 (21/12) : la branche longe le tronc (presque parallèle), droit devant ne le croise pas : elle
+                    # le rejoint en biais, un peu plus loin sur le tronc dans son sens de marche (deux fois l'écart,
+                    # 40 m au moins), au lieu du petit bout de travers
+                    best = _merge_ahead(others, xy, (bx, by), (dx, dy), lim)
                 if best is None:
                     continue
                 q[-1] = [round(best[1][0], 6), round(best[1][1], 6)]

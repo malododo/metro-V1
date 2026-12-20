@@ -49,8 +49,12 @@ adb shell "run-as $PKG ls -la databases shared_prefs" || true
 
 adb logcat -c || true
 adb shell am start -W -n "$PKG/.MainActivity" || true
-python3 "$(dirname "$0")/android_gestures.py" "$OUT" "$LOG"
-RC=$?
+if [ "${SKIP_GESTES:-false}" = "true" ]; then
+  echo "gestes sautés (seulement les parcours)"; sleep 20; RC=0
+else
+  python3 "$(dirname "$0")/android_gestures.py" "$OUT" "$LOG"
+  RC=$?
+fi
 adb logcat -d -v brief ReactNativeJS:V ReactNative:W AndroidRuntime:E '*:S' > "$OUT/journal-appli.txt" 2>&1 || true
 tail -n 60 "$OUT/journal-appli.txt" || true
 exit $RC

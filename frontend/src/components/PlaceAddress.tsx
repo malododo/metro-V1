@@ -18,6 +18,7 @@ import { haversine } from "@/src/geo";
 import { t } from "@/src/i18n";
 import { pickOnMap } from "@/src/mapPick";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { freshPosition } from "@/src/position";
 
 const NEAR_KM = 60; // au-delà : « Autres villes »
 
@@ -112,7 +113,8 @@ export function PlaceAddress() {
         iosAlert(t("Position désactivée"), t("Autorisez la position dans les réglages, ou recherchez l’adresse."), [{ text: "OK" }]);
         return;
       }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await freshPosition(); // V14 (MAP-06) : 10 s au plus
+      if (!pos) throw new Error("no position");
       const a = await reverseAddress(pos.coords.latitude, pos.coords.longitude);
       keep({ ...a, lat: pos.coords.latitude, lon: pos.coords.longitude });
     } catch {

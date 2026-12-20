@@ -1,0 +1,30 @@
+# V14 (QA-01) · parcours 3 : toucher une station à Paris puis à Lyon (recherche de la carte, puis la fiche).
+appId: com.emergent.metroeink.cero7c
+---
+- launchApp
+- openLink: "frontend:///carte"
+- extendedWaitUntil:
+    visible: { id: "map-search" }
+    timeout: 60000
+- tapOn: { id: "map-search" }
+- inputText: "Châtelet"
+- extendedWaitUntil:
+    visible: { id: "map-search-station-0" }
+    timeout: 30000
+- tapOn: { id: "map-search-station-0" }
+- extendedWaitUntil:
+    visible: { id: "station-sheet" }
+    timeout: 30000
+- takeScreenshot: parcours-3a-chatelet
+- back
+- tapOn: { id: "map-search" }
+- eraseText: 30
+- inputText: "Bellecour"
+- extendedWaitUntil:
+    visible: { id: "map-search-station-0" }
+    timeout: 30000
+- tapOn: { id: "map-search-station-0" }
+- extendedWaitUntil:
+    visible: { id: "station-sheet" }
+    timeout: 30000
+- takeScreenshot: parcours-3b-bellecour

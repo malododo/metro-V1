@@ -24,6 +24,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { quiet } from "@/src/quiet";
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
@@ -256,7 +257,7 @@ function SecurityPage() {
       </Group>
       <Group title="Connecté sur" footer="Les écrans de ce téléphone sont reliés au compte tout seuls ; « Relier » les rattache s’il en manque.">
         <Row testID="account-this-phone" label="Ce téléphone" value={t("maintenant")} chevron={false} />
-        <Row testID="account-relink" label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(() => undefined)} />
+        <Row testID="account-relink" label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(quiet("compte:259"))} />
       </Group>
       <Group>
         <Row
@@ -267,7 +268,7 @@ function SecurityPage() {
           onPress={() =>
             iosAlert("Déconnecter les autres appareils ?", "Les autres téléphones et le site devront se reconnecter. Celui-ci reste connecté.", [
               { text: "Annuler", style: "cancel" },
-              { text: "Déconnecter", style: "destructive", onPress: () => logoutOthers().then(() => iosAlert("C’est fait", "Seul ce téléphone reste connecté.")).catch(() => undefined) },
+              { text: "Déconnecter", style: "destructive", onPress: () => logoutOthers().then(() => iosAlert("C’est fait", "Seul ce téléphone reste connecté.")).catch(quiet("compte:270")) },
             ])
           }
         />
@@ -312,7 +313,7 @@ function SharedPage({ acc }: { acc: Account }) {
               onPress={() =>
                 iosAlert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
                   { text: "Annuler", style: "cancel" },
-                  { text: "Ne plus suivre", style: "destructive", onPress: () => unlinkDevice(d.id).catch(() => undefined) },
+                  { text: "Ne plus suivre", style: "destructive", onPress: () => unlinkDevice(d.id).catch(quiet("compte:315")) },
                 ])
               }
             >
@@ -639,12 +640,12 @@ function MePage() {
   };
   const saveBirthday = async () => {
     setBdSheet(false);
-    await updateProfile({ birthday: { day: bd.day, month: bd.month, year: bd.year || null } }).catch(() => undefined);
+    await updateProfile({ birthday: { day: bd.day, month: bd.month, year: bd.year || null } }).catch(quiet("compte:642"));
   };
   const saveText = () => {
     const v = text.trim();
-    if (edit === "name" && v && v !== acc.name) renameAccount(v).catch(() => undefined);
-    if (edit === "city" && v !== (acc.city ?? "")) updateProfile({ city: v }).catch(() => undefined);
+    if (edit === "name" && v && v !== acc.name) renameAccount(v).catch(quiet("compte:646"));
+    if (edit === "city" && v !== (acc.city ?? "")) updateProfile({ city: v }).catch(quiet("compte:647"));
     setEdit(null);
   };
   const cur = acc.color ?? AVATAR_COLORS[0];
@@ -663,7 +664,7 @@ function MePage() {
           {t("Changer la photo")}
         </Text>
         {acc.avatar ? (
-          <Text testID="account-photo-remove" style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
+          <Text testID="account-photo-remove" style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(quiet("compte:666"))}>
             {t("Retirer la photo")}
           </Text>
         ) : null}
@@ -701,7 +702,7 @@ function MePage() {
             {AVATAR_COLORS.map((c) => {
               const dark = c === "#1C1C1E" && scheme === "dark";
               return (
-                <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, cur === c && { borderColor: dark ? colors.muted : c }]}>
+                <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(quiet("compte:704"))} scaleTo={0.85} style={[s.dotRing, cur === c && { borderColor: dark ? colors.muted : c }]}>
                   <View style={[s.dot, { backgroundColor: c }, dark && { borderWidth: 1, borderColor: colors.muted }]} />
                 </PressableScale>
               );
@@ -725,7 +726,7 @@ function MePage() {
         testID="account-birthday-sheet"
         right={
           acc.birthday ? (
-            <Text testID="bd-clear" style={[s.link, { color: colors.error }]} onPress={() => (setBdSheet(false), updateProfile({ clear_birthday: true }).catch(() => undefined))}>
+            <Text testID="bd-clear" style={[s.link, { color: colors.error }]} onPress={() => (setBdSheet(false), updateProfile({ clear_birthday: true }).catch(quiet("compte:728")))}>
               Retirer
             </Text>
           ) : undefined

@@ -33,9 +33,13 @@ done: list[str] = []
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
+# V14 (QA-04) : les parties longues ne tournent que si on les demande
+ON_DEMAND = {"carte", "v14tailles"}
+
+
 def want(tag: str) -> bool:
     # la carte web du banc ne dessine pas les lignes : seulement si on la demande
-    return tag in ONLY if (tag == "carte" or ONLY) else True
+    return tag in ONLY if (tag in ON_DEMAND or ONLY) else True
 
 
 def shot(page, name: str, note: str):
@@ -2826,6 +2830,57 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             c.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"v14auth lancement impossible : {e}"[:200])
+
+    if want("v14tailles"):
+        # V14 (QA-04) : les pages principales en petite largeur (360 points) et avec le texte « Très grand » (× 1,3),
+        # chacune vérifiée automatiquement : un texte coupé (plus large que sa boîte) ou deux textes qui se chevauchent
+        # sont comptés et listés dans le LISEZ-MOI. Seulement sur demande : « [captures:v14tailles] ».
+        PAGES = ["/dashboard", "/carte", "/itineraire", "/horaires", "/departs", "/recherche", "/settings", "/mon-ecran", "/lieu",
+                 "/reglages/compte", "/reglages/apparence", "/reglages/accessibilite", "/reglages/notifications", "/reglages/carte",
+                 "/reglages/carte-bouger", "/reglages/carte-station", "/reglages/hors-ligne", "/reglages/reveils", "/reglages/objet",
+                 "/reglages/objets", "/reglages/message", "/reglages/messages", "/reglages/envoyer", "/reglages/maison", "/reglages/horloge",
+                 "/reglages/planning", "/reglages/mes-cadrans", "/reglages/ecran", "/reglages/ecran-nuit", "/reglages/ecran-veille",
+                 "/reglages/langue", "/reglages/confidentialite", "/reglages/donnees", "/reglages/apropos", "/reglages/nouveautes",
+                 "/reglages/aide", "/reglages/partage", "/reglages/famille", "/reglages/agenda", "/reglages/anniversaires",
+                 "/reglages/batterie", "/reglages/beta", "/reglages/developpeur"]
+        CHECK = """() => {
+          const vis = (e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect();
+            return c.visibility === 'visible' && c.display !== 'none' && +c.opacity > 0.05 && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight; };
+          const leaves = [...document.querySelectorAll('div,span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(e));
+          const cut = [], over = [];
+          for (const e of leaves) {
+            const c = getComputedStyle(e);
+            if ((c.overflow === 'hidden' || c.textOverflow === 'ellipsis' || c.webkitLineClamp !== 'none') && e.scrollWidth > e.clientWidth + 2)
+              cut.push(e.textContent.trim().slice(0, 40));
+          }
+          const R = leaves.map((e) => [e, e.getBoundingClientRect()]);
+          for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+            const [a, ra] = R[i], [b, rb] = R[j];
+            if (a.contains(b) || b.contains(a)) continue;
+            const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+            if (w > 4 && h > 4) over.push(a.textContent.trim().slice(0, 25) + ' / ' + b.textContent.trim().slice(0, 25));
+          }
+          return { cut: cut.slice(0, 8), over: over.slice(0, 8), nCut: cut.length, nOver: over.length };
+        }"""
+        totals = {}
+        for label, vp, a11y in (("360", {"width": 360, "height": 780}, None), ("grand-texte", {"width": 393, "height": 852}, {"textSize": 3})):
+            c = browser.new_context(viewport=vp, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c.add_init_script(INIT + (f'localStorage.setItem("a11y_prefs", {json.dumps(json.dumps(json.dumps(a11y)))});\n' if a11y else ""))
+            bad = 0
+            for route in PAGES:
+                try:
+                    page = open_page(c, route, 3500)
+                    r = page.evaluate(CHECK)
+                    name = route.strip("/").replace("/", "-") or "accueil"
+                    flag = r["nCut"] + r["nOver"]
+                    bad += 1 if flag else 0
+                    shot(page, f"v14tailles-{label}-{name}", f"QA-04 · {label} · {route} : {r['nCut']} coupé(s) {r['cut']}, {r['nOver']} chevauchement(s) {r['over']}")
+                    page.close()
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"v14tailles {label} {route} impossible : {e}"[:200])
+            totals[label] = bad
+            c.close()
+        done.append(f"v14tailles : pages avec un défaut sur {len(PAGES)} : " + ", ".join(f"{k} {v}" for k, v in totals.items()))
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

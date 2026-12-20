@@ -17,6 +17,7 @@ import { syncPhoneAlarm } from "@/src/phoneAlarm";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 import { refreshWidget } from "@/src/widget";
+import { quiet } from "@/src/quiet";
 
 const TASK = "quai-dheure-sync";
 
@@ -176,13 +177,13 @@ export function syncAll(view?: DashboardView | null, fromTask = false) {
         .sort((x: { state: { dataUpdatedAt: number } }, y: { state: { dataUpdatedAt: number } }) => y.state.dataUpdatedAt - x.state.dataUpdatedAt)[0];
       if (!v && recent?.state.data && Date.now() - recent.state.dataUpdatedAt < 120000) v = recent.state.data as DashboardView;
       if (!v && dev) v = await api<DashboardView>(`/dashboard/${id}?profile=${dev.active_profile ?? "home"}`).catch(() => null);
-      await syncAgenda().catch(() => undefined);
-      if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
-      await morningTraffic(dev, v).catch(() => undefined);
-      await tripWakeAlert(v).catch(() => undefined);
-      await tripWatch().catch(() => undefined);
-      await eveningTraffic(v).catch(() => undefined);
-      if (v) await refreshWidget(v).catch(() => undefined);
+      await syncAgenda().catch(quiet("background:179"));
+      if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(quiet("background:180"));
+      await morningTraffic(dev, v).catch(quiet("background:181"));
+      await tripWakeAlert(v).catch(quiet("background:182"));
+      await tripWatch().catch(quiet("background:183"));
+      await eveningTraffic(v).catch(quiet("background:184"));
+      if (v) await refreshWidget(v).catch(quiet("background:185"));
     } finally {
       running = null;
     }
@@ -194,7 +195,7 @@ if (Platform.OS !== "web") {
   try {
     TaskManager.defineTask(TASK, async () => {
       try {
-        await loadLang().catch(() => undefined); // V10 : appli fermée, la langue n'était pas chargée (notifications en français)
+        await loadLang().catch(quiet("background:197")); // V10 : appli fermée, la langue n'était pas chargée (notifications en français)
         await syncAll(null, true);
         return BackgroundTask.BackgroundTaskResult.Success;
       } catch {

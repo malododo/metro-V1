@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { type Hit, type Mine, mergeHits } from "@/src/placeSearch";
 import { SearchResults } from "@/src/components/SearchResults";
-import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Keyboard, Linking, PanResponder, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
@@ -41,6 +41,8 @@ import { FollowBar, lineKey, MapLine } from "@/src/map/LinesUi";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { useMapPrefs } from "@/src/map/mapPrefs";
 import { haversine } from "@/src/geo";
+import { freshPosition, within } from "@/src/position";
+import { notePerf } from "@/src/perf";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -48,6 +50,7 @@ import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
+import { quiet } from "@/src/quiet";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
@@ -178,11 +181,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     spring(restY, { toValue: restOff, useNativeDriver: true, ...SPRING }).start();
   }, [restOff, restY]);
   const [toast, setToast] = useState<string | null>(null);
+  // V14 (MAP-06) : un message peut porter une action (« Ouvrir les réglages ») ; elle ne vaut que pour ce message-là
+  const [toastAct, setToastAct] = useState<{ msg: string; label: string; run: () => void } | null>(null);
+  const act = toastAct && toastAct.msg === toast ? toastAct : null;
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 3500);
+    const id = setTimeout(() => (setToast(null), setToastAct(null)), act ? 6000 : 3500);
     return () => clearTimeout(id);
-  }, [toast]);
+  }, [toast, act]);
   const [warnRow, setWarnRow] = useState<{ line: Line; destination: string; minutes: number[]; station: string; walk: number } | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
@@ -305,7 +311,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       Location.getForegroundPermissionsAsync()
         .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
         .then((pos) => pos && map.current?.flyTo({ lat: pos.coords.latitude, lon: pos.coords.longitude }, 15.5))
-        .catch(() => undefined);
+        .catch(quiet("carte:312"));
     }
   };
   const openedOnce = useRef(false);
@@ -365,7 +371,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           fetched.current.push({ lat: region.center.lat, lon: region.center.lon, r: want, at: Date.now() });
           if (live) mergeStops(r.stations);
         })
-        .catch(() => undefined)
+        .catch(quiet("carte:372"))
         .finally(() => live && setLoading(false));
     }, 320);
     return () => {
@@ -422,23 +428,35 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
   // 12/12 (Malo : « le bouton marche une fois sur deux ») : tout de suite à la dernière position connue, puis à la
   // position fraîche si elle diffère (avant : on attendait une position neuve, parfois plusieurs secondes, ou rien)
+  const mapT0 = useRef(Date.now()); // V14 (PERF-01)
   const locating = useRef(false);
-  const locate = async () => {
-    if (locating.current) return;
+  const locate = async (): Promise<boolean> => {
+    if (locating.current) return false;
     locating.current = true;
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") return;
+      // V14 (MAP-06) : un refus se dit (avant : rien ne se passait), et l'attente est bornée à 10 s
+      const perm = await within<Location.LocationPermissionResponse>(Location.requestForegroundPermissionsAsync());
+      if (!perm || perm.status !== "granted") {
+        setToast(t("Localisation refusée"));
+        setToastAct({ msg: t("Localisation refusée"), label: t("Ouvrir les réglages"), run: () => Linking.openSettings().catch(quiet("carte:438")) });
+        return false;
+      }
       const zoom = Math.max(16, region?.zoom ?? 16);
-      const last = await Location.getLastKnownPositionAsync().catch(() => null);
+      const last = await within<Location.LocationObject | null>(Location.getLastKnownPositionAsync(), 2000);
       let at: LatLon | null = last ? { lat: last.coords.latitude, lon: last.coords.longitude } : me;
       if (at) (setMe(at), map.current?.flyTo(at, zoom));
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await freshPosition();
+      if (!pos) {
+        if (!at) setToast(t("Position introuvable pour le moment"));
+        return !!at;
+      }
       const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       setMe(p);
       if (!at || haversine(at.lat, at.lon, p.lat, p.lon) > 15) map.current?.flyTo(p, zoom);
       at = p;
+      return true;
     } catch {
+      return false;
     } finally {
       locating.current = false;
     }
@@ -448,7 +466,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     Location.getForegroundPermissionsAsync()
       .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
       .then((pos) => pos && setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude }))
-      .catch(() => undefined);
+      .catch(quiet("carte:466"));
   }, []);
 
   // Mission P0.2 : un seul départ par visite — un double appui (Annuler, une station, « Choisir ce point ») ne fait
@@ -481,7 +499,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     setSel({ kind: "pin", at, address: null });
     reverseAddress(at.lat, at.lon)
       .then((a) => setSel((cur) => (cur?.kind === "pin" && cur.at === at ? { ...cur, address: a } : cur)))
-      .catch(() => undefined);
+      .catch(quiet("carte:499"));
   };
 
   // ------------------------------------------------------------ repères
@@ -683,7 +701,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const shareStop = (st: MapStop) => {
     const r = bestRow ? nextRows[bestRow.i] : null;
     const msg = r ? `${st.name} · ${t(MODE_LABEL[(r.line.mode ?? "metro") as TransitMode])} ${r.line.code} → ${r.destination} · ${bestRow!.m} min` : st.name;
-    Share.share({ message: `${msg}\nhttps://www.google.com/maps/search/?api=1&query=${st.lat},${st.lon}` }).catch(() => undefined);
+    Share.share({ message: `${msg}\nhttps://www.google.com/maps/search/?api=1&query=${st.lat},${st.lon}` }).catch(quiet("carte:701"));
   };
   const followOf = (st: MapStop) => (bestRow ? nextRows[bestRow.i]?.line : null) ?? st.lines.find((l) => l.mode !== "bus") ?? st.lines[0] ?? null;
 
@@ -812,8 +830,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     haptic("select");
     if (locMode === 0 || !me || offMe()) {
       if (locMode === 2) stopHeading();
-      await locate();
-      setLocMode(1);
+      if (await locate()) setLocMode(1);
       return;
     }
     if (locMode === 1) {
@@ -892,6 +909,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           }}
           onLongPress={dropPin}
           onFail={() => setVector(false)}
+          onReady={() => notePerf("map", Date.now() - mapT0.current)} // V14 (PERF-01) : de l'ouverture de la page à la carte dessinée
           trains={rames?.feed.rames.length ? undefined : trains}
           rames={ramesView}
           onRamePress={pressRame}
@@ -1341,9 +1359,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       ) : null}
       <PassageWarn row={warnRow} defWhen={prefs.warn} onClose={() => setWarnRow(null)} onDone={(msg) => (setWarnRow(null), setToast(msg))} />
       {toast ? (
-        <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 260) + 16, backgroundColor: colors.surface }]} pointerEvents="none" testID="map-toast">
-          <Lucide name="bell" size={15} color={colors.brandPrimary} />
+        <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 260) + 16, backgroundColor: colors.surface }]} pointerEvents={act ? "box-none" : "none"} testID="map-toast">
+          <Lucide name={act ? "map-pin" : "bell"} size={15} color={colors.brandPrimary} />
           <Text style={s.hintText}>{toast}</Text>
+          {act ? (
+            <Pressable onPress={() => (haptic("select"), act.run(), setToast(null))} hitSlop={10} accessibilityRole="button" testID="map-toast-action">
+              <Text style={[s.hintText, { fontFamily: fonts.semibold, color: colors.brandPrimary }]}>{act.label}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       <StationSheet

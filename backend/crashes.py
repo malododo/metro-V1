@@ -15,7 +15,7 @@ from typing import Iterable, Optional
 
 KEEP_DAYS = 30
 PER_HOUR = 60        # rapports acceptés par adresse et par heure
-KINDS = {"render", "global", "fatal"}
+KINDS = {"render", "global", "fatal", "quiet"}  # V14 (STAB-01) : « quiet », les erreurs comptées par endroit
 _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _KEY = re.compile(r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b")

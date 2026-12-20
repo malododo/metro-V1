@@ -1,0 +1,36 @@
+# V14 (QA-01) · parcours 1 : le premier réglage d'un téléphone neuf, jusqu'à l'accueil.
+appId: com.emergent.metroeink.cero7c
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: "welcome-screen" }
+    timeout: 60000
+- tapOn: { id: "welcome-get-started-button" }
+- extendedWaitUntil:
+    visible: { id: "address-search-input" }
+    timeout: 20000
+- tapOn: { id: "address-search-input" }
+- inputText: "10 rue de Rivoli Paris"
+- extendedWaitUntil:
+    visible: { id: "address-suggestion-0" }
+    timeout: 20000
+- tapOn: { id: "address-suggestion-0" }
+- tapOn: { id: "address-continue-button" }
+- extendedWaitUntil:
+    visible: { id: "station-option-0" }
+    timeout: 30000
+- tapOn: { id: "station-option-0" }
+- tapOn: { id: "station-continue-button" }
+- extendedWaitUntil:
+    visible: { id: "direction-continue-button" }
+    timeout: 30000
+- tapOn: { id: "direction-continue-button" }
+- extendedWaitUntil:
+    visible: { id: "walking-finish-button" }
+    timeout: 20000
+- tapOn: { id: "walking-finish-button" }
+- extendedWaitUntil:
+    visible: { id: "dashboard-screen" }
+    timeout: 60000
+- takeScreenshot: parcours-1-premier-reglage

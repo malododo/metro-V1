@@ -5,7 +5,7 @@
 // changé, une nouvelle carte se dessine sous la photo d'avant, puis sa photo la remplace en fondu (≈ 1,5 s).
 // Sans moteur natif (navigateur, ancien APK) : la petite carte en images (MiniMap).
 import { Image } from "expo-image";
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, useColorScheme, View } from "react-native";
 
 import { homeAddress, useDevice } from "@/src/api";
@@ -20,7 +20,11 @@ import { nativeMapAvailable } from "@/src/map/NativeMap";
 const PARIS = { lat: 48.8606, lon: 2.3477 }; // Châtelet, si l'on n'a pas encore d'adresse
 const ZOOM = 14.2;
 
-export function MapPreview({ height = 180, children }: { height?: number; children?: React.ReactNode }) {
+// V14 (MAP-08, vidéo du 20/12 à 11 h 53 : la petite carte disparaît puis revient en fondu à chaque toucher d'une ligne de
+// la page) : un toucher redessine la page ; la photo recevait alors une nouvelle source (un nouvel objet) sans cache, que
+// l'image rechargeait, fondu compris. Maintenant l'aperçu ne se redessine que si ses propres réglages changent (memo), la
+// source de la photo est la même tant que la photo est la même, et elle reste en mémoire.
+export const MapPreview = memo(function MapPreview({ height = 180, children }: { height?: number; children?: React.ReactNode }) {
   const [look] = useMapLook();
   const [prefs] = useMapPrefs();
   const scheme = useColorScheme();
@@ -36,6 +40,7 @@ export function MapPreview({ height = 180, children }: { height?: number; childr
   const t = useRef<any>(null);
   const cur = useRef(key);
   cur.current = key;
+  const src = useMemo(() => (photo ? { uri: photo.uri } : null), [photo?.uri]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => clearTimeout(t.current), []);
   const onReady = () => {
     const k = key;
@@ -75,13 +80,13 @@ export function MapPreview({ height = 180, children }: { height?: number; childr
           />
         </View>
       ) : null}
-      {photo ? <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" transition={250} /> : null}
+      {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory" transition={250} recyclingKey={src.uri} /> : null}
       {/* rien ne se touche : c'est un aperçu */}
       <View style={StyleSheet.absoluteFill} pointerEvents="box-only" />
       {children}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   box: { width: "100%", borderRadius: 14, overflow: "hidden", marginBottom: 6 },
