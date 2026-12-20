@@ -427,7 +427,7 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
       {size === 1 ? <Fill /> : null}
       <View style={size === 1 ? undefined : { flex: 1, marginTop: 6 }}>
         {rows.slice(0, n).map((r, i) => (
-          <View key={`${r.line.id}-${r.destination}-${i}`} style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, size > 1 && { flex: 1, maxHeight: 46 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+          <View key={`${r.line.id}-${r.destination}-${i}`} style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, size > 1 && { flex: 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
             <Badge line={r.line} size={16} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onSurface }}>{r.destination}</Text>

@@ -194,8 +194,26 @@ export function place<K extends string>(keys: K[], sizeOf: (k: K) => number, g: 
         }
     if (!done) overflow.push(k);
   }
-  const placed = keys.map((k) => out.get(k)).filter(Boolean) as Placed<K>[];
+  const placed = closeEmptyRows(keys.map((k) => out.get(k)).filter(Boolean) as Placed<K>[]);
   return { placed, overflow, rows: placed.reduce((n, p) => Math.max(n, p.r + p.h), 0) };
+}
+
+/**
+ * V14 (20/12, photo de Malo : une rangée vide entre la tuile Horaires agrandie et Carte, Météo, Trafic) : une rangée
+ * entièrement vide AU MILIEU de l'accueil est refermée (ce qui est dessous remonte). Les cases vides à côté d'un
+ * raccourci restent, comme on les a posées.
+ */
+function closeEmptyRows<K>(placed: Placed<K>[]): Placed<K>[] {
+  let out = placed.map((p) => ({ ...p }));
+  const bottom = () => out.reduce((n, p) => Math.max(n, p.r + p.h), 0);
+  for (let r = 0; r < bottom(); ) {
+    if (out.some((p) => r >= p.r && r < p.r + p.h)) {
+      r++;
+      continue;
+    }
+    out = out.map((p) => (p.r > r ? { ...p, r: p.r - 1 } : p));
+  }
+  return out;
 }
 
 /** Les places de tout le monde, figées (après un glisser, on garde la grille telle qu'on la voit). */
@@ -241,9 +259,23 @@ export function resizeAt<K extends string>(keys: K[], sizeOf: (k: K) => number, 
   const now = place(keys, sizeOf, g, pos).placed;
   const at = posOf(now);
   const order = [k, ...keys.filter((x) => x !== k)];
-  const res = place(order, (x) => (x === k ? size : sizeOf(x)), g, at);
-  if (res.overflow.length) return null;
-  return posOf(res.placed);
+  const sz = (x: K) => (x === k ? size : sizeOf(x));
+  const res = place(order, sz, g, at);
+  if (!res.overflow.length) return posOf(res.placed);
+  // V14 (20/12, Malo : « Plus de place » en passant à Très grand) : les voisins, laissés à leur place, peuvent hacher les
+  // cases libres au point qu'un « grand » ne tienne plus nulle part. Alors : le raccourci reste où il est et les autres
+  // se rangent à la suite, dans l'ordre où on les voit (de gauche à droite, de haut en bas) ; sinon, tout est rangé.
+  const seen = [...now].sort((a, b) => a.r - b.r || a.c - b.c).map((p) => p.k).filter((x) => x !== k);
+  const mine = now.find((p) => p.k === k);
+  const again = place([k, ...seen, ...keys.filter((x) => x !== k && !seen.includes(x))], sz, g, mine ? ({ [k]: { c: mine.c, r: mine.r } } as Pos<K>) : {});
+  if (!again.overflow.length) return posOf(again.placed);
+  const rest = [...seen, ...keys.filter((x) => x !== k && !seen.includes(x))];
+  const packed = pack([k, ...rest], sz, g);
+  if (!packed.overflow.length) return posOf(packed.placed);
+  // en dernier : les plus grands d'abord (un « grand » 2 × 2 avant les petits qui lui prendraient sa place)
+  const area = (x: K) => spanOf(sz(x), g).w * spanOf(sz(x), g).h;
+  const big = pack([k, ...[...rest].sort((a, b) => area(b) - area(a))], sz, g);
+  return big.overflow.length ? null : posOf(big.placed);
 }
 
 /** Tout tient-il, si `k` prend la taille `size` (avec les places posées à la main) ? */

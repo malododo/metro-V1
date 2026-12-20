@@ -35,11 +35,7 @@ export function useTimetableTile(device: Device | null | undefined, enabled: boo
     rows.sort((a, b) => a.minutes[0] - b.minutes[0]);
     data = { kind: "station", name: station.name, rows, loading: sn.isLoading || !!sn.data?.loading, failed: sn.isError && !sn.data };
   }
-  // un toucher : le tableau de la gare, les passages de la station, sinon Fiches horaires
-  const href = gare
-    ? `/gare?name=${encodeURIComponent(gare.name)}&station=${encodeURIComponent(JSON.stringify(gare))}&from=home`
-    : station
-      ? `/horaires?station=${encodeURIComponent(JSON.stringify({ id: station.id, name: station.name, lat: station.lat, lon: station.lon }))}&from=home`
-      : "/horaires?from=home";
+  // un toucher : Fiches horaires (20/12, Malo : sinon on n'y arrive plus) ; la gare y est en tête, à un toucher
+  const href = "/horaires?from=home";
   return { data, href, gares: my.list.filter(isGare), ready: my.ready };
 }

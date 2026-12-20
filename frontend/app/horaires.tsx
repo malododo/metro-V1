@@ -131,8 +131,15 @@ export default function Timetables() {
     const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: st0, line: l }))}&via=station` as any);
     // chaque ligne de la station a sa carte, même sans passage (alors « Aucun passage prévu pour le moment »)
     const byLine = new Map<string, { line: Line; directions: { destination: string; minutes: number[] }[] }>();
-    for (const x of next.data?.lines ?? []) byLine.set(x.line.id, { line: x.line, directions: x.directions.filter((d) => d.minutes.length) });
-    for (const l of ls) if (!byLine.has(l.id)) byLine.set(l.id, { line: l, directions: [] });
+    // 20/12 : une ligne sans aucun passage n'a pas de carte (Malo : « Bus 40 · Aucun passage » alors que le 40 passait) ;
+    // une même ligne (même pastille) n'a qu'une carte, avec tous ses sens
+    for (const x of next.data?.lines ?? []) {
+      const dirs = x.directions.filter((d) => d.minutes.length);
+      if (!dirs.length) continue;
+      const k = `${x.line.mode ?? ""}:${x.line.code}`;
+      const had = byLine.get(k);
+      byLine.set(k, { line: had?.line ?? x.line, directions: [...(had?.directions ?? []), ...dirs.filter((d) => !had?.directions.some((h) => h.destination === d.destination))] });
+    }
     const cards = sortLines([...byLine.values()]);
     const heavy = sortLines(ls.map((l) => ({ line: l }))).map((x) => x.line).filter((l) => l.mode !== "bus");
     const gare = ls.some((l) => l.mode === "train" || l.mode === "rer");
@@ -170,6 +177,7 @@ export default function Timetables() {
         ) : null}
         {next.data?.loading ? <Text style={s.note}>{t("Horaires en chargement…")}</Text> : null}
         {stLines.isError || (!busy && next.isError && !next.data) ? <Text style={s.lead}>{t("Passages indisponibles pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {!busy && next.data && !next.data.loading && !cards.length ? <Text style={s.lead}>{t("Aucun passage prévu pour le moment.")}</Text> : null}
         {cards.length && !busy ? <Text style={s.groupHead}>{t("Prochains passages")}</Text> : null}
         {busy
           ? null

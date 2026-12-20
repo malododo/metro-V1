@@ -113,6 +113,26 @@ class Ota(unittest.TestCase):
         self.assertTrue(ota.latest_info("apk-20", "android", "https://srv.example", str(self.base), beta=True)["beta"])
         self.assertEqual(ota.latest_info("apk-20", "android", "https://srv.example", str(self.base))["label"], "11.1")
 
+    def test_poids_a_telecharger(self):
+        """V14 (20/12) : le poids montré est ce que le téléphone télécharge (le code + les fichiers nouveaux), pas le total."""
+        make_update(self.base, "apk-20", "0001", "13.5.6", bundle=b"var a=1;")
+        u2 = make_update(self.base, "apk-20", "0002", "13.6.0", bundle=b"var a=2;var b=3;")
+        (u2 / "assets/beef").write_bytes(b"nouvelle image")
+        meta = json.loads((u2 / "metadata.json").read_text())
+        meta["fileMetadata"]["android"]["assets"].append({"path": "assets/beef", "ext": "png"})
+        (u2 / "metadata.json").write_text(json.dumps(meta))
+        info = ota.latest_info("apk-20", "android", "https://srv.example", str(self.base))
+        self.assertEqual(info["label"], "13.6.0")
+        self.assertEqual(info["size"], len(b"var a=2;var b=3;") + len(b"nouvelle image"))  # l'image d'avant n'est pas recomptée
+        self.assertEqual(info["total"], len(b"var a=2;var b=3;") + len(b"nouvelle image") + len(b"\x89PNG fake"))
+        # le téléphone a déjà la dernière : seulement le code (rien de nouveau ensuite)
+        same = ota.latest_info("apk-20", "android", "https://srv.example", str(self.base), current=info["id"])
+        self.assertEqual(same["size"], len(b"var a=2;var b=3;"))
+        # une seule mise à jour publiée : le total
+        ota._cache.clear()
+        one = ota.latest_info("apk-21", "android", "https://srv.example", str(self.base))
+        self.assertIsNone(one)
+
 
 if __name__ == "__main__":
     unittest.main()

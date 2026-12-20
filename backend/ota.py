@@ -92,9 +92,11 @@ def manifest_for(u: Path, runtime: str, platform: str, url_base: str) -> tuple[d
     files = json.loads(raw)["fileMetadata"][platform]
     launch, size = _asset(u, files["bundle"], None, True, url_base, runtime, platform)
     assets = []
+    sizes = {}
     for f in files.get("assets") or []:
         a, n = _asset(u, f["path"], f.get("ext"), False, url_base, runtime, platform)
         assets.append(a)
+        sizes[a["hash"]] = n
         size += n
     info = read_info(u)
     try:
@@ -103,8 +105,21 @@ def manifest_for(u: Path, runtime: str, platform: str, url_base: str) -> tuple[d
         expo_client = {}
     m = {"id": update_id(raw), "createdAt": info.get("created_at") or "1970-01-01T00:00:00.000Z", "runtimeVersion": runtime,
          "launchAsset": launch, "assets": assets, "metadata": {}, "extra": {"expoClient": expo_client}}
-    _cache[key] = (stamp, {"manifest": m, "size": size})
+    _cache[key] = (stamp, {"manifest": m, "size": size, "bundle": size - sum(sizes.values()), "sizes": sizes})
     return m, size
+
+
+def download_size(new: Path, old: Optional[Path], runtime: str, platform: str, url_base: str) -> int:
+    """V14 (20/12, Malo : « pourquoi toujours 21,8 Mo ? ») : ce que le téléphone télécharge vraiment. Expo Updates ne
+    reprend que les fichiers qu'il n'a pas déjà (même empreinte) : le code, qui change à chaque fois, plus les images,
+    polices et icônes nouvelles par rapport à la mise à jour d'avant. Sans mise à jour d'avant connue : le total."""
+    m, total = manifest_for(new, runtime, platform, url_base)
+    if old is None:
+        return total
+    manifest_for(old, runtime, platform, url_base)
+    had = _cache[f"{old}|{platform}|{url_base}"][1]["sizes"]
+    cur = _cache[f"{new}|{platform}|{url_base}"][1]
+    return cur["bundle"] + sum(n for h, n in cur["sizes"].items() if h not in had)
 
 
 def read_info(u: Path) -> dict:
@@ -151,12 +166,23 @@ def multipart(parts: list[tuple[str, str, Optional[str]]]) -> tuple[bytes, str]:
     return "".join(out).encode("utf-8"), f"multipart/mixed; boundary={boundary}"
 
 
-def latest_info(runtime: str, platform: str, url_base: str, base: Optional[str] = None, beta: bool = False, promoted: frozenset = frozenset()) -> Optional[dict]:
+def latest_info(runtime: str, platform: str, url_base: str, base: Optional[str] = None, beta: bool = False, promoted: frozenset = frozenset(), current: Optional[str] = None) -> Optional[dict]:
     """Ce que montre la page « Mise à jour de l'appli » : la dernière version, ses nouveautés et son poids."""
     ups = updates_for(runtime, platform, base, beta, promoted)
     if not ups:
         return None
     m, size = manifest_for(ups[0], runtime, platform, url_base)
     info = read_info(ups[0])
-    return {"id": m["id"], "label": info.get("label"), "notes": info.get("notes") or [], "created_at": m["createdAt"], "size": size,
+    # le poids à télécharger : par rapport à la mise à jour qu'a le téléphone (`current`, son identifiant), sinon à celle
+    # publiée juste avant (bêta comprise : un téléphone à jour l'a déjà), sinon le total
+    every = updates_for(runtime, platform, base, beta=True)
+    old = None
+    if current:
+        old = next((u for u in every[:12] if u != ups[0] and manifest_for(u, runtime, platform, url_base)[0]["id"] == current), None)
+        if old is None and m["id"] == current:
+            old = ups[0]
+    if old is None and ups[0] in every and every.index(ups[0]) + 1 < len(every):
+        old = every[every.index(ups[0]) + 1]
+    size = download_size(ups[0], old, runtime, platform, url_base)
+    return {"id": m["id"], "label": info.get("label"), "notes": info.get("notes") or [], "created_at": m["createdAt"], "size": size, "total": manifest_for(ups[0], runtime, platform, url_base)[1],
             "beta": is_beta(ups[0], promoted), "name": ups[0].name}

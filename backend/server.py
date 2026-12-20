@@ -10539,11 +10539,12 @@ async def ota_where():
 
 
 @api_router.get("/updates/latest")
-async def ota_latest(request: Request, platform: str = "android", runtime: str = "", beta: str = ""):
+async def ota_latest(request: Request, platform: str = "android", runtime: str = "", beta: str = "", current: str = Query("", max_length=80)):
     """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids).
-    V12 : `beta` = le jeton d'un testeur (la dernière bêta passe alors avant)."""
+    V12 : `beta` = le jeton d'un testeur (la dernière bêta passe alors avant).
+    V14 : `current` = la mise à jour qu'a le téléphone ; le poids est alors ce qu'il télécharge vraiment."""
     ok = bool(beta) and await beta_token_ok(beta)
-    return {"update": ota.latest_info(runtime, platform, public_url(request), beta=ok, promoted=await beta_promoted())}
+    return {"update": ota.latest_info(runtime, platform, public_url(request), beta=ok, promoted=await beta_promoted(), current=current or None)}
 
 
 # ---------------------------------------------------------------- V12 : les bêta-testeurs

@@ -150,11 +150,11 @@ export default function ClockSettings() {
         >
           {cards.map((c, i) =>
             c === ADD ? (
-              <Pressable key="add" testID="clock-add-card" onPress={() => (i === at ? (haptic("select"), router.push("/reglages/ajouter-cadran")) : goTo(i))} style={[s.addCard, { width: cardW, borderColor: colors.border }]}>
+              // V14 (20/12, Malo : « ça se voit, pas besoin d'ajouter plus ») : le « + » seul, sans texte (il était coupé)
+              <Pressable key="add" testID="clock-add-card" accessibilityRole="button" accessibilityLabel={t("Ajouter un cadran")} onPress={() => (i === at ? (haptic("select"), router.push("/reglages/ajouter-cadran")) : goTo(i))} style={[s.addCard, { width: cardW, borderColor: colors.border }]}>
                 <View style={[s.addPlus, { backgroundColor: colors.surfaceTertiary }]}>
                   <Lucide name="plus" size={22} color={colors.brandPrimary} />
                 </View>
-                <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter un cadran")}</Text>
               </Pressable>
             ) : (
               <Pressable key={c} testID={`clock-style-${c}`} onPress={() => goTo(i)} style={{ width: cardW }}>
@@ -193,9 +193,7 @@ export default function ClockSettings() {
           {/* la place du bouton du bas */}
           {!onScreen ? <View style={{ height: 76 }} /> : null}
         </View>
-      ) : (
-        <Text style={s.addHint}>{t("Touchez la carte pour choisir un cadran, famille par famille.")}</Text>
-      )}
+      ) : null}
 
     </SubPage>
   );

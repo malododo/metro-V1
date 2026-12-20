@@ -53,7 +53,9 @@ async function fetchInfo(): Promise<UpdateInfo | undefined> {
   try {
     // V12 : un bêta-testeur voit la dernière bêta (son jeton)
     const tok = betaToken();
-    const q = `platform=${Platform.OS}&runtime=${encodeURIComponent(Updates.runtimeVersion ?? "")}${tok ? `&beta=${encodeURIComponent(tok)}` : ""}`;
+    // V14 (20/12) : la mise à jour qu'a ce téléphone, pour que le poids montré soit ce qu'il téléchargera vraiment
+    const cur = Updates.updateId ? `&current=${encodeURIComponent(Updates.updateId)}` : "";
+    const q = `platform=${Platform.OS}&runtime=${encodeURIComponent(Updates.runtimeVersion ?? "")}${tok ? `&beta=${encodeURIComponent(tok)}` : ""}${cur}`;
     const r = await fetch(`${BACKEND}/api/updates/latest?${q}`);
     const j = await r.json();
     return j?.update ? { label: j.update.label, notes: j.update.notes ?? [], size: j.update.size, created_at: j.update.created_at } : undefined;

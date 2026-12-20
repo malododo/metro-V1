@@ -413,9 +413,20 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
-  const small = y.interpolate({ inputRange: [26, 46], outputRange: [0, 1], extrapolate: "clamp" });
+  // V14 (20/12, photo de Malo : grand titre à moitié effacé ET petit titre en même temps) : le grand titre s'efface
+  // d'abord, le petit n'arrive qu'ensuite ; et la page ne s'arrête jamais entre les deux (elle se pose en haut, ou une
+  // fois le grand titre passé — même une page courte)
+  const small = y.interpolate({ inputRange: [SNAP - 14, SNAP], outputRange: [0, 1], extrapolate: "clamp" });
   const grow = y.interpolate({ inputRange: [-120, 0], outputRange: [1.1, 1], extrapolate: "clamp" });
-  const fade = y.interpolate({ inputRange: [0, 40], outputRange: [1, 0], extrapolate: "clamp" });
+  const fade = y.interpolate({ inputRange: [0, SNAP - 16], outputRange: [1, 0], extrapolate: "clamp" });
+  const scrollRef = useRef<any>(null);
+  const box = useRef({ view: 0, content: 0 });
+  const snap = (at: number) => {
+    if (noTitle || fixedTitle || at <= 1 || at >= SNAP) return;
+    const room = box.current.content - box.current.view; // jusqu'où la page peut descendre
+    const to = at < SNAP / 2 || room < SNAP ? 0 : SNAP;
+    scrollRef.current?.scrollTo?.({ y: to, animated: true });
+  };
   const [locked, setLocked] = React.useState(false);
   // un champ en bas de page reste atteignable au-dessus du clavier
   // V12 (point 23) : la place du clavier n'existe que pendant qu'il est ouvert, sur la page où il est ouvert ; elle est
@@ -447,8 +458,16 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
     <Cascade.Provider value={cascade}>
     <View style={{ flex: 1, backgroundColor: g.page }} testID={testID} onLayout={lift.onLayout}>
       <Animated.ScrollView
+        ref={scrollRef}
         scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
+        onLayout={(e: any) => (box.current.view = e.nativeEvent.layout.height)}
+        onContentSizeChange={(_w: number, h: number) => (box.current.content = h)}
+        onScrollEndDrag={(e: any) => {
+          const v = e.nativeEvent.velocity?.y ?? 0;
+          if (Math.abs(v) < 0.3) snap(e.nativeEvent.contentOffset.y);
+        }}
+        onMomentumScrollEnd={(e: any) => snap(e.nativeEvent.contentOffset.y)}
         contentContainerStyle={{ paddingTop: navTop + NAV_H, paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb }}
         scrollIndicatorInsets={{ top: NAV_H }}
         showsVerticalScrollIndicator={false}
@@ -498,6 +517,8 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
 }
 
 const NAV_H = 56;
+/** où le grand titre est passé sous la bande du haut : la page se pose en haut, ou là */
+const SNAP = 46;
 /** La couleur de la page, transparente (le bas du fondu) ; une couleur qui n'est pas en #RRGGBB : transparent. */
 function fadeTo(c: string) {
   return /^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : "rgba(0,0,0,0)";

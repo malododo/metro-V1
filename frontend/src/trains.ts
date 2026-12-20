@@ -128,7 +128,9 @@ export const addMinutes = (hm: string, d: number) => {
 export type StopNext = { lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean };
 export function useStopNext(st: { id: string; name: string; lat?: number; lon?: number; lines?: Line[] } | null | undefined, enabled = true) {
   return useQuery({
-    queryKey: ["stop-next", st?.id ?? ""],
+    // 20/12 : les lignes demandées font partie de la clé (la tuile et la page d'une station ne demandent pas les mêmes ;
+    // avec la même clé, l'une recevait la réponse de l'autre : « Bus 40 · aucun passage » à côté de « 40 · 2 min »)
+    queryKey: ["stop-next", st?.id ?? "", (st?.lines ?? []).map((l) => l.id).sort().join(",")],
     enabled: enabled && !!st && st.lat != null && st.lon != null,
     queryFn: () =>
       api<StopNext>("/stop/next", {
