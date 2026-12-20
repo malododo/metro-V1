@@ -573,6 +573,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 dragging={dragKey === k}
                 lifted={focus?.key === k && focus.phase === "lift"}
                 resizing={!!preview && preview.k === k}
+                front={focus?.key === k}
                 hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu")}
                 svs={svs.current}
                 testID={p.testID}
@@ -638,6 +639,8 @@ function GridTile<K extends string>(p: {
   dragging: boolean;
   lifted: boolean;
   resizing: boolean;
+  /** V14 : la tuile en main passe devant ses voisins (ils glissent dessous en changeant de place) */
+  front: boolean;
   hidden: boolean;
   svs: Partial<Record<K, TileSV>>;
   testID: string;
@@ -660,6 +663,16 @@ function GridTile<K extends string>(p: {
   const ty = useSharedValue(0);
   const lift = useSharedValue(0);
   const held = useSharedValue(0);
+  const front = useSharedValue(p.front ? 1 : 0);
+  // (vidéo de Malo du 20/12, 18 h 55 : en passant de Grand à Moyen, Carte et Météo remontaient en passant par-dessus la
+  // Horaires) : la tuile en main reste devant, encore 0,6 s après, le temps que les voisins se posent
+  useEffect(() => {
+    if (p.front) front.value = 1;
+    else {
+      const id = setTimeout(() => (front.value = 0), 600);
+      return () => clearTimeout(id);
+    }
+  }, [p.front, front]);
   p.svs[k] = { bx, by, tx, ty };
   const first = useRef(true);
   useEffect(() => {
@@ -724,7 +737,7 @@ function GridTile<K extends string>(p: {
   }, [p.dragging, settle]);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value - 0.03 * settle.value }],
-    zIndex: held.value ? 50 : 1,
+    zIndex: held.value ? 50 : front.value ? 5 : 1,
   }));
 
   // V11 suite n°2 : l'appui (0,4 s) soulève ; le doigt bouge de plus de 8 points : on déplace ; il se lève sans bouger :
@@ -776,7 +789,10 @@ function GridTile<K extends string>(p: {
       "worklet";
       if (!p.editing && !armed.value) return; // pas encore soulevé : rien ne bouge
       if (!moving.value) {
-        if (e.translationX * e.translationX + e.translationY * e.translationY < 64) return;
+        // V14 (vidéo de Malo du 20/12, 18 h 55 : un appui long un peu long fermait le menu) : une fois soulevé, le doigt qui
+        // tremble en restant appuyé ne déplace plus le raccourci ; il faut glisser franchement (20 points, 8 avant)
+        const d2 = e.translationX * e.translationX + e.translationY * e.translationY;
+        if (d2 < (p.editing ? 64 : 400)) return;
         moving.value = 1;
         held.value = 1;
         runOnJS(p.onDragStart)(k);
