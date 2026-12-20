@@ -493,8 +493,16 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     if (!focus || !fb) return;
     // V13 (09/12) : pendant qu'on tire le coin, tout de suite (la place se calcule, elle n'attend pas l'animation) : le
     // coin suit la nouvelle taille sans à-coup
-    const id = setTimeout(() => measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame })), focus.phase === "size" ? 0 : 260);
-    return () => clearTimeout(id);
+    // V14 (captures de Malo du 20/12, 18 h 22 : l'arc flottait au-dessus de la tuile, d'une à trois rangées trop haut) : en
+    // réduisant une grande tuile, la grille rapetisse en 0,3 s et la page, plus courte, redescend d'autant ; la tuile
+    // bouge donc encore APRÈS la première mesure. Elle est relue jusqu'à ce que tout soit posé.
+    const ids = (focus.phase === "size" ? [0, 120, 320, 650, 1000] : [260, 650]).map((ms) =>
+      setTimeout(() => {
+        const f = tileEditState().focus;
+        if (f && f.owner === P.current.owner && f.key === focus.key) measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame }));
+      }, ms),
+    );
+    return () => ids.forEach(clearTimeout);
   }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
   // V13 (09/12, capture de Malo : l'arc flottait à côté de la case, la bulle sortait de l'écran) : la place du raccourci
   // était mesurée une seule fois, à l'ouverture ; si la page défilait juste après (l'accueil remonte les raccourcis pour
