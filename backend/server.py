@@ -4030,7 +4030,10 @@ async def _traces_load(net: str):
             data = []
         # 16/12 : les vraies voies d'OpenStreetMap quand elles suivent la ligne (fichier préparé par GitHub, workflow
         # Cartes ; absent sur le serveur, qui sert les cartes déjà faites)
-        osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES"))
+        # V14 (MAP-09, 20/12) : pas en Île-de-France, où les tracés officiels d'IDFM sont plus propres (comparé à Étoile,
+        # Nanterre et Bécon : jonctions en Y d'origine, pas de voies de service) ; OSM_IDF=1 pour y revenir
+        use_osm = net != "idf" or os.environ.get("OSM_IDF") == "1"
+        osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES")) if use_osm else None
         if osm and data:
             n_osm = await asyncio.to_thread(L.refine_osm, data, osm)
             logger.info("Tracés %s : %d lignes sur les voies d'OpenStreetMap", net, n_osm)
