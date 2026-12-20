@@ -3730,7 +3730,7 @@ async def geo_search(q: str = Query(min_length=2, max_length=120), lat: Optional
 def _geo_client():
     global _GEO_CLIENT
     if _GEO_CLIENT is None:
-        _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "QuaiDHeure/9.0 (+https://metro-api-tsrm.onrender.com)"}, follow_redirects=True)
+        _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "QuaiDHeure/9.0 (+https://optigoing.fr)"}, follow_redirects=True)
     return _GEO_CLIENT
 
 
@@ -8078,7 +8078,7 @@ def public_url(request: Optional[Request]) -> str:
     if request is not None:
         proto = request.headers.get("x-forwarded-proto") or request.url.scheme
         return f"{proto}://{request.headers.get('host') or request.url.netloc}"
-    return "https://metro-api-tsrm.onrender.com"
+    return "https://optigoing.fr"
 
 
 async def google_access_token(device_id: str, refresh: str) -> Optional[str]:

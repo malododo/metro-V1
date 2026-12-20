@@ -50,7 +50,7 @@
 // « OptiGo ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
-const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://metro-api-xxxx.onrender.com/api
+const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://optigoing.fr/api
 // 9/12 : installé depuis le navigateur (programme compilé par GitHub, sans code ni adresse écrits dedans) : l'adresse du
 // serveur est donnée à la compilation (public_api.h, écrit par .github/workflows/firmware.yml) ; le code se tape dans
 // le portail Wi-Fi « OptiGo »

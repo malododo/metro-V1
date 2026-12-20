@@ -24,7 +24,7 @@ Colle cette ligne :
 ## 4. Les clés
     nano /opt/quai/deploy/.env
 
-Remplis les valeurs en reprenant celles de Render (Environment). `DOMAIN` est déjà rempli avec `<ip>.sslip.io` : ça marche en HTTPS tout de suite, en attendant le nom de domaine. Enregistrer : Ctrl+O, Entrée, Ctrl+X.
+Remplis les valeurs (clés PRIM, SNCF, e-mails…). `DOMAIN` est déjà rempli avec `<ip>.sslip.io` : ça marche en HTTPS tout de suite, en attendant le nom de domaine. Enregistrer : Ctrl+O, Entrée, Ctrl+X.
 
 ## 5. Lancer
     cd /opt/quai/deploy && docker compose up -d --build
