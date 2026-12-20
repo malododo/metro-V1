@@ -30,13 +30,9 @@ export default function MyFaces() {
     const all = { ...o, mine: next };
     m.patchDevice({ clock_options: all }, { clock_options: all });
   };
-  // V14 (maquette B9) : « + » et « OK » en verre, en haut à droite ; plus de carte « Ajouter un cadran »
-  const ok = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <GlassButton testID="myfaces-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un cadran")} onPress={() => router.push("/reglages/ajouter-cadran")} />
-      <GlassButton testID="myfaces-ok" text={t("OK")} label={t("OK")} tint={colors.brandPrimary} onPress={() => (router.canGoBack() ? router.back() : router.replace("/reglages/horloge"))} />
-    </View>
-  );
+  // V14 (maquette B9b, 20/12) : seulement « OK » en haut à droite : on ajoute un cadran depuis la carte « + » au bout du
+  // carrousel de l'Horloge, une deuxième entrée ici était de trop
+  const ok = <GlassButton testID="myfaces-ok" text={t("OK")} label={t("OK")} tint={colors.brandPrimary} onPress={() => (router.canGoBack() ? router.back() : router.replace("/reglages/horloge"))} />;
   const render = (st: ClockStyle, _i: number, handle: React.ReactNode, dragging: boolean) => {
     const f = clockFace(st);
     const last = mine.length <= 1;

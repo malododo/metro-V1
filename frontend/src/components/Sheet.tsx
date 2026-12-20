@@ -2,6 +2,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from "react-native-gesture-handler";
 import { Text } from "@/src/components/TText";
 import { ScrollLock, ScrollNudge } from "@/src/components/ScrollLock";
@@ -305,26 +306,64 @@ export function SheetHead({ drag, children }: { drag: Drag; children: React.Reac
   );
 }
 
-/** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend */
-export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, onLayout, ...props }, ref) {
+/** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend.
+ *  V14 (BUG-20B et NAV-04, retours de Malo du 20/12) : elle ne défile que si son contenu dépasse (avant, une feuille
+ *  courte bougeait quand même sous le doigt, et Android étirait son bord) ; et le contenu caché s'efface en douceur en
+ *  haut et en bas, dans la couleur de la feuille (maquette D1), au lieu d'être coupé net. */
+export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag; fade?: string }>(function SheetScroll(
+  { drag, onScroll, onLayout, onContentSizeChange, scrollEnabled, fade, style, ...props },
+  ref,
+) {
+  const { colors } = useTheme();
+  const box = useRef({ view: 0, content: 0, y: 0 });
+  const [fits, setFits] = useState(true);
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  const update = () => {
+    const b = box.current;
+    const f = b.content <= b.view + 1;
+    setFits((x) => (x === f ? x : f));
+    const top = !f && b.y > 2;
+    const bottom = !f && b.y < b.content - b.view - 2;
+    setEdges((e) => (e.top === top && e.bottom === bottom ? e : { top, bottom }));
+  };
+  const bg = fade ?? colors.surface;
+  const clear = /^#[0-9a-f]{6}$/i.test(bg) ? `${bg}00` : "rgba(255,255,255,0)";
   return (
-    <GestureDetector gesture={drag.scrollGesture}>
-      <ScrollView
-        ref={ref as any}
-        {...props}
-        onLayout={(e) => {
-          drag.onListLayout(e);
-          onLayout?.(e);
-        }}
-        onScroll={(e) => {
-          drag.onScroll(e);
-          onScroll?.(e);
-        }}
-        scrollEventThrottle={16}
-      />
-    </GestureDetector>
+    <View style={{ flexShrink: 1, minHeight: 0 }} onLayout={drag.onListLayout}>
+      <GestureDetector gesture={drag.scrollGesture}>
+        <ScrollView
+          ref={ref as any}
+          {...props}
+          style={style}
+          scrollEnabled={scrollEnabled !== false && !fits}
+          overScrollMode={fits ? "never" : "auto"}
+          bounces={!fits}
+          onLayout={(e) => {
+            box.current.view = e.nativeEvent.layout.height;
+            update();
+            onLayout?.(e);
+          }}
+          onContentSizeChange={(w, h) => {
+            box.current.content = h;
+            update();
+            onContentSizeChange?.(w, h);
+          }}
+          onScroll={(e) => {
+            drag.onScroll(e);
+            box.current.y = e.nativeEvent.contentOffset.y;
+            update();
+            onScroll?.(e);
+          }}
+          scrollEventThrottle={16}
+        />
+      </GestureDetector>
+      {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[StyleSheet.absoluteFill, { bottom: undefined, height: FADE_TOP }]} /> : null}
+      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={[StyleSheet.absoluteFill, { top: undefined, height: FADE_BOTTOM }]} /> : null}
+    </View>
   );
 });
+const FADE_TOP = 24;
+const FADE_BOTTOM = 30;
 
 /** V12.1 : le fond assombri des feuilles, qui s'éclaircit pendant que la feuille redescend (le fond touché pour fermer
  *  reste à chaque feuille, transparent, par-dessus) */
@@ -434,6 +473,7 @@ export function Sheet({
               <SheetScroll
                 drag={drag}
                 ref={scrollRef}
+                fade={grouped ? (scheme === "dark" ? colors.surface : colors.surfaceSecondary) : colors.surface}
                 style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }}
                 nestedScrollEnabled
                 scrollEnabled={!locked}
@@ -443,7 +483,9 @@ export function Sheet({
                   scrollAt.current.y = e.nativeEvent.contentOffset.y;
                 }}
                 onLayout={(e: any) => (scrollAt.current.view = e.nativeEvent.layout.height)}
-                onContentSizeChange={(_w: number, h: number) => (scrollAt.current.content = h)}
+                onContentSizeChange={(_w: number, h: number) => {
+                  scrollAt.current.content = h;
+                }}
               >
                 <ScrollNudge.Provider value={nudge}>
                   <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>

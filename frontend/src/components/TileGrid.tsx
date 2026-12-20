@@ -141,7 +141,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
   const hv = useSharedValue(H);
   useEffect(() => {
-    hv.value = reduceMotionNow() ? H : withTiming(H, { duration: DUR.close });
+    // V14 (BUG-20C, vidéo de Malo du 20/12) : la grille s'agrandit tout de suite (avant, les tuiles qui descendaient
+    // passaient par-dessus « Personnaliser cette page » pendant 0,25 s) ; elle rapetisse avec le même ressort que les
+    // tuiles, qui ne la dépassent donc jamais
+    hv.value = reduceMotionNow() || H > hv.value ? H : move(H);
   }, [H, hv]);
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
@@ -633,49 +636,43 @@ function GridTile<K extends string>(p: {
   // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
   // (3 %) puis revient à sa taille, en 0,26 s, sans ressort
   const settle = useSharedValue(0);
-  // 12/12 (vidéo HyperOS 4 de Malo, image par image) : rien ne suit le doigt ; la case passe d'une taille à l'autre
-  // en s'étirant depuis son coin haut gauche (le ressort de la vidéo), l'arc accroché à son coin. Le contenu ne se remet
-  // pas en page à chaque image : l'ancien dessin (à l'ancienne taille) et le nouveau (déjà à la nouvelle) sont étirés
-  // pour suivre la case, l'un s'efface pendant que l'autre apparaît, dans le premier 60 % du chemin.
-  const pr = useSharedValue(1);
-  const fromW = useSharedValue(p.box.w);
-  const fromH = useSharedValue(p.box.h);
+  // V14 (BUG-20C, vidéo de Malo du 20/12, 120 i/s) : avant, l'ancien et le nouveau dessin étaient étirés et fondus
+  // l'un dans l'autre : on voyait deux tuiles floues superposées, et une image sans tuile du tout (le nouveau dessin
+  // repartait à opacité 0 avant que l'ancien soit là). Maintenant le nouveau dessin est tout de suite à sa vraie taille,
+  // jamais transparent ni étiré ; seule la découpe arrondie autour de lui passe de l'ancienne taille à la nouvelle,
+  // avec le ressort des voisins. En rapetissant, l'ancien dessin reste dessous, découpé, jusqu'à la fin du mouvement.
+  const aw = useSharedValue(p.box.w);
+  const ah = useSharedValue(p.box.h);
+  const [seen, setSeen] = useState({ w: p.box.w, h: p.box.h });
   const [old, setOld] = useState<{ node: React.ReactNode; w: number; h: number; id: number } | null>(null);
-  const lastBox = useRef({ w: p.box.w, h: p.box.h });
   const lastKids = useRef<React.ReactNode>(p.children);
   const oldId = useRef(0);
+  const changed = Math.round(seen.w) !== Math.round(p.box.w) || Math.round(seen.h) !== Math.round(p.box.h);
+  if (changed) {
+    // pendant le rendu (pas dans un effet) : aucune image ne part sans l'ancien dessin
+    setSeen({ w: p.box.w, h: p.box.h });
+    const shrinks = p.box.w < seen.w - 0.5 || p.box.h < seen.h - 0.5;
+    if (shrinks && !reduceMotionNow()) setOld({ node: lastKids.current, w: seen.w, h: seen.h, id: ++oldId.current });
+    else if (old) setOld(null);
+  }
   const dropOld = (id: number) => setOld((o) => (o && o.id === id ? null : o));
   useEffect(() => {
-    const was = lastBox.current;
-    if (Math.round(was.w) === Math.round(p.box.w) && Math.round(was.h) === Math.round(p.box.h)) return;
-    lastBox.current = { w: p.box.w, h: p.box.h };
-    if (reduceMotionNow()) return;
-    const id = ++oldId.current;
-    setOld({ node: lastKids.current, w: was.w, h: was.h, id });
-    fromW.value = was.w;
-    fromH.value = was.h;
-    pr.value = 0;
-    pr.value = withSpring(1, RESIZE_SPRING, (done) => {
+    const id = oldId.current;
+    if (reduceMotionNow()) {
+      aw.value = p.box.w;
+      ah.value = p.box.h;
+      return;
+    }
+    aw.value = withSpring(p.box.w, RESIZE_SPRING);
+    ah.value = withSpring(p.box.h, RESIZE_SPRING, (done) => {
       if (done) runOnJS(dropOld)(id);
     });
   }, [p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
-  // (après l'effet du dessus : il garde le dessin d'AVANT le changement de taille)
+  // (après le rendu : le dessin d'AVANT le prochain changement de taille)
   useEffect(() => {
     lastKids.current = p.children;
   });
-  const W = p.box.w, H = p.box.h;
-  const newStyle = useAnimatedStyle(() => {
-    const k = pr.value;
-    const sx = fromW.value / W + (1 - fromW.value / W) * k;
-    const sy = fromH.value / H + (1 - fromH.value / H) * k;
-    return { opacity: Math.min(1, k / 0.6), transform: [{ scaleX: sx }, { scaleY: sy }] };
-  });
-  const oldStyle = useAnimatedStyle(() => {
-    const k = pr.value;
-    const sx = 1 + (W / fromW.value - 1) * k;
-    const sy = 1 + (H / fromH.value - 1) * k;
-    return { opacity: 1 - Math.min(1, k / 0.6), transform: [{ scaleX: sx }, { scaleY: sy }] };
-  });
+  const clipStyle = useAnimatedStyle(() => ({ width: aw.value, height: ah.value }));
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -762,12 +759,14 @@ function GridTile<K extends string>(p: {
     <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
         <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
-          {old ? (
-            <Animated.View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: old.w, height: old.h, transformOrigin: "top left" } as any, oldStyle]}>
-              {old.node}
-            </Animated.View>
-          ) : null}
-          <Animated.View style={[{ width: "100%", height: "100%", transformOrigin: "top left" } as any, newStyle]}>{p.children}</Animated.View>
+          <Animated.View style={[st.abs, { left: 0, top: 0, overflow: "hidden", borderRadius: p.radius }, clipStyle]}>
+            {old ? (
+              <View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: old.w, height: old.h }]}>
+                {old.node}
+              </View>
+            ) : null}
+            <View style={{ width: p.box.w, height: p.box.h }}>{p.children}</View>
+          </Animated.View>
         </Animated.View>
       </GestureDetector>
       {p.editing && !p.dragging && !p.resizing ? (

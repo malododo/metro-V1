@@ -267,18 +267,27 @@ export function PopMenu<T extends string | number>({
   const { colors, scheme } = useTheme();
   const win = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
+  // V14 (BUG-20A, vidéo de Malo du 20/12) : la vraie hauteur du contenu, mesurée. Avant, elle était estimée (58 points
+  // par ligne) : un sous-titre sur deux lignes la dépassait, le menu coupait sa dernière ligne et bougeait sous le doigt.
+  const [measured, setMeasured] = useState<number | null>(null);
   useEffect(() => {
     if (anchor) {
       a.setValue(0);
+      setMeasured(null);
       Animated.timing(a, { toValue: 1, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start();
     }
   }, [anchor, a]);
   if (!anchor) return null;
   const W = 252;
   const itemH = options.some((o) => o.sub) ? 58 : 46;
-  const H = Math.min(options.length * itemH, win.height * 0.55);
+  const want = measured ?? options.length * itemH;
+  const roomBelow = win.height - (anchor.y + anchor.h) - 24;
+  const roomAbove = anchor.y - 30;
+  const below = want <= roomBelow || roomBelow >= roomAbove;
+  const H = Math.min(want, below ? roomBelow : roomAbove);
+  // il ne défile que si tout ne tient vraiment pas
+  const scrolls = measured !== null && measured > H + 1;
   const left = Math.max(12, Math.min(anchor.x + anchor.w - W - 12, win.width - W - 12));
-  const below = anchor.y + anchor.h + H + 24 < win.height;
   const top = below ? anchor.y + anchor.h - 6 : Math.max(24, anchor.y - H + 6);
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
@@ -296,7 +305,13 @@ export function PopMenu<T extends string | number>({
             },
           ]}
         >
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            bounces={false}
+            overScrollMode="never"
+            scrollEnabled={scrolls}
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={(_w, h) => setMeasured((m) => (m !== null && Math.abs(m - h) < 0.5 ? m : h))}
+          >
             {options.map((o, i) => (
               <Pressable
                 key={String(o.value)}
