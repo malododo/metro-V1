@@ -2426,9 +2426,10 @@ GC_URL = "https://www.garesetconnexions.sncf/schedule-table"
 
 
 def gc_local(kind: str) -> bool:
-    """Un train de banlieue d'Île-de-France d'après Gares & Connexions : « Transilien », « RER », « Île-de-France »."""
+    """Un train de banlieue d'Île-de-France d'après Gares & Connexions : « Transilien », « RER », « Île-de-France (Mobilités) »."""
     k = re.sub(r"[^A-Z]", "", unicodedata.normalize("NFKD", kind or "").encode("ascii", "ignore").decode().upper())
-    return k in ("TRANSILIEN", "RER", "ILEDEFRANCE", "IDF")
+    # « Île-de-France Mobilités » aussi (le tableau de Saint-Lazare, 20/12) : le début suffit
+    return k.startswith(("TRANSILIEN", "ILEDEFRANCE", "IDF")) or k == "RER"
 
 
 async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
