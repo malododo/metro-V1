@@ -288,10 +288,12 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(G.sizeFromDragH(2, 2, 0, -60, 74, 84, P), 1);
   assert.equal(G.sizeFromDragH(0, 0, 180, 180, 170, 70, S), 1); // jamais « grand » sur Mon écran
   // V14 (vidéo du 20/12, 18 h 45) : réduire « Très grand » ne tombe plus à Moyen au premier quart du chemin
-  assert.equal(G.sizeFromDragH(4, 4, -100, -30, 86, 84, G.phoneGridFor([4]), 4), 4);
+  assert.equal(G.sizeFromDragH(4, 4, -80, -24, 86, 84, G.phoneGridFor([4]), 4), 4);
   assert.equal(G.sizeFromDragH(4, 4, -160, -48, 86, 84, G.phoneGridFor([4]), 4), 2);
-  assert.equal(G.sizeFromDragH(3, 3, -100, 0, 86, 84, G.phoneGridFor([3]), 4), 3);
-  assert.equal(G.sizeFromDragH(2, 2, 150, 0, 86, 84, G.phoneGridFor([2]), 4), 3); // et pour agrandir, pareil
+  assert.equal(G.sizeFromDragH(3, 3, -80, 0, 86, 84, G.phoneGridFor([3]), 4), 3);
+  assert.equal(G.sizeFromDragH(3, 3, -110, 0, 86, 84, G.phoneGridFor([3]), 4), 2);
+  assert.equal(G.sizeFromDragH(2, 2, 110, 0, 86, 84, G.phoneGridFor([2]), 4), 3); // et pour agrandir, pareil
+  assert.equal(G.sizeFromDragH(2, 2, 80, 0, 86, 84, G.phoneGridFor([2]), 4), 2);
   assert.equal(G.pack(["map", "leave"], (k) => (k === "map" ? 3 : 0), P).overflow.length, 1); // la carte prend les 8 places
   // V14 (HOR-05) : la grille grandit avec ses grandes tuiles ; les autres gardent leurs 8 places
   const PG = G.phoneGridFor;

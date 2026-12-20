@@ -13,7 +13,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
-import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { Easing, makeMutable, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
@@ -37,6 +37,16 @@ function layoutFree<K extends string>(order: K[], saved: (k: K) => number, now: 
   }
   return place(order, now, g, pos);
 }
+// V14 (vidéo de Malo du 20/12, 19 h 43 : en réduisant la Horaires, toute la page sautait, le bandeau revenait en
+// grand) : quand la grille rapetisse en bas d'une page déjà descendue, la page, plus courte, était tirée vers le bas. Tant
+// qu'une tuile est en main, la place perdue est gardée en bas de la page (une marge vide sous « Personnaliser cette
+// page », pas dans la carte des raccourcis) ; elle se referme en douceur quand on a fini.
+const reserve = makeMutable(0);
+export function GridReserve() {
+  const style = useAnimatedStyle(() => ({ height: reserve.value }));
+  return <Animated.View pointerEvents="none" style={style} />;
+}
+
 const move = (v: number) => (reduceMotionNow() ? v : withSpring(v, RESIZE_SPRING));
 
 export type TileGridProps<K extends string> = {
@@ -161,9 +171,26 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   // elle rapetisse avec le même ressort que les tuiles, qui ne la dépassent donc jamais.
   // V14 (vidéo de Malo du 20/12, 19 h 24) : elle ne reste plus haute pendant le geste (une grande carte vide sous la
   // tuile réduite) ; l'arc est relu quand la page se pose (plus bas).
+  const peak = useRef(H);
+  const held = !!focus;
   useEffect(() => {
-    hv.value = reduceMotionNow() || H > hv.value ? H : move(H);
-  }, [H, hv]);
+    const was = hv.value;
+    hv.value = reduceMotionNow() || H > was ? H : move(H);
+    if (!held) return;
+    // la page garde sa hauteur : ce que la grille perd va en bas, au même rythme (même ressort, chemins opposés)
+    peak.current = Math.max(peak.current, was, H);
+    const r = peak.current - H;
+    reserve.value = reduceMotionNow() || H > was ? r : move(r);
+  }, [H, hv]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (held) {
+      peak.current = H;
+      return;
+    }
+    // fini : la marge se referme en douceur
+    peak.current = H;
+    if (reserve.value > 0) reserve.value = reduceMotionNow() ? 0 : withTiming(0, { duration: 350, easing: Easing.out(Easing.cubic) });
+  }, [held]); // eslint-disable-line react-hooks/exhaustive-deps
   const arcDown = !!focus && edit.dragging;
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 

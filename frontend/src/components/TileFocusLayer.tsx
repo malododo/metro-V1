@@ -14,7 +14,7 @@ import Svg, { Path } from "react-native-svg";
 import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { closeTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
+import { closeTileFocus, patchTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 const MENU: { key: TileAction; label: string; icon: string; danger?: boolean }[] = [
@@ -125,9 +125,17 @@ export function TileFocusLayer() {
       {interactive ? (
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={() => {
-            if (backdropDown.current) closeTileFocus();
+          onPress={(e) => {
+            const fresh = backdropDown.current;
             backdropDown.current = false;
+            if (!fresh) return;
+            // V14 (modèle HyperOS 4 de Malo, 20/12, 19 h 43) : le menu ouvert, toucher la tuile elle-même ne ferme pas tout :
+            // le menu s'en va et la tuile reste prête à changer de taille, son arc au coin (comme le dossier d'HyperOS).
+            // Toucher ailleurs ferme, comme avant.
+            const { locationX: x, locationY: y } = e.nativeEvent;
+            const inTile = x >= r.x + f.x && x <= r.x + f.x + f.w && y >= r.y + f.y && y <= r.y + f.y + f.h;
+            if (inTile && focus.phase === "menu") patchTileFocus({ phase: "size" });
+            else if (!inTile) closeTileFocus();
           }}
           testID="tile-focus-backdrop"
           accessibilityLabel={t("Fermer")}

@@ -108,9 +108,11 @@ export function sizeFromDragH(base: number, cur: number, dx: number, dy: number,
   const pick = (f: number, now: number, allowed: number[]) => {
     const near = allowed.reduce((a, x) => (Math.abs(f - x) < Math.abs(f - a) ? x : a), allowed[0]);
     if (near === now || !allowed.includes(now)) return near;
-    // on quitte la taille actuelle quand le doigt a fait le chemin jusqu'à la suivante, moins 0,35 case (entre deux
-    // tailles voisines : 0,65 case, comme avant ; de toute la ligne à 2 colonnes : 1,65 case, pas un peu plus d'une demie)
-    return Math.abs(f - now) >= Math.abs(near - now) - 0.35 ? near : now;
+    // V14 (vidéo de Malo du 20/12, 19 h 43 : le doigt tirait l'arc et rien ne bougeait pendant 2 s, puis tout sautait) :
+    // on passe à la taille suivante un peu après le milieu du chemin (0,15 case de marge de chaque côté du milieu) :
+    // entre deux tailles voisines, 0,65 case comme avant ; de toute la ligne à 2 colonnes, 1,15 case (1,65 en 13.6.8,
+    // trop dur ; 0,65 en 13.6.7, trop sensible)
+    return Math.abs(f - now) - Math.abs(f - near) >= 0.3 ? near : now;
   };
   const W = full ? [1, 2, g.cols] : [1, Math.min(2, g.cols)];
   const H = g.maxSize >= 2 ? (huge ? [1, 2, 4] : [1, 2]) : [1];

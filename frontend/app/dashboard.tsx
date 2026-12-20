@@ -59,7 +59,7 @@ import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, TILE_FAMILY, useStoredList, WIDE_KEY } from "@/src/shortcuts";
-import { TileGrid } from "@/src/components/TileGrid";
+import { GridReserve, TileGrid } from "@/src/components/TileGrid";
 import { TileFocusLayer } from "@/src/components/TileFocusLayer";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { TilePicker } from "@/src/components/TilePicker";
@@ -1213,6 +1213,7 @@ export default function Dashboard() {
                 }}
               >
                 {i === 0 ? screenPage : phonePage}
+                <GridReserve />
               </PullScroll>
               {inBand && underBar[i] ? <StatusFade top={insets.top} color={i === 0 ? bandPalette.bandTop : mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} testID={`status-backdrop-${i}`} /> : null}
             </View>
