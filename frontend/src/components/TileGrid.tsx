@@ -160,7 +160,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   // V14 (vidéo de Malo du 20/12, 18 h 36, 120 i/s : l'arc « se promène ») : tant qu'une tuile est en main (menu ou arc),
   // la grille ne rapetisse pas. Sinon la page, plus courte, redescendait pendant le geste : la tuile, et donc son coin,
   // bougeait sous l'arc, qui courait après. Elle rapetisse quand on a fini.
-  const keepTall = !!focus;
+  // (vidéo de 18 h 45 : après le lâcher, la grande carte vide restait) : seulement pendant que le doigt tire l'arc
+  const keepTall = !!focus && edit.dragging;
   useEffect(() => {
     if (keepTall && H < hv.value) return;
     // la grille s'agrandit tout de suite (sinon les tuiles qui descendent passent par-dessus « Personnaliser cette
@@ -508,6 +509,17 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     );
     return () => ids.forEach(clearTimeout);
   }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V14 : au lâcher de l'arc, la grille rapetisse et la page peut redescendre : la place de la tuile est relue
+  useEffect(() => {
+    if (!focus || keepTall) return;
+    const ids = [60, 200, 400, 700].map((ms) =>
+      setTimeout(() => {
+        const f = tileEditState().focus;
+        if (f && f.owner === P.current.owner && f.key === focus.key) measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame }));
+      }, ms),
+    );
+    return () => ids.forEach(clearTimeout);
+  }, [keepTall]); // eslint-disable-line react-hooks/exhaustive-deps
   // V13 (09/12, capture de Malo : l'arc flottait à côté de la case, la bulle sortait de l'écran) : la place du raccourci
   // était mesurée une seule fois, à l'ouverture ; si la page défilait juste après (l'accueil remonte les raccourcis pour
   // les montrer), tout restait à l'ancienne place. Elle est relue un peu après l'ouverture, le temps que la page s'arrête.

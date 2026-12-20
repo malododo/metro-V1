@@ -99,13 +99,23 @@ export function sizeFromDragH(base: number, cur: number, dx: number, dy: number,
   const b = spanOf(base, g);
   const c = spanOf(cur, g);
   const full = max >= 3 && !!g.full;
-  const keep = (f: number, now: number, lo: number, hi: number) => {
-    const n = Math.abs(f - now) < 0.65 ? now : Math.round(f);
-    return Math.max(lo, Math.min(hi, n));
-  };
   const huge = max >= 4 && !!g.huge;
-  const w = keep(b.w + dx / Math.max(1, cw), c.w, 1, full ? g.cols : 2);
-  const h = g.maxSize >= 2 ? keep(b.h + dy / Math.max(1, rh), c.h, 1, huge ? 4 : 2) : 1;
+  // V14 (vidéo de Malo du 20/12, 18 h 45 : « je suis même pas à 1/4 que l'on a déjà réduit tout le widget ») : une
+  // tuile n'a que certaines largeurs (1, 2 ou toute la ligne) et hauteurs (1, 2 ou 4). Avant, le doigt était lu case par
+  // case : en partant de « toute la ligne » (4 colonnes), un recul d'un peu plus d'une demi-colonne donnait 3 colonnes,
+  // qui n'existe pas, et la tuile tombait d'un coup à 2. Maintenant le doigt vise la taille permise la plus proche, et
+  // ne la quitte qu'une fois le doigt presque arrivé à la suivante.
+  const pick = (f: number, now: number, allowed: number[]) => {
+    const near = allowed.reduce((a, x) => (Math.abs(f - x) < Math.abs(f - a) ? x : a), allowed[0]);
+    if (near === now || !allowed.includes(now)) return near;
+    // on quitte la taille actuelle quand le doigt a fait le chemin jusqu'à la suivante, moins 0,35 case (entre deux
+    // tailles voisines : 0,65 case, comme avant ; de toute la ligne à 2 colonnes : 1,65 case, pas un peu plus d'une demie)
+    return Math.abs(f - now) >= Math.abs(near - now) - 0.35 ? near : now;
+  };
+  const W = full ? [1, 2, g.cols] : [1, Math.min(2, g.cols)];
+  const H = g.maxSize >= 2 ? (huge ? [1, 2, 4] : [1, 2]) : [1];
+  const w = pick(b.w + dx / Math.max(1, cw), c.w, W);
+  const h = pick(b.h + dy / Math.max(1, rh), c.h, H);
   return sizeOfSpan(w, h, g, full, huge);
 }
 
