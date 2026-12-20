@@ -2726,6 +2726,28 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             except Exception as e:  # noqa: BLE001
                 done.append(f"{route} impossible : {e}"[:200])
 
+    if want("v14ent"):
+        # V14 (20/12) : les pages qui ont une action « Ajouter » ou « Modifier », pour les maquettes de l'en-tête (bulles)
+        for route, name in (("/reglages/horloge", "horloge"), ("/reglages/reveils", "reveils"), ("/reglages/anniversaires", "anniversaires"),
+                            ("/reglages/objets", "mes-ecrans"), ("/reglages/planning", "programme"), ("/reglages/maison", "maison"),
+                            ("/reglages/mes-cadrans", "mes-cadrans"), ("/screen-editor?screen=home", "cases"), ("/reglages/transport", "transport"),
+                            ("/departs", "mes-lieux")):
+            try:
+                c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                        locale="fr-FR", timezone_id="Europe/Paris")
+                c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n")
+                page = open_page(c, route, 7000)
+                shot(page, f"v14ent-{name}", f"{route} : en haut")
+                page.mouse.move(196, 500)
+                for _ in range(12):
+                    page.mouse.wheel(0, 250)
+                    page.wait_for_timeout(50)
+                page.wait_for_timeout(900)
+                shot(page, f"v14ent-{name}-bas", f"{route} : en bas")
+                c.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
