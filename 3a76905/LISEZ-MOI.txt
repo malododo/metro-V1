@@ -1,0 +1,16 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-20 19:29 UTC
+01-v14auth-1-bienvenue.png : AUTH-01/02 · téléphone neuf : Bienvenue, « J'ai déjà un compte » sous « Rejoindre » ; demandes d'écran : 0 []
+appui sur welcome-login difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("welcome-login").first
+appui sur welcome-login impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("welcome-login").first
+
+v14auth : demandes /devices pendant Bienvenue et la connexion : []
+05-v14auth-3-compte-chargement.png : AUTH-03 · Compte pendant le chargement : l'indicateur, pas de page blanche ni de formulaire
+06-v14auth-4-compte-injoignable.png : AUTH-03 · Compte, serveur injoignable : « Compte injoignable » et Réessayer, pas le formulaire
+07-v14auth-5-moi-injoignable.png : AUTH-03 · la sous-page Moi actualisée, serveur injoignable : jamais blanche
+08-v14auth-6-moi-sans-compte.png : AUTH-03 · la sous-page Moi sans compte : renvoie à Compte, jamais blanche
+09-v14auth-7-sans-reseau.png : AUTH-04 · lancement sans réseau ni écran gardé : « Pas de connexion · Réessayer » après pas de message en 20 s
+v14auth : message sans réseau après pas de message en 20 s
+11-v14auth-8-reseau-lent.png : AUTH-04 · réseau qui ne répond pas : un message après pas de message en 20 s (au plus 8 s attendu)
+v14auth : message réseau lent après pas de message en 20 s
