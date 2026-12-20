@@ -12,7 +12,9 @@ import { fonts, makeStyles } from "@/src/theme";
 
 // L'animation d'ouverture ne se joue qu'une fois par lancement
 let introPlayed = false;
-const BOOT_WAIT_MS = 8000;
+// V14 (AUTH-04, captures du 20/12 : 10 s en tout sur réseau lent) : le délai compte à partir du moment où l'appli est
+// lue ; avec le chargement de l'appli et la fin de l'animation, 6 s ici font au plus 8 s pour la personne
+const BOOT_WAIT_MS = 6000;
 
 export default function Index() {
   // Sur le web, l'adresse du site présente d'abord le projet ; l'appli web reste à /dashboard. Posée sur l'écran
