@@ -73,7 +73,9 @@ export function TileFocusLayer() {
   const goal = focus ? { x: focus.rect.x - origin.x + focus.frame.x, y: focus.rect.y - origin.y + focus.frame.y, w: focus.frame.w, h: focus.frame.h } : null;
   React.useLayoutEffect(() => {
     if (!goal) return;
-    if (shownFor.current !== focusId || reduceMotionNow()) {
+    // V14 (vidéo de Malo du 20/12, 19 h 07) : pendant un changement de taille, la tuile est posée directement à sa
+    // nouvelle taille (TileGrid) ; l'arc aussi, sur son coin, sans trajet qui le ferait « se promener »
+    if (shownFor.current !== focusId || reduceMotionNow() || focus?.phase === "size") {
       shownFor.current = focusId;
       gx.value = goal.x;
       gy.value = goal.y;

@@ -65,6 +65,7 @@ import { FpsMeter } from "@/src/map/FpsMeter";
 import { TilePicker } from "@/src/components/TilePicker";
 import { canAdd as gridCanAdd, SCREEN_GRID } from "@/src/tileGrid";
 import { closeTileFocus, setTileAdd, stopTileEdit, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
+const NO_LONG_PRESS = () => undefined;
 import { objectConfirm } from "@/src/phoneAlarm";
 import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
@@ -510,7 +511,8 @@ export default function Dashboard() {
     const meta = SCREEN_TILES.find((x) => x.key === k)!;
     const big = bigAs ?? wideTiles.includes(k);
     // V11 suite n°2 : l'appui long est suivi par la grille (TileGrid) ; un toucher qui finit un appui long n'ouvre rien
-    const lp = undefined;
+    // V14 (20/12) : un appui long « qui ne fait rien » : le doigt qui se lève après un appui long n'ouvre jamais la tuile
+    const lp = NO_LONG_PRESS;
     const pick = (f: () => void) => (still ? () => undefined : () => (tilePressBlocked() ? undefined : f()));
     if (k === "message") {
       const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;

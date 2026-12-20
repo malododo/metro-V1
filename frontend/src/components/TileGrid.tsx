@@ -37,6 +37,18 @@ function layoutFree<K extends string>(order: K[], saved: (k: K) => number, now: 
   }
   return place(order, now, g, pos);
 }
+// V14 (vidéo de Malo du 20/12, 19 h 07, image par image) : pendant un changement de taille, les voisins qui changeaient
+// de place glissaient tous en même temps, sur des chemins qui se croisent : à 4,08 s et 6,17 s, Météo passait sur
+// Trafic, Carte sur la Horaires, et la Horaires elle-même n'était qu'une fine bande. Il n'y a plus de trajet : pendant
+// un changement de taille (et 0,9 s après), chaque tuile est posée directement à sa nouvelle place et à sa nouvelle
+// taille, et celles qui ont bougé apparaissent en fondu rapide. Rien ne peut plus se croiser ni se chevaucher.
+let sizingUntil = 0;
+const markSizing = () => {
+  sizingUntil = Date.now() + 900;
+};
+const sizingNow = () => Date.now() < sizingUntil;
+export const tileSizingNow = sizingNow;
+
 const move = (v: number) => (reduceMotionNow() ? v : withSpring(v, RESIZE_SPRING));
 
 export type TileGridProps<K extends string> = {
@@ -166,7 +178,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     if (keepTall && H < hv.value) return;
     // la grille s'agrandit tout de suite (sinon les tuiles qui descendent passent par-dessus « Personnaliser cette
     // page ») ; elle rapetisse avec le même ressort que les tuiles, qui ne la dépassent donc jamais
-    hv.value = reduceMotionNow() || H > hv.value ? H : move(H);
+    hv.value = reduceMotionNow() || H > hv.value || sizingNow() ? H : move(H);
   }, [H, hv, keepTall]);
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
@@ -247,6 +259,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       if (n < 0 || n > (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize)) return;
       if (fits(k, n)) {
         haptic("select");
+        markSizing();
         P.current.onSize(k, n);
         patchTileFocus({ noRoom: false });
       } else {
@@ -307,6 +320,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       if (pv.n === P.current.sizeOf(pv.k)) showPreview(pv.k, null);
       else {
         // la seule écriture du geste ; le cadre reste jusqu'à ce que la nouvelle taille soit là (voir plus bas)
+        markSizing();
         P.current.onSize(pv.k, pv.n);
         setTimeout(() => {
           if (!sizeRef.current && previewRef.current === pv) showPreview(pv.k, null);
@@ -322,11 +336,12 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       setGhost(null);
       setTileDragging(false);
       const pv = previewRef.current;
-      if (pv && pv.n !== P.current.sizeOf(pv.k)) P.current.onSize(pv.k, pv.n);
+      if (pv && pv.n !== P.current.sizeOf(pv.k)) (markSizing(), P.current.onSize(pv.k, pv.n));
       else showPreview(k, null);
     },
   });
   function showPreview(k: K, n: number | null) {
+    markSizing();
     const from = previewRef.current?.k === k ? previewRef.current.from : P.current.sizeOf(k);
     const v = n === null || (n === from && n === P.current.sizeOf(k)) ? null : { k, n, from };
     previewRef.current = v;
@@ -664,6 +679,7 @@ function GridTile<K extends string>(p: {
   const lift = useSharedValue(0);
   const held = useSharedValue(0);
   const front = useSharedValue(p.front ? 1 : 0);
+  const appear = useSharedValue(1);
   // (vidéo de Malo du 20/12, 18 h 55 : en passant de Grand à Moyen, Carte et Météo remontaient en passant par-dessus la
   // Horaires) : la tuile en main reste devant, encore 0,6 s après, le temps que les voisins se posent
   useEffect(() => {
@@ -681,6 +697,16 @@ function GridTile<K extends string>(p: {
       return;
     }
     if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
+    if (sizingNow() && !reduceMotionNow()) {
+      const moved = Math.abs(bx.value - p.box.x) > 0.5 || Math.abs(by.value - p.box.y) > 0.5;
+      bx.value = p.box.x;
+      by.value = p.box.y;
+      if (moved) {
+        appear.value = 0.25;
+        appear.value = withTiming(1, { duration: 180 });
+      }
+      return;
+    }
     bx.value = move(p.box.x);
     by.value = move(p.box.y);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -714,7 +740,7 @@ function GridTile<K extends string>(p: {
   useEffect(() => {
     const id = oldId.current;
     const grows = p.box.w > aw.value + 0.5 || p.box.h > ah.value + 0.5;
-    if (reduceMotionNow() || !grows) {
+    if (reduceMotionNow() || !grows || sizingNow()) {
       aw.value = p.box.w;
       ah.value = p.box.h;
       return;
@@ -729,6 +755,7 @@ function GridTile<K extends string>(p: {
     lastKids.current = p.children;
   });
   const clipStyle = useAnimatedStyle(() => ({ width: aw.value, height: ah.value }));
+  const appearStyle = useAnimatedStyle(() => ({ opacity: appear.value }));
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -817,7 +844,7 @@ function GridTile<K extends string>(p: {
   return (
     <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
-        <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
+        <Animated.View collapsable={false} style={[{ width: "100%", height: "100%" }, appearStyle]} pointerEvents={p.editing ? "box-only" : "auto"}>
           <Animated.View style={[st.abs, { left: 0, top: 0, overflow: "hidden", borderRadius: p.radius }, clipStyle]}>
             {old ? (
               <View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: old.w, height: old.h }]}>
