@@ -2425,6 +2425,12 @@ def demo_gare_rows(gid: str, now: datetime, arrivals: bool = False) -> List[dict
 GC_URL = "https://www.garesetconnexions.sncf/schedule-table"
 
 
+def gc_local(kind: str) -> bool:
+    """Un train de banlieue d'Île-de-France d'après Gares & Connexions : « Transilien », « RER », « Île-de-France »."""
+    k = re.sub(r"[^A-Z]", "", unicodedata.normalize("NFKD", kind or "").encode("ascii", "ignore").decode().upper())
+    return k in ("TRANSILIEN", "RER", "ILEDEFRANCE", "IDF")
+
+
 async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
     """V11 suite, point 4 : le tableau public de Gares & Connexions (celui des écrans en gare) — départs ou arrivées,
     avec la voie, le retard et les trains supprimés, pour toutes les gares SNCF (TGV, TER, RER, Transilien).
@@ -2452,8 +2458,11 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
         traffic = e.get("traffic") or {}
         line = e.get("trainLine")
         kind = str(e.get("trainType") or "")
-        if line and kind.upper() in ("TRANSILIEN", "RER"):
-            kind = ("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)
+        # V14 (20/12, captures) : Gares & Connexions écrit aussi « Île-de-France » pour les trains de banlieue (la ligne L
+        # de Saint-Lazare) : c'est un Transilien, avec sa lettre s'il y en a une
+        local = gc_local(kind)
+        if local:
+            kind = (("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)) if line else "Transilien"
         # V13 (09/12) : un train qui finit ici n'est pas un départ (ni un train qui en part, une arrivée) — la source en
         # glisse parfois un, quand la desserte change (« Paris Gare de Lyon » en destination d'un départ de Gare de Lyon)
         here = norm(str(e.get("stationName") or ""))
@@ -2462,7 +2471,6 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
             continue
         pf = e.get("platform") or {}
         plat = pf.get("track") or ""
-        local = str(e.get("trainType") or "").upper() in ("TRANSILIEN", "RER")
         # V13 (09/12) : la voie n'est annoncée qu'une vingtaine de minutes avant le départ (comme sur les écrans en gare).
         # Avant, le tableau montre le hall s'il est connu (« Hall 1 »). Les RER et Transilien n'ont jamais de voie dans
         # cette source : « — » plutôt qu'un « ? » qui ne se remplit jamais.

@@ -2637,7 +2637,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         def ctx4(extra=""):
             c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                     locale="fr-FR", timezone_id="Europe/Paris")
-            c.add_init_script(INIT + extra)
+            # la feuille « OptiGo 14 est là » déjà vue (sinon elle cache l'accueil)
+            c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
             return c
 
         def wheel(page, dy):
@@ -2712,8 +2713,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
 
         # NAV-03 : l'en-tête des sous-pages, en haut puis en descendant (maquettes 14 à 16)
         for route, name, note in (
-            ("/departs", "v14hor-nav-mes-lieux", "14 · Mes lieux : la bulle ronde et le grand titre"),
-            ("/reglages/notifications", "v14hor-nav-notifications", "Notifications : la bulle ronde et le grand titre"),
+            ("/settings", "v14hor-nav-reglages", "Réglages : la bulle ronde et le grand titre"),
+            ("/reglages/apparence", "v14hor-nav-apparence", "Apparence : la bulle ronde et le grand titre"),
         ):
             try:
                 c = ctx4()

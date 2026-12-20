@@ -28,3 +28,9 @@ def test_autour_de_moi_pas_les_trains_qui_arrivent():
     assert S.ends_here("Paris Saint-Lazare", "Haussmann Saint-Lazare")
     assert not S.ends_here("Saint-Denis", "Saint-Lazare")
     assert not S.ends_here("Nanterre-La-Folie", "Haussmann Saint-Lazare")
+
+
+def test_ile_de_france_est_un_transilien():
+    """V14 (20/12) : « Île-de-France » (Gares & Connexions, ligne L de Saint-Lazare) est un train de banlieue."""
+    assert S.gc_local("Île-de-France") and S.gc_local("TRANSILIEN") and S.gc_local("RER")
+    assert not S.gc_local("TER") and not S.gc_local("NOMAD RÉSA") and not S.gc_local("TGV INOUI")
