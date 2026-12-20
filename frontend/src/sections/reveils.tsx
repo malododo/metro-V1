@@ -24,6 +24,9 @@ import { useMetro } from "@/src/useMetro";
 
 const short = (hm: string) => hm.replace(/^0(\d)/, "$1"); // « 07:00 » → « 7:00 »
 
+/** Le « + » du haut de la page Réveils et son ouvre un nouveau réveil (cette partie est dans la page). */
+export const alarmAdd: { fn: (() => void) | null } = { fn: null };
+
 export default function AlarmSettings() {
   const m = useMetro();
   const s = useStyles();
@@ -59,6 +62,8 @@ export default function AlarmSettings() {
     open(editParam);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editParam, list.length]);
+  // V14 (maquette B4) : « Ajouter » est le « + » en haut de la page Réveils et son (app/reglages/reveils.tsx)
+  alarmAdd.fn = () => add();
   const add = () => {
     if (full) iosAlert(t("Quatre réveils au plus"), t("L’objet garde quatre réveils. Supprimez-en un pour en ajouter un autre."));
     else open("new");
@@ -86,12 +91,6 @@ export default function AlarmSettings() {
     <SubPage
       title="Réveils"
       testID="settings-alarms"
-      right={
-        // V14 (inventaire 5) : « Ajouter » en lien bleu à droite du petit titre, comme « Tout effacer » des récents
-        <Pressable testID="alarm-add" onPress={add} hitSlop={10} style={[s.add, full && { opacity: 0.35 }]}>
-          <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter")}</Text>
-        </Pressable>
-      }
     >
       {/* V11 (D28, maquette « Réveil : l'état confirmé par l'objet ») : une carte par réveil ; sous un trait, ce que
           l'objet a confirmé — jamais l'ancien réglage */}

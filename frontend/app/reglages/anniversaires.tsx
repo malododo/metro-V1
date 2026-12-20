@@ -22,9 +22,11 @@ import {
   sortByNext,
   whenLabel,
 } from "@/src/birthdays";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -38,6 +40,7 @@ const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi",
 export default function BirthdaysSettings() {
   const s = useStyles();
   const g = useGrouped();
+  const { colors } = useTheme();
   const m = useMetro();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
   const [edit, setEdit] = useState<Birthday | null>(null);
@@ -101,7 +104,12 @@ export default function BirthdaysSettings() {
   const nextAge = next && nextDate ? ageAt(next, nextDate) : null;
 
   return (
-    <SubPage title="Anniversaires" testID="settings-birthdays">
+    <SubPage
+      title="Anniversaires"
+      testID="settings-birthdays"
+      // V14 (maquette B5) : « Ajouter un anniversaire » devient le « + » en haut à droite
+      right={<GlassButton testID="birthday-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un anniversaire")} onPress={() => setEdit({ id: newBirthdayId(), name: "", day: new Date().getDate(), month: new Date().getMonth() + 1, year: null })} />}
+    >
       {next && nextDate ? (
         <View style={[s.hero, { backgroundColor: g.card }]} testID="birthday-next">
           <View style={s.heroIcon}>
@@ -139,7 +147,6 @@ export default function BirthdaysSettings() {
         {list.length > soon.length ? (
           <Row testID="birthday-all" icon="list" tint={TINT.pink} label="Tous les anniversaires" value={`${list.length}`} onPress={() => setAll(true)} />
         ) : null}
-        <Row testID="birthday-add" icon="plus" tint={TINT.pink} label="Ajouter un anniversaire" chevron={false} onPress={() => setEdit({ id: newBirthdayId(), name: "", day: new Date().getDate(), month: new Date().getMonth() + 1, year: null })} />
         <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} />
       </Group>
 

@@ -9,6 +9,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import { countLabel, useAccount } from "@/src/account";
 import { ApiError, deleteScreen, DeviceTraces, fetchTraces, forgetMyDevice, MyDevice, newDevice, PinError, renameMyDevice, switchDevice, useDevice, useMyDevices, useScreenStates } from "@/src/api";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
@@ -50,7 +51,14 @@ export default function MyScreens() {
   };
 
   return (
-    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens" lead="Tous vos OptiGo : ceux de ce téléphone, et ceux de vos proches.">
+    <SubPage
+      title="Mes écrans"
+      back="Accueil"
+      testID="settings-screens"
+      lead="Tous vos OptiGo : ceux de ce téléphone, et ceux de vos proches."
+      // V14 (maquette B6) : « Ajouter un écran » devient le « + » en haut à droite
+      right={<GlassButton testID="screen-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un écran")} onPress={() => setAdding(true)} />}
+    >
       <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler ; ⓘ pour son nom et son code.">
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
@@ -73,7 +81,6 @@ export default function MyScreens() {
             </Pressable>
           </Pressable>
         ))}
-        <Row testID="screen-add" icon="plus" tint={TINT.blue} label="Ajouter un écran" chevron={false} onPress={() => setAdding(true)} />
       </Group>
 
       <Group title="Chez un proche">

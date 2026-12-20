@@ -9,6 +9,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { addMember, DEFAULT_HOUSE, HouseSettings, removeMember } from "@/src/api";
 import { useAccount } from "@/src/account";
 import { haptic } from "@/src/a11y";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -60,7 +61,12 @@ export default function HousePage() {
   };
 
   return (
-    <SubPage title="La maison" testID="house">
+    <SubPage
+      title="La maison"
+      testID="house"
+      // V14 (maquette B8) : « Ajouter quelqu'un » devient le « + » en haut à droite
+      right={<GlassButton testID="house-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter quelqu’un")} onPress={() => setAdding(true)} />}
+    >
       {/* V14 (inventaire 6) : plus de phrase sous le bloc */}
       <Group>
         {people.map((who, i) => {
@@ -79,14 +85,6 @@ export default function HousePage() {
             </Pressable>
           );
         })}
-        {/* V14 (inventaire 6) : comme les autres « Ajouter » de l'appli — un rond bleu avec +, le texte en bleu, aligné
-            sur les avatars */}
-        <Pressable onPress={() => setAdding(true)} style={({ pressed }) => [s.person, pressed && { backgroundColor: colors.surfaceTertiary }]} testID="house-add">
-          <View style={[s.avatar, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
-          </View>
-          <Text style={[s.name, { color: colors.brandPrimary }]}>{t("Ajouter quelqu’un")}</Text>
-        </Pressable>
       </Group>
 
       <Group title="Sur l’objet">

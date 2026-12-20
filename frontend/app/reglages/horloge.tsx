@@ -13,6 +13,7 @@ import { CLOCK_FAMILIES, clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTI
 import { focusNext, SET_TINT } from "@/src/clockSettings";
 import { FaceThumb } from "@/src/components/ClockFaces";
 import { bandText } from "@/src/components/EinkGrid";
+import { GlassButton } from "@/src/components/GlassButton";
 import { AfterTransition, Group, Row, SubPage } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
@@ -115,12 +116,16 @@ export default function ClockSettings() {
     ) : null;
 
   return (
-    <SubPage title="Horloge" testID="settings-clock" bleed footer={sticky}>
+    <SubPage
+      title="Horloge"
+      testID="settings-clock"
+      bleed
+      footer={sticky}
+      // V14 (maquette B1) : « Modifier » dans une pilule de verre en haut à droite, de la couleur de l'appli
+      right={<GlassButton testID="clock-mine-edit" text={t("Modifier")} label={t("Modifier mes cadrans")} tint={colors.brandPrimary} onPress={() => router.push("/reglages/mes-cadrans")} />}
+    >
       <View style={s.head}>
         <Text style={s.count} testID="clock-mine-count">{`${t("Mes cadrans")} · ${mine.length}`}</Text>
-        <Pressable hitSlop={10} onPress={() => (haptic("select"), router.push("/reglages/mes-cadrans"))} testID="clock-mine-edit">
-          <Text style={[s.edit, { color: colors.brandPrimary }]}>{t("Modifier")}</Text>
-        </Pressable>
       </View>
 
       <AfterTransition height={cardW * 0.6 + 40}>

@@ -9,6 +9,7 @@ import { Pressable, View } from "react-native";
 import { clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, mineOrDefault } from "@/src/api";
 import { FaceThumb } from "@/src/components/ClockFaces";
 import { DragList } from "@/src/components/DragList";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, MenuRow, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { SET_TINT } from "@/src/clockSettings";
 import { Text } from "@/src/components/TText";
@@ -29,10 +30,12 @@ export default function MyFaces() {
     const all = { ...o, mine: next };
     m.patchDevice({ clock_options: all }, { clock_options: all });
   };
+  // V14 (maquette B9) : « + » et « OK » en verre, en haut à droite ; plus de carte « Ajouter un cadran »
   const ok = (
-    <Pressable hitSlop={10} onPress={() => (router.canGoBack() ? router.back() : router.replace("/reglages/horloge"))} testID="myfaces-ok">
-      <Text style={[s.ok, { color: colors.brandPrimary }]}>{t("OK")}</Text>
-    </Pressable>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <GlassButton testID="myfaces-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un cadran")} onPress={() => router.push("/reglages/ajouter-cadran")} />
+      <GlassButton testID="myfaces-ok" text={t("OK")} label={t("OK")} tint={colors.brandPrimary} onPress={() => (router.canGoBack() ? router.back() : router.replace("/reglages/horloge"))} />
+    </View>
   );
   const render = (st: ClockStyle, _i: number, handle: React.ReactNode, dragging: boolean) => {
     const f = clockFace(st);
@@ -67,12 +70,6 @@ export default function MyFaces() {
           separator={() => <View style={[s.sep, { backgroundColor: colors.divider }]} />}
         />
       </View>
-      <Pressable onPress={() => (haptic("select"), router.push("/reglages/ajouter-cadran"))} style={[s.card, s.addRow, { backgroundColor: g.card }]} testID="myfaces-add">
-        <View style={[s.plus, { backgroundColor: TINT.green }]}>
-          <Lucide name="plus" size={14} color="#FFFFFF" />
-        </View>
-        <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter un cadran")}</Text>
-      </Pressable>
       <Text style={s.foot}>{t("L’ordre ici est l’ordre du carrousel, et celui de l’appui long sur le bouton de l’objet. Il faut garder au moins un cadran.")}</Text>
       {/* V14 (maquette « Mes cadrans ») : l'horloge change de cadran toute seule, dans l'ordre de cette liste */}
       <View style={{ marginTop: 22 }}>

@@ -6,13 +6,17 @@ import { useState } from "react";
 import { DEFAULT_SOUND, Sound } from "@/src/api";
 import { Group, Row, Section, SubPage, TINT } from "@/src/components/IosList";
 import { RINGTONES } from "@/src/sections/son";
-import AlarmsPart from "@/src/sections/reveils";
+import AlarmsPart, { alarmAdd } from "@/src/sections/reveils";
+import { GlassButton } from "@/src/components/GlassButton";
+import { t } from "@/src/i18n";
+import { useTheme } from "@/src/theme";
 import { useRouter } from "expo-router";
 import { useMetro } from "@/src/useMetro";
 
 export default function AlarmsAndSound() {
   const m = useMetro();
   const router = useRouter();
+  const { colors } = useTheme();
   const snd: Sound = { ...DEFAULT_SOUND, ...(m.device?.sound ?? {}) };
   const tone = snd.ringtone === "fichier" ? m.device?.sound_file?.name : RINGTONES.find((x) => x.value === snd.ringtone)?.label;
   const [sent, setSent] = useState(false);
@@ -22,7 +26,12 @@ export default function AlarmsAndSound() {
     setTimeout(() => setSent(false), 60000);
   };
   return (
-    <SubPage title="Réveils et son" testID="settings-alarms-sound">
+    <SubPage
+      title="Réveils et son"
+      testID="settings-alarms-sound"
+      // V14 (maquette B4) : « Ajouter » devient le « + » en haut à droite
+      right={<GlassButton testID="alarm-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un réveil")} onPress={() => alarmAdd.fn?.()} />}
+    >
       <Section title="Réveils">
         <AlarmsPart />
       </Section>

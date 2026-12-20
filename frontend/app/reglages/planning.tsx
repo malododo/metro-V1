@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { Sheet } from "@/src/components/Sheet";
@@ -107,7 +108,23 @@ export default function PlanningSettings() {
   const [barW, setBarW] = useState(0);
 
   return (
-    <SubPage title="Programme" testID="settings-planning">
+    <SubPage
+      title="Programme"
+      testID="settings-planning"
+      // V14 (maquette B7) : « Ajouter un moment » devient le « + » en haut à droite (caché quand il y en a assez)
+      right={
+        all.length < MAX_MOMENTS ? (
+          <GlassButton
+            testID="moment-add"
+            icon="plus"
+            size={24}
+            tint={colors.brandPrimary}
+            label={t("Ajouter un moment")}
+            onPress={() => setEditing({ i: null, slot: { start: tab === "week" ? "18:00" : "09:00", end: tab === "week" ? "22:00" : "12:00", days, screen: choices.find((x) => x.v !== rest)?.v ?? "transport" } })}
+          />
+        ) : undefined
+      }
+    >
       <View style={{ marginTop: 16 }}>
         <Segmented
           testID="planning-tab"
@@ -164,22 +181,6 @@ export default function PlanningSettings() {
             onChange={(v) => (all.length ? m.setSchedule({ ...sc, other: v }) : m.setScreen(v, m.clockStyle))}
           />,
           <Row key="night" testID="moment-night" icon={NIGHT.icon} tint={NIGHT.row} label="Nuit" sub={nightClock ? "Horloge de nuit" : "Écran éteint"} value={range(qs, qe)} onPress={() => setNight(true)} />,
-          all.length < MAX_MOMENTS ? (
-            <Row
-              key="add"
-              testID="moment-add"
-              icon="plus"
-              tint={TINT.gray}
-              label="Ajouter un moment"
-              chevron={false}
-              onPress={() =>
-                setEditing({
-                  i: null,
-                  slot: { start: tab === "week" ? "18:00" : "09:00", end: tab === "week" ? "22:00" : "12:00", days, screen: choices.find((x) => x.v !== rest)?.v ?? "transport" },
-                })
-              }
-            />
-          ) : null,
         ]}
       </Group>
 

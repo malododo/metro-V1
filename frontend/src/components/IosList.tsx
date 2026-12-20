@@ -421,10 +421,16 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
   const fade = y.interpolate({ inputRange: [0, SNAP - 16], outputRange: [1, 0], extrapolate: "clamp" });
   const scrollRef = useRef<any>(null);
   const box = useRef({ view: 0, content: 0 });
+  // V14 (20/12, photo de Malo : Réglages de l'écran, à peine plus longue que l'écran, revenait toujours en haut et le
+  // bas restait caché sous la barre) : une page qui dépasse un peu de l'écran peut toujours descendre au moins jusqu'au
+  // titre replié ; elle se pose alors là, et son bas garde sa marge au-dessus de la barre du téléphone
+  const [viewH, setViewH] = useState(0);
+  const [inner, setInner] = useState(0);
+
   const snap = (at: number) => {
     if (noTitle || fixedTitle || at <= 1 || at >= SNAP) return;
     const room = box.current.content - box.current.view; // jusqu'où la page peut descendre
-    const to = at < SNAP / 2 || room < SNAP ? 0 : SNAP;
+    const to = at < SNAP / 2 || room < SNAP - 1 ? 0 : SNAP;
     scrollRef.current?.scrollTo?.({ y: to, animated: true });
   };
   const [locked, setLocked] = React.useState(false);
@@ -452,6 +458,9 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
   // ce qui passe sous le haut s'efface en dégradé jusqu'au fond de la page (un fondu, pas de trait). La page défile
   // donc SOUS l'en-tête (posé par-dessus), et commence juste en dessous.
   const navTop = insets.top;
+  const pads = navTop + NAV_H + insets.bottom + 24 + lift.kb;
+  const over = inner + pads - viewH; // de combien la page dépasse de l'écran
+  const tall = viewH && inner && !noTitle && !fixedTitle && over > 1 && over < SNAP ? viewH + SNAP : undefined;
   const bandH = navTop + NAV_H + 26;
   return (
     <ScrollLock.Provider value={setLocked}>
@@ -461,19 +470,23 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
         ref={scrollRef}
         scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
-        onLayout={(e: any) => (box.current.view = e.nativeEvent.layout.height)}
+        onLayout={(e: any) => {
+          box.current.view = e.nativeEvent.layout.height;
+          setViewH(e.nativeEvent.layout.height);
+        }}
         onContentSizeChange={(_w: number, h: number) => (box.current.content = h)}
         onScrollEndDrag={(e: any) => {
           const v = e.nativeEvent.velocity?.y ?? 0;
           if (Math.abs(v) < 0.3) snap(e.nativeEvent.contentOffset.y);
         }}
         onMomentumScrollEnd={(e: any) => snap(e.nativeEvent.contentOffset.y)}
-        contentContainerStyle={{ paddingTop: navTop + NAV_H, paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb }}
+        contentContainerStyle={{ paddingTop: navTop + NAV_H, paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb, minHeight: tall }}
         scrollIndicatorInsets={{ top: NAV_H }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
+        <View onLayout={(e) => setInner(e.nativeEvent.layout.height)}>
         {/* V12 (point 22) : une page qui commence par son propre haut (Mise à jour : OptiGo Quai sur les lignes) n'a pas de grand titre */}
         {noTitle || fixedTitle ? null : <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>}
         {lead ? <Text style={[s.lead, bleed && { marginHorizontal: 16 }]} testID="subpage-lead">{t(lead)}</Text> : null}
@@ -489,6 +502,7 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
         <Animated.View style={{ opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
           {children}
         </Animated.View>
+        </View>
       </Animated.ScrollView>
       {footer ?? null}
       {/* le haut, par-dessus la page : le fondu (seulement une fois qu'on descend, ou toujours si le titre est fixe), puis la barre */}

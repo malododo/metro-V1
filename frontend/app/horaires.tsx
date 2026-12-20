@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
+import { GlassButton } from "@/src/components/GlassButton";
 import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
 import { SmallBadge } from "@/src/components/SmallBadge";
 import { Sheet } from "@/src/components/Sheet";
@@ -277,7 +278,13 @@ export default function Timetables() {
     });
   if (!line)
     return (
-      <SubPage title="Fiches horaires" back="Mes lieux" testID="timetables">
+      <SubPage
+        title="Fiches horaires"
+        back="Mes lieux"
+        testID="timetables"
+        // V14 (maquette B2) : « + » en haut à droite : ajouter une gare ou une station
+        right={adding ? undefined : <GlassButton testID="timetable-mine-add" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter une gare ou une station")} onPress={startAdding} />}
+      >
         <View style={[s.search, { backgroundColor: query || adding ? g.card : colors.surfaceTertiary }]}>
           <Lucide name="search" size={17} color={colors.muted} />
           <TextInput
@@ -351,7 +358,9 @@ export default function Timetables() {
               <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
             )}
             <Text style={s.groupHead}>{t("Gares et stations")}</Text>
-            <View style={[s.card, { backgroundColor: g.card }]} testID="timetable-mine">
+            {/* V14 (maquette B2) : on ajoute avec le « + » d'en haut ; sans gare ni station, une phrase le dit */}
+            {my.list.length ? null : <Text style={[s.lead, { marginTop: 0 }]} testID="timetable-mine-empty">{t("Touchez + en haut pour ajouter votre gare ou votre station.")}</Text>}
+            <View style={[s.card, { backgroundColor: g.card }, !my.list.length && { display: "none" }]} testID="timetable-mine">
               {my.list.map((x, i) => {
                 const top = topMode(x.lines);
                 const badges = sortLines(x.lines.map((l) => ({ line: l }))).map((y) => y.line).filter((l) => l.mode !== "bus").slice(0, 8);
@@ -388,13 +397,6 @@ export default function Timetables() {
                   </React.Fragment>
                 );
               })}
-              {my.list.length ? <View style={s.sep} /> : null}
-              <Pressable testID="timetable-mine-add" onPress={startAdding} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityRole="button">
-                <View style={[s.addIcon, { backgroundColor: colors.brandHalo }]}>
-                  <Lucide name="plus" size={18} color={colors.brandPrimary} />
-                </View>
-                <Text style={[s.rowName, { color: colors.brandPrimary, flex: 1 }]} numberOfLines={1}>{t("Ajouter une gare ou une station")}</Text>
-              </Pressable>
             </View>
           </>
         )}

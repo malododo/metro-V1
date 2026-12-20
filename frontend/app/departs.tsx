@@ -11,6 +11,7 @@ import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import { MAX_PLACES, Place } from "@/src/api";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { AwayGroup } from "@/src/components/AwayGroup";
 import { LinePlan } from "@/src/components/LinePlan";
@@ -68,9 +69,8 @@ export default function Departures() {
       testID="departures"
       right={
         places.length < MAX_PLACES ? (
-          <Pressable testID="place-new" onPress={() => setCreating(true)} hitSlop={10} accessibilityLabel={t("Ajouter un lieu")} style={[s.plusBtn, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="plus" size={20} color={colors.onBrandPrimary} />
-          </Pressable>
+          // V14 (maquette B3) : le « + » dans une bulle de verre, de la couleur de l'appli
+          <GlassButton testID="place-new" icon="plus" size={24} tint={colors.brandPrimary} label={t("Ajouter un lieu")} onPress={() => setCreating(true)} />
         ) : undefined
       }
     >
