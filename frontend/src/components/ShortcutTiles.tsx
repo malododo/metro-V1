@@ -14,6 +14,8 @@ import { MapSnapshot } from "@/src/components/MapSnapshot";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import type { ShortcutKey } from "@/src/shortcuts";
+import type { TimetableTile } from "@/src/timetableTile";
+import { addMinutes, trainLine } from "@/src/trains";
 import { fonts, useTheme } from "@/src/theme";
 
 export const C = {
@@ -51,6 +53,8 @@ export type TileData = {
   mapLabel?: string;
   /** la taille d'une case (carrée), pour la photo de la carte */
   cell?: number;
+  /** V14 (HOR-05) : la tuile Horaires — le tableau de ta gare, ou les passages de ta station */
+  tt?: TimetableTile;
 };
 
 // ------------------------------------------------------------------ petites briques
@@ -275,69 +279,181 @@ const uniqLines = (d: TileData) => {
   return d.entries.filter((e) => (seen.has(e.line.code) ? false : (seen.add(e.line.code), true))).map((e) => e.line);
 };
 
+// ---- V14 (HOR-05, maquettes A1 à A5) : la tuile Horaires, le tableau de ta gare comme sur la page de la gare
+// (heure, destination, la ligne et son état, la voie), autant de trains que la place en permet ; sans gare, les
+// prochains passages de ta station. Petit : le prochain ; Large : deux trains d'une ligne ; Grand : trois trains ;
+// Tout le long : les titres des colonnes et les noms complets ; Très grand : jusqu'à huit trains.
+const TT_TIME = 42;
+const TT_VOIE = 30;
+export function shortName(n: string) {
+  // petites tailles : « Conflans-Ste-Honorine » → « Conflans », « Versailles Rive Droite » → « Versailles »,
+  // « St-Nom-la-Bretèche » → « St-Nom », « Paris Saint-Lazare » → « St-Lazare », « La Défense » reste entier
+  let x = n.trim().replace(/^paris\s+(?=\S)/i, "").replace(/^gare\s+(de\s+la\s+|de\s+l['’]|du\s+|des\s+|de\s+|d['’])/i, "");
+  x = x.replace(/^saint(?=[\s-])/i, "St").replace(/^sainte(?=[\s-])/i, "Ste");
+  const m = /^([^\s-]+)(\s+-\s+|[\s-]+)([^\s-]+)/.exec(x);
+  if (!m) return x || n;
+  const joins = /^(st|ste|la|le|les|bois|val|pont|port|mont|porte)$/i.test(m[1]) || m[1].length <= 2 || /['’]$/.test(m[1]);
+  return joins ? `${m[1]}${m[2].trim() ? m[2] : " "}${m[3].replace(/^saint$/i, "St").replace(/^sainte$/i, "Ste")}` : m[1];
+}
+/** Le nom d'une gare dans une petite tuile : sans « Paris » ni « Gare de » devant (« St-Lazare », « Gare du Nord » → « Nord »). */
+function placeShort(n: string) {
+  return n.replace(/^paris\s+/i, "").replace(/^gare\s+(de\s+la\s+|de\s+l['’]|du\s+|des\s+|de\s+|d['’])/i, "").replace(/^saint-/i, "St-").replace(/^sainte-/i, "Ste-");
+}
+function TtVoie({ r }: { r: { platform: string; hint?: string } }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ width: TT_VOIE, alignItems: "flex-end" }}>
+      {r.platform ? (
+        <View style={{ minWidth: 26, height: 19, paddingHorizontal: 4, borderRadius: 5, borderWidth: 1.2, borderColor: colors.onSurface, alignItems: "center", justifyContent: "center" }}>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 14, includeFontPadding: false, color: colors.onSurface }}>{r.platform}</Text>
+        </View>
+      ) : (
+        <View style={{ width: 9, height: 1.5, marginRight: 8, borderRadius: 1, backgroundColor: colors.muted, opacity: 0.6 }} />
+      )}
+    </View>
+  );
+}
+function TimetablesTile({ size, d }: { size: number; d: TileData }) {
+  const { colors, scheme } = useTheme();
+  const tt = d.tt;
+  const cell = d.cell ?? 76;
+  const H = size >= 4 ? 4 * cell + 30 : size >= 2 ? 2 * cell + 10 : cell;
+  const wide = size >= 3;
+  const green = scheme === "dark" ? "#30D158" : "#1F9D47";
+  const orange = scheme === "dark" ? "#FF9F0A" : "#C2410C";
+  const head = (name?: string) => (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Lab icon="table-2" name={t("Horaires")} color={C.teal} small={size === 0} />
+      {name && size > 0 ? (
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginLeft: "auto", flexShrink: 1, paddingLeft: 8, fontFamily: fonts.regular, fontSize: wide ? 12 : 11, color: colors.muted }}>
+          {wide ? name : placeShort(name)}
+        </Text>
+      ) : null}
+    </View>
+  );
+  // rien à montrer encore (ou plus) : le nom, et pourquoi
+  if (!tt || tt.kind === "none" || !tt.rows.length) {
+    const why = !tt || tt.kind === "none" ? t("Ajoutez votre gare") : tt.loading ? t("Chargement…") : tt.failed ? t("Tableau indisponible") : t(tt.kind === "gare" ? "Aucun départ" : "Aucun passage");
+    return (
+      <Col pad={size === 0 ? 8 : 10}>
+        {head(tt && tt.kind !== "none" ? tt.name : undefined)}
+        <Fill />
+        <Big text={t("Horaires")} size={size === 0 ? 15 : 20} />
+        <Foot text={why} />
+      </Col>
+    );
+  }
+  if (tt.kind === "gare") {
+    const rows = tt.rows;
+    if (size === 0) {
+      const r = rows[0];
+      return (
+        <Col>
+          {head()}
+          <Fill />
+          <Big text={r.time} size={20} />
+          <Foot text={shortName(r.dest)} />
+        </Col>
+      );
+    }
+    if (size === 1)
+      return (
+        <Col pad={10}>
+          {head(tt.name)}
+          <Fill />
+          {rows.slice(0, 2).map((r, i) => (
+            <View key={`${r.time}-${i}`} style={{ flexDirection: "row", alignItems: "center", marginTop: i ? 4 : 0, opacity: r.cancelled ? 0.5 : 1 }}>
+              <Text allowFontScaling={false} style={{ width: TT_TIME, fontFamily: fonts.bold, fontSize: 13, fontVariant: ["tabular-nums"], color: colors.onSurface }}>{r.time}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 12.5, color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{shortName(r.dest)}</Text>
+              <TtVoie r={r} />
+            </View>
+          ))}
+        </Col>
+      );
+    // Grand et plus : deux lignes par train, autant de trains que la hauteur en permet
+    const top = wide ? 52 : 34;
+    const n = Math.max(2, Math.min(rows.length, 8, Math.floor((H - top - 12) / 32)));
+    const DX = wide ? 54 : TT_TIME;
+    return (
+      <Col pad={10}>
+        {head(tt.name)}
+        {wide ? (
+          <View style={{ flexDirection: "row", marginTop: 8 }}>
+            <Text allowFontScaling={false} style={[ttCol, { width: DX, color: colors.muted }]}>{t("HEURE")}</Text>
+            <Text allowFontScaling={false} style={[ttCol, { flex: 1, color: colors.muted }]}>{t("DESTINATION")}</Text>
+            <Text allowFontScaling={false} style={[ttCol, { width: TT_VOIE, textAlign: "right", color: colors.muted }]}>{t("VOIE")}</Text>
+          </View>
+        ) : null}
+        <View style={{ flex: 1, marginTop: wide ? 2 : 6 }}>
+          {rows.slice(0, n).map((r, i) => {
+            const late = !r.cancelled && r.delay > 0;
+            const tl = trainLine(r.type);
+            const state = r.cancelled ? t("Supprimé") : late ? `+${r.delay} min · ${addMinutes(r.time, r.delay)}` : t("À l’heure");
+            return (
+              <View key={`${r.time}-${i}`} style={[{ flex: 1, maxHeight: 44, flexDirection: "row", alignItems: "center" }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                <Text allowFontScaling={false} style={{ width: DX, alignSelf: "flex-start", marginTop: 5, fontFamily: fonts.bold, fontSize: 13.5, fontVariant: ["tabular-nums"], color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{r.time}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.onSurface }}>{wide ? r.dest : shortName(r.dest)}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
+                    {tl ? <Badge line={tl} size={12} /> : r.type ? <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 10, color: colors.muted }}>{r.type}</Text> : null}
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 10.5, color: r.cancelled ? colors.error : late ? orange : green }}>{state}</Text>
+                  </View>
+                </View>
+                <TtVoie r={r} />
+              </View>
+            );
+          })}
+        </View>
+      </Col>
+    );
+  }
+  // ---- sans gare : les passages de la station (A5)
+  const rows = tt.rows;
+  if (size === 0) {
+    const r = rows[0];
+    return (
+      <Col>
+        {head()}
+        <Fill />
+        <Big text={`${r.minutes[0]}`} unit="min" size={22} />
+        <Foot text={r.destination} />
+      </Col>
+    );
+  }
+  const n = size === 1 ? 1 : Math.max(2, Math.min(rows.length, 8, Math.floor((H - 40) / 38)));
+  return (
+    <Col pad={10}>
+      {head(tt.name)}
+      {size === 1 ? <Fill /> : null}
+      <View style={size === 1 ? undefined : { flex: 1, marginTop: 6 }}>
+        {rows.slice(0, n).map((r, i) => (
+          <View key={`${r.line.id}-${r.destination}-${i}`} style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, size > 1 && { flex: 1, maxHeight: 46 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+            <Badge line={r.line} size={16} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onSurface }}>{r.destination}</Text>
+              {size > 1 ? (
+                <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 10.5, color: colors.muted }}>
+                  <Text style={{ fontFamily: fonts.bold, color: green }}>{`${r.minutes[0]} min`}</Text>
+                  {r.minutes.length > 1 ? `  ${t("puis")} ${r.minutes.slice(1, 3).join(" · ")}` : ""}
+                </Text>
+              ) : null}
+            </View>
+            {size === 1 ? <Big text={`${r.minutes[0]}`} unit="min" size={18} /> : null}
+          </View>
+        ))}
+      </View>
+    </Col>
+  );
+}
+const ttCol = { fontFamily: fonts.medium, fontSize: 9.5, letterSpacing: 0.3 } as const;
+
 export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: number; d: TileData; title: string }) {
   const { colors } = useTheme();
   const small = size === 0;
   const first = d.first;
   switch (k) {
-    case "timetables": {
-      const mins = nextMins(first);
-      if (!first || !mins.length)
-        return (
-          <Col>
-            <Lab icon="table-2" name={t("Horaires")} color={C.teal} small={small} />
-            <Fill />
-            <Big text={t("Horaires")} size={small ? 15 : 20} />
-            <Foot text={t("Toutes les lignes")} />
-          </Col>
-        );
-      if (size === 0)
-        return (
-          <Col>
-            <Lab icon="table-2" name={t("Horaires")} color={C.teal} small />
-            <Fill />
-            <Big text={`${mins[0]}`} unit="min" size={22} />
-            <View style={{ marginTop: 5 }}>
-              <Timeline mins={mins} width={56} />
-            </View>
-          </Col>
-        );
-      if (size === 1) {
-        const gap = mins[1] != null ? Math.max(1, mins[1] - mins[0]) : 10;
-        return (
-          <Wide art={<LineRing line={first.line} frac={1 - Math.min(1, mins[0] / Math.max(gap, mins[0] + 1))} />}>
-            <Lab icon="table-2" name={t("Horaires")} color={C.teal} />
-            <Fill />
-            <Big text={`${mins[0]}`} unit="min" size={26} />
-            <Foot text={mins.length > 1 ? `${t("puis")} ${mins.slice(1, 3).join(" · ")} min` : first.station} color={C.teal} bold />
-          </Wide>
-        );
-      }
-      const rows = d.entries.filter((e) => e.minutes != null).slice(0, 3);
-      return (
-        <Col pad={10}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Lab icon="table-2" name={t("Horaires")} color={C.teal} />
-            <Text numberOfLines={1} style={{ marginLeft: "auto", flexShrink: 1, paddingLeft: 6, fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>{first.station}</Text>
-          </View>
-          {/* une ou deux directions seulement : sous le titre, pas tout en bas (un grand vide au milieu) */}
-          {rows.length >= 3 ? <Fill /> : <View style={{ height: 10 }} />}
-          {rows.map((e, i) => {
-            const m = nextMins(e);
-            return (
-              <Row key={e.id} first={i === 0}>
-                <Badge line={e.line} size={16} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 11.5, color: colors.onSurface }}>{dirOf(e)}</Text>
-                  {m.length > 1 ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 10, color: colors.muted }}>{`${t("puis")} ${m.slice(1, 3).join(" · ")}`}</Text> : null}
-                </View>
-                <Big text={`${m[0] ?? "–"}`} unit="min" size={18} />
-              </Row>
-            );
-          })}
-        </Col>
-      );
-    }
+    case "timetables":
+      return <TimetablesTile size={size} d={d} />;
     case "alerts": {
       const b = badOf(d);
       const lines = uniqLines(d);

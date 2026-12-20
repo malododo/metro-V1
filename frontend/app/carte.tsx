@@ -465,6 +465,13 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     answerPick(r);
     leave();
   };
+  // V14 (HOR-04) : la station touchée ouvre ses horaires (une gare : son tableau des trains ; sinon ses passages)
+  const seeTimes = (st: MapStop) => {
+    haptic("select");
+    const json = JSON.stringify({ id: st.id, name: st.name, lat: st.lat, lon: st.lon, lines: st.lines });
+    if (st.lines.some((l) => l.mode === "train" || l.mode === "rer")) router.push({ pathname: "/gare", params: { name: st.name, station: json } } as any);
+    else router.push(`/horaires?station=${encodeURIComponent(json)}` as any);
+  };
   const chooseStop = (st: { id: string; name: string; lat: number; lon: number }) => {
     if (want === "lines") setSheetStation(st);
     else finish({ kind: "station", id: st.id, name: st.name, lat: st.lat, lon: st.lon });
@@ -570,9 +577,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [big, compactH, selStop?.id, cardFull]);
   // V11 (C08) : les prochains départs de la station touchée (même lecture qu'« Autour de moi »)
+  // V14 (HOR-04, maquette 8A) : en mode « choisir une station » (depuis Fiches horaires), la fiche ne montre pas les
+  // passages : le nom, les lignes, la distance et « Voir les horaires »
+  const ttMode = want === "lines" && params.for === "timetable";
   const next = useQuery({
     queryKey: ["stop-next", selStop?.id ?? ""],
-    enabled: !!selStop,
+    enabled: !!selStop && !ttMode,
     queryFn: () =>
       api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean }>("/stop/next", {
         method: "POST",
@@ -1146,12 +1156,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               </Text>
             </View>
             </View>
-            {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
+            {ttMode ? null : next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
               <Text style={[s.cardSub, { color: scheme === "dark" ? "#FF9F0A" : "#C2410C", marginTop: 2 }]} numberOfLines={2} testID="map-card-traffic">
                 {next.data.traffic.text}
               </Text>
             ) : null}
-            {big && !next.isLoading && nextRows.length ? (
+            {ttMode ? null : big && !next.isLoading && nextRows.length ? (
               <ScrollView style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 8 }} testID="map-card-big">
                 {filterOpts.length ? (
                   <View style={{ marginTop: 6 }}>
@@ -1223,25 +1233,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 {next.data ? <Text style={s.cardSub} testID="map-card-none">{t("Aucun passage prévu pour le moment")}</Text> : null}
               </View>
             )}
-            {want === "lines" && places.length > 1 && params.for === "timetable" ? (
-              <View style={s.fromRow}>
-                <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                  {places.map((p) => {
-                    const on = fromPlace?.id === p.id;
-                    return (
-                      <Pressable key={p.id} onPress={() => setPlaceId(p.id)} style={[s.fromChip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}>
-                        <Lucide name={(p.icon || "map-pin") as any} size={13} color={on ? colors.surface : colors.onSurface} />
-                        <Text style={[s.fromText, { color: on ? colors.surface : colors.onSurface }]} numberOfLines={1}>{p.name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-            {want === "lines" && params.for === "timetable" ? (
-              <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
-                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
+            {ttMode ? (
+              <PressableScale testID="map-see-times" onPress={() => seeTimes(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Voir les horaires")}</Text>
               </PressableScale>
             ) : want === "lines" ? (
               <>

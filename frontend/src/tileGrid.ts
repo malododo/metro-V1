@@ -6,12 +6,24 @@
 export type Span = { w: number; h: number };
 export type Placed<K> = { k: K; c: number; r: number; w: number; h: number };
 // full : une 4e taille, « Tout le long » (toute la largeur, deux rangées) — seulement pour les raccourcis qui la permettent
-export type GridSpec = { cols: number; rows: number; maxSize: number; full?: boolean };
+// huge : V14 (HOR-05) une 5e taille, « Très grand » (toute la largeur, quatre rangées) — la tuile Horaires seulement
+export type GridSpec = { cols: number; rows: number; maxSize: number; full?: boolean; huge?: boolean };
 
 export const PHONE_GRID: GridSpec = { cols: 4, rows: 2, maxSize: 2, full: true };
+
+/**
+ * V14 (HOR-05, maquettes A3 et A4) : la grille de Mes transports grandit avec ses grandes tuiles. Les autres raccourcis
+ * gardent toujours leurs 8 places : une tuile « Tout le long » ajoute deux rangées, une « Très grand » en ajoute quatre.
+ * (Avant, la carte « Tout le long » prenait toute la grille : plus rien d'autre ne tenait.)
+ */
+export function phoneGridFor(sizes: number[]): GridSpec {
+  const extra = sizes.reduce((n, sz) => n + (sz >= 4 ? 4 : sz === 3 ? 2 : 0), 0);
+  return { cols: 4, rows: 2 + extra, maxSize: 2, full: true, huge: true };
+}
 export const SCREEN_GRID: GridSpec = { cols: 2, rows: 3, maxSize: 1 };
 
 export function spanOf(size: number, g: GridSpec): Span {
+  if (size >= 4 && g.huge) return { w: g.cols, h: Math.min(4, g.rows) }; // V14 : « Très grand »
   if (size >= 3 && g.full) return { w: g.cols, h: Math.min(2, g.rows) }; // V12.0.3 : « Tout le long »
   const s = Math.max(0, Math.min(g.maxSize, size));
   if (s === 0) return { w: 1, h: 1 };
@@ -66,8 +78,14 @@ export function canAdd<K>(keys: K[], sizeOf: (k: K) => number, size: number, g: 
 export function sizeFromDrag(base: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec, max = g.maxSize): number {
   const b = spanOf(base, g);
   const full = max >= 3 && !!g.full;
+  const huge = max >= 4 && !!g.huge;
   const w = Math.max(1, Math.min(full ? g.cols : 2, b.w + Math.round(dx / Math.max(1, cw))));
-  const h = g.maxSize >= 2 ? Math.max(1, Math.min(2, b.h + Math.round(dy / Math.max(1, rh)))) : 1;
+  const h = g.maxSize >= 2 ? Math.max(1, Math.min(huge ? 4 : 2, b.h + Math.round(dy / Math.max(1, rh)))) : 1;
+  return sizeOfSpan(w, h, g, full, huge);
+}
+/** La taille d'une place de w colonnes sur h rangées (ce que vise le doigt). */
+function sizeOfSpan(w: number, h: number, g: GridSpec, full: boolean, huge: boolean) {
+  if (h >= 3 && huge && w >= g.cols) return 4;
   if (h >= 2) return full && w >= g.cols ? 3 : 2;
   return w >= 2 ? 1 : 0;
 }
@@ -85,10 +103,10 @@ export function sizeFromDragH(base: number, cur: number, dx: number, dy: number,
     const n = Math.abs(f - now) < 0.65 ? now : Math.round(f);
     return Math.max(lo, Math.min(hi, n));
   };
+  const huge = max >= 4 && !!g.huge;
   const w = keep(b.w + dx / Math.max(1, cw), c.w, 1, full ? g.cols : 2);
-  const h = g.maxSize >= 2 ? keep(b.h + dy / Math.max(1, rh), c.h, 1, 2) : 1;
-  if (h >= 2) return full && w >= g.cols ? 3 : 2;
-  return w >= 2 ? 1 : 0;
+  const h = g.maxSize >= 2 ? keep(b.h + dy / Math.max(1, rh), c.h, 1, huge ? 4 : 2) : 1;
+  return sizeOfSpan(w, h, g, full, huge);
 }
 
 /** La place (colonne, rangée) sous un point de la grille. */

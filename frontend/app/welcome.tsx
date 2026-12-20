@@ -4,7 +4,7 @@ import { Animated, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { isPinError, joinDevice, useDevice } from "@/src/api";
+import { isPinError, joinDevice, registerDevice, useDevice } from "@/src/api";
 import { PinPad } from "@/src/components/PinPad";
 import { QrScanner } from "@/src/components/QrScanner";
 import { Sheet } from "@/src/components/Sheet";
@@ -22,6 +22,7 @@ export default function Welcome() {
   const [msg, setMsg] = useState<string | null>(null);
   const [needPin, setNeedPin] = useState<string | null>(null);
   const [pinErr, setPinErr] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   // Deuxième téléphone de la famille : on scanne le QR code affiché par l'objet (trois appuis sur son bouton)
   const join = async (code: string, pin = "") => {
@@ -62,13 +63,27 @@ export default function Welcome() {
         <PrimaryButton
           testID="welcome-get-started-button"
           label="Commencer"
-          onPress={() => {
-            startDraft("home", data?.profiles.home);
-            router.push("/setup/address?profile=home");
+          loading={starting}
+          onPress={async () => {
+            // V14 (AUTH-01) : l'écran de ce téléphone n'est créé qu'ici, au premier réglage
+            setStarting(true);
+            try {
+              const d = data ?? (await registerDevice());
+              startDraft("home", d?.profiles.home);
+              router.push("/setup/address?profile=home");
+            } catch {
+              setMsg("Pas de connexion. Réessayez.");
+            } finally {
+              setStarting(false);
+            }
           }}
         />
         <Pressable testID="welcome-join" onPress={() => setScan(true)} style={s.join} hitSlop={8}>
           <Text style={s.joinText}>{msg ?? "Rejoindre l’écran d’un proche"}</Text>
+        </Pressable>
+        {/* V14 (AUTH-02, maquette C validée le 19/12) : se connecter avant tout réglage ; le compte rouvre son dernier écran */}
+        <Pressable testID="welcome-login" onPress={() => router.push("/reglages/compte?mode=connexion")} style={s.login} hitSlop={8}>
+          <Text style={s.joinText}>J’ai déjà un compte</Text>
         </Pressable>
       </View>
       <QrScanner visible={scan} onClose={() => setScan(false)} onCode={(code) => { setScan(false); join(code); }} />
@@ -88,5 +103,6 @@ const useStyles = makeStyles((c) => ({
   tagline: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: c.muted },
   actions: { paddingHorizontal: 24, paddingTop: 14, gap: 6 },
   join: { alignSelf: "center", paddingVertical: 12 },
+  login: { alignSelf: "center", paddingTop: 6, paddingBottom: 12, marginTop: -6 },
   joinText: { fontFamily: fonts.regular, fontSize: 16, color: c.brandPrimary },
 }));

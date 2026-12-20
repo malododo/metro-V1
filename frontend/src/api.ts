@@ -920,16 +920,36 @@ let deviceIdMem: string | null = null;
 
 // V10 (relecture) : les appels simultanés du premier lancement partagent une seule lecture (singleFlight) ; avant,
 // chacun pouvait tirer son propre code, et l'appli changeait de code au lancement suivant
+// V14 (AUTH-01) : un code tiré au hasard (premier lancement, ou juste après une déconnexion) reste « en attente » : gardé
+// en mémoire seulement, il ne devient un écran (sur le serveur et sur ce téléphone) qu'avec « Commencer » (registerDevice)
+// ou en rejoignant un écran. Avant, chaque ouverture et chaque déconnexion laissaient un écran vide sur le serveur.
+let freshId = false;
 const loadDeviceId = singleFlight(async () => {
   const saved = await storage.getItem("device_id", "");
   let id: string = typeof saved === "string" ? saved : "";
-  if (!id) {
+  if (!id && !deviceIdMem) {
     id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
-    await storage.setItem("device_id", id);
+    freshId = true;
   }
   if (!deviceIdMem) deviceIdMem = id; // un écran choisi entre-temps (activateDevice) garde la main
   return deviceIdMem;
 });
+// true : ce téléphone n'a pas encore d'écran (Bienvenue, sans rien créer)
+export async function isFreshDevice(): Promise<boolean> {
+  await ensureDeviceId();
+  return freshId;
+}
+export function useFreshDevice() {
+  return useQuery({ queryKey: ["freshDevice"], queryFn: isFreshDevice, staleTime: Infinity });
+}
+// « Commencer » : le code en attente devient l'écran de ce téléphone (créé sur le serveur)
+export async function registerDevice(): Promise<Device> {
+  const id = await ensureDeviceId();
+  await storage.setItem("device_id", id);
+  freshId = false;
+  queryClient.setQueryData(["freshDevice"], false);
+  return queryClient.fetchQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 0 });
+}
 export async function ensureDeviceId(): Promise<string> {
   if (deviceIdMem) return deviceIdMem;
   return loadDeviceId();
@@ -966,6 +986,15 @@ export async function primeFromCache() {
     // cache illisible : on attend le serveur
   }
 }
+// V14 (AUTH-04) : le lancement attend au plus 8 s. S'il reste l'écran gardé sur ce téléphone, l'accueil s'ouvre avec
+// lui (la demande au serveur continue et le remplace à son arrivée) ; sinon « Pas de connexion ». Renvoie true s'il y en avait un.
+export async function showCachedDevice(): Promise<boolean> {
+  if (queryClient.getQueryData(["device"])) return true;
+  const c = await loadCachedDevice().catch(() => null);
+  if (!c) return false;
+  if (!queryClient.getQueryData(["device"])) queryClient.setQueryData(["device"], c, { updatedAt: 1 });
+  return true;
+}
 export function cacheDashboard(key: unknown[], data: DashboardView) {
   storage.setItem("dash_cache", JSON.stringify({ key, data })).catch(() => undefined);
 }
@@ -994,6 +1023,7 @@ export async function fetchDevice(): Promise<Device> {
     // (s'il n'en reste aucun : un nouveau code, comme au premier lancement)
     if ((e as ApiError)?.status === 410) {
       await dropDevice(id);
+      if (freshId) throw e; // plus aucun écran : Bienvenue (voir dropDevice), sans en créer un
       return fetchDevice();
     }
     const c = await loadCachedDevice();
@@ -1003,7 +1033,8 @@ export async function fetchDevice(): Promise<Device> {
 }
 
 export function useDevice() {
-  return useQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 30000, retry: (n: number, e: unknown) => !isPinError(e) && n < 2 });
+  const fresh = useFreshDevice().data;
+  return useQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 30000, enabled: fresh === false, retry: (n: number, e: unknown) => !isPinError(e) && n < 2 });
 }
 
 export async function updateDevice(body: {
@@ -1151,6 +1182,7 @@ export async function forgetAccountData(ids: string[]) {
     delete pinMem[id];
   }
   deviceIdMem = null;
+  freshId = false;
   const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
   await AsyncStorage.multiRemove(keys.filter((k) => !APP_KEYS_KEPT.includes(k))).catch(() => undefined);
   try {
@@ -1393,6 +1425,8 @@ export async function forgetMyDevice(id: string) {
 async function activateDevice(id: string, d?: Device) {
   await storage.setItem("device_id", id);
   deviceIdMem = id;
+  freshId = false;
+  queryClient.setQueryData(["freshDevice"], false);
   queryClient.setQueryData(["deviceId"], id);
   if (d) {
     queryClient.setQueryData(["device"], d);
@@ -1404,9 +1438,22 @@ async function activateDevice(id: string, d?: Device) {
   await storage.removeItem("dash_cache");
   queryClient.invalidateQueries();
 }
+// V14 (AUTH-01) : l'écran visé est lu AVANT de basculer, pour que l'accueil garde l'ancien jusqu'à l'arrivée du nouveau
+// (avant, le cache était vidé d'abord : accueil vide le temps de la réponse, voire pour de bon sans réseau). Sans réponse
+// (hors ligne, code PIN demandé) : comme avant, l'accueil le lit lui-même et demande le code s'il le faut.
+async function peekDevice(id: string): Promise<Device | undefined> {
+  try {
+    const d = await api<Device>(`/devices/${id}`, { method: "POST" });
+    return d?.device_id === id ? d : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export async function switchDevice(id: string) {
   await rememberDevice(id);
-  await activateDevice(id);
+  const d = await peekDevice(id);
+  await activateDevice(id, d);
+  if (d) setSearchBias(homeAddress(d));
   syncTile().catch(() => undefined);
   markLastDevice(id);
 }
@@ -1446,7 +1493,19 @@ export async function dropDevice(id: string): Promise<string | null> {
   if (acc) queryClient.setQueryData(["account"], { ...acc, devices: acc.devices.filter((x) => x.id !== id), shared: acc.shared.filter((x) => x.id !== id) });
   if ((await ensureDeviceId()) !== id) return null;
   const next = list[0]?.id ?? Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
-  await activateDevice(next);
+  if (!list[0]) {
+    // V14 (AUTH-01) : plus aucun écran : retour sur Bienvenue, le nouveau code en attente (rien de créé sur le serveur)
+    await storage.removeItem("device_id");
+    await storage.removeItem("device_cache");
+    await storage.removeItem("dash_cache");
+    deviceIdMem = next;
+    freshId = true;
+    queryClient.removeQueries({ queryKey: ["device"] });
+    queryClient.setQueryData(["deviceId"], next);
+    queryClient.setQueryData(["freshDevice"], true);
+    return next;
+  }
+  await activateDevice(next, await peekDevice(next));
   syncTile().catch(() => undefined);
   return next;
 }

@@ -6,11 +6,12 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
-import { SubPage, useGrouped } from "@/src/components/IosList";
+import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
+import { SmallBadge } from "@/src/components/SmallBadge";
 import { Sheet } from "@/src/components/Sheet";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Text, TextInput } from "@/src/components/TText";
@@ -19,12 +20,14 @@ import { locale, t } from "@/src/i18n";
 import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { isGare, MyStation, useMyStations } from "@/src/myStations";
+import { sortLines, useStopNext } from "@/src/trains";
 import { haptic } from "@/src/a11y";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function Timetables() {
-  const { line: lineId, via, any, station: stationParam } = useLocalSearchParams<{ line?: string; via?: string; any?: string; station?: string }>();
+  const { line: lineId, via, any, station: stationParam, add } = useLocalSearchParams<{ line?: string; via?: string; any?: string; station?: string; add?: string }>();
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
@@ -97,21 +100,16 @@ export default function Timetables() {
     queryFn: () => stationLines(station!.id, undefined, undefined, station!.name, station!.lat != null && station!.lon != null ? { lat: station!.lat, lon: station!.lon } : undefined),
     staleTime: 3600000,
   });
-  // V11 suite, point 6 : sous chaque ligne de la gare, ses directions (les huit premières lignes)
-  const stLs = (stLines.data?.station.lines ?? []).slice(0, 8);
-  const dirQs = useQueries({
-    queries: stLs.map((l) => ({
-      queryKey: ["directions", station?.id ?? "", l.id],
-      enabled: !!station,
-      queryFn: () => fetchDirections(station!.id, l.id, stLines.data?.station.lat, stLines.data?.station.lon),
-      staleTime: 3600000,
-    })),
-  });
-  const lineDirs: Record<string, string> = {};
-  stLs.forEach((l, i) => {
-    const d = dirQs[i]?.data?.directions ?? [];
-    if (d.length) lineDirs[l.id] = d.slice(0, 3).join(", ");
-  });
+  // V14 (HOR-02, maquette F3) : les prochains passages de la station, ligne par ligne, sens par sens
+  const stFull = station && stLines.data?.station ? { ...station, lat: stLines.data.station.lat ?? station.lat, lon: stLines.data.station.lon ?? station.lon, lines: stLines.data.station.lines ?? [] } : null;
+  const next = useStopNext(stFull, !!stFull);
+  // V14 (HOR-02, maquette F1) : mes gares et stations ; « Ajouter » cherche une gare ou une station à mettre dans la liste
+  const my = useMyStations();
+  // ?add=1 (depuis le réglage de la tuile Horaires) : la page s'ouvre prête à ajouter une gare
+  const [adding, setAdding] = useState(add === "1");
+  const inputRef = useRef<any>(null);
+  const [rowMenu, setRowMenu] = useState<{ id: string; anchor: { x: number; y: number; w: number; h: number } } | null>(null);
+  const rowRefs = useRef<Record<string, any>>({});
   // V11 suite, point 6 : écrire la station ou la gare (« Cergy »), puis choisir la ligne
   const [query, setQuery] = useState("");
   const [deb, setDeb] = useState("");
@@ -129,46 +127,80 @@ export default function Timetables() {
   });
   if (station) {
     const ls = stLines.data?.station.lines ?? [];
-    const ORDER: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
-    const sorted = ORDER.flatMap((md) => ls.filter((l) => (l.mode ?? "metro") === md));
-    const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) }, line: l }))}&via=station` as any);
+    const st0 = { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) };
+    const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: st0, line: l }))}&via=station` as any);
+    // chaque ligne de la station a sa carte, même sans passage (alors « Aucun passage prévu pour le moment »)
+    const byLine = new Map<string, { line: Line; directions: { destination: string; minutes: number[] }[] }>();
+    for (const x of next.data?.lines ?? []) byLine.set(x.line.id, { line: x.line, directions: x.directions.filter((d) => d.minutes.length) });
+    for (const l of ls) if (!byLine.has(l.id)) byLine.set(l.id, { line: l, directions: [] });
+    const cards = sortLines([...byLine.values()]);
+    const heavy = sortLines(ls.map((l) => ({ line: l }))).map((x) => x.line).filter((l) => l.mode !== "bus");
+    const gare = ls.some((l) => l.mode === "train" || l.mode === "rer");
+    const busy = stLines.isLoading || (!!stFull && next.isLoading);
+    const updated = next.dataUpdatedAt ? new Date(next.dataUpdatedAt) : null;
     return (
-      <SubPage title={station.name} back="Fiches horaires" testID="timetable-station" lead="Quelle ligne ?">
-        {stLines.isLoading ? (
+      <SubPage title={station.name} back={via === "gare" ? "Gare" : "Fiches horaires"} testID="timetable-station">
+        {heavy.length ? (
+          <View style={s.badgeRow} testID="station-badges">
+            {heavy.slice(0, 10).map((l) => (
+              <SmallBadge key={l.id} line={l} size={22} />
+            ))}
+          </View>
+        ) : null}
+        {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
+          <Text style={[s.traffic, { color: colors.warning }]} numberOfLines={3} testID="station-traffic">{next.data.traffic.text}</Text>
+        ) : null}
+        {gare && via !== "gare" ? (
+          <Pressable
+            testID="station-gare-board"
+            onPress={() => router.push({ pathname: "/gare", params: { name: station.name, station: JSON.stringify({ ...st0, lines: ls }) } } as any)}
+            style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 16 }, pressed && { opacity: 0.7 }]}
+          >
+            <View style={[s.resIcon, { backgroundColor: MODE_TINT.train }]}>
+              <Lucide name="train-front" size={17} color="#FFFFFF" />
+            </View>
+            <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Départs et arrivées des trains")}</Text>
+            <Lucide name="chevron-right" size={18} color={colors.border} />
+          </Pressable>
+        ) : null}
+        {busy ? (
           <View style={s.wait}>
             <ActivityIndicator color={colors.muted} />
           </View>
         ) : null}
-        {stLines.isError ? <Text style={s.lead}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
-        {sorted.length ? (
-          <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]} testID="station-lines">
-            {sorted.map((l, i) => (
-              <React.Fragment key={l.id}>
-                {i ? <View style={s.sep} /> : null}
-                <Pressable testID={`station-line-${l.code}`} onPress={() => open(l)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                  <LineBadge line={l} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={s.rowName} numberOfLines={1}>{`${t(MODE_LABEL[l.mode ?? "metro"])} ${l.code}`}</Text>
-                    {lineDirs[l.id] ? <Text style={s.rowSub} numberOfLines={1}>{`→ ${lineDirs[l.id]}`}</Text> : null}
-                  </View>
+        {next.data?.loading ? <Text style={s.note}>{t("Horaires en chargement…")}</Text> : null}
+        {stLines.isError || (!busy && next.isError && !next.data) ? <Text style={s.lead}>{t("Passages indisponibles pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {cards.length && !busy ? <Text style={s.groupHead}>{t("Prochains passages")}</Text> : null}
+        {busy
+          ? null
+          : cards.map((c, ci) => (
+              <View key={c.line.id} style={[s.card, { backgroundColor: g.card, marginTop: ci ? 14 : 0 }]} testID={`station-card-${c.line.code}`}>
+                <Pressable testID={`station-line-${c.line.code}`} onPress={() => open(c.line)} style={({ pressed }) => [s.lineHead, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityLabel={`${lineLabel(c.line)} · ${t("horaires prévus")}`}>
+                  <LineBadge line={c.line} />
+                  <Text style={[s.lineName, { flex: 1 }]} numberOfLines={1}>{lineLabel(c.line)}</Text>
                   <Lucide name="chevron-right" size={18} color={colors.border} />
                 </Pressable>
-              </React.Fragment>
+                {c.directions.length ? (
+                  c.directions.map((d, di) => (
+                    <View key={`${d.destination}-${di}`} style={s.dirRow}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={s.dirName} numberOfLines={1}>{d.destination}</Text>
+                        {d.minutes.length > 1 ? <Text style={s.rowSub} numberOfLines={1}>{t(`puis ${d.minutes.slice(1, 3).join(" et ")} min`)}</Text> : null}
+                      </View>
+                      <Text style={[s.dirMin, { color: colors.success }]} numberOfLines={1}>
+                        {String(d.minutes[0])}
+                        <Text style={s.dirUnit}> min</Text>
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <View style={s.dirRow}>
+                    <Text style={[s.rowSub, { flex: 1 }]}>{t(next.data?.loading ? "Horaires en chargement…" : "Aucun passage prévu pour le moment")}</Text>
+                  </View>
+                )}
+              </View>
             ))}
-          </View>
-        ) : null}
-        {/* V11 (D17) : une gare avec des trains : son tableau des départs et des arrivées, comme sur les quais */}
-        {ls.some((l) => l.mode === "train" || l.mode === "rer") ? (
-          <Pressable
-            testID="station-gare-board"
-            onPress={() => router.push({ pathname: "/gare", params: { name: station.name } } as any)}
-            style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 16 }, pressed && { opacity: 0.7 }]}
-          >
-            <Lucide name="train-front" size={20} color={colors.brandPrimary} />
-            <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Départs et arrivées")}</Text>
-            <Lucide name="chevron-right" size={18} color={colors.border} />
-          </Pressable>
-        ) : null}
+        {updated && next.data && !next.data.loading ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${updated.getHours()}:${pad(updated.getMinutes())}`}</Text> : null}
       </SubPage>
     );
   }
@@ -186,13 +218,36 @@ export default function Timetables() {
       </SubPage>
     );
 
-  // ---- sans ligne : la recherche, la liste des départs suivis, et « Choisir sur la carte »
+  // ---- sans ligne (V14, HOR-02, maquette F1) : mes lignes (leurs horaires prévus), puis mes gares et stations (on les
+  // touche pour voir les départs, les arrivées ou les passages ; rien n'est affiché d'avance : la liste reste épurée).
+  // La recherche : une gare, une station ; « Choisir sur la carte » sous les résultats.
+  const stJson = (x: { id: string; name: string; lat?: number; lon?: number }) => JSON.stringify({ id: x.id, name: x.name, lat: x.lat, lon: x.lon });
+  const openMine = (x: MyStation) => {
+    haptic("select");
+    if (isGare(x)) router.push({ pathname: "/gare", params: { name: x.name, station: JSON.stringify(x) } } as any);
+    else router.push(`/horaires?station=${encodeURIComponent(stJson(x))}` as any);
+  };
   const openStation = (x: SearchStation) => {
     haptic("select");
-    router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: x.id, name: x.name, lat: x.lat, lon: x.lon }))}` as any);
+    if (adding) {
+      // « Ajouter une gare ou une station » : la gare touchée rejoint la liste, la recherche se referme
+      my.add({ id: x.id, name: x.name, lat: x.lat, lon: x.lon, lines: x.lines ?? [] });
+      haptic("success");
+      setAdding(false);
+      setQuery("");
+      return;
+    }
+    if (isGare(x)) router.push({ pathname: "/gare", params: { name: x.name, station: JSON.stringify({ id: x.id, name: x.name, lat: x.lat, lon: x.lon, lines: x.lines ?? [] }) } } as any);
+    else router.push(`/horaires?station=${encodeURIComponent(stJson(x))}` as any);
+  };
+  const startAdding = () => {
+    haptic("select");
+    setAdding(true);
+    setTimeout(() => inputRef.current?.focus?.(), 60);
   };
   const searching = query.trim().length >= 2;
-  const results = found.data?.stations ?? [];
+  // V14 (HOR-01) : une gare une seule fois (« Ermont - Eaubonne » et l'arrêt de bus « Gare d'Ermont - Eaubonne » d'à côté)
+  const results = mergeStations<SearchStation>(found.data?.stations ?? []);
   const other = (
     <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
       <Pressable testID="timetable-other" onPress={() => router.push("/carte?want=lines&for=timetable" as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
@@ -201,22 +256,29 @@ export default function Timetables() {
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.rowName}>{t("Choisir sur la carte")}</Text>
-          <Text style={s.rowSub}>{t("Une station sur la carte, puis sa ligne")}</Text>
+          <Text style={s.rowSub}>{t("Une station sur la carte, puis ses horaires")}</Text>
         </View>
         <Lucide name="chevron-right" size={18} color={colors.border} />
       </Pressable>
     </View>
   );
+  const menuFor = (id: string) =>
+    rowRefs.current[id]?.measureInWindow?.((x: number, y: number, w: number, h: number) => {
+      haptic("medium");
+      setRowMenu({ id, anchor: { x, y, w, h } });
+    });
   if (!line)
     return (
-      <SubPage title="Fiches horaires" back="Mes lieux" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
-        <View style={[s.search, { backgroundColor: query ? g.card : colors.surfaceTertiary }]}>
+      <SubPage title="Fiches horaires" back="Mes lieux" testID="timetables">
+        <View style={[s.search, { backgroundColor: query || adding ? g.card : colors.surfaceTertiary }]}>
           <Lucide name="search" size={17} color={colors.muted} />
           <TextInput
+            ref={inputRef}
+            autoFocus={add === "1"}
             testID="timetable-search"
             value={query}
             onChangeText={setQuery}
-            placeholder={t("Une station, une gare, une ligne…")}
+            placeholder={t(adding ? "La gare ou la station à ajouter" : "Une station, une gare, une ligne…")}
             placeholderTextColor={colors.muted}
             style={s.searchInput}
             autoCorrect={false}
@@ -229,6 +291,14 @@ export default function Timetables() {
             </Pressable>
           ) : null}
         </View>
+        {adding ? (
+          <View style={s.addingBar}>
+            <Text style={[s.rowSub, { flex: 1 }]}>{t("Touchez la gare ou la station à ajouter à la liste.")}</Text>
+            <Pressable testID="timetable-add-cancel" hitSlop={10} onPress={() => (setAdding(false), setQuery(""))}>
+              <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Annuler")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {searching ? (
           <>
             <Text style={s.groupHead}>{t("Gares et stations")}</Text>
@@ -241,19 +311,20 @@ export default function Timetables() {
                 {results.map((x, i) => (
                   <React.Fragment key={`${x.id}-${i}`}>
                     {i ? <View style={s.sep} /> : null}
-                    <SearchRow x={x} q={query.trim()} onPress={() => openStation(x)} />
+                    <SearchRow x={x} q={query.trim()} onPress={() => openStation(x)} added={adding && my.has(x.id)} />
                   </React.Fragment>
                 ))}
               </View>
             ) : found.isFetched ? (
               <Text style={s.lead}>{t("Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.")}</Text>
             ) : null}
-            {other}
+            {adding ? null : other}
           </>
-        ) : (
+        ) : adding ? null : (
           <>
+            <Text style={s.groupHead}>{t("Lignes")}</Text>
             {lines.length ? (
-              <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
+              <View style={[s.card, { backgroundColor: g.card }]} testID="timetable-lines">
                 {lines.map((l, i) => (
                   <React.Fragment key={l.id}>
                     {i ? <View style={s.sep} /> : null}
@@ -271,9 +342,65 @@ export default function Timetables() {
             ) : (
               <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
             )}
-            {other}
+            <Text style={s.groupHead}>{t("Gares et stations")}</Text>
+            <View style={[s.card, { backgroundColor: g.card }]} testID="timetable-mine">
+              {my.list.map((x, i) => {
+                const top = topMode(x.lines);
+                const badges = sortLines(x.lines.map((l) => ({ line: l }))).map((y) => y.line).filter((l) => l.mode !== "bus").slice(0, 8);
+                const buses = x.lines.filter((l) => l.mode === "bus").length;
+                return (
+                  <React.Fragment key={x.id}>
+                    {i ? <View style={s.sep} /> : null}
+                    <View ref={(r) => void (rowRefs.current[x.id] = r)} collapsable={false}>
+                      <Pressable
+                        testID={`timetable-mine-${i}`}
+                        onPress={() => openMine(x)}
+                        onLongPress={() => menuFor(x.id)}
+                        delayLongPress={350}
+                        style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}
+                        accessibilityHint={t("Appui long : retirer de la liste")}
+                      >
+                        <View style={[s.resIcon, { backgroundColor: MODE_TINT[top] }]}>
+                          <Lucide name={MODE_ICON[top] as any} size={17} color="#FFFFFF" />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                          <Text style={s.rowName} numberOfLines={1}>{x.name}</Text>
+                          {badges.length || buses ? (
+                            <View style={s.mineBadges}>
+                              {badges.map((l) => (
+                                <SmallBadge key={l.id} line={l} size={18} />
+                              ))}
+                              {buses && !badges.length ? <Text style={s.rowSub}>{t(buses > 1 ? `${buses} lignes de bus` : "1 ligne de bus")}</Text> : null}
+                            </View>
+                          ) : null}
+                        </View>
+                        <Lucide name="chevron-right" size={18} color={colors.border} />
+                      </Pressable>
+                    </View>
+                  </React.Fragment>
+                );
+              })}
+              {my.list.length ? <View style={s.sep} /> : null}
+              <Pressable testID="timetable-mine-add" onPress={startAdding} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityRole="button">
+                <View style={[s.addIcon, { backgroundColor: colors.brandHalo }]}>
+                  <Lucide name="plus" size={18} color={colors.brandPrimary} />
+                </View>
+                <Text style={[s.rowName, { color: colors.brandPrimary, flex: 1 }]} numberOfLines={1}>{t("Ajouter une gare ou une station")}</Text>
+              </Pressable>
+            </View>
           </>
         )}
+        <PopMenu
+          anchor={rowMenu?.anchor ?? null}
+          options={[{ value: "remove", label: "Retirer de la liste", icon: "trash-2" }]}
+          testID="timetable-mine-menu"
+          onClose={() => setRowMenu(null)}
+          onSelect={() => {
+            if (rowMenu) my.remove(rowMenu.id);
+            haptic("success");
+            setRowMenu(null);
+          }}
+        />
       </SubPage>
     );
 
@@ -460,9 +587,62 @@ export default function Timetables() {
 
 // V11 suite, point 6 (maquette « 4-horaires ») : une gare ou une station trouvée — son dessin, le nom (le début écrit
 // en gras), ses lignes en mots, et les pastilles des lignes de train et de métro
+const HEAVY_FIRST: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
+/** Le dessin d'une gare ou d'une station : celui de sa ligne la plus « lourde » (train avant métro avant bus). */
+function topMode(ls: Line[]): TransitMode {
+  return HEAVY_FIRST.find((md) => ls.some((l) => (l.mode ?? "metro") === md)) ?? "bus";
+}
+/** V14 (HOR-01) : les lignes en mots, trains et bus ensemble : « RER C · H · J · 13 bus », « Métro 2, 13 · 4 bus ». */
+function linesInWords(ls: Line[]) {
+  const of = (md: TransitMode) => [...new Set(ls.filter((l) => (l.mode ?? "metro") === md).map((l) => l.code))];
+  const parts: string[] = [];
+  for (const c of of("rer")) parts.push(`RER ${c}`);
+  parts.push(...of("train"));
+  if (of("metro").length) parts.push(`${t("Métro")} ${of("metro").join(", ")}`);
+  if (of("tram").length) parts.push(`${t("Tram")} ${of("tram").join(", ")}`);
+  const bus = of("bus").length;
+  if (bus) parts.push(t(`${bus} bus`));
+  return parts.join(" · ");
+}
+const plainName = (n: string) =>
+  n
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^(gare|station) (de |du |des |d )?/, "")
+    .replace(/ /g, "");
+/**
+ * V14 (HOR-01, photo « Ermont » du 19/12) : la gare et l'arrêt de bus du même nom juste à côté (« Ermont - Eaubonne » et
+ * « Gare d'Ermont - Eaubonne », moins de 600 m) ne font qu'une ligne : celle de la gare, avec les bus en plus.
+ */
+function mergeStations<T extends { id: string; name: string; lat: number; lon: number; lines?: Line[]; modes?: TransitMode[] }>(xs: T[]): T[] {
+  const out: T[] = [];
+  for (const x of xs) {
+    const k = plainName(x.name);
+    const i = out.findIndex((y) => plainName(y.name) === k && Math.abs(y.lat - x.lat) < 0.006 && Math.abs(y.lon - x.lon) < 0.009);
+    if (i < 0) {
+      out.push(x);
+      continue;
+    }
+    const y = out[i];
+    const heavy = (z: T) => (z.lines ?? []).some((l) => l.mode !== "bus");
+    const keep = heavy(x) && !heavy(y) ? x : y;
+    const lines = [...(keep.lines ?? [])];
+    for (const l of [...(x.lines ?? []), ...(y.lines ?? [])]) if (!lines.some((m) => m.id === l.id)) lines.push(l);
+    out[i] = { ...keep, lines, modes: [...new Set([...(y.modes ?? []), ...(x.modes ?? [])])] };
+  }
+  return out;
+}
+/** « Ligne 2 », « RER C », « Ligne J », « Tram T3a », « Bus 21 » (le titre de la carte d'une ligne, F3) */
+function lineLabel(l: Line) {
+  const m = l.mode ?? "metro";
+  return m === "rer" ? `RER ${l.code}` : m === "bus" ? `${t("Bus")} ${l.code}` : m === "tram" ? `${t("Tram")} ${l.code}` : `${t("Ligne")} ${l.code}`;
+}
 const MODE_TINT: Record<TransitMode, string> = { rer: "#5856D6", train: "#5856D6", metro: "#0A84FF", tram: "#34C759", bus: "#8E8E93" };
 const plain = (ch: string) => ch.normalize("NFD")[0].toLowerCase();
-function SearchRow({ x, q, onPress }: { x: SearchStation; q: string; onPress: () => void }) {
+function SearchRow({ x, q, onPress, added }: { x: SearchStation; q: string; onPress: () => void; added?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const ORDER: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
@@ -472,12 +652,8 @@ function SearchRow({ x, q, onPress }: { x: SearchStation; q: string; onPress: ()
   const qq = [...q].map(plain).join("");
   const flat = name.map(plain).join("");
   const at = qq ? flat.indexOf(qq) : -1;
-  const sub =
-    ls.length && ls.length <= 3 && ls.every((l) => l.mode !== "bus")
-      ? ls.map((l) => `${t(MODE_LABEL[l.mode ?? "metro"])} ${l.code}`).join(" · ")
-      : ls.length
-        ? `${[...new Set(ls.map((l) => t(MODE_LABEL[l.mode ?? "metro"])))].join(", ")} · ${ls.length} ${t(ls.length > 1 ? "lignes" : "ligne")}`
-        : x.city || x.network_label;
+  // V14 (HOR-01, maquette 6) : trains et bus sur une seule ligne : « RER C · H · J · 13 bus », « Métro 2, 13 · 4 bus »
+  const sub = ls.length ? linesInWords(ls) : x.city || x.network_label;
   const badges = ls.filter((l) => l.mode !== "bus").slice(0, 3);
   return (
     <Pressable testID={`timetable-result-${x.id}`} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
@@ -498,7 +674,8 @@ function SearchRow({ x, q, onPress }: { x: SearchStation; q: string; onPress: ()
         </Text>
         {sub ? <Text style={s.rowSub} numberOfLines={1}>{sub}</Text> : null}
       </View>
-      {badges.length ? (
+      {added ? <Lucide name="check" size={19} color={colors.brandPrimary} /> : null}
+      {!added && badges.length ? (
         <View style={{ flexDirection: "row", gap: 5 }}>
           {badges.map((l) => (
             <View key={l.id} style={{ transform: [{ scale: 0.82 }] }}><LineBadge line={l} /></View>
@@ -513,6 +690,18 @@ const useStyles = makeStyles((c) => ({
   search: { marginTop: 16, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
   searchInput: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 0 },
   resIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  addingBar: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10, paddingHorizontal: 4 },
+  link: { fontFamily: fonts.semibold, fontSize: 15.5 },
+  mineBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 },
+  addIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
+  traffic: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 19.5 },
+  lineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 56 },
+  lineName: { fontFamily: fonts.semibold, fontSize: 17.5, color: c.onSurface },
+  dirRow: { flexDirection: "row", alignItems: "center", gap: 12, marginLeft: 16, paddingRight: 16, minHeight: 62, paddingVertical: 9, borderTopWidth: 0.5, borderTopColor: c.divider },
+  dirName: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
+  dirMin: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"] },
+  dirUnit: { fontFamily: fonts.semibold, fontSize: 14 },
   lead: { marginTop: 14, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
   note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   head: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, paddingHorizontal: 4 },

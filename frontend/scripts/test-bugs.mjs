@@ -288,6 +288,43 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(G.sizeFromDragH(2, 2, 0, -60, 74, 84, P), 1);
   assert.equal(G.sizeFromDragH(0, 0, 180, 180, 170, 70, S), 1); // jamais « grand » sur Mon écran
   assert.equal(G.pack(["map", "leave"], (k) => (k === "map" ? 3 : 0), P).overflow.length, 1); // la carte prend les 8 places
+  // V14 (HOR-05) : la grille grandit avec ses grandes tuiles ; les autres gardent leurs 8 places
+  const PG = G.phoneGridFor;
+  assert.deepEqual(PG([0, 0, 1, 2]), { cols: 4, rows: 2, maxSize: 2, full: true, huge: true });
+  assert.equal(PG([3, 0]).rows, 4);
+  assert.equal(PG([4, 1]).rows, 6);
+  assert.deepEqual(G.spanOf(4, PG([4])), { w: 4, h: 4 });
+  assert.deepEqual(G.spanOf(4, P), { w: 4, h: 2 }); // sans « huge » : comme « Tout le long »
+  // Horaires en Grand (toute la largeur) au-dessus de Carte, Météo et Trafic (maquette A3)
+  {
+    const sizes = { timetables: 3, alerts: 1 };
+    const keys = ["timetables", "map", "weather", "alerts"];
+    const g = PG(keys.map((k) => sizes[k] ?? 0));
+    r = G.pack(keys, sz(sizes), g);
+    assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r, p.w, p.h]), [["timetables", 0, 0, 4, 2], ["map", 0, 2, 1, 1], ["weather", 1, 2, 1, 1], ["alerts", 2, 2, 2, 1]]);
+    assert.equal(r.rows, 3);
+  }
+  // Très grand (maquette A4) : quatre rangées, les autres dessous ; 8 petits tiennent encore
+  {
+    const keys = ["timetables", "map", "weather", "alerts", "leave", "home", "velib", "walk", "lastmetro"];
+    const sizes = { timetables: 4 };
+    r = G.pack(keys, sz(sizes), PG(keys.map((k) => sizes[k] ?? 0)));
+    assert.equal(r.overflow.length, 0);
+    assert.deepEqual([r.placed[0].w, r.placed[0].h, r.placed[1].r], [4, 4, 4]);
+    // passer de Grand à Très grand puis revenir : les voisins restent à leur place (sans trou)
+    const pos3 = G.posOf(G.place(keys.slice(0, 4), sz({ timetables: 3 }), PG([3]), {}).placed);
+    const p4 = G.resizeAt(keys.slice(0, 4), sz({ timetables: 3 }), PG([4]), pos3, "timetables", 4);
+    assert.ok(p4);
+    assert.deepEqual(p4.map, { c: 0, r: 4 });
+    const p3 = G.resizeAt(keys.slice(0, 4), sz({ timetables: 4 }), PG([3]), p4, "timetables", 3);
+    assert.ok(p3);
+    assert.equal(G.place(keys.slice(0, 4), sz({ timetables: 3 }), PG([3]), p3).overflow.length, 0);
+  }
+  // tirer l'arc vers le bas, toute la largeur : Très grand, seulement pour un raccourci qui le permet
+  assert.equal(G.sizeFromDrag(3, 0, 200, 74, 84, PG([3]), 4), 4);
+  assert.equal(G.sizeFromDrag(3, 0, 200, 74, 84, PG([3]), 3), 3);
+  assert.equal(G.sizeFromDragH(4, 4, 0, 0, 74, 84, PG([4]), 4), 4); // Très grand tenu sans bouger : il reste Très grand
+  assert.equal(G.sizeFromDragH(4, 4, 0, -180, 74, 84, PG([4]), 4), 3);
   // glisser : Me prévenir tenu sur la place de Trafic → Trafic recule (planche B)
   assert.deepEqual(G.moveOver(["timetables", "leave", "alerts", "map"], sz({}), "leave", { c: 2, r: 0 }, P), ["timetables", "alerts", "leave", "map"]);
   assert.deepEqual(G.moveOver(["timetables", "leave", "alerts", "map"], sz({}), "leave", { c: 3, r: 0 }, P), ["timetables", "alerts", "map", "leave"]);

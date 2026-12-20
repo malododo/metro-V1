@@ -122,6 +122,8 @@ export const WIDE_KEY = { phone: "phone_shortcuts_wide_v1", screen: "screen_tile
 export const GRAND_KEY = "phone_shortcuts_grand_v1";
 // V12.0.3 : « Tout le long » (toute la largeur, deux rangées) — le raccourci Carte
 export const FULL_KEY = "phone_shortcuts_full_v1";
+// V14 (HOR-05) : « Très grand » (toute la largeur, quatre rangées) — la tuile Horaires
+export const HUGE_KEY = "phone_shortcuts_huge_v1";
 // V13 (point 11) : la place posée à la main de chaque raccourci (« clé@colonne,rangée »), cases vides comprises
 export const POS_KEY = "phone_shortcuts_pos_v1";
 export function readPos(list: string[]): Record<string, { c: number; r: number }> {

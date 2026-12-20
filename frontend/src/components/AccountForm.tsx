@@ -40,7 +40,7 @@ export function Field({ icon, value, onChange, placeholder, secure, testID, keyb
   );
 }
 
-export function AccountForm({ site = false, start = "signup" }: { site?: boolean; start?: "login" | "signup" }) {
+export function AccountForm({ site = false, start = "signup", onDone }: { site?: boolean; start?: "login" | "signup"; onDone?: () => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -82,6 +82,7 @@ export function AccountForm({ site = false, start = "signup" }: { site?: boolean
       else if (mode === "code") await mailCodeConfirm(email, code, name);
       else if (mode === "signup") await signup(email.trim(), pw, name.trim());
       else await login(email.trim(), pw);
+      onDone?.(); // V14 (AUTH-02) : depuis Bienvenue, on repart sur l'accueil du dernier écran du compte
     } catch (e) {
       setErr(errText(e));
     } finally {

@@ -51,6 +51,7 @@ import { useAccount } from "@/src/account";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
 import { storage } from "@/src/utils/storage";
+import { GlassButton } from "@/src/components/GlassButton";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
@@ -757,17 +758,15 @@ export default function JourneyPage() {
         </>
       ) : (
         // V13 (11/12) : la barre de la page Trajet : Retour (vers là d'où l'on vient), le titre, les préférences
-        <View style={[s.tNav, { paddingTop: insets.top + 4 }]}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={s.backRow} testID="journey-back" accessibilityRole="button">
-            <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
-            <Text style={[s.backText, { color: colors.brandPrimary }]}>{t("Retour")}</Text>
-          </Pressable>
+        // V14 (NAV-03) : la bulle ronde du retour, le titre au centre, les préférences dans une bulle à droite
+        <View style={[s.tNav, { paddingTop: insets.top + 6 }]}>
+          <GlassButton testID="journey-back" icon="chevron-left" size={24} label={t("Retour")} onPress={() => router.back()} />
           <Text style={s.tNavTitle} pointerEvents="none">{t("Trajet")}</Text>
           {!searching ? (
-            <Pressable onPress={() => setSheet("options")} hitSlop={10} style={s.tNavRight} testID="journey-options" accessibilityRole="button" accessibilityLabel={t("Préférences")}>
-              <Lucide name="sliders-horizontal" size={20} color={colors.brandPrimary} />
+            <GlassButton testID="journey-options" icon="sliders-horizontal" size={19} label={t("Préférences")} tint={optCount || fav ? colors.brandPrimary : undefined} onPress={() => setSheet("options")} style={{ marginLeft: "auto" }}>
+              <Lucide name="sliders-horizontal" size={19} color={optCount || fav ? colors.brandPrimary : colors.onSurface} />
               {optCount || fav ? <View style={[s.tNavDot, { backgroundColor: colors.brandPrimary }]} /> : null}
-            </Pressable>
+            </GlassButton>
           ) : null}
         </View>
       )}
@@ -2337,8 +2336,8 @@ const useStyles = makeStyles((c) => ({
   // V13 (point 32) : l'itinéraire sur la carte
   mapPage: { flex: 1, backgroundColor: c.surfaceSecondary },
   // V13 (11/12) : la page Trajet (maquette v13-trajet-beau)
-  tNav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingBottom: 8, minHeight: 44 },
-  tNavTitle: { position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  tNav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 8, minHeight: 52 },
+  tNavTitle: { position: "absolute", left: 72, right: 72, bottom: 19, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   tNavRight: { marginLeft: "auto", width: 40, height: 36, alignItems: "center", justifyContent: "center" },
   tNavDot: { position: "absolute", right: 7, top: 6, width: 7, height: 7, borderRadius: 4 },
   tCard: { flexDirection: "row", alignItems: "center", borderRadius: 22, paddingVertical: 8, paddingLeft: 12, paddingRight: 12, marginTop: 4 },

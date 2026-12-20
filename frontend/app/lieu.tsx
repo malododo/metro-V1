@@ -8,12 +8,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/src/components/TText";
 
 import { fetchMapStops, removePlace, savePlace } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
+import { GlassButton } from "@/src/components/GlassButton";
 import { SubPage, useGrouped } from "@/src/components/IosList";
 import { FollowSheet, FollowTarget, StationSearchSheet } from "@/src/components/FollowSheet";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
@@ -52,7 +54,6 @@ export default function PlacePage() {
   // la barre du haut devient pleine quand la carte est passée
   const scrollY = useRef(new Animated.Value(0)).current;
   const solid = scrollY.interpolate({ inputRange: [PLACE_MAP_H - 200, PLACE_MAP_H - 130], outputRange: [0, 1], extrapolate: "clamp" });
-  const clear = solid.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const at: LatLon | null = place ? { lat: place.address.lat, lon: place.address.lon } : null;
   const q = useQuery({
     queryKey: ["stops-reach", at ? at.lat.toFixed(4) : "", at ? at.lon.toFixed(4) : "", reach],
@@ -225,24 +226,15 @@ export default function PlacePage() {
 
       {/* la barre du haut : sur la carte, le retour et « Modifier » en blanc ; une fois la carte passée, une barre pleine
           avec le nom du lieu, comme dans Réglages */}
-      <Animated.View pointerEvents="none" style={[s.navBg, { height: insets.top + 50, backgroundColor: g.page, borderBottomColor: colors.divider, opacity: solid }]}>
-        <Text style={[s.navTitle, { top: insets.top + 14 }]} numberOfLines={1}>{place.name}</Text>
+      {/* V14 (NAV-03) : comme les autres sous-pages, des bulles rondes en verre (retour, « Modifier ») ; une fois la carte
+          passée, le nom du lieu revient en petit, au-dessus d'un fondu de la couleur de la page (pas de trait) */}
+      <Animated.View pointerEvents="none" style={[s.navBg, { height: insets.top + 82, opacity: solid }]}>
+        <LinearGradient colors={[g.page, g.page, /^#[0-9a-f]{6}$/i.test(g.page) ? `${g.page}00` : "rgba(0,0,0,0)"]} locations={[0, (insets.top + 56) / (insets.top + 82), 1]} style={StyleSheet.absoluteFill} />
+        <Text style={[s.navTitle, { top: insets.top + 17 }]} numberOfLines={1}>{place.name}</Text>
       </Animated.View>
-      <View style={[s.nav, { top: insets.top + 4 }]} pointerEvents="box-none">
-        <Pressable testID="place-back" onPress={() => router.back()} hitSlop={10} style={s.navLeft}>
-          <View>
-            <Animated.View style={{ opacity: clear }}><Lucide name="chevron-left" size={26} color="#FFFFFF" /></Animated.View>
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: solid }]}><Lucide name="chevron-left" size={26} color={colors.brandPrimary} /></Animated.View>
-          </View>
-          <View>
-            <Animated.Text style={[s.navText, { opacity: clear }]}>{t("Mes lieux")}</Animated.Text>
-            <Animated.Text style={[s.navText, s.navSolid, { color: colors.brandPrimary, opacity: solid }]}>{t("Mes lieux")}</Animated.Text>
-          </View>
-        </Pressable>
-        <Pressable testID="place-edit" onPress={() => setEditing(true)} hitSlop={10}>
-          <Animated.Text style={[s.navText, { opacity: clear }]}>{t("Modifier")}</Animated.Text>
-          <Animated.Text style={[s.navText, s.navSolid, { color: colors.brandPrimary, opacity: solid }]}>{t("Modifier")}</Animated.Text>
-        </Pressable>
+      <View style={[s.nav, { top: insets.top + 6 }]} pointerEvents="box-none">
+        <GlassButton testID="place-back" icon="chevron-left" size={24} label={`${t("Retour")} · ${t("Mes lieux")}`} onPress={() => router.back()} />
+        <GlassButton testID="place-edit" text={t("Modifier")} label={t("Modifier")} onPress={() => setEditing(true)} />
       </View>
 
       {/* V12.1 (point 13) : « Modifier » ouvre « Nom et icône » (16 icônes, la couleur, devinée, emoji, initiale) */}
@@ -279,11 +271,8 @@ export default function PlacePage() {
 const useStyles = makeStyles((c) => ({
   page: { flex: 1 },
   lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  nav: { position: "absolute", left: 10, right: 16, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  navLeft: { flexDirection: "row", alignItems: "center", gap: 2 },
-  navText: { fontFamily: fonts.regular, fontSize: 17, color: "#FFFFFF", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
-  navSolid: { position: "absolute", left: 0, top: 0, textShadowRadius: 0, textShadowColor: "transparent" },
-  navBg: { position: "absolute", left: 0, right: 0, top: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+  nav: { position: "absolute", left: 16, right: 16, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  navBg: { position: "absolute", left: 0, right: 0, top: 0 },
   navTitle: { position: "absolute", left: 110, right: 110, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   heroRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroName: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, color: c.onSurface },

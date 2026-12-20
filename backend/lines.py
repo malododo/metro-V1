@@ -381,6 +381,15 @@ OSM_TYPES = {"metro": {"subway", "light_rail", "monorail", "funicular"}, "tram":
 OSM_NEAR_M = 250.0   # une voie de la relation à plus de 250 m de l'ancien tracé n'est pas à cette ligne-là (autre ville)
 OSM_COVER_M = 120.0  # l'ancien tracé doit passer à moins de 120 m des voies…
 OSM_COVER = 0.85     # … sur au moins 85 % de son parcours
+OSM_TWIN_M = 60.0    # une voie qui longe à moins de 60 m une voie PARALLÈLE déjà prise est celle de l'autre sens…
+OSM_TWIN_COS = 0.94  # (parallèle : moins de 20° d'écart)
+OSM_TWIN = 0.5       # … quand la moitié de son parcours la longe
+OSM_TWIN_LOOSE = 0.7  # un morceau qui finit dans le vide et longe un autre trait sur 70 % : un reste de l'autre voie
+OSM_LOOP_M = 1500.0  # un morceau relié aux deux bouts, de moins de 1,5 km, qui longe un autre trait sur 85 %…
+OSM_TWIN_LOOP = 0.85  # … est l'autre voie d'une gare ou d'un évitement : enlevé
+OSM_GAP_M = 150.0    # un bout de voie resté seul, avec un trait droit devant lui à moins de 150 m : un aiguillage, on les relie
+OSM_SPECK_M = 150.0  # un morceau isolé de moins de 150 m : un reste de l'autre voie
+OSM_SPUR_M = 80.0    # un ergot de moins de 80 m accroché d'un seul côté : un reste d'aiguillage
 
 
 def osm_ref(code: str, mode: str) -> str:
@@ -471,6 +480,131 @@ class OsmIndex:
         return [r for k in keys for r in self.by_ref.get(k, []) if r.get("t") in types]
 
 
+class _Twins:
+    """Les tronçons déjà pris, rangés par cases, avec leur direction : « ce point longe-t-il une voie parallèle à moins
+    de OSM_TWIN_M ? » (une voie qui croise, ou une branche qui s'écarte, n'est pas parallèle)."""
+
+    def __init__(self, xy):
+        self.xy, self.cells = xy, defaultdict(list)
+
+    def add(self, pts: list[Point], tag=None):
+        q = [self.xy(p) for p in pts]
+        c = OSM_TWIN_M
+        for (ax, ay), (bx, by) in zip(q, q[1:]):
+            n = math.hypot(bx - ax, by - ay)
+            if n < 1e-6:
+                continue
+            seg = (ax, ay, bx, by, (bx - ax) / n, (by - ay) / n, tag)
+            for k in range(int(n // (c / 2)) + 2):
+                t = min(1.0, k * (c / 2) / n)
+                self.cells[(int((ax + (bx - ax) * t) // c), int((ay + (by - ay) * t) // c))].append(seg)
+
+    def along(self, x: float, y: float, ux: float, uy: float, skip=None) -> bool:
+        c = OSM_TWIN_M
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for ax, ay, bx, by, vx, vy, tag in self.cells.get((int(x // c) + i, int(y // c) + j), ()):
+                    if skip is not None and tag == skip or abs(ux * vx + uy * vy) < OSM_TWIN_COS:
+                        continue
+                    t = max(0.0, min(1.0, ((x - ax) * vx + (y - ay) * vy) / max(1e-6, math.hypot(bx - ax, by - ay))))
+                    if math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y) <= c:
+                        return True
+        return False
+
+    def share(self, pts: list[Point], skip=None) -> float:
+        """La part du parcours de `pts` (un point tous les 10 m) qui longe une voie parallèle déjà prise."""
+        q = [self.xy(p) for p in pts]
+        hit = tot = 0
+        for (ax, ay), (bx, by) in zip(q, q[1:]):
+            n = math.hypot(bx - ax, by - ay)
+            if n < 1e-6:
+                continue
+            ux, uy = (bx - ax) / n, (by - ay) / n
+            for k in range(max(1, int(n // 10))):
+                tot += 1
+                hit += self.along(ax + ux * k * 10, ay + uy * k * 10, ux, uy, skip)
+        return hit / tot if tot else 0.0
+
+
+def _tidy(ways: list[list[Point]], xy) -> list[list[Point]]:
+    """Après le tri des voies d'un seul sens. (1) Un morceau qui longe un autre trait sur l'essentiel de son parcours et
+    finit dans le vide est un reste de l'autre voie : enlevé. (2) Là où la ligne passe d'une voie à l'autre, il manque le
+    petit bout pris pour l'autre sens : un bout resté seul est relié au trait le plus proche DEVANT lui (moins de
+    OSM_GAP_M), jamais de travers (pas d'échelon entre deux voies). (3) Les petits morceaux isolés sont enlevés."""
+    out = chain(ways)
+
+    def ends_of(parts):
+        seen: dict = defaultdict(set)
+        for i, w in enumerate(parts):
+            for p in w:
+                seen[p].add(i)
+        return seen
+
+    def length(w):
+        q = [xy(p) for p in w]
+        return sum(math.hypot(bx - ax, by - ay) for (ax, ay), (bx, by) in zip(q, q[1:]))
+
+    # Un seul à la fois (le plus « doublé » d'abord) : de deux voies côte à côte, l'une reste toujours.
+    for _ in range(60):
+        seen, tw = ends_of(out), _Twins(xy)
+        for i, w in enumerate(out):
+            tw.add(w, i)
+        worst = None
+        for i, w in enumerate(out):
+            loose = seen[w[0]] == {i} or seen[w[-1]] == {i}
+            if not loose and length(w) > OSM_LOOP_M:
+                continue
+            sh = tw.share(w, skip=i)
+            if sh >= (OSM_TWIN_LOOSE if loose else OSM_TWIN_LOOP) and (worst is None or sh > worst[0]):
+                worst = (sh, i)
+        if worst is None or len(out) == 1:
+            break
+        out = chain([w for i, w in enumerate(out) if i != worst[1]])
+    seen = ends_of(out)
+    cell = OSM_GAP_M
+    grid: dict = defaultdict(list)
+    for i, w in enumerate(out):
+        for p in w:
+            x, y = xy(p)
+            grid[(int(x // cell), int(y // cell))].append((i, p))
+    links, used = [], set()
+    for i, w in enumerate(out):
+        for end, prev in ((w[0], w[1] if len(w) > 1 else w[0]), (w[-1], w[-2] if len(w) > 1 else w[-1])):
+            if seen[end] != {i} or end in used:
+                continue
+            (x, y), (px, py) = xy(end), xy(prev)
+            n = math.hypot(x - px, y - py) or 1.0
+            ux, uy = (x - px) / n, (y - py) / n
+            best = None
+            for gx in (-1, 0, 1):
+                for gy in (-1, 0, 1):
+                    for j, q in grid.get((int(x // cell) + gx, int(y // cell) + gy), ()):
+                        if j == i:
+                            continue
+                        qx, qy = xy(q)
+                        d = math.hypot(qx - x, qy - y)
+                        cos = 1.0 if d < 1 else ((qx - x) * ux + (qy - y) * uy) / d
+                        score = d * (1 + 4 * (1 - cos))  # droit devant plutôt que juste à côté : pas de coude
+                        if d <= OSM_GAP_M and cos >= 0.7 and (best is None or score < best[0]):
+                            best = (score, q)
+            if best:
+                links.append([end, best[1]])
+                used |= {end, best[1]}
+    if links:
+        out = chain(out + links)
+    # les petits morceaux isolés, et les ergots (moins de OSM_SPUR_M, accrochés d'un seul côté) laissés aux aiguillages
+    for _ in range(3):
+        seen = ends_of(out)
+        keep = [w for i, w in enumerate(out)
+                if len(out) == 1 or not (seen[w[0]] == {i} and seen[w[-1]] == {i}) or length(w) >= OSM_SPECK_M]
+        keep = [w for w in keep if len(keep) == 1 or length(w) >= OSM_SPUR_M
+                or not any(sum(1 for v in keep if e in v) == 1 for e in (w[0], w[-1]))]
+        if len(keep) == len(out):
+            break
+        out = chain(keep)
+    return out
+
+
 def refine_line(ln: dict, osm: OsmIndex) -> Optional[list[list[Point]]]:
     """Les vraies voies d'une ligne (en traits continus), ou None si OpenStreetMap ne la suit pas bien."""
     old = [[tuple(p[:2]) for p in part] for part in ln.get("parts") or [] if len(part) >= 2]
@@ -483,28 +617,48 @@ def refine_line(ln: dict, osm: OsmIndex) -> Optional[list[list[Point]]]:
     xy = _xy(lat0)
     cell = OSM_NEAR_M / 2
     near_old = _grid(old, xy, cell)
-    seen, keep = set(), []
-    for r in cands:
-        for wid in r.get("w") or []:
-            k = str(wid)
-            if k in seen:
-                continue
-            seen.add(k)
+    ok_way: dict = {}
+
+    def near_way(k: str):
+        if k not in ok_way:
             w = osm.ways.get(k)
-            if not w or len(w) < 2:
-                continue
-            pts = [tuple(p) for p in w]
-            hits = sum(1 for p in pts if _near(p, near_old, xy, cell))
-            if hits >= 0.5 * len(pts):
-                keep.append(pts)
-    if not keep:
+            pts = [tuple(p) for p in w] if w and len(w) >= 2 else None
+            ok_way[k] = pts if pts and sum(1 for p in pts if _near(p, near_old, xy, cell)) >= 0.5 * len(pts) else None
+        return ok_way[k]
+
+    rels = []
+    for r in cands:
+        ws = list(dict.fromkeys(str(w) for w in r.get("w") or [] if near_way(str(w))))
+        if ws:
+            rels.append(ws)
+    if not rels:
         return None
     ccell = OSM_COVER_M / 2
-    new_grid = _grid(keep, xy, ccell)
     probe = _sample(old, xy)
-    if not probe or sum(1 for p in probe if _near(p, new_grid, xy, ccell)) < OSM_COVER * len(probe):
-        return None
-    return chain(keep)
+
+    def covers(keys) -> bool:
+        g = _grid([ok_way[k] for k in keys], xy, ccell)
+        return bool(probe) and sum(1 for p in probe if _near(p, g, xy, ccell)) >= OSM_COVER * len(probe)
+
+    # 16/12 (photo de Malo, jonction de Nanterre-Préfecture) : OpenStreetMap dessine une voie par sens, donc deux traits
+    # côte à côte qui laissaient de petits raccords de travers aux fourches. 19/12 : la plus grande relation d'abord, puis,
+    # des autres, seulement les voies qui ne longent pas ce qui est déjà pris (à OSM_TWIN_M près) : les branches et les
+    # tronçons propres à un sens restent, la voie d'en face disparaît. Ça marche aussi quand les relations sont des
+    # tronçons (RER C : Choisy → Dourdan, Pontoise → Champ de Mars…) qui ne partagent aucune voie entre eux.
+    rels.sort(key=len, reverse=True)
+    # On compare aux voies des relations DÉJÀ prises, pas à celles de la même relation : deux voies qui se suivent se
+    # touchent au bout, sans être l'une en face de l'autre. Et seulement aux voies PARALLÈLES : une ligne qui croise
+    # (Nanterre) ou une branche qui s'écarte reste.
+    one, before = [], _Twins(xy)
+    for ws in rels:
+        mine = [k for k in dict.fromkeys(ws) if k not in one and not (one and before.share(ok_way[k]) >= OSM_TWIN)]
+        for k in mine:
+            before.add(ok_way[k])
+        one += mine
+    if covers(one):
+        return _tidy([ok_way[k] for k in one], xy)
+    every = list(dict.fromkeys(k for ws in rels for k in ws))
+    return chain([ok_way[k] for k in every]) if covers(every) else None
 
 
 def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY) -> int:

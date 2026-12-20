@@ -9,12 +9,14 @@ import { useSyncExternalStore } from "react";
 
 export type TileOwner = "phone" | "screen";
 export type TileRect = { x: number; y: number; w: number; h: number };
-export type TileAction = "change" | "edit" | "remove";
+export type TileAction = "settings" | "change" | "edit" | "remove";
 /** Ce que la grille qui a le raccourci en main sait faire (appelé par la couche du dessus). */
 export type FocusApi = {
   render: () => React.ReactNode;
   radius: number;
   canRemove: boolean;
+  /** V14 (HOR-05) : « Régler » en tête du menu (la tuile Horaires : sa taille et sa gare) */
+  canSettings?: boolean;
   onAction: (a: TileAction) => void;
   sizeLabel: () => string;
   canStep: (d: -1 | 1) => boolean;

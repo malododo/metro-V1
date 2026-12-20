@@ -375,8 +375,8 @@ def test_osm_remplace_un_trace_grossier():
     lines = [{"id": "line:IDFM:C01679", "code": "T3b", "mode": "tram", "parts": [old]}]
     assert lines_mod.refine_osm(lines, osm) == 1
     parts = lines[0]["parts"]
-    assert lines[0]["osm"] and len(parts) == 2           # les deux voies jointes en un trait, l'autre sens à part
-    assert max(len(p) for p in parts) == 60               # 31 + 30 points, le point commun une seule fois
+    assert lines[0]["osm"] and len(parts) == 1           # un seul sens (l'autre voie n'est pas prise), en un trait
+    assert len(parts[0]) == 60                            # 31 + 30 points, le point commun une seule fois
     assert all(abs(x - 4.8) > 1 for p in parts for x, _ in p)
     tr = lines_mod.Traces(lines)
     assert len(tr.lines["line:IDFM:C01679"]["parts"]) == 1  # l'autre sens, déjà dessiné, n'est pas doublé
@@ -400,3 +400,41 @@ def test_osm_numero_de_metro():
     assert lines_mod.refine_osm(lines, osm) == 0
     lines = [{"id": "lille1", "code": "M1", "mode": "metro", "parts": [arc[::6]]}]
     assert lines_mod.refine_osm(lines, osm) == 1
+
+
+
+def test_osm_un_seul_sens_garde_les_branches():
+    """Une fourche : le tronc et deux branches dans un sens (deux relations qui partagent le tronc), l'autre sens sur
+    des voies à 4 m. On garde le tronc et les deux branches d'un seul sens, jamais les voies de l'autre sens."""
+    trunk = [[2.30 + 0.0005 * k, 48.89] for k in range(21)]              # ~730 m vers l'est
+    b1 = [[2.31 + 0.0005 * k, 48.89 + 0.0003 * k] for k in range(21)]   # branche nord-est
+    b2 = [[2.31 + 0.0005 * k, 48.89 - 0.0003 * k] for k in range(21)]   # branche sud-est
+    off = 0.00004
+    rt, rb1, rb2 = ([[x, y + off] for x, y in w] for w in (trunk, b1, b2))
+    osm = _osm([{"t": "train", "ref": "A", "w": [1, 2]}, {"t": "train", "ref": "A", "w": [1, 3]},
+                {"t": "train", "ref": "A", "w": [12, 11]}, {"t": "train", "ref": "A", "w": [13, 11]}],
+               {1: trunk, 2: b1, 3: b2, 11: rt[::-1], 12: rb1[::-1], 13: rb2[::-1]})
+    old = [[trunk[0], trunk[-1], b1[-1]], [trunk[-1], b2[-1]]]
+    lines = [{"id": "rer-a", "code": "A", "mode": "rer", "parts": old}]
+    assert lines_mod.refine_osm(lines, osm) == 1
+    pts = {tuple(p) for part in lines[0]["parts"] for p in part}
+    assert all(tuple(p) in pts for p in trunk + b1 + b2)
+    assert not any(tuple(p) in pts for p in rt + rb1 + rb2)
+
+
+def test_osm_troncons_sans_voie_commune():
+    """RER C (19/12) : OpenStreetMap découpe la ligne en tronçons (Choisy → Dourdan, Dourdan → Choisy, Pontoise → Champ
+    de Mars…) qui ne partagent aucune voie. On garde chaque tronçon une fois, sans la voie d'en face à 4 m."""
+    a = [[2.30 + 0.0005 * k, 48.89] for k in range(21)]                 # tronçon ouest
+    b = [a[-1]] + [[2.31 + 0.0005 * k, 48.89 + 0.0003 * k] for k in range(1, 21)]  # tronçon est, il part du bout de l'autre
+    off = 0.00004
+    ra, rb = ([[x, y + off] for x, y in w][::-1] for w in (a, b))
+    osm = _osm([{"t": "train", "ref": "C", "w": [1]}, {"t": "train", "ref": "C", "w": [11]},
+                {"t": "train", "ref": "C", "w": [2]}, {"t": "train", "ref": "C", "w": [12]}],
+               {1: a, 2: b, 11: ra, 12: rb})
+    lines = [{"id": "rer-c", "code": "C", "mode": "rer", "parts": [[a[0], a[-1], b[-1]]]}]
+    assert lines_mod.refine_osm(lines, osm) == 1
+    pts = {tuple(p) for part in lines[0]["parts"] for p in part}
+    assert all(tuple(p) in pts for p in a + b)
+    assert not any(tuple(p) in pts for p in ra + rb)
+    assert len(lines[0]["parts"]) == 1                    # les deux tronçons bout à bout en un seul trait

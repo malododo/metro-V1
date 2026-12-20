@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { GlassButton } from "@/src/components/GlassButton";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -93,9 +94,7 @@ export default function Search() {
   return (
     <View style={[s.page, { backgroundColor: g.page, paddingTop: insets.top }]} testID="search-page">
       <View style={s.bar}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={s.back} testID="search-back">
-          <Lucide name="chevron-left" size={26} color={colors.brandPrimary} />
-        </Pressable>
+        <GlassButton testID="search-back" icon="chevron-left" size={24} label={t("Retour")} onPress={() => router.back()} />
         <View style={[s.field, { backgroundColor: colors.surfaceTertiary }]}>
           <Lucide name="search" size={18} color={colors.muted} />
           <TextInput
@@ -263,7 +262,7 @@ function LineStationsSheet({ line, onPick, onClose }: { line: SearchLine | null;
 
 const useStyles = makeStyles((c) => ({
   page: { flex: 1 },
-  bar: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 8 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   back: { width: 34, height: 40, alignItems: "center", justifyContent: "center" },
   field: { flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 0 },

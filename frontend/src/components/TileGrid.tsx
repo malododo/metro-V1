@@ -51,6 +51,11 @@ export type TileGridProps<K extends string> = {
   onSize: (k: K, size: number) => void;
   /** V12.0.3 : la plus grande taille permise à ce raccourci (par défaut celle de la grille ; 3 = « Tout le long ») */
   maxSizeOf?: (k: K) => number;
+  /** V14 (HOR-05) : la grille selon les tailles (elle grandit avec ses grandes tuiles) ; par défaut `spec` */
+  specOf?: (sizeOf: (k: K) => number) => GridSpec;
+  /** V14 (HOR-05) : un raccourci qui a ses réglages (« Régler » dans son menu) */
+  canSettings?: (k: K) => boolean;
+  onSettings?: (k: K) => void;
   onRemove: (k: K) => void;
   onChange: (k: K) => void;
   onAdd: () => void;
@@ -94,7 +99,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   }, [savedSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const posRef = useRef<Pos<K> | undefined>(curPos);
   posRef.current = curPos;
-  const fits = (k: K, n: number) => (P.current.onPlace ? fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec, P.current.pos) : fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec));
+  // la grille pour des tailles données (V14 : elle grandit avec « Tout le long » et « Très grand »)
+  const specWith = (sz: (k: K) => number): GridSpec => (P.current.specOf ? P.current.specOf(sz) : P.current.spec);
+  const withSize = (k: K, n: number) => (x: K) => (x === k ? n : P.current.sizeOf(x));
+  const fits = (k: K, n: number) => (P.current.onPlace ? fitsAt(P.current.keys, P.current.sizeOf, k, n, specWith(withSize(k, n)), P.current.pos) : fitsAt(P.current.keys, P.current.sizeOf, k, n, specWith(withSize(k, n))));
   const [dragKey, setDragKey] = useState<K | null>(null);
   const [ghost, setGhost] = useState<{ k: K; size: number } | null>(null);
   // V13 (10/12, Malo : « ça grésille, résous vraiment le problème ») : pendant qu'on tire l'arc, la taille n'est PLUS
@@ -111,8 +119,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const psig = free_ && curPos ? JSON.stringify(curPos) : "";
   const sizeNow = (x: K) => (preview && preview.k === x ? preview.n : p.sizeOf(x));
   const sig = order.map((k) => `${k}:${sizeNow(k)}`).join("|") + psig;
-  const placed = useMemo(() => (free_ ? place(order, sizeNow, p.spec, curPos ?? {}) : pack(order, sizeNow, p.spec)).placed, [sig, p.spec, free_]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { cols, rows: maxRows } = p.spec;
+  const specSig = p.specOf ? JSON.stringify(p.specOf(sizeNow)) : JSON.stringify(p.spec);
+  const specNow: GridSpec = useMemo(() => JSON.parse(specSig), [specSig]);
+  const placed = useMemo(() => (free_ ? place(order, sizeNow, specNow, curPos ?? {}) : pack(order, sizeNow, specNow)).placed, [sig, specNow, free_]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { cols, rows: maxRows } = specNow;
   const cw = width ? (width - p.gapX * (cols - 1)) / cols : 0;
   // la largeur d'une colonne, toujours celle du moment (les gestes la lisent plus tard)
   const cwRef = useRef(cw);
@@ -123,7 +133,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     return { x: c * (k + g.gapX), y: r * (g.rowH + g.gapY), w: w * k + (w - 1) * g.gapX, h: h * g.rowH + (h - 1) * g.gapY };
   };
   const used = placed.reduce((n, x) => Math.max(n, x.r + x.h), 0);
-  const free = editing ? freeCells(placed, p.spec) : [];
+  const free = editing ? freeCells(placed, specNow) : [];
   // V12.5.9 (Malo) : sur Mon écran, « Ajouter » n'est plus une place de la grille (elle était à gauche) : un bouton au
   // centre, sous les raccourcis, à côté de « OK » (voir plus bas)
   const slots = editing && p.canAddMore && p.addSlots === "all" ? free : [];
@@ -142,7 +152,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const dragRef = useRef<{ k: K; start: Box; last: string; until: number; outside: boolean } | null>(null);
   const sizeRef = useRef<{ k: K; base: number } | null>(null);
   const boxOfKey = (k: K) => {
-    const pl = (P.current.onPlace ? place(orderRef.current, effOf, P.current.spec, posRef.current ?? {}) : pack(orderRef.current, effOf, P.current.spec)).placed.find((x) => x.k === k);
+    const sp = specWith(effOf);
+    const pl = (P.current.onPlace ? place(orderRef.current, effOf, sp, posRef.current ?? {}) : pack(orderRef.current, effOf, sp)).placed.find((x) => x.k === k);
     return pl ? boxOf(pl.c, pl.r, pl.w, pl.h) : null;
   };
   const measure = (k: K, then: (rect: Box, frame: Frame) => void) => {
@@ -156,7 +167,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const pend = useRef<{ want: number; k: K } | null>(null);
   const pendT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wantOf = (k: K, dx: number, dy: number, cur: number) =>
-    sizeFromDragH(sizeRef.current?.base ?? P.current.sizeOf(k), cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
+    sizeFromDragH(sizeRef.current?.base ?? P.current.sizeOf(k), cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, specWith(effOf), P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
   const applyWant = (k: K, want: number) => {
     if (want === effOf(k)) return;
     if (fits(k, want)) {
@@ -180,9 +191,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     render: () => P.current.render(k, P.current.sizeOf(k)),
     radius: P.current.radius,
     canRemove: P.current.canRemove,
+    canSettings: !!P.current.canSettings?.(k),
     onAction: (a) => {
       setTileFocus(null);
-      if (a === "change") P.current.onChange(k);
+      if (a === "settings") P.current.onSettings?.(k);
+      else if (a === "change") P.current.onChange(k);
       else if (a === "edit") startTileEdit(P.current.owner);
       else if (P.current.canRemove) P.current.onRemove(k);
     },
@@ -190,7 +203,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     bounds: () => {
       const g = P.current;
       const dims = (size: number) => {
-        const sp = spanOf(size, g.spec);
+        const sp = spanOf(size, specWith(withSize(k, size)));
         const w = sp.w * cwRef.current + (sp.w - 1) * g.gapX;
         const h = sp.h * g.rowH + (sp.h - 1) * g.gapY;
         const f = g.frameOf(size, w, h);
@@ -362,7 +375,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     setDragKey(k);
     setDragOrder(P.current.keys);
     if (P.current.onPlace) {
-      const now = posOf(place(P.current.keys, P.current.sizeOf, P.current.spec, P.current.pos ?? {}).placed);
+      const now = posOf(place(P.current.keys, P.current.sizeOf, specWith(P.current.sizeOf), P.current.pos ?? {}).placed);
       posRef.current = now;
       setDragPos(now);
     }
@@ -374,19 +387,20 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const g = P.current;
     const x = d.start.x + d.start.w / 2 + dx;
     const y = d.start.y + Math.min(d.start.h, g.rowH) / 2 + dy;
-    const h = g.spec.rows * g.rowH + (g.spec.rows - 1) * g.gapY;
+    const gs = specWith(g.sizeOf);
+    const h = gs.rows * g.rowH + (gs.rows - 1) * g.gapY;
     d.outside = y < -g.rowH * 0.8 || y > h + g.rowH * 0.8;
     if (d.outside || Date.now() < d.until) return;
     // V13 (point 11) : la place visée est celle sous le coin haut-gauche du raccourci tenu (un grand vise sa case d'en
     // haut à gauche), et il y reste
     const cell = g.onPlace
-      ? cellAt(d.start.x + dx + cwRef.current / 2, d.start.y + dy + g.rowH / 2, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec)
-      : cellAt(x, y, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec);
+      ? cellAt(d.start.x + dx + cwRef.current / 2, d.start.y + dy + g.rowH / 2, cwRef.current, g.rowH, g.gapX, g.gapY, gs)
+      : cellAt(x, y, cwRef.current, g.rowH, g.gapX, g.gapY, gs);
     const key = `${cell.c},${cell.r}`;
     if (key === d.last) return;
     d.last = key;
     if (g.onPlace) {
-      const np = moveTo(g.keys, g.sizeOf, g.spec, posRef.current, k, cell);
+      const np = moveTo(g.keys, g.sizeOf, gs, posRef.current, k, cell);
       if (!np) return;
       haptic("select");
       d.until = Date.now() + 120;
@@ -394,7 +408,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       setDragPos(np);
       return;
     }
-    const next = moveOver(orderRef.current, g.sizeOf, k, cell, g.spec);
+    const next = moveOver(orderRef.current, g.sizeOf, k, cell, gs);
     if (!next) return;
     haptic("select");
     d.until = Date.now() + 220;
@@ -406,7 +420,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     if (!d || d.k !== k) return;
     const final = d.outside ? P.current.keys : orderRef.current;
     const finalPos = d.outside ? P.current.pos : posRef.current;
-    const pl = (P.current.onPlace ? place(final, P.current.sizeOf, P.current.spec, finalPos ?? {}) : pack(final, P.current.sizeOf, P.current.spec)).placed.find((x) => x.k === k);
+    const fs = specWith(P.current.sizeOf);
+    const pl = (P.current.onPlace ? place(final, P.current.sizeOf, fs, finalPos ?? {}) : pack(final, P.current.sizeOf, fs)).placed.find((x) => x.k === k);
     const sv = svs.current[k];
     if (pl && sv) {
       const b = boxOf(pl.c, pl.r, pl.w, pl.h);
@@ -544,7 +559,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         : null}
       {width && ghost && ghostPl
         ? (() => {
-            const g = pack(order, (x) => (x === ghost.k ? ghost.size : p.sizeOf(x)), { ...p.spec, rows: p.spec.rows + 2 }).placed.find((x) => x.k === ghost.k);
+            const g = pack(order, (x) => (x === ghost.k ? ghost.size : p.sizeOf(x)), { ...specNow, rows: specNow.rows + 4 }).placed.find((x) => x.k === ghost.k);
             const b = boxOf(ghostPl.c, ghostPl.r, g?.w ?? ghostPl.w, g?.h ?? ghostPl.h);
             const f = p.frameOf(ghost.size, Math.min(b.w, width - b.x), b.h);
             return <View pointerEvents="none" testID={`${p.testID}-noroom`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2.5, borderStyle: "dashed", borderColor: "#FF3B30", backgroundColor: "rgba(255,59,48,0.08)", zIndex: 40 }]} />;

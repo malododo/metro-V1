@@ -1,58 +1,101 @@
-// Horaires › une grande gare (V11, D17 · C05 · C06, maquettes « gare-v11 » et « gare-v11-arr ») : un onglet Départs /
-// Arrivées ; chaque ligne : l'heure, la destination (ou « de » la provenance), dessous le train en petit et un état à
-// part (À l'heure, +10 min · 19:26, Supprimé), à droite la voie quand la gare l'annonce, sinon « voie ? ».
+// Horaires › une gare. V14 (HOR-02, maquettes F2 et F2b validées le 20/12) : les trains tout de suite, dans une liste
+// qu'on fait défiler (sans bouton « Afficher plus ») ; l'heure, la destination et la voie alignées en colonnes, sous
+// leurs titres ; dessous, la pastille du train et son état (À l'heure, +10 min · 19:26, Supprimé). Une seule pilule
+// « Départs | Arrivées » ; le filtre des trains dans une bulle ronde en haut à droite (Tous les trains, RER et
+// Transilien, TER et grandes lignes). En bas, le métro et les bus de la gare (leurs prochains passages, F3).
 // Un état inconnu ne devient jamais une heure. Données : /gares/board (SNCF en direct, ou CFF en Suisse).
-import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+// V14 (HOR-03) : la gare se retrouve aussi par la position de la station ; un échec dit pourquoi, avec « Réessayer ».
+import Lucide from "@react-native-vector-icons/lucide";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { api } from "@/src/api";
-import { SubPage, useGrouped } from "@/src/components/IosList";
+import type { Line } from "@/src/api";
+import { GlassButton } from "@/src/components/GlassButton";
+import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
+import { SmallBadge } from "@/src/components/SmallBadge";
 import { Text } from "@/src/components/TText";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { addMinutes, Board, sortLines, TrainFilter, trainLine, useGareBoard } from "@/src/trains";
 
-type Board = "departs" | "arrivees";
-type Row = { time: string; type: string; number: string; dest: string; platform: string; hint?: string; delay: number; cancelled: boolean };
-type Resp = { id: string; board: Board; rows: Row[]; demo: boolean; source: string; updated: string };
-
-const addMin = (hm: string, d: number) => {
-  const [h, m] = hm.split(":").map(Number);
-  const x = (h * 60 + m + d + 1440) % 1440;
-  return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
-};
+type StationParam = { id: string; name: string; lat?: number; lon?: number; lines?: Line[] };
+// les colonnes : la même largeur pour les titres et pour chaque train (sinon rien ne tombe pile sous son titre)
+const TIME_W = 58;
+const GAP = 12;
+const VOIE_W = 48;
+const FILTERS: { value: TrainFilter; label: string }[] = [
+  { value: "tous", label: "Tous les trains" },
+  { value: "rer", label: "RER et Transilien" },
+  { value: "grandes", label: "TER et grandes lignes" },
+];
 
 export default function GarePage() {
-  const { id: idParam, name, board: b0 } = useLocalSearchParams<{ id?: string; name?: string; board?: Board }>();
+  const { id: idParam, name, board: b0, station: stParam } = useLocalSearchParams<{ id?: string; name?: string; board?: Board; station?: string }>();
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
+  const router = useRouter();
+  const station = useMemo(() => {
+    try {
+      return stParam ? (JSON.parse(stParam) as StationParam) : null;
+    } catch {
+      return null;
+    }
+  }, [stParam]);
   const [board, setBoard] = useState<Board>(b0 === "arrivees" ? "arrivees" : "departs");
-  // V13 (09/12) : tous les trains, les grandes lignes ou les RER et Transilien
-  const [trains, setTrains] = useState<"tous" | "grandes" | "rer">("tous");
-  // la gare par son nom quand on vient d'une station (Horaires › la station) : la grande gare du même nom
-  const found = useQuery({
-    queryKey: ["gare-id", name ?? ""],
-    enabled: !idParam && !!name,
-    queryFn: () => api<{ gares: { id: string; name: string }[] }>(`/gares?q=${encodeURIComponent(name ?? "")}`),
-    staleTime: 86400000,
-  });
-  const id = idParam ?? found.data?.gares?.[0]?.id;
-  const q = useQuery({
-    queryKey: ["gare-board", id ?? "", board, trains],
-    enabled: !!id,
-    queryFn: () => api<Resp>(`/gares/board?id=${encodeURIComponent(id!)}&board=${board}&trains=${trains}`, { timeout: 30000 }),
-    refetchInterval: 60000,
-  });
+  const [trains, setTrains] = useState<TrainFilter>("tous");
+  const gb = useGareBoard(name ?? station?.name, { id: idParam, at: station, board, trains });
   const green = scheme === "dark" ? "#30D158" : "#1F9D47";
   const orange = scheme === "dark" ? "#FF9F0A" : "#C2410C";
-  const rows = q.data?.rows ?? [];
   const arr = board === "arrivees";
+  const rows = gb.rows;
+  const title = name ?? station?.name ?? t("Gare");
+  // le filtre : une bulle en haut à droite, son menu juste dessous (seulement pour les gares SNCF, qui le permettent)
+  const fRef = useRef<any>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const canFilter = !!gb.id?.startsWith("sncf:");
+  const filter = canFilter ? (
+    <View ref={fRef} collapsable={false}>
+      <GlassButton
+        testID="gare-filter"
+        icon="list-filter"
+        label={`${t("Filtrer les trains")} · ${t(FILTERS.find((f) => f.value === trains)!.label)}`}
+        tint={trains !== "tous" ? colors.brandPrimary : undefined}
+        onPress={() => fRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAnchor({ x, y, w, h }))}
+      />
+      <PopMenu
+        anchor={anchor}
+        options={FILTERS}
+        value={trains}
+        testID="gare-filter-menu"
+        onClose={() => setAnchor(null)}
+        onSelect={(v) => {
+          setAnchor(null);
+          setTrains(v);
+        }}
+      />
+    </View>
+  ) : undefined;
+  // les lignes de la gare : les trains sous le titre, puis le métro, le tram et les bus en bas de la page
+  const lines = sortLines((station?.lines ?? []).map((l) => ({ line: l }))).map((x) => x.line);
+  const heavy = lines.filter((l) => l.mode !== "bus");
+  const others = lines.filter((l) => l.mode !== "rer" && l.mode !== "train");
+  const buses = others.filter((l) => l.mode === "bus").length;
+  const openPassages = () =>
+    station && router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: station.id, name: station.name, lat: station.lat, lon: station.lon }))}&via=gare` as any);
+
   return (
-    <SubPage title={name ?? t("Gare")} back="Horaires" testID="gare-board">
-      <View style={{ marginTop: 14 }}>
+    <SubPage title={title} back="Horaires" testID="gare-board" right={filter}>
+      {heavy.length ? (
+        <View style={s.badges} testID="gare-lines">
+          {heavy.slice(0, 10).map((l) => (
+            <SmallBadge key={l.id} line={l} size={22} />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ marginTop: 16 }}>
         <Segmented
           testID="gare-tab"
           value={board}
@@ -62,91 +105,118 @@ export default function GarePage() {
             { value: "arrivees" as const, label: t("Arrivées") },
           ]}
         />
-        {id?.startsWith("sncf:") ? (
-          <View style={{ marginTop: 10 }}>
-            <Segmented
-              testID="gare-trains"
-              value={trains}
-              onChange={setTrains}
-              options={[
-                { value: "tous" as const, label: t("Tous") },
-                { value: "grandes" as const, label: t("Grandes lignes") },
-                { value: "rer" as const, label: t("RER") },
-              ]}
-            />
-          </View>
-        ) : null}
       </View>
       <View style={s.head}>
-        <Text style={s.headText}>{t(arr ? "Heure · Provenance" : "Heure · Destination")}</Text>
-        <Text style={s.headText}>{t("Voie")}</Text>
+        <Text style={[s.headText, { width: TIME_W }]}>{t("Heure")}</Text>
+        <Text style={[s.headText, { flex: 1, marginLeft: GAP }]} numberOfLines={1}>{t(arr ? "Provenance" : "Destination")}</Text>
+        <Text style={[s.headText, { width: VOIE_W, textAlign: "center" }]}>{t("Voie")}</Text>
       </View>
-      {q.isLoading || (!id && found.isLoading) ? (
+      {gb.loading ? (
         <View style={s.wait}>
           <ActivityIndicator color={colors.muted} />
         </View>
       ) : null}
-      {(q.isError || (!id && !found.isLoading)) && !rows.length ? <Text style={s.foot}>{t("Tableau indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+      {!gb.loading && gb.why && !rows.length ? (
+        <View style={[s.card, s.fail, { backgroundColor: g.card }]} testID="gare-fail">
+          <Text style={s.failText}>
+            {t(gb.why === "notfound" ? "Pas de tableau des trains pour cette gare : la SNCF ne la connaît pas sous ce nom." : "Le tableau de la gare ne répond pas pour l’instant.")}
+          </Text>
+          <Pressable testID="gare-retry" onPress={() => gb.refetch()} hitSlop={8} style={({ pressed }) => [s.retry, pressed && { opacity: 0.6 }]}>
+            <Text style={[s.retryText, { color: colors.brandPrimary }]}>{t("Réessayer")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {rows.length ? (
         <View style={[s.card, { backgroundColor: g.card }]} testID="gare-rows">
           {rows.map((r, i) => {
             const late = !r.cancelled && r.delay > 0;
-            const state = r.cancelled ? t("Supprimé") : late ? `+${r.delay} min · ${addMin(r.time, r.delay)}` : t("À l’heure");
+            const state = r.cancelled ? t("Supprimé") : late ? `+${r.delay} min · ${addMinutes(r.time, r.delay)}` : t("À l’heure");
             const tone = r.cancelled ? colors.error : late ? orange : green;
-            const train = [r.type, r.number].filter(Boolean).join(" ");
+            const tl = trainLine(r.type);
             return (
               <React.Fragment key={`${r.time}-${r.number}-${i}`}>
                 {i ? <View style={s.sep} /> : null}
                 <View style={s.row} testID={`gare-row-${i}`}>
                   <Text style={[s.time, r.cancelled && s.struck]}>{r.time}</Text>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={s.dest} numberOfLines={1}>
+                  <View style={{ flex: 1, minWidth: 0, marginLeft: GAP }}>
+                    <Text style={[s.dest, r.cancelled && s.struck]} numberOfLines={1}>
                       {arr ? `${t("de")} ${r.dest}` : r.dest}
                     </Text>
-                    <Text style={s.sub} numberOfLines={1}>
-                      {train ? `${train} · ` : ""}
-                      <Text style={{ color: tone }}>{state}</Text>
-                    </Text>
-                  </View>
-                  {r.platform ? (
-                    <View style={[s.voie, { borderColor: colors.onSurface }]}>
-                      <Text style={s.voieText}>{r.platform}</Text>
+                    <View style={s.subRow}>
+                      {tl ? <SmallBadge line={tl} size={17} /> : r.type ? <Text style={s.kind} numberOfLines={1}>{r.type}</Text> : null}
+                      <Text style={[s.state, { color: tone }]} numberOfLines={1}>{state}</Text>
                     </View>
-                  ) : (
-                    <Text style={s.voieUnknown}>{r.hint === "—" ? "—" : r.hint ? r.hint : t("voie ?")}</Text>
-                  )}
+                  </View>
+                  <View style={{ width: VOIE_W, alignItems: "center" }}>
+                    {r.platform ? (
+                      <View style={[s.voie, { borderColor: colors.onSurface }]}>
+                        <Text style={s.voieText} numberOfLines={1}>{r.platform}</Text>
+                      </View>
+                    ) : r.hint && r.hint !== "—" ? (
+                      <Text style={s.voieHint} numberOfLines={2}>{r.hint}</Text>
+                    ) : (
+                      <View style={[s.dash, { backgroundColor: colors.muted }]} accessibilityLabel={t("voie pas encore annoncée")} />
+                    )}
+                  </View>
                 </View>
               </React.Fragment>
             );
           })}
         </View>
-      ) : q.data && !q.isLoading ? (
+      ) : gb.data && !gb.loading ? (
         <Text style={s.foot}>{t(arr ? "Aucune arrivée dans les trois prochaines heures." : "Aucun départ dans les trois prochaines heures.")}</Text>
       ) : null}
-      {q.data ? (
+      {gb.data ? (
         <Text style={s.foot}>
-          {q.data.demo
-            ? t("Démonstration : la gare ne répond pas pour l’instant.")
-            : `${q.data.source} ${t("en direct")} · ${t("mis à jour à")} ${q.data.updated}. ${t("La voie s’affiche dès que la gare l’annonce.")}`}
+          {gb.data.demo ? t("Démonstration : la gare ne répond pas pour l’instant.") : `${gb.data.source} ${t("en direct")} · ${t("mis à jour à")} ${gb.data.updated}`}
         </Text>
+      ) : null}
+      {station && others.length ? (
+        <>
+          <Text style={s.group}>{t("Métro et bus de la gare")}</Text>
+          <Pressable testID="gare-passages" onPress={openPassages} style={({ pressed }) => [s.card, s.link, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+              <Text style={s.linkTitle}>{t("Prochains passages")}</Text>
+              <View style={s.linkBadges}>
+                {others.filter((l) => l.mode !== "bus").slice(0, 8).map((l) => (
+                  <SmallBadge key={l.id} line={l} size={20} />
+                ))}
+                {buses ? <Text style={s.kind}>{others.some((l) => l.mode !== "bus") ? t(`et ${buses} bus`) : t(`${buses} bus`)}</Text> : null}
+              </View>
+            </View>
+            <Lucide name="chevron-right" size={18} color={colors.border} />
+          </Pressable>
+        </>
       ) : null}
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { flexDirection: "row", justifyContent: "space-between", marginTop: 22, marginBottom: 8, paddingHorizontal: 4 },
-  headText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
+  head: { flexDirection: "row", alignItems: "flex-end", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
+  headText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   card: { borderRadius: 22, overflow: "hidden" },
   sep: { height: 1, marginLeft: 16, backgroundColor: c.divider },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, paddingRight: 16, minHeight: 62, paddingVertical: 8 },
-  time: { width: 64, fontFamily: fonts.bold, fontSize: 19, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 64, paddingVertical: 9 },
+  time: { width: TIME_W, fontFamily: fonts.bold, fontSize: 18, color: c.onSurface, fontVariant: ["tabular-nums"] },
   struck: { textDecorationLine: "line-through" },
   dest: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  sub: { marginTop: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  voie: { minWidth: 44, height: 26, paddingHorizontal: 8, borderRadius: 7, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  subRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  kind: { fontFamily: fonts.medium, fontSize: 13.5, color: c.muted },
+  state: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14 },
+  voie: { minWidth: 40, height: 28, paddingHorizontal: 7, borderRadius: 7, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   voieText: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
-  voieUnknown: { minWidth: 44, textAlign: "center", fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  voieHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 15, color: c.muted, textAlign: "center" },
+  dash: { width: 12, height: 2, borderRadius: 1, opacity: 0.6 },
   wait: { paddingVertical: 30, alignItems: "center" },
+  fail: { padding: 16, gap: 10 },
+  failText: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
+  retry: { alignSelf: "flex-start" },
+  retryText: { fontFamily: fonts.semibold, fontSize: 16 },
   foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  link: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
+  linkTitle: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
+  linkBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
 }));

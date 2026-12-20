@@ -24,13 +24,15 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
-import { FULL_KEY, GRAND_KEY, MAX_SHORTCUTS, POS_KEY, readPos, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY, writePos } from "@/src/shortcuts";
+import { FULL_KEY, GRAND_KEY, HUGE_KEY, MAX_SHORTCUTS, POS_KEY, readPos, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY, writePos } from "@/src/shortcuts";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TilePicker } from "@/src/components/TilePicker";
-import { canAddAt, PHONE_GRID, resizeAt } from "@/src/tileGrid";
+import { canAddAt, phoneGridFor, resizeAt } from "@/src/tileGrid";
+import { TimetableTileSheet } from "@/src/components/TimetableTileSheet";
+import { useTimetableTile } from "@/src/timetableTile";
 import { setTileAdd, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
 import { haptic } from "@/src/a11y";
 
@@ -93,9 +95,10 @@ export function minutesUntil(hm: string, now = new Date()) {
 export const PHONE_ROW_H = 76;
 export const PHONE_GAP_Y = 12;
 export const GRAND_H = PHONE_ROW_H + PHONE_GAP_Y + 50;
-const SIZE_NAMES = ["Petit · 1 place", "Large · 2 places", "Grand · 4 places", "Tout le long · 8 places"];
+const SIZE_NAMES = ["Petit · 1 place", "Large · 2 places", "Grand · 4 places", "Tout le long · 8 places", "Très grand · 16 places"];
 // V12.0.3 : seule la carte va « tout le long » (toute la largeur, deux rangées), comme sur la maquette
-const maxSizeOf = (k: ShortcutKey) => (k === "map" ? 3 : 2);
+// V14 (HOR-05) : la tuile Horaires aussi, et jusqu'à « Très grand » (toute la largeur, quatre rangées)
+const maxSizeOf = (k: ShortcutKey) => (k === "timetables" ? 4 : k === "map" ? 3 : 2);
 export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean; onToast?: (text: string, undo?: () => void) => void }) {
   const s = useStyles();
   const g = useGrouped();
@@ -110,6 +113,8 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const [labo] = useLabo();
   const trip = useActiveTrip();
   const account = useAccount();
+  // V14 (HOR-05) : la tuile Horaires (le tableau de ta gare) et sa feuille de réglage (A2)
+  const [ttSheet, setTtSheet] = useState(false);
   const [all, save] = useShortcuts();
   const [wideRaw, saveWide] = useStoredList(WIDE_KEY.phone, []);
   const wide = wideRaw as ShortcutKey[];
@@ -130,6 +135,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     f();
   };
   const [picker, setPicker] = useState<{ replace?: ShortcutKey } | null>(null);
+  const tt = useTimetableTile(m.device, keys.includes("timetables") || !!picker);
   const rest = SHORTCUTS.filter((x) => !keys.includes(x.key) && shortcutAvailable(x.key, labo));
   const choose = (k: ShortcutKey, size = 0) => {
     haptic("select");
@@ -138,16 +144,19 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     if (was) {
       // même place, même taille
       const sz = Math.min(sizeOf(was), maxSizeOf(k)); // un autre raccourci à la place de la carte « tout le long » : Grand
+      // la grille garde sa hauteur : un raccourci plus petit à la place d'un « Très grand » laisse ses voisins en place
       setKeys(keys.map((x) => (x === was ? k : x)));
       if (pos[was]) savePos({ ...pos, [k]: pos[was], [was]: undefined }); // V13 : le nouveau prend sa place
       saveWide(sz === 1 ? [...wide.filter((x) => x !== was && x !== k), k] : wide.filter((x) => x !== was && x !== k));
       saveGrand(sz === 2 ? [...grand.filter((x) => x !== was && x !== k), k] : grand.filter((x) => x !== was && x !== k));
       saveFull(sz === 3 ? [...full.filter((x) => x !== was && x !== k), k] : full.filter((x) => x !== was && x !== k));
+      saveHuge(sz === 4 ? [...huge.filter((x) => x !== was && x !== k), k] : huge.filter((x) => x !== was && x !== k));
     } else {
       setKeys([...keys, k]);
       saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
       saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
       saveFull(full.filter((x) => x !== k));
+      saveHuge(huge.filter((x) => x !== k));
     }
   };
   const openAdd = useCallback(() => setPicker({}), []);
@@ -156,7 +165,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const meta = shortcutMeta(k);
     switch (k) {
       case "timetables":
-        return { title: t(meta.short), onPress: () => go("/horaires?from=home") };
+        return { title: t(meta.short), onPress: () => go(tt.href) };
       case "home": {
         const place = m.device?.places?.find((p) => p.icon === "house") ?? m.device?.places?.[0];
         const a = place?.address ?? homeAddress(m.device);
@@ -199,21 +208,29 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const grand = grandRaw as ShortcutKey[];
   const [fullRaw, saveFull] = useStoredList(FULL_KEY, []);
   const full = fullRaw as ShortcutKey[];
+  const [hugeRaw, saveHuge] = useStoredList(HUGE_KEY, []);
+  const huge = hugeRaw as ShortcutKey[];
   // V13 (point 11) : la place posée à la main de chaque raccourci (cases vides comprises)
   const [posRaw, savePosRaw] = useStoredList(POS_KEY, []);
   const pos = readPos(posRaw) as Partial<Record<ShortcutKey, { c: number; r: number }>>;
   const savePos = (o: Partial<Record<ShortcutKey, { c: number; r: number }>>) => savePosRaw(writePos(o));
-  const sizeOf = (k: ShortcutKey): 0 | 1 | 2 | 3 => (full.includes(k) && k === "map" ? 3 : grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
+  const sizeOf = (k: ShortcutKey): 0 | 1 | 2 | 3 | 4 =>
+    huge.includes(k) && k === "timetables" ? 4 : full.includes(k) && (k === "map" || k === "timetables") ? 3 : grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0;
+  // V14 (HOR-05) : la grille grandit avec ses grandes tuiles (les autres raccourcis gardent leurs 8 places)
+  const gridFor = (sz: (k: ShortcutKey) => number) => phoneGridFor(keys.map(sz));
     // V11 suite n°2, point 1 (bug 7) et planche D : jamais un voisin retiré en douce ; la grille ne demande qu'une taille qui tient
-  const setSize = (k: ShortcutKey, size: 0 | 1 | 2 | 3) => {
+  const setSize = (k: ShortcutKey, size: 0 | 1 | 2 | 3 | 4) => {
     // V13 (point 11) : après un changement de taille, chacun garde la place où on le voit
     // V13 (09/12) : le raccourci agrandi reste où il est, ce sont les voisins qui se poussent
-    const next = resizeAt(keys, sizeOf, PHONE_GRID, pos, k, size);
-    if (!next) return;
+    if (size > maxSizeOf(k)) return false;
+    const next = resizeAt(keys, sizeOf, gridFor((x) => (x === k ? size : sizeOf(x))), pos, k, size);
+    if (!next) return false;
     savePos(next);
     saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
     saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
     saveFull(size === 3 ? [...full.filter((x) => x !== k), k] : full.filter((x) => x !== k));
+    saveHuge(size === 4 ? [...huge.filter((x) => x !== k), k] : huge.filter((x) => x !== k));
+    return true;
   };
   // ce qu'un raccourci agrandi dit tout de suite (maquette « Un raccourci agrandi montre plus », validée)
   const first = (v?.transit ?? []).find((e) => e.visible !== false && e.state === "ok" && e.minutes != null);
@@ -259,7 +276,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     };
   }, [wantHome, wantVelib, wantWidgets, homeAddr?.lat, homeAddr?.lon, tick]);
   // V11 suite n°2 : « + » n'existe que dans « Modifier l'accueil » (TileGrid) ; il reste une place pour un petit ?
-  const roomFor = (size: number) => canAddAt(keys, sizeOf, size, PHONE_GRID, "__new" as ShortcutKey, pos);
+  const roomFor = (size: number) => canAddAt(keys, sizeOf, size, gridFor(sizeOf), "__new" as ShortcutKey, pos);
   useEffect(() => {
     if (editing) setTileAdd(openAdd, roomFor(0) && rest.length > 0);
   }, [editing, keys.join("|"), wide.join("|"), grand.join("|"), posRaw.join("|"), rest.length, openAdd]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -279,6 +296,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     mapAt: (m.device?.places?.[0]?.address ?? homeAddress(m.device)) || null,
     mapLabel: first?.station,
     cell: cw,
+    tt: tt.data,
   };
   // V14 (point 8) : le dessin suit la taille VISÉE sous le doigt (celle que la grille passe pendant le geste), pas la
   // taille enregistrée (qui ne change qu'au lâcher) : avant, le raccourci gardait son ancien dessin, recadré, jusqu'au lâcher
@@ -299,12 +317,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   };
   const remove = (k: ShortcutKey) => {
     if (keys.length <= 1) return;
-    const before = { keys, wide, grand };
+    const before = { keys, wide, grand, full, huge };
     setKeys(keys.filter((x) => x !== k));
     onToast?.(`${t(shortcutMeta(k).short)} ${t("retiré")}`, () => {
       save([...before.keys, ...all.filter((x) => !shortcutAvailable(x, labo))]);
       saveWide(before.wide);
       saveGrand(before.grand);
+      saveFull(before.full);
+      saveHuge(before.huge);
     });
   };
   const items = rest.length || picker ? SHORTCUTS.filter((x) => shortcutAvailable(x.key, labo)).map((x) => ({ key: x.key, label: x.short, icon: x.icon, tint: x.tint })) : [];
@@ -314,7 +334,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
       <TileGrid
         owner="phone"
         keys={keys}
-        spec={PHONE_GRID}
+        spec={gridFor(sizeOf)}
+        specOf={gridFor}
+        canSettings={(k) => k === "timetables"}
+        onSettings={() => setTtSheet(true)}
         rowH={cw}
         gapX={10}
         gapY={10}
@@ -325,7 +348,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         onOrder={setKeys}
         pos={pos}
         onPlace={savePos}
-        onSize={(k, n) => setSize(k, n as 0 | 1 | 2 | 3)}
+        onSize={(k, n) => void setSize(k, n as 0 | 1 | 2 | 3 | 4)}
         maxSizeOf={maxSizeOf}
         onRemove={remove}
         onChange={(k) => setPicker({ replace: k })}
@@ -337,6 +360,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         testID={testID}
       />
       </View>
+      <TimetableTileSheet
+        visible={ttSheet}
+        onClose={() => setTtSheet(false)}
+        size={sizeOf("timetables")}
+        onSize={(n) => setSize("timetables", n)}
+        data={tdata}
+        cell={cw}
+      />
       <TilePicker
         visible={!!picker}
         mode={picker?.replace ? "change" : "add"}

@@ -2,7 +2,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +11,7 @@ import RA, { FadeIn, FadeOutLeft, LayoutAnimationConfig, LinearTransition } from
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { DUR, EASE } from "@/src/motion";
 import { stillFrame } from "@/src/motion";
+import { GlassButton } from "@/src/components/GlassButton";
 import { OfflineStrip } from "@/src/components/OfflineStrip";
 import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
@@ -434,27 +436,21 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
     let n = 0;
     return { born: Date.now(), next: () => n++ };
   });
+  // V14 (NAV-03, maquettes 14 à 16) : l'en-tête d'iOS 26 et 27. En haut de page : une bulle ronde (le chevron seul) et le
+  // grand titre dans la page. En descendant, le grand titre passe sous le haut de l'écran et revient en petit, centré ;
+  // ce qui passe sous le haut s'efface en dégradé jusqu'au fond de la page (un fondu, pas de trait). La page défile
+  // donc SOUS l'en-tête (posé par-dessus), et commence juste en dessous.
+  const navTop = insets.top;
+  const bandH = navTop + NAV_H + 26;
   return (
     <ScrollLock.Provider value={setLocked}>
     <Cascade.Provider value={cascade}>
-    <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID} onLayout={lift.onLayout}>
-      <View style={s.nav}>
-        <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
-          <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
-          <Text style={s.backText} numberOfLines={1}>
-            {t(back)}
-          </Text>
-        </Pressable>
-        <Animated.Text style={[s.navTitle, { opacity: fixedTitle ? 1 : small }]} numberOfLines={1} pointerEvents="none">
-          {t(title)}
-        </Animated.Text>
-        {right ? <View style={s.navRight}>{right}</View> : null}
-        <Animated.View style={[s.navLine, { opacity: small }]} />
-      </View>
+    <View style={{ flex: 1, backgroundColor: g.page }} testID={testID} onLayout={lift.onLayout}>
       <Animated.ScrollView
         scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb }}
+        contentContainerStyle={{ paddingTop: navTop + NAV_H, paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb }}
+        scrollIndicatorInsets={{ top: NAV_H }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
@@ -476,10 +472,35 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
         </Animated.View>
       </Animated.ScrollView>
       {footer ?? null}
+      {/* le haut, par-dessus la page : le fondu (seulement une fois qu'on descend, ou toujours si le titre est fixe), puis la barre */}
+      <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: bandH }}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fixedTitle ? 1 : small }]}>
+          <LinearGradient colors={[g.page, g.page, fadeTo(g.page)]} locations={[0, (navTop + NAV_H - 6) / bandH, 1]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+        <View style={[s.nav, { marginTop: navTop }]} pointerEvents="box-none">
+          <GlassButton
+            testID="subpage-back"
+            icon="chevron-left"
+            size={24}
+            label={`${t("Retour")} · ${t(back)}`}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))}
+          />
+          <Animated.Text style={[s.navTitle, { opacity: fixedTitle ? 1 : small }]} numberOfLines={1} pointerEvents="none">
+            {t(title)}
+          </Animated.Text>
+          {right ? <View style={s.navRight}>{right}</View> : null}
+        </View>
+      </View>
     </View>
     </Cascade.Provider>
     </ScrollLock.Provider>
   );
+}
+
+const NAV_H = 56;
+/** La couleur de la page, transparente (le bas du fondu) ; une couleur qui n'est pas en #RRGGBB : transparent. */
+function fadeTo(c: string) {
+  return /^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : "rgba(0,0,0,0)";
 }
 
 const useStyles = makeStyles((c) => ({
@@ -501,12 +522,10 @@ const useStyles = makeStyles((c) => ({
   menuItem: { paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
   menuLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   menuSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  nav: { height: 44, justifyContent: "center" },
-  navTitle: { position: "absolute", left: 96, right: 96, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  // V14 (NAV-03) : la bulle à 16 points du bord ; le petit titre centré entre les bulles
+  nav: { height: NAV_H, paddingHorizontal: 16, flexDirection: "row", alignItems: "center" },
+  navTitle: { position: "absolute", left: 72, right: 72, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   navRight: { position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" },
-  navLine: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: c.divider },
-  back: { height: 44, maxWidth: 140, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
-  backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
   // V14 (inventaire 5) : le titre d'une partie (« Réveils ») est un petit titre gris comme celui d'un groupe (« Son »),
   // son action à droite sur la même ligne ; la partie colle à son titre comme les lignes d'un groupe
   partHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 30, marginBottom: -16 },

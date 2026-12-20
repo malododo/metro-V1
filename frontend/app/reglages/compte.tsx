@@ -3,9 +3,9 @@
 // 10.0 : un bandeau clair tant que l'adresse n'est pas confirmée (et l'heure du dernier mail), l'état de chaque écran
 // (à jour, hors ligne depuis…), et la sauvegarde : automatique, exportée dans un fichier, restaurée après vérification.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { ApiError, PinError, ScreenState, switchDevice, useDevice, useScreenStates } from "@/src/api";
@@ -46,18 +46,52 @@ function OrganizerGroup() {
 }
 
 export default function AccountPage() {
-  const { data: acc, isLoading } = useAccount();
-  const { vue } = useLocalSearchParams<{ vue?: string }>();
-  if (vue === "sauvegarde") return <SubPage title="Sauvegarde" back="Compte" testID="settings-account-backup">{acc ? <BackupPage acc={acc} /> : null}</SubPage>;
-  if (vue === "securite") return <SubPage title="Mot de passe et appareils" back="Compte" testID="settings-account-security">{acc ? <SecurityPage /> : null}</SubPage>;
-  if (vue === "partages") return <SubPage title="Partagés avec moi" back="Compte" testID="settings-account-shared">{acc ? <SharedPage acc={acc} /> : null}</SubPage>;
+  const { data: acc, isLoading, isError, refetch, isFetching } = useAccount();
+  const { vue, mode } = useLocalSearchParams<{ vue?: string; mode?: string }>();
+  const router = useRouter();
+  // V14 (AUTH-03, maquettes A et B du 19/12) : jamais de page blanche. Pendant la lecture du compte : un indicateur ;
+  // serveur injoignable : « Compte injoignable » et Réessayer (le jeton est gardé, ce n'est pas une déconnexion) ;
+  // une sous-page sans compte renvoie à Compte (le formulaire).
+  const state = isLoading ? <AccountWait /> : isError && !acc ? <AccountDown busy={isFetching} retry={() => refetch()} /> : null;
+  const sub = (title: string, testID: string, page: (a: Account) => ReactNode) => (
+    state ? <SubPage title={title} back="Compte" testID={testID}>{state}</SubPage>
+      : acc ? <SubPage title={title} back="Compte" testID={testID}>{page(acc)}</SubPage>
+        : <Redirect href="/reglages/compte" />
+  );
+  if (vue === "sauvegarde") return sub("Sauvegarde", "settings-account-backup", (a) => <BackupPage acc={a} />);
+  if (vue === "securite") return sub("Mot de passe et appareils", "settings-account-security", () => <SecurityPage />);
+  if (vue === "partages") return sub("Partagés avec moi", "settings-account-shared", (a) => <SharedPage acc={a} />);
   // V12 (point 32, idée B) : « Moi » (photo, nom, anniversaire, ville, pas, couleur du rond) et l'adresse e-mail
-  if (vue === "moi") return <SubPage title="Moi" back="Compte" testID="settings-account-me">{acc ? <MePage /> : null}</SubPage>;
-  if (vue === "email") return <SubPage title="Adresse e-mail" back="Compte" testID="settings-account-email">{acc ? <EmailPage acc={acc} /> : null}</SubPage>;
+  if (vue === "moi") return sub("Moi", "settings-account-me", () => <MePage />);
+  if (vue === "email") return sub("Adresse e-mail", "settings-account-email", (a) => <EmailPage acc={a} />);
+  // V14 (AUTH-02) : « J'ai déjà un compte » sur Bienvenue : la connexion d'abord, puis l'accueil du dernier écran
+  const fromWelcome = mode === "connexion";
   return (
-    <SubPage title="Compte" testID="settings-account">
-      {isLoading ? null : acc ? <Profile /> : <AccountForm />}
+    <SubPage title="Compte" back={fromWelcome ? "Retour" : undefined} testID="settings-account">
+      {state ?? (acc ? <Profile /> : fromWelcome ? <AccountForm start="login" onDone={() => router.replace("/")} /> : <AccountForm />)}
     </SubPage>
+  );
+}
+
+function AccountWait() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ paddingTop: 280, alignItems: "center" }} testID="account-loading">
+      <ActivityIndicator color={colors.muted} />
+    </View>
+  );
+}
+
+function AccountDown({ retry }: { retry: () => void; busy?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ paddingTop: 230 }} testID="account-down">
+      <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: colors.onSurface, textAlign: "center" }}>Compte injoignable</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, textAlign: "center", marginTop: 8, marginBottom: 28 }}>Pas de réseau pour l’instant.</Text>
+      <Group>
+        <Row testID="account-retry" label="Réessayer" accent center chevron={false} onPress={retry} />
+      </Group>
+    </View>
   );
 }
 

@@ -27,6 +27,7 @@ import httpx
 
 import crashes
 import geo
+from garename import gare_rank  # V14 (HOR-03) : la gare au nom exact d'abord
 import guard
 import realtime
 import stopsdump
@@ -2563,8 +2564,48 @@ def gare_kinds(gid: str) -> str:
     return " · ".join(kinds[:4])
 
 
+# V14 (HOR-03, 20/12) : toutes les gares de voyageurs (code UIC, position), pour les gares du RER et du Transilien qui
+# ne sont pas dans le fichier national des trains (garelist.py). Gardée sur le disque, relue chaque semaine ; une source
+# qui ne répond pas n'est redemandée qu'au bout de 30 min (la liste d'avant continue de servir).
+_GARELIST: dict = {"rows": [], "at": 0.0, "tried": 0.0, "lock": None}
+GARELIST_FILE = ROOT_DIR / "data" / "gares-voyageurs.json"
+
+
+async def garelist_rows() -> List[dict]:
+    import garelist
+    g = _GARELIST
+    now = time.time()
+    if not g["rows"] and GARELIST_FILE.exists():
+        try:
+            saved = json.loads(GARELIST_FILE.read_text())
+            g["rows"], g["at"] = saved.get("rows") or [], float(saved.get("at") or 0)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("liste des gares illisible : %s", e)
+    if (g["rows"] and now - g["at"] < 7 * 86400) or now - g["tried"] < 1800:
+        return g["rows"]
+    g["lock"] = g["lock"] or asyncio.Lock()
+    async with g["lock"]:
+        if (g["rows"] and time.time() - g["at"] < 7 * 86400) or time.time() - g["tried"] < 1800:
+            return g["rows"]
+        g["tried"] = time.time()
+        try:
+            async with httpx.AsyncClient(timeout=25, follow_redirects=True) as c:
+                r = await c.get(garelist.URL)
+            r.raise_for_status()
+            rows = garelist.parse_csv(r.text)
+            if len(rows) < 500:  # un fichier tronqué ou d'une autre forme : on garde l'ancien
+                raise ValueError(f"{len(rows)} gares seulement")
+            g["rows"], g["at"] = rows, time.time()
+            GARELIST_FILE.parent.mkdir(parents=True, exist_ok=True)
+            GARELIST_FILE.write_text(json.dumps({"at": g["at"], "rows": rows}))
+            logger.info("liste des gares : %d gares", len(rows))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("liste des gares (Gares & Connexions) : %s", e)
+    return g["rows"]
+
+
 @api_router.get("/gares")
-async def list_gares(q: str = ""):
+async def list_gares(q: str = Query("", max_length=80), lat: Optional[float] = Query(None, ge=-90, le=90), lon: Optional[float] = Query(None, ge=-180, le=180)):
     """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom.
     V11 suite, point 4 : jusqu'à 30 gares (dès 2 lettres), chacune avec ses trains."""
     qn = norm(q)
@@ -2586,6 +2627,26 @@ async def list_gares(q: str = ""):
                     out.append({"id": f"sncf:{sid}", "name": pl.get("name", "")})
         except Exception as e:  # noqa: BLE001
             logger.info("recherche de gare : %s", e)
+    # V14 (HOR-03, 20/12) : les gares du RER et du Transilien (absentes du fichier des trains) : toutes les gares de
+    # voyageurs. Avec la position de la station (lat, lon), sa gare à moins de 600 m passe en premier.
+    near_id = None
+    try:
+        import garelist
+        allg = await garelist_rows() if (len(qn) >= 2 or (lat is not None and lon is not None)) else []
+        if lat is not None and lon is not None and (ng := garelist.nearest(allg, lat, lon)):
+            near_id = f"sncf:{ng['uic']}"
+            out = [o for o in out if o["id"] != near_id]
+            out.insert(0, {"id": near_id, "name": ng["name"]})
+        if len(qn) >= 2:
+            for ng in garelist.search(allg, q, limit=20):
+                if not any(o["id"] == f"sncf:{ng['uic']}" for o in out):
+                    out.append({"id": f"sncf:{ng['uic']}", "name": ng["name"]})
+    except Exception as e:  # noqa: BLE001
+        logger.warning("recherche dans la liste des gares : %s", e)
+    # puis la gare au nom exact d'abord : la page d'une gare prend le premier résultat ; « Ermont - Eaubonne » (espaces
+    # autour du tiret, nom de la station) doit retrouver « Ermont-Eaubonne » avant une gare qui le contient
+    if qn:
+        out.sort(key=lambda o: (0 if o["id"] == near_id else 1, gare_rank(qn, str(o.get("name") or ""))))
     out = out[:30]
     for o in out:
         try:

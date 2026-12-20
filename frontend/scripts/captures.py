@@ -2615,6 +2615,116 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 shot(page, "v14p69-5-tout-effacer", "« Tout effacer » : la confirmation en bas de l'écran")
             page.close()
 
+    if want("v14hor"):
+        # V14, lot 4 bis (maquettes F1 à F3, A1 à A5, 14 à 16) : Fiches horaires, la page d'une gare et d'une station, la
+        # tuile Horaires de l'accueil dans ses tailles, son réglage, et l'en-tête des sous-pages façon iOS 27
+        import urllib.parse as _up4
+
+        def store(key, val):
+            return f"localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(json.dumps(val)))});\n"
+
+        L = lambda i, c, col, txt, m: {"id": i, "code": c, "color": col, "text_color": txt, "mode": m}
+        sl = {"id": "mock:gare:saint-lazare", "name": "Paris Saint-Lazare", "lat": 48.8763, "lon": 2.3253,
+              "lines": [L("t:J", "J", "#D5C900", "#000000", "train"), L("t:L", "L", "#CEADD2", "#000000", "train"),
+                        L("m:3", "3", "#9A9940", "#FFFFFF", "metro"), L("m:12", "12", "#007852", "#FFFFFF", "metro"),
+                        L("m:13", "13", "#98D4E2", "#000000", "metro"), L("m:14", "14", "#62259D", "#FFFFFF", "metro"),
+                        L("b:21", "21", "#888888", "#FFFFFF", "bus"), L("b:24", "24", "#888888", "#FFFFFF", "bus")]}
+        nation = {"id": "mock:rer:nation", "name": "Nation", "lat": 48.8483, "lon": 2.3958,
+                  "lines": [L("mock:line:A", "A", "#E3051C", "#FFFFFF", "rer"), L("m:2", "2", "#003CA6", "#FFFFFF", "metro")]}
+        mine = store("my_stations_v1", [sl, {"id": "mock:st:clichy", "name": "Place de Clichy", "lat": 48.8837, "lon": 2.3276,
+                                            "lines": [L("m:2", "2", "#003CA6", "#FFFFFF", "metro"), L("m:13", "13", "#98D4E2", "#000000", "metro")]}])
+
+        def ctx4(extra=""):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+            c.add_init_script(INIT + extra)
+            return c
+
+        def wheel(page, dy):
+            page.mouse.move(196, 500)
+            for _ in range(max(1, dy // 200)):
+                page.mouse.wheel(0, 200)
+                page.wait_for_timeout(50)
+            page.wait_for_timeout(900)
+
+        def press_long(page, test_id):
+            el = page.get_by_test_id(test_id).first
+            el.scroll_into_view_if_needed(timeout=4000)
+            b = el.bounding_box(timeout=4000)
+            page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(900)
+            page.mouse.up()
+            page.wait_for_timeout(900)
+
+        try:
+            c = ctx4(mine)
+            page = open_page(c, "/horaires", 6000)
+            shot(page, "v14hor-F1-fiches", "F1 · Fiches horaires : Lignes, puis Gares et stations (sans passages), « Ajouter une gare ou une station »")
+            if tap(page, "timetable-mine-add", 1200):
+                shot(page, "v14hor-F1-ajouter", "F1 · « Ajouter » : la recherche prête, « Touchez la gare ou la station à ajouter »")
+            page.close()
+            gare_url = "/gare?name=Paris%20Saint-Lazare&id=sncf%3A87384008&station=" + _up4.quote(json.dumps(sl))
+            page = open_page(c, gare_url, 9000)
+            shot(page, "v14hor-F2-gare", "F2 · Saint-Lazare : les trains tout de suite, heure · destination · voie en colonnes, une seule pilule, le filtre en bulle")
+            if tap(page, "gare-filter", 1200):
+                shot(page, "v14hor-F2b-filtre", "F2b · Le filtre : Tous les trains, RER et Transilien, TER et grandes lignes")
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(500)
+            page.close()
+            page = open_page(c, gare_url, 9000)
+            wheel(page, 1400)
+            shot(page, "v14hor-F2-bas", "F2 · en descendant : le petit titre en haut sur le fondu, puis « Métro et bus de la gare »")
+            page.close()
+            page = open_page(c, "/horaires?station=" + _up4.quote(json.dumps({k: nation[k] for k in ("id", "name", "lat", "lon")})), 9000)
+            shot(page, "v14hor-F3-station", "F3 · une station : les prochains passages, une carte par ligne, une ligne par direction")
+            page.close()
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14hor pages impossible : {e}"[:200])
+
+        # l'accueil : la tuile Horaires dans ses tailles (Moyen, Grand, Très grand), puis sans gare (la station)
+        base = store("phone_shortcuts_v1", ["timetables", "map", "weather", "alerts"]) + store("phone_shortcuts_wide_v1", ["alerts"]) \
+            + "localStorage.setItem('home_page', JSON.stringify('1'));\n"
+        for name, extra, note in (
+            ("v14hor-A1-moyen", mine + store("phone_shortcuts_grand_v1", ["timetables"]), "A1 · tuile Moyen : 3 trains de ta gare"),
+            ("v14hor-A3-grand", mine + store("phone_shortcuts_full_v1", ["timetables"]), "A3 · tuile Grand : toute la largeur, les autres tuiles dessous"),
+            ("v14hor-A4-tres-grand", mine + store("phone_shortcuts_huge_v1", ["timetables"]), "A4 · tuile Très grand : jusqu'à 8 trains"),
+            ("v14hor-A5-sans-gare", store("phone_shortcuts_grand_v1", ["timetables"]), "A5 · sans gare : la station de la première ligne suivie"),
+        ):
+            try:
+                c = ctx4(base + extra)
+                page = c.new_page()
+                page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
+                page.wait_for_timeout(8000)
+                el = page.get_by_test_id("phone-timetables").first
+                el.scroll_into_view_if_needed(timeout=5000)
+                page.wait_for_timeout(800)
+                shot(page, name, note)
+                if name == "v14hor-A1-moyen":
+                    press_long(page, "phone-timetables")
+                    shot(page, "v14hor-A2-menu", "A2 · appui long : « Régler » en tête du menu")
+                    if tap(page, "shortcut-menu-settings", 1500):
+                        shot(page, "v14hor-A2-reglage", "A2 · la feuille : la taille, l'aperçu, la gare")
+                c.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{name} impossible : {e}"[:200])
+
+        # NAV-03 : l'en-tête des sous-pages, en haut puis en descendant (maquettes 14 à 16)
+        for route, name, note in (
+            ("/departs", "v14hor-nav-mes-lieux", "14 · Mes lieux : la bulle ronde et le grand titre"),
+            ("/reglages/notifications", "v14hor-nav-notifications", "Notifications : la bulle ronde et le grand titre"),
+        ):
+            try:
+                c = ctx4()
+                page = open_page(c, route, 6000)
+                shot(page, name, note + " (en haut)")
+                wheel(page, 600)
+                shot(page, name + "-bas", note + " (en descendant : le petit titre centré, le fondu sans trait)")
+                c.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

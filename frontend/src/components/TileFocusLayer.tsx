@@ -18,12 +18,12 @@ import { closeTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 const MENU: { key: TileAction; label: string; icon: string; danger?: boolean }[] = [
+  { key: "settings", label: "Régler", icon: "sliders-horizontal" },
   { key: "change", label: "Changer", icon: "repeat" },
   { key: "edit", label: "Modifier l’accueil", icon: "square-pen" },
   { key: "remove", label: "Retirer", icon: "trash-2", danger: true },
 ];
 const MENU_W = 236;
-const MENU_H = 3 * 52 + 12;
 
 export function TileFocusLayer() {
   const { focus } = useTileEdit();
@@ -93,8 +93,10 @@ export function TileFocusLayer() {
   const f = focus.frame;
   const dark = scheme === "dark";
   const glass = dark ? "rgba(44,44,46,0.94)" : "rgba(248,248,251,0.95)";
-  const above = r.y + f.y - 14 - MENU_H > 40;
-  const menuTop = above ? r.y + f.y - 14 - MENU_H : r.y + f.y + f.h + 14;
+  const menu = MENU.filter((o) => o.key !== "settings" || !!api.canSettings);
+  const menuH = menu.length * 52 + 12;
+  const above = r.y + f.y - 14 - menuH > 40;
+  const menuTop = above ? r.y + f.y - 14 - menuH : r.y + f.y + f.h + 14;
   const menuLeft = Math.max(12, Math.min(r.x + f.x - 10, win.width - MENU_W - 12));
   const pillTop = r.y + f.y - 50 > 30 ? r.y + f.y - 50 : r.y + f.y + f.h + 12;
   const pillLeft = Math.max(12, Math.min(r.x + f.x + f.w / 2 - 95, win.width - 190 - 12));
@@ -114,7 +116,7 @@ export function TileFocusLayer() {
       ) : null}
       {focus.phase === "menu" ? (
         <Animated.View style={[st.menu, { left: menuLeft, top: menuTop, width: MENU_W, backgroundColor: glass, borderColor: dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.9)" }, menuStyle]} testID="shortcut-menu">
-          {MENU.map((o) => {
+          {menu.map((o) => {
             const off = o.key === "remove" && !api.canRemove;
             const c = o.danger ? "#FF3B30" : colors.onSurface;
             return (
