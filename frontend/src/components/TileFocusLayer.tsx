@@ -83,8 +83,9 @@ export function TileFocusLayer() {
       // 12/12 : le ressort de la vidéo, comme la case (TileGrid) : l'arc reste sur son coin pendant qu'elle s'étire
       gx.value = withSpring(goal.x, RESIZE_SPRING);
       gy.value = withSpring(goal.y, RESIZE_SPRING);
-      gw.value = withSpring(goal.w, RESIZE_SPRING);
-      gh.value = withSpring(goal.h, RESIZE_SPRING);
+      // V14 (20/12) : la tuile qui rapetisse prend sa taille tout de suite (TileGrid) ; l'arc aussi, pour rester sur son coin
+      gw.value = goal.w < gw.value - 0.5 ? goal.w : withSpring(goal.w, RESIZE_SPRING);
+      gh.value = goal.h < gh.value - 0.5 ? goal.h : withSpring(goal.h, RESIZE_SPRING);
     }
   }, [goal?.x, goal?.y, goal?.w, goal?.h, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
 

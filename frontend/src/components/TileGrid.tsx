@@ -157,12 +157,16 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const shownRows = Math.max(1, used, editing && p.addSlots === "all" ? maxRows : 0);
   const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
   const hv = useSharedValue(H);
+  // V14 (vidéo de Malo du 20/12, 18 h 36, 120 i/s : l'arc « se promène ») : tant qu'une tuile est en main (menu ou arc),
+  // la grille ne rapetisse pas. Sinon la page, plus courte, redescendait pendant le geste : la tuile, et donc son coin,
+  // bougeait sous l'arc, qui courait après. Elle rapetisse quand on a fini.
+  const keepTall = !!focus;
   useEffect(() => {
-    // V14 (BUG-20C, vidéo de Malo du 20/12) : la grille s'agrandit tout de suite (avant, les tuiles qui descendaient
-    // passaient par-dessus « Personnaliser cette page » pendant 0,25 s) ; elle rapetisse avec le même ressort que les
-    // tuiles, qui ne la dépassent donc jamais
+    if (keepTall && H < hv.value) return;
+    // la grille s'agrandit tout de suite (sinon les tuiles qui descendent passent par-dessus « Personnaliser cette
+    // page ») ; elle rapetisse avec le même ressort que les tuiles, qui ne la dépassent donc jamais
     hv.value = reduceMotionNow() || H > hv.value ? H : move(H);
-  }, [H, hv]);
+  }, [H, hv, keepTall]);
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
   // la place du raccourci tenu, en coordonnées de la fenêtre (pour la couche du dessus)
@@ -676,14 +680,16 @@ function GridTile<K extends string>(p: {
   if (changed) {
     // pendant le rendu (pas dans un effet) : aucune image ne part sans l'ancien dessin
     setSeen({ w: p.box.w, h: p.box.h });
-    const shrinks = p.box.w < seen.w - 0.5 || p.box.h < seen.h - 0.5;
-    if (shrinks && !reduceMotionNow()) setOld({ node: lastKids.current, w: seen.w, h: seen.h, id: ++oldId.current });
-    else if (old) setOld(null);
+    // V14 (même vidéo) : en rapetissant, l'ancien dessin, découpé mais encore grand, passait sous les voisins qui
+    // arrivaient : tout se chevauchait. La tuile prend maintenant sa petite taille tout de suite ; seuls les voisins
+    // glissent dans la place libérée. En grandissant, la découpe s'ouvre sur le nouveau dessin, comme avant.
+    if (old) setOld(null);
   }
   const dropOld = (id: number) => setOld((o) => (o && o.id === id ? null : o));
   useEffect(() => {
     const id = oldId.current;
-    if (reduceMotionNow()) {
+    const grows = p.box.w > aw.value + 0.5 || p.box.h > ah.value + 0.5;
+    if (reduceMotionNow() || !grows) {
       aw.value = p.box.w;
       ah.value = p.box.h;
       return;
