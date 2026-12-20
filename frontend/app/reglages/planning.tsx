@@ -5,12 +5,12 @@
 // Ce qui était aussi dans « Veille et nuit » : le fond noir, le capteur de lumière, l'écran allumé et la pause sont
 // dans Réglages de l'écran › Écran ; l'absence (voyage) en bas de Mes lieux. /reglages/veille et /reglages/nuit mènent ici.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
 import { GlassButton } from "@/src/components/GlassButton";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, PopMenu, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -234,27 +234,47 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
   }, [edit]);
   const [open, setOpen] = useState<"a" | "b" | null>(null);
   useEffect(() => setOpen(null), [edit]);
+  // le moment tout fait qui correspond aux heures (sinon « Sur mesure »), et son menu
+  const preset = PRESETS.find((p) => p.start === a && p.end === b) ?? null;
+  const momentRef = useRef<any>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const same = slotDuration(a, b) == null;
   return (
     <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} grouped testID="slot-sheet">
       {/* V14 (inventaire 7) : la pilule de l'appli (fond gris, choix en blanc), chaque choix garde sa petite icône */}
       <Segmented testID="slot-screen" value={screen} onChange={setScreen} options={choices.map((x) => ({ value: x.v, label: x.label, icon: x.icon, tint: x.tint }))} />
-      {/* V13 (11/12, maquette v13-heure, solution A) : les 4 moments, puis Début et Fin ; on touche une heure et une
-          petite roue s'ouvre dessous (par quart d'heure). V14 (inventaire 7) : les moments sous « Quand » dans un bloc
-          blanc, le choix en bleu ; Début (orange), Fin (rouge) et Durée (violet) en lignes normales d'un bloc blanc. */}
-      <Text style={s.sheetTitle}>{t("Quand")}</Text>
-      <View style={[s.presets, { backgroundColor: g.card }]}>
-        {PRESETS.map((p) => {
-          const on = p.start === a && p.end === b;
-          return (
-            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end), setOpen(null))} style={[s.preset, { backgroundColor: on ? `${colors.brandPrimary}1F` : colors.surfaceTertiary }]}>
-              <Text style={[s.presetText, { color: on ? colors.brandPrimary : colors.onSurface }]}>{t(p.label)}</Text>
-              <Text style={[s.presetSub, { color: on ? colors.brandPrimary : colors.muted }]}>{`${short(p.start)}–${short(p.end)}`}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* V14 (20/12, maquette C1 validée) : plus de blocs « Quand » ; une ligne « Moment » en tête du bloc des heures
+          ouvre un menu (Matin, Journée, Soirée, Nuit, avec leurs heures) qui remplit Début et Fin. */}
       <View style={[s.times, { backgroundColor: g.card }]} testID="slot-times">
+        <View ref={momentRef} collapsable={false}>
+          <Pressable
+            testID="slot-moment"
+            accessibilityRole="button"
+            onPress={() => momentRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setMenu({ x, y, w, h }))}
+            style={({ pressed }) => [s.timeRow, pressed && { backgroundColor: colors.surfaceTertiary }]}
+          >
+            <View style={[s.timeIcon, { backgroundColor: TINT.blue }]}>
+              <Lucide name="sun" size={17} color="#FFFFFF" />
+            </View>
+            <View style={s.timeLine}>
+              <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t("Moment")}</Text>
+              <Text style={[s.durValue, { flex: 0 }]} numberOfLines={1}>{t(preset?.label ?? "Sur mesure")}</Text>
+              <Lucide name="chevrons-up-down" size={15} color={colors.muted} />
+            </View>
+          </Pressable>
+        </View>
+        <PopMenu
+          anchor={menu}
+          testID="slot-moment-menu"
+          value={preset?.label}
+          options={PRESETS.map((p) => ({ value: p.label, label: p.label, detail: `${short(p.start)} – ${short(p.end)}` }))}
+          onClose={() => setMenu(null)}
+          onSelect={(v) => {
+            const p = PRESETS.find((x) => x.label === v);
+            setMenu(null);
+            if (p) (setA(p.start), setB(p.end), setOpen(null));
+          }}
+        />
         {(["a", "b"] as const).map((k) => {
           const v = k === "a" ? a : b;
           const on = open === k;
@@ -266,7 +286,7 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
                 <View style={[s.timeIcon, { backgroundColor: k === "a" ? TINT.orange : TINT.red }]}>
                   <Lucide name="clock" size={17} color="#FFFFFF" />
                 </View>
-                <View style={[s.timeLine, k === "b" && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                <View style={[s.timeLine, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
                   <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t(k === "a" ? "Début" : "Fin")}</Text>
                   <View style={[s.timePill, { backgroundColor: on ? colors.brandPrimary + "1F" : colors.surfaceTertiary }]}>
                     <Text style={[s.timeText, { color: on ? colors.brandPrimary : colors.onSurface }]}>{short(v)}</Text>

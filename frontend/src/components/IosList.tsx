@@ -194,7 +194,7 @@ export function CheckRow({ label, sub, selected, onPress, testID }: { label: str
 }
 
 // Menu déroulant façon iOS : la valeur à droite avec ⌃⌄ ; un toucher ouvre une petite carte juste sous la ligne.
-export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string };
+export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string; /** à droite, en gris (« 9:00 – 18:00 ») */ detail?: string };
 export function MenuRow<T extends string | number>({
   icon,
   tint,
@@ -315,6 +315,7 @@ export function PopMenu<T extends string | number>({
                     </Text>
                   ) : null}
                 </View>
+                {o.detail ? <Text style={[s.menuSub, { marginTop: 0, fontSize: 15 }]} numberOfLines={1}>{o.detail}</Text> : null}
                 {o.icon ? <Lucide name={o.icon as any} size={18} color={colors.onSurface} /> : null}
               </Pressable>
             ))}
