@@ -7,6 +7,11 @@ on:
   push:
     branches-ignore: [captures]
   workflow_dispatch:
+    inputs:
+      parties:
+        description: "V14 : seulement ces parties, séparées par des virgules (vide = toutes)"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -77,8 +82,10 @@ jobs:
         working-directory: frontend
         env:
           MSG: ${{ github.event.head_commit.message }}
+          PARTIES: ${{ inputs.parties }}
         run: |
           export ONLY="$(printf '%s' "$MSG" | grep -o '\[captures:[^]]*\]' | head -1 | sed 's/\[captures://; s/\]//')"
+          [ -n "$PARTIES" ] && export ONLY="$PARTIES"
           echo "Parties : ${ONLY:-toutes}"
           nohup npx --yes serve@14 -s dist -l 8080 > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
