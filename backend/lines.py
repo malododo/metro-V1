@@ -1506,6 +1506,329 @@ def fix_colors(feats: list[dict]) -> int:
     return n
 
 
+RAIL_JUMP_M = 400.0      # un segment plus long que ça est un « saut » d'une gare à l'autre (pas une vraie voie)
+RAIL_SNAP_M = 300.0      # le saut s'accroche à une voie connue à moins de ça de ses deux bouts (une gare peut être à 250 m des voies d'OSM)
+RAIL_DETOUR = 1.6        # et le chemin par la voie ne fait pas plus de 1,6 fois le saut
+
+
+def rail_match(feats: list[dict]) -> int:
+    """V14 (CARTE-03, 21/12, photo de Lyon : trois traits bleus presque parallèles vers Gorge de Loup) : le fichier SNCF
+    n'a pas de tracés ; une ligne de train sans voie connue est tirée tout droit d'une gare à l'autre, chacune à sa façon,
+    et trois TER qui partagent la même voie font trois traits côte à côte. Ici, chaque « saut » tout droit d'une ligne de
+    train (un segment de plus de 400 m) est remplacé, quand c'est possible, par le chemin le plus court sur les voies déjà
+    connues des autres lignes de train (celles recalées sur OpenStreetMap, aux points serrés) : toutes les lignes d'une
+    même voie suivent alors le même trait. Un saut sans voie proche (moins de 300 m de ses deux bouts) ou dont le chemin
+    ferait un détour (plus de 1,6 fois sa longueur) reste tel quel. Renvoie le nombre de sauts remplacés."""
+    import heapq
+
+    trains = [f for f in feats if (f.get("properties") or {}).get("kind") in (None, "line")
+              and (f.get("properties") or {}).get("mode") == "train"
+              and (f.get("geometry") or {}).get("type") in ("LineString", "MultiLineString")]
+    if not trains:
+        return 0
+    lat0 = next(c[1] for f in trains for part in _parts_of(f) for c in part)
+    xy = _xy(lat0)
+    # le réseau des voies connues : les segments courts de toutes les lignes de train
+    key = lambda p: (round(p[0], 5), round(p[1], 5))  # noqa: E731
+    adj: dict = defaultdict(dict)
+    pos: dict = {}
+    for f in trains:
+        for part in _parts_of(f):
+            for a, b in zip(part, part[1:]):
+                (ax, ay), (bx, by) = xy(a), xy(b)
+                d = math.hypot(bx - ax, by - ay)
+                if 0 < d <= RAIL_JUMP_M:
+                    ka, kb = key(a), key(b)
+                    pos[ka], pos[kb] = (ax, ay, a), (bx, by, b)
+                    adj[ka][kb] = min(d, adj[ka].get(kb, 1e18))
+                    adj[kb][ka] = adj[ka][kb]
+    if not pos:
+        return 0
+    # les nœuds proches (moins de 20 m, deux lignes sur la même voie) sont reliés : un seul réseau
+    cell = 0.0004
+    grid: dict = defaultdict(list)
+    for k, (x, y, _) in pos.items():
+        grid[(int(k[0] / cell), int(k[1] / cell))].append(k)
+    for k, (x, y, _) in pos.items():
+        cx, cy = int(k[0] / cell), int(k[1] / cell)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for k2 in grid.get((cx + dx, cy + dy), ()):
+                    if k2 != k:
+                        x2, y2, _ = pos[k2]
+                        d = math.hypot(x2 - x, y2 - y)
+                        if d <= 20 and k2 not in adj[k]:
+                            adj[k][k2] = adj[k2][k] = d
+
+    # V14 (CARTE-03, 2e moyen) : sans voie connue (les tram-trains de l'Ouest lyonnais), les sauts eux-mêmes forment un
+    # réseau de gare à gare ; un train qui ne s'arrête pas partout passe alors par les gares de celui qui s'y arrête,
+    # quand c'est presque sur son chemin (moins de 12 % plus long) : les trois TER de Gorge de Loup suivent le même trait
+    adj2: dict = defaultdict(dict)
+    for f in trains:
+        for part in _parts_of(f):
+            for a, b in zip(part, part[1:]):
+                ka, kb = key(a), key(b)
+                if ka == kb:
+                    continue
+                (ax, ay), (bx, by) = xy(a), xy(b)
+                d = math.hypot(bx - ax, by - ay)
+                pos.setdefault(ka, (ax, ay, a))
+                pos.setdefault(kb, (bx, by, b))
+                adj2[ka][kb] = adj2[kb][ka] = min(d, adj2[ka].get(kb, 1e18))
+
+    def via_stations(a, b, d):
+        ka, kb = key(a), key(b)
+        dist = {ka: 0.0}
+        prev: dict = {}
+        h = [(0.0, ka)]
+        while h:
+            dd, k = heapq.heappop(h)
+            if k == kb:
+                out = [k]
+                while out[-1] in prev:
+                    out.append(prev[out[-1]])
+                return out[::-1] if len(out) > 2 else None
+            if dd > dist.get(k, 1e18):
+                continue
+            for n, w in adj2[k].items():
+                if (k == ka and n == kb) or (k == kb and n == ka):
+                    continue  # pas le saut lui-même
+                nd = dd + w
+                if nd <= 1.12 * d and nd < dist.get(n, 1e18):
+                    dist[n], prev[n] = nd, k
+                    heapq.heappush(h, (nd, n))
+        return None
+
+    def nearest(p):
+        x, y = xy(p)
+        cx, cy = int(p[0] / cell), int(p[1] / cell)
+        r = int(RAIL_SNAP_M / 30) + 1  # une case ≈ 30 à 45 m
+        best = None
+        for dx in range(-r, r + 1):
+            for dy in range(-r, r + 1):
+                for k in grid.get((cx + dx, cy + dy), ()):
+                    d = math.hypot(pos[k][0] - x, pos[k][1] - y)
+                    if d <= RAIL_SNAP_M and (best is None or d < best[0]):
+                        best = (d, k)
+        return best
+
+    def path(k1, k2, limit):
+        dist = {k1: 0.0}
+        prev: dict = {}
+        h = [(0.0, k1)]
+        while h:
+            d, k = heapq.heappop(h)
+            if k == k2:
+                out = [k]
+                while out[-1] in prev:
+                    out.append(prev[out[-1]])
+                return out[::-1]
+            if d > dist.get(k, 1e18) or d > limit:
+                continue
+            for n, w in adj[k].items():
+                nd = d + w
+                if nd < dist.get(n, 1e18) and nd <= limit:
+                    dist[n], prev[n] = nd, k
+                    heapq.heappush(h, (nd, n))
+        return None
+
+    done = 0
+    for f in trains:
+        g = f["geometry"]
+        parts = _parts_of(f)
+        new_parts = []
+        for part in parts:
+            # les gares d'un saut recalé ne sont pas gardées comme points du tracé (elles sont à côté de la voie : un
+            # petit ergot sinon) ; elles reviennent seulement aux bouts du morceau, ou là où un saut n'a pas pu l'être
+            out: list = []
+            matched_prev = False
+            n = len(part)
+            for i in range(n - 1):
+                a, b = part[i], part[i + 1]
+                (ax, ay), (bx, by) = xy(a), xy(b)
+                d = math.hypot(bx - ax, by - ay)
+                ks = None
+                if d > RAIL_JUMP_M:
+                    na, nb = nearest(a), nearest(b)
+                    if na and nb and na[1] != nb[1]:
+                        ks = path(na[1], nb[1], RAIL_DETOUR * d)
+                if not ks and d > RAIL_JUMP_M:
+                    vs = via_stations(a, b, d)
+                    if vs:
+                        if not out:
+                            out.append(a)
+                        out += [list(pos[k][2]) for k in vs[1:]]
+                        done += 1
+                        matched_prev = False
+                        continue
+                if ks:
+                    if i == 0:
+                        out.append(a)
+                    out += [list(pos[k][2]) for k in ks]
+                    done += 1
+                    matched_prev = True
+                else:
+                    if not out or (matched_prev and out[-1] != a):
+                        out.append(a)
+                    out.append(b)
+                    matched_prev = False
+            if matched_prev:
+                out.append(part[-1])
+            new_parts.append(out if len(out) >= 2 else part)
+        if g["type"] == "LineString":
+            g["coordinates"] = new_parts[0]
+        else:
+            g["coordinates"] = new_parts
+    return done
+
+
+def rail_snap_sparse(feats: list[dict], tol_m: float = 130.0) -> int:
+    """V14 (CARTE-03, 3e moyen) : une ligne de train aux points espacés (tirée de gare en gare, sans vraie voie) qui longe à
+    moins de 130 m une ligne de train aux points serrés (recalée sur les voies d'OpenStreetMap) est posée dessus, point par
+    point (tous les 50 m) : à Gorge de Loup, les TER vers Lozanne, Brignais et Sain-Bel suivent la vraie voie jusqu'à
+    Tassin au lieu de trois traits côte à côte. Renvoie le nombre de points déplacés."""
+    trains = [f for f in feats if (f.get("properties") or {}).get("kind") in (None, "line")
+              and (f.get("properties") or {}).get("mode") == "train"
+              and (f.get("geometry") or {}).get("type") in ("LineString", "MultiLineString")]
+    if not trains:
+        return 0
+    lat0 = next(c[1] for f in trains for part in _parts_of(f) for c in part)
+    xy = _xy(lat0)
+    kx = math.cos(math.radians(lat0)) * 111320.0
+
+    def med_seg(part):
+        L = sorted(math.hypot(*(lambda a, b: (b[0] - a[0], b[1] - a[1]))(xy(a), xy(b))) for a, b in zip(part, part[1:]))
+        return L[len(L) // 2] if L else 0.0
+
+    # morceau par morceau (une même ligne peut avoir un morceau recalé et un autre tiré de gare en gare)
+    dense_parts = [part for f in trains for part in _parts_of(f) if len(part) >= 2 and med_seg(part) <= 120]
+    if not dense_parts:
+        return 0
+    cell = 0.002
+    grid: dict = defaultdict(list)
+    for part in dense_parts:
+        if True:
+            P = [xy(p) for p in part]
+            for i, ((ax, ay), (bx, by)) in enumerate(zip(P, P[1:])):
+                for gx in range(int(min(part[i][0], part[i + 1][0]) / cell), int(max(part[i][0], part[i + 1][0]) / cell) + 1):
+                    for gy in range(int(min(part[i][1], part[i + 1][1]) / cell), int(max(part[i][1], part[i + 1][1]) / cell) + 1):
+                        grid[(gx, gy)].append((ax, ay, bx, by))
+
+    def snap(p):
+        x, y = xy(p)
+        cx, cy = int(p[0] / cell), int(p[1] / cell)
+        best = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for ax, ay, bx, by in grid.get((cx + dx, cy + dy), ()):
+                    wx, wy = bx - ax, by - ay
+                    L2 = wx * wx + wy * wy
+                    t = 0.0 if not L2 else max(0.0, min(1.0, ((x - ax) * wx + (y - ay) * wy) / L2))
+                    qx, qy = ax + t * wx, ay + t * wy
+                    d = math.hypot(qx - x, qy - y)
+                    if d <= tol_m and (best is None or d < best[0]):
+                        best = (d, qx, qy)
+        if best is None:
+            return None
+        return [round(best[1] / kx, 6), round(best[2] / 110540.0, 6)]
+
+    moved = 0
+    for f in trains:
+        g = f["geometry"]
+        out_parts = []
+        for part in _parts_of(f):
+            if len(part) < 2 or med_seg(part) <= 150:
+                out_parts.append(part)
+                continue
+            dens = [part[0]]
+            for a, b in zip(part, part[1:]):
+                (ax, ay), (bx, by) = xy(a), xy(b)
+                n = max(1, int(math.hypot(bx - ax, by - ay) // 50))
+                dens += [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for k in range(1, n)] + [b]
+            new = []
+            for i, p in enumerate(dens):
+                q = snap(p) if 0 < i < len(dens) - 1 else None  # les deux bouts (les terminus) restent
+                if q:
+                    moved += 1
+                new.append(q or p)
+            out_parts.append(simplify(new, 4.0) if len(new) > 2 else new)
+        if g["type"] == "LineString":
+            g["coordinates"] = out_parts[0]
+        else:
+            g["coordinates"] = out_parts
+    return moved
+
+
+def rail_drop_parallel(feats: list[dict], near_m: float = 300.0, share: float = 0.8) -> int:
+    """V14 (CARTE-03, 4e moyen, photo de Lyon : deux traits bleus du même TER à 300 m l'un de l'autre, deux variantes de
+    la ligne tirées de gare en gare) : parmi les morceaux de train sans vraie voie (points espacés), de la même couleur, un
+    morceau dont 80 % du trajet longe à moins de 300 m un morceau plus long n'est plus dessiné : un seul trait par
+    couloir. Les morceaux recalés sur les voies ne sont jamais retirés. Renvoie le nombre de morceaux retirés."""
+    trains = [f for f in feats if (f.get("properties") or {}).get("kind") in (None, "line")
+              and (f.get("properties") or {}).get("mode") == "train"
+              and (f.get("geometry") or {}).get("type") in ("LineString", "MultiLineString")]
+    if not trains:
+        return 0
+    lat0 = next(c[1] for f in trains for part in _parts_of(f) for c in part)
+    xy = _xy(lat0)
+
+    def med_seg(part):
+        L = sorted(math.hypot(*(lambda a, b: (b[0] - a[0], b[1] - a[1]))(xy(a), xy(b))) for a, b in zip(part, part[1:]))
+        return L[len(L) // 2] if L else 0.0
+
+    def dense_pts(part, step=100.0):
+        out = []
+        for a, b in zip(part, part[1:]):
+            (ax, ay), (bx, by) = xy(a), xy(b)
+            n = max(1, int(math.hypot(bx - ax, by - ay) // step))
+            out += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n)]
+        out.append(xy(part[-1]))
+        return out
+
+    items = []  # (couleur, longueur, points, feature, index du morceau)
+    for f in trains:
+        for i, part in enumerate(_parts_of(f)):
+            if len(part) >= 2 and med_seg(part) > 150:
+                pts = dense_pts(part)
+                items.append(((f["properties"].get("color") or "").upper(), _len_m(part, xy), pts, f, i))
+    items.sort(key=lambda t: -t[1])
+    kept: dict = defaultdict(list)  # couleur → grilles des morceaux gardés
+    drop: dict = defaultdict(set)
+    cell = 200.0
+    for color, ln, pts, f, i in items:
+        grids = kept[color]
+        close = 0
+        for x, y in pts:
+            cx, cy = int(x // cell), int(y // cell)
+            if any(any(math.hypot(x - qx, y - qy) <= near_m for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)
+                       for qx, qy in g.get((cx + dx, cy + dy), ())) for g in grids):
+                close += 1
+        if grids and close >= share * len(pts):
+            drop[id(f)].add(i)
+            continue
+        g: dict = defaultdict(list)
+        for x, y in pts:
+            g[(int(x // cell), int(y // cell))].append((x, y))
+        grids.append(g)
+    n = 0
+    for f in trains:
+        if id(f) in drop:
+            parts = [p for k, p in enumerate(_parts_of(f)) if k not in drop[id(f)]]
+            n += len(drop[id(f)])
+            if not parts:
+                parts = [_parts_of(f)[0][:1] * 2]  # un trait vide (le morceau était entièrement en double)
+            if f["geometry"]["type"] == "LineString":
+                f["geometry"] = {"type": "MultiLineString", "coordinates": parts}
+            else:
+                f["geometry"]["coordinates"] = parts
+    return n
+
+
+def _parts_of(f: dict) -> list:
+    g = f["geometry"]
+    return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+
+
 def count_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0) -> int:
     """Combien de trous `close_gaps` refermerait (pour le relevé avant / après), sans rien changer."""
     return close_gaps(json.loads(json.dumps(feats)), max_m, max_angle)

@@ -211,6 +211,19 @@ for x in others:
     kept.append(x)
 others = kept
 
+# V14 (CARTE-03) : les sauts tout droit des trains recalés sur les voies connues, toutes cartes réunies (un TER d'une
+# carte suit la voie qu'une autre carte connaît)
+_rail = [{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": parts}}
+         for pr, parts in lines.values() if pr.get("mode") == "train"]
+n_rail = L.rail_match(_rail)
+n_snap = L.rail_snap_sparse(_rail)
+print(f"{n_snap} points de trains sans voie posés sur la voie voisine")
+n_par = L.rail_drop_parallel(_rail)
+print(f"{n_par} morceaux de trains en double sur le même couloir retirés")
+for x in _rail:
+    lines[json.dumps(x["properties"], sort_keys=True, ensure_ascii=False)] = (x["properties"], [p for p in x["geometry"]["coordinates"] if len(p) >= 2 and p[0] != p[-1] or len(p) > 2])
+print(f"{n_rail} sauts de trains recalés sur les voies")
+
 with open(out, "w") as f:
     n_parts = 0
     for pr, parts in lines.values():

@@ -520,3 +520,33 @@ def test_fix_colors_plus_de_blanc():
     assert LN.fix_colors(feats) == 1
     assert feats[0]["properties"]["color"] == "#5C5F66"
     assert feats[1]["properties"]["color"] == "#0749FF"
+
+
+def _train(code, parts, color="#0749FF"):
+    f = _ln(code, parts)
+    f["properties"]["color"] = color
+    return f
+
+
+def test_rail_match_saut_sur_la_voie():
+    # une voie connue (points tous les 100 m) qui fait un arc ; un TER saute tout droit d'un bout à l'autre (1,4 km) :
+    # il suit maintenant l'arc
+    lat = 45.76
+    m = 1 / 111320 / math.cos(math.radians(lat))
+    arc = [[4.80 + i * 100 * m, lat + (200 - abs(i - 7) * 28) / 110540] for i in range(15)]
+    voie = _train("121A", [arc], "#5C5F66")
+    ter = _train("C9", [[arc[0], arc[-1]]])
+    assert LN.rail_match([voie, ter]) == 1
+    pts = ter["geometry"]["coordinates"][0]
+    assert len(pts) > 5 and max(p[1] for p in pts) > lat + 150 / 110540  # il passe par le haut de l'arc
+
+
+def test_rail_drop_parallel_un_seul_trait():
+    lat = 45.76
+    m = 1 / 111320 / math.cos(math.radians(lat))
+    a = [[4.70 + i * 600 * m, lat] for i in range(8)]
+    b = [[4.70 + i * 600 * m, lat + 150 / 110540] for i in range(6)]  # la même ligne, une variante à 150 m
+    c = [[4.70 + i * 600 * m, lat + 2000 / 110540] for i in range(6)]  # une autre, à 2 km : gardée
+    fa, fb, fc = _train("C19", [a]), _train("C19b", [b]), _train("C29", [c])
+    assert LN.rail_drop_parallel([fa, fb, fc]) == 1
+    assert len(fa["geometry"]["coordinates"][0]) == 8 and len(fc["geometry"]["coordinates"][0]) == 6

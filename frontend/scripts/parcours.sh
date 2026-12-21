@@ -25,12 +25,17 @@ RC=0
 for f in $FLOWS; do
   name=$(basename "$f" .yaml)
   t0=$(date +%s)
-  if (cd "$OUT" && maestro test -e PARCOURS_EMAIL="$PARCOURS_EMAIL" -e PARCOURS_PW="$PARCOURS_PW" "$f") > "$OUT/$name.log" 2>&1; then
+  # une 2e chance pour un parcours raté (un émulateur lent qui n'a pas fini de dessiner) : 2 essais au plus
+  if (cd "$OUT" && maestro test -e PARCOURS_EMAIL="$PARCOURS_EMAIL" -e PARCOURS_PW="$PARCOURS_PW" "$f") > "$OUT/$name.log" 2>&1 \
+     || { echo "$name : 2e essai"; sleep 5; false; } \
+     || (cd "$OUT" && maestro test -e PARCOURS_EMAIL="$PARCOURS_EMAIL" -e PARCOURS_PW="$PARCOURS_PW" "$f") > "$OUT/$name.log" 2>&1; then
     echo "$name : réussi en $(( $(date +%s) - t0 )) s" | tee -a "$OUT/parcours.txt"
   else
     echo "$name : ÉCHEC après $(( $(date +%s) - t0 )) s (voir $name.log)" | tee -a "$OUT/parcours.txt"
     tail -n 25 "$OUT/$name.log"
     adb exec-out screencap -p > "$OUT/$name-echec.png" 2>/dev/null || true
+    # V14 : l'arbre de l'écran au moment de l'échec (les repères vraiment visibles), pour corriger le parcours sans deviner
+    adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'resource-id="[^"]*"\|text="[^"]\+"' | sort -u > "$OUT/$name-ecran.txt" || true
     RC=1
   fi
 done
