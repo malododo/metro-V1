@@ -62,3 +62,34 @@ def test_usage_note_une_fois_par_heure():
     first = S._GTFS_SEEN["lyon"]
     S.gtfs_mark_used("lyon")
     assert S._GTFS_SEEN["lyon"] == first
+
+
+# ── V14 (QA-03, 21/12) : ce que les 50 vraies recherches ont montré ──────────────────────────────────────────────
+
+def test_hotel_de_ville_depuis_lyon():
+    # avant : « Hotel de Ville » de Saint-Étienne (50 km, nom exact) passait devant la station du métro A et C de Lyon
+    got = sorted([("Hotel de Ville", 50000, True), ("Hôtel de Ville", 60500, False), ("Hôtel de Ville L. Pradel", 1000, True),
+                  ("Bron Hôtel de Ville", 6000, True)], key=lambda x: S.search_rank("Hôtel de Ville", x[0], x[1], x[2]))
+    assert got[0][0] == "Hôtel de Ville L. Pradel"
+
+
+def test_st_lazare_gare_avant_bus():
+    q = S.expand_abbrev("St Lazare")
+    assert q == "Saint Lazare"
+    got = sorted([("Grenier Saint-Lazare - Quartier de l'Horloge", 800, False), ("Gare Saint-Lazare", 2900, True),
+                  ("Saint-Lazare", 3000, True), ("Gare Saint-Lazare - Havre", 2800, False)],
+                 key=lambda x: S.search_rank(q, x[0], x[1], x[2]))
+    assert [g[0] for g in got[:2]] == ["Saint-Lazare", "Gare Saint-Lazare"]
+
+
+def test_abreviations():
+    assert S.expand_abbrev("pte maillot") == "porte maillot"
+    assert S.expand_abbrev("Gare de Lyon") == "Gare de Lyon"  # « de » n'est pas une abréviation
+    assert S.expand_abbrev("Ste. Anne") == "Sainte Anne"
+
+
+def test_ville_d_un_reseau_regional():
+    # Castellane (Marseille) trouvée par le réseau régional : « Marseille », plus « Cabriès »
+    assert S._near_city(43.2857, 5.38432) == "Marseille"
+    assert S._near_city(47.21749, -1.54208) == "Nantes"
+    assert S._near_city(45.0, 0.0) == ""  # loin de toute grande ville : rien plutôt qu'un faux nom

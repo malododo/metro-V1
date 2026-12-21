@@ -5409,6 +5409,21 @@ async def _search_idf(q: str, places: bool = True) -> tuple[list, list]:
     return stations, lines
 
 
+def _near_city(lat: float, lon: float, max_m: float = 20000) -> str:
+    """V14 (QA-03) : la grande ville la plus proche d'un arrêt (un réseau de ville, pas régional), à moins de `max_m`."""
+    best, city = max_m, ""
+    for n, m in NETWORKS.items():
+        if m.get("auto") or not m.get("center"):
+            continue
+        name = "Paris" if n == "idf" else (m.get("city") or "")
+        if not name or name == "Suisse":
+            continue
+        d = haversine_m(lat, lon, *m["center"])
+        if d < best:
+            best, city = d, name
+    return city
+
+
 async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
     g = await gtfs_lookup(net)
     label = NETWORKS[net]["label"]
@@ -5429,7 +5444,12 @@ async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
         if big and {r["id"] for r in st["lines"]} <= {r["id"] for r in big["lines"]}:
             continue
         kept.append(st)
-    stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": city, "lat": s["lat"], "lon": s["lon"],
+    # V14 (QA-03, 21/12 : « Castellane » à Marseille disait « Cabriès », la gare de Nantes « Chailland ») : un réseau
+    # régional (trouvé automatiquement) porte le nom d'une seule de ses villes ; ses arrêts prennent celui de la grande
+    # ville la plus proche (moins de 20 km), sinon aucun plutôt qu'un faux
+    auto = bool(NETWORKS[net].get("auto"))
+    stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": _near_city(s["lat"], s["lon"]) if auto else city,
+                 "lat": s["lat"], "lon": s["lon"],
                  "network": net, "network_label": label, "modes": sorted({r["mode"] for r in s["lines"]}),
                  "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in kept]
     lines = []
@@ -5454,11 +5474,22 @@ async def _search_ch(q: str) -> tuple[list, list]:
     return out, []
 
 
+def expand_abbrev(q: str) -> str:
+    """« St Lazare » → « Saint Lazare », « Pte Maillot » → « Porte Maillot » (les mots abrégés seuls, le reste intact)."""
+    from gtfs import ABBREV
+
+    def one(m: "re.Match") -> str:
+        w = m.group(0)
+        full = ABBREV.get(norm(w).rstrip("."))
+        return full.capitalize() if full and w[:1].isupper() else (full or w)
+    return re.sub(r"\b[A-Za-z]{2,3}\b\.?", one, q)
+
+
 @api_router.get("/stations/search")
 async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[float] = None):
     """N'importe quelle station ou ligne, par son nom, son numéro ou sa ville : Île-de-France (PRIM), Nancy et Nice
     (données ouvertes), Suisse. Les stations les plus proches de vous d'abord, à nom égal."""
-    q = q.strip()[:60]
+    q = expand_abbrev(q.strip()[:60])  # V14 (QA-03) : « St Lazare » cherché comme « Saint Lazare » partout
     if len(norm(q)) < 2:
         return {"stations": [], "lines": [], "demo": prim_key() is None}
     near_ch = lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000
@@ -5541,11 +5572,11 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     stations = [dict(s) for s in hit["stations"]]
     for s in stations:
         s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
-    stations.sort(key=lambda s: search_rank(q, s["name"], s["distance_m"]))
+    heavy = lambda x: any(m != "bus" for m in (x.get("modes") or []))  # noqa: E731
+    stations.sort(key=lambda s: search_rank(q, s["name"], s["distance_m"], heavy(s)))
     # la même station trouvée deux fois (la gare SNCF et la station du réseau, à 150 m) : on garde la première
     # V14 (lot 1, 20/12 : « Masséna » à Lyon ne trouvait que l'arrêt de bus, 100 m plus près que la station du métro A,
     # qui disparaissait) : entre deux homonymes, la station de métro, tram ou train l'emporte sur l'arrêt de bus
-    heavy = lambda x: any(m != "bus" for m in (x.get("modes") or []))  # noqa: E731
     seen: list = []
     for s in stations:
         i = next((j for j, o in enumerate(seen) if norm(o["name"]) == norm(s["name"]) and haversine_m(o["lat"], o["lon"], s["lat"], s["lon"]) < 250), None)
@@ -5557,12 +5588,15 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": prim_key() is None, "partial": bool(hit.get("partial"))}
 
 
-def search_rank(q: str, name: str, dist: Optional[int]) -> tuple:
+def search_rank(q: str, name: str, dist: Optional[int], heavy: bool = False) -> tuple:
+    """Le classement d'une station trouvée : d'abord ce qui est dans la région (moins de 60 km) ; puis ce dont le nom
+    répond à la recherche ; V14 (QA-03, 21/12 : « Hôtel de Ville » depuis Lyon donnait Saint-Étienne, à 50 km, avant
+    la station du métro A et C) : parmi eux, ce qui est dans la ville (moins de 15 km) ; puis le nom le plus proche de la
+    recherche (le même, qui commence pareil, dont chaque mot commence par un mot cherché) ; à nom égal, une station de
+    métro, tram ou train avant un arrêt de bus (« St Lazare » : la gare avant l'arrêt du 29) ; puis la plus proche."""
     from gtfs import query_words
-    """Le classement d'une station trouvée : d'abord ce qui est dans la région (moins de 60 km), puis le nom qui commence
-    par la recherche, puis celui dont un mot commence par le premier mot cherché, puis le plus proche."""
-    n = norm(q)
     words = query_words(q)
+    n = "".join(words) if words else norm(q)  # « st lazare » → « saintlazare » (comme norm)
     toks = [norm(w) for w in re.split(r"[^0-9A-Za-zÀ-ÿ]+", name) if norm(w)]
     nm = norm(name)
     far = 1 if dist is not None and dist > 60000 else 0
@@ -5574,7 +5608,8 @@ def search_rank(q: str, name: str, dist: Optional[int]) -> tuple:
         text = 2
     else:
         text = 3
-    return (far, text, dist if dist is not None else 0)
+    city = 0 if dist is None or dist <= 15000 else 1
+    return (far, 0 if text <= 2 else 1, city, text, 0 if heavy else 1, dist if dist is not None else 0)
 
 
 @api_router.get("/stations/lines")
