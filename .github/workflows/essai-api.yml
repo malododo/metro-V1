@@ -282,6 +282,8 @@ jobs:
           fi
           for p in $CHEMINS; do
             case "$p" in journal:*) continue;; esac
+            # V14 (SEC-02) : « origine:<adresse> » : une page web de cette adresse a-t-elle le droit de lire le serveur ?
+            case "$p" in origine:*) echo "=== ${p}"; curl -sS --max-time 20 -o /dev/null -D - -H "Origin: ${p#origine:}" https://optigoing.fr/api/map/tiles.json | grep -iE "^HTTP|access-control-allow-origin" || true; continue;; esac
             echo "=== $p"
             # « POST:/chemin:<json en base64> » : un appel POST (corps JSON)
             if [ "${p%%:*}" = POST ]; then
