@@ -1,0 +1,7275 @@
+[
+{
+"q": "Châtelet",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71264",
+"name": "Châtelet",
+"city": "",
+"lat": 48.85909,
+"lon": 2.34652,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 499
+},
+{
+"id": "idfmap:IDFM:474151",
+"name": "Châtelet - Les Halles",
+"city": "",
+"lat": 48.86175,
+"lon": 2.34698,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 688
+},
+{
+"id": "idfmap:IDFM:32037",
+"name": "Châtelet",
+"city": "",
+"lat": 48.89379,
+"lon": 2.15735,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14838
+},
+{
+"id": "idfmap:IDFM:39780",
+"name": "Châtelet - Quai de Gesvres",
+"city": "",
+"lat": 48.85686,
+"lon": 2.34818,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 296
+},
+{
+"id": "idfmap:IDFM:421081",
+"name": "Les Châtelets",
+"city": "",
+"lat": 48.78088,
+"lon": 2.51741,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14738
+},
+{
+"id": "idfmap:IDFM:15797",
+"name": "Châtelet",
+"city": "",
+"lat": 48.38371,
+"lon": 2.94414,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 68250
+},
+{
+"id": "gtfs:fr1b24f4c8c0:MONTARGIS:StopPlace:COM_CORCHAT2",
+"name": "Châtelet",
+"city": "",
+"lat": 48.03402,
+"lon": 2.7242,
+"network": "fr1b24f4c8c0",
+"modes": [
+"bus"
+],
+"distance_m": 95493
+},
+{
+"id": "gtfs:rouen:TCAR:ST:CHATL",
+"name": "Châtelet",
+"city": "Rouen",
+"lat": 49.46147,
+"lon": 1.13462,
+"network": "rouen",
+"modes": [
+"bus"
+],
+"distance_m": 111186
+}
+],
+"places": [
+{
+"id": "wiki:66350",
+"label": "Châtelet",
+"street": "Châtelet",
+"city": "ville de Wallonie (Belgique)",
+"cat": "city",
+"lat": 50.403889,
+"lon": 4.525278
+},
+{
+"id": "wiki:609",
+"label": "Grand Châtelet",
+"street": "Grand Châtelet",
+"city": "château fort, siège du prévôt de Paris",
+"cat": "monument",
+"lat": 48.857434,
+"lon": 2.347087
+},
+{
+"id": "poi:EQ_RESEA0000000000140234",
+"label": "Châtelet",
+"street": "Châtelet",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.857701,
+"lon": 2.34738
+},
+{
+"id": "wiki:85575",
+"label": "Gare de Châtelet - Les Halles",
+"street": "Gare de Châtelet - Les Halles",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.8615,
+"lon": 2.3465
+},
+{
+"id": "poi:EQ_RESEA0000000000140202",
+"label": "Châtelet-les Halles",
+"street": "Châtelet-les Halles",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.861661,
+"lon": 2.346743
+},
+{
+"id": "ign:75117_1928",
+"label": "Passage Châtelet",
+"street": "Passage Châtelet",
+"city": "75017 Paris",
+"cat": "street",
+"lat": 48.897187,
+"lon": 2.324796
+}
+],
+"partial": false
+},
+{
+"q": "chatelet",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71264",
+"name": "Châtelet",
+"city": "",
+"lat": 48.85909,
+"lon": 2.34652,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 499
+},
+{
+"id": "idfmap:IDFM:474151",
+"name": "Châtelet - Les Halles",
+"city": "",
+"lat": 48.86175,
+"lon": 2.34698,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 688
+},
+{
+"id": "idfmap:IDFM:32037",
+"name": "Châtelet",
+"city": "",
+"lat": 48.89379,
+"lon": 2.15735,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14838
+},
+{
+"id": "idfmap:IDFM:39780",
+"name": "Châtelet - Quai de Gesvres",
+"city": "",
+"lat": 48.85686,
+"lon": 2.34818,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 296
+},
+{
+"id": "idfmap:IDFM:421081",
+"name": "Les Châtelets",
+"city": "",
+"lat": 48.78088,
+"lon": 2.51741,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14738
+},
+{
+"id": "idfmap:IDFM:15797",
+"name": "Châtelet",
+"city": "",
+"lat": 48.38371,
+"lon": 2.94414,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 68250
+},
+{
+"id": "gtfs:fr1b24f4c8c0:MONTARGIS:StopPlace:COM_CORCHAT2",
+"name": "Châtelet",
+"city": "",
+"lat": 48.03402,
+"lon": 2.7242,
+"network": "fr1b24f4c8c0",
+"modes": [
+"bus"
+],
+"distance_m": 95493
+},
+{
+"id": "gtfs:rouen:TCAR:ST:CHATL",
+"name": "Châtelet",
+"city": "Rouen",
+"lat": 49.46147,
+"lon": 1.13462,
+"network": "rouen",
+"modes": [
+"bus"
+],
+"distance_m": 111186
+}
+],
+"places": [
+{
+"id": "wiki:66350",
+"label": "Châtelet",
+"street": "Châtelet",
+"city": "ville de Wallonie (Belgique)",
+"cat": "city",
+"lat": 50.403889,
+"lon": 4.525278
+},
+{
+"id": "wiki:609",
+"label": "Grand Châtelet",
+"street": "Grand Châtelet",
+"city": "château fort, siège du prévôt de Paris",
+"cat": "monument",
+"lat": 48.857434,
+"lon": 2.347087
+},
+{
+"id": "poi:EQ_RESEA0000000000140234",
+"label": "Châtelet",
+"street": "Châtelet",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.857701,
+"lon": 2.34738
+},
+{
+"id": "wiki:85575",
+"label": "Gare de Châtelet - Les Halles",
+"street": "Gare de Châtelet - Les Halles",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.8615,
+"lon": 2.3465
+},
+{
+"id": "poi:EQ_RESEA0000000000140202",
+"label": "Châtelet-les Halles",
+"street": "Châtelet-les Halles",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.861661,
+"lon": 2.346743
+},
+{
+"id": "ign:75117_1928",
+"label": "Passage Châtelet",
+"street": "Passage Châtelet",
+"city": "75017 Paris",
+"cat": "street",
+"lat": 48.897187,
+"lon": 2.324796
+}
+],
+"partial": false
+},
+{
+"q": "Gare de Lyon",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:73626",
+"name": "Gare de Lyon",
+"city": "",
+"lat": 48.84446,
+"lon": 2.37403,
+"network": "idf",
+"modes": [
+"metro",
+"rer",
+"train"
+],
+"distance_m": 2091
+},
+{
+"id": "idfmap:IDFM:22494",
+"name": "Gare de Lyon - Diderot",
+"city": "",
+"lat": 48.84577,
+"lon": 2.37234,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1903
+},
+{
+"id": "idfmap:IDFM:22839",
+"name": "Gare de Lyon - Van Gogh",
+"city": "",
+"lat": 48.84477,
+"lon": 2.3718,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1946
+},
+{
+"id": "idfmap:IDFM:421409",
+"name": "Gare de Lyon - Maison de la RATP",
+"city": "",
+"lat": 48.84333,
+"lon": 2.37397,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2171
+},
+{
+"id": "idfmap:IDFM:486682",
+"name": "Gare de Lyon - Charolais (Hall 2 - Voie 23)",
+"city": "",
+"lat": 48.84404,
+"lon": 2.37754,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2321
+},
+{
+"id": "gtfs:lyon:S5103",
+"name": "Gare de Vaise-G.Collomb",
+"city": "Lyon",
+"lat": 45.78079,
+"lon": 4.80475,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 388733
+},
+{
+"id": "gtfs:lyon:35664",
+"name": "Gare de Villeurbanne",
+"city": "Lyon",
+"lat": 45.75568,
+"lon": 4.8918,
+"network": "lyon",
+"modes": [
+"tram"
+],
+"distance_m": 394352
+},
+{
+"id": "gtfs:lyon:11315",
+"name": "Gare de Vénissieux",
+"city": "Lyon",
+"lat": 45.70582,
+"lon": 4.888,
+"network": "lyon",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 399114
+}
+],
+"places": [
+{
+"id": "wiki:52847",
+"label": "Paris-Gare-de-Lyon",
+"street": "Paris-Gare-de-Lyon",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.8448,
+"lon": 2.3735
+},
+{
+"id": "wiki:130329",
+"label": "Gare de Lyon-Perrache",
+"street": "Gare de Lyon-Perrache",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "station",
+"lat": 45.7483,
+"lon": 4.825605
+},
+{
+"id": "poi:EQ_RESEA0000000000140354",
+"label": "Gare de Lyon",
+"street": "Gare de Lyon",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "station",
+"lat": 48.844162,
+"lon": 2.374677
+},
+{
+"id": "wiki:130334",
+"label": "Gare de Lyon-Part-Dieu",
+"street": "Gare de Lyon-Part-Dieu",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 45.7599,
+"lon": 4.8596
+},
+{
+"id": "wiki:794158",
+"label": "Accident ferroviaire de la gare de Lyon",
+"street": "Accident ferroviaire de la gare de Lyon",
+"city": "accident ferroviaire",
+"cat": "monument",
+"lat": 48.8448,
+"lon": 2.3735
+},
+{
+"id": "poi:EQ_RESEA0000000013173302",
+"label": "Gare de Lyon-Guillotière",
+"street": "Gare de Lyon-Guillotière",
+"city": "69007 Lyon 7e Arrondissement",
+"cat": "station",
+"lat": 45.740409,
+"lon": 4.843369
+}
+],
+"partial": false
+},
+{
+"q": "gare du nord",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71410",
+"name": "Gare du Nord",
+"city": "",
+"lat": 48.88018,
+"lon": 2.35615,
+"network": "idf",
+"modes": [
+"metro",
+"rer",
+"train"
+],
+"distance_m": 2638
+},
+{
+"id": "idfmap:IDFM:470953",
+"name": "Gare du Nord / La Fayette - Dunkerque",
+"city": "",
+"lat": 48.87927,
+"lon": 2.35574,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2534
+},
+{
+"id": "idfmap:IDFM:39806",
+"name": "Gare du Nord - Dunkerque",
+"city": "",
+"lat": 48.87992,
+"lon": 2.35534,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2603
+},
+{
+"id": "gtfs:fr81f6adfdf7:StopArea:OCE87271007",
+"name": "Paris Gare du Nord",
+"city": "Paris",
+"lat": 48.88014,
+"lon": 2.35485,
+"network": "fr81f6adfdf7",
+"modes": [
+"train"
+],
+"distance_m": 2625
+},
+{
+"id": "idfmap:IDFM:26658",
+"name": "La Fayette - Magenta - Gare du Nord",
+"city": "",
+"lat": 48.87847,
+"lon": 2.3541,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2436
+},
+{
+"id": "idfmap:IDFM:29412",
+"name": "La Fayette - Saint-Quentin - Gare du Nord",
+"city": "",
+"lat": 48.87906,
+"lon": 2.35639,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2516
+},
+{
+"id": "idfmap:IDFM:28247",
+"name": "Magenta - Maubeuge - Gare du Nord",
+"city": "",
+"lat": 48.88106,
+"lon": 2.35176,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2720
+},
+{
+"id": "gtfs:amiens:1047",
+"name": "Gare du Nord quai D",
+"city": "Amiens",
+"lat": 49.89022,
+"lon": 2.30586,
+"network": "amiens",
+"modes": [
+"bus"
+],
+"distance_m": 114982
+}
+],
+"places": [
+{
+"id": "wiki:52480",
+"label": "Gare de Paris-Nord",
+"street": "Gare de Paris-Nord",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.881642,
+"lon": 2.35616
+},
+{
+"id": "wiki:54049",
+"label": "Gare du Nord",
+"street": "Gare du Nord",
+"city": "75010 Paris 10e Arrondissement",
+"cat": "station",
+"lat": 48.880575,
+"lon": 2.354931
+},
+{
+"id": "wiki:15791425",
+"label": "Liaison Gare du Nord – Gare de l'Est",
+"street": "Liaison Gare du Nord – Gare de l'Est",
+"city": "liaison pétionnière à Paris",
+"cat": "monument",
+"lat": 48.878259,
+"lon": 2.358534
+},
+{
+"id": "wiki:782846",
+"label": "Gare de Bruxelles-Nord",
+"street": "Gare de Bruxelles-Nord",
+"city": "gare ferroviaire à Bruxelles, Belgique",
+"cat": "station",
+"lat": 50.860142,
+"lon": 4.361597
+},
+{
+"id": "poi:EQ_RESEA0000002003939581",
+"label": "Parking Gare du Nord",
+"street": "Parking Gare du Nord",
+"city": "75010 Paris 10e Arrondissement",
+"cat": "sport",
+"lat": 48.87996,
+"lon": 2.353649
+},
+{
+"id": "ign:37144_0062",
+"label": "Rue de la Gare du Nord",
+"street": "Rue de la Gare du Nord",
+"city": "37500 Marçay",
+"cat": "street",
+"lat": 47.101785,
+"lon": 0.222243
+}
+],
+"partial": false
+},
+{
+"q": "St Lazare",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71370",
+"name": "Saint-Lazare",
+"city": "",
+"lat": 48.87626,
+"lon": 2.32533,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2940
+},
+{
+"id": "idfmap:IDFM:73688",
+"name": "Haussmann Saint-Lazare",
+"city": "",
+"lat": 48.87599,
+"lon": 2.32905,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 2742
+},
+{
+"id": "gtfs:fr77b679d377:FR:75108:ZE:StopPointxOCECarxTERx87384008:ATOUMOD002",
+"name": "Paris Saint-Lazare",
+"city": "Paris",
+"lat": 48.87624,
+"lon": 2.32533,
+"network": "fr77b679d377",
+"modes": [
+"train"
+],
+"distance_m": 2938
+},
+{
+"id": "idfmap:1371143468",
+"name": "Gare Saint-Lazare",
+"city": "",
+"lat": 48.87643,
+"lon": 2.32536,
+"network": "idf",
+"modes": [
+"train"
+],
+"distance_m": 2952
+},
+{
+"id": "idfmap:IDFM:28262",
+"name": "Grenier Saint-Lazare - Quartier de l'Horloge",
+"city": "",
+"lat": 48.86283,
+"lon": 2.35368,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 701
+},
+{
+"id": "idfmap:IDFM:22737",
+"name": "Gare Saint-Lazare - Havre",
+"city": "",
+"lat": 48.8747,
+"lon": 2.32671,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2744
+},
+{
+"id": "idfmap:IDFM:28631",
+"name": "Gare Saint-Lazare - Budapest",
+"city": "",
+"lat": 48.87628,
+"lon": 2.32709,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2857
+},
+{
+"id": "idfmap:IDFM:37510",
+"name": "Gare Saint-Lazare - Rome",
+"city": "",
+"lat": 48.87675,
+"lon": 2.32335,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3078
+}
+],
+"places": [
+{
+"id": "wiki:105799",
+"label": "Gare de Paris-Saint-Lazare",
+"street": "Gare de Paris-Saint-Lazare",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.876479,
+"lon": 2.325202
+},
+{
+"id": "wiki:221778",
+"label": "Prison Saint-Lazare",
+"street": "Prison Saint-Lazare",
+"city": "prison dans le 10e arrondissement de Paris",
+"cat": "monument",
+"lat": 48.87556,
+"lon": 2.35444
+},
+{
+"id": "poi:EQ_RESEA0000000000140118",
+"label": "Saint-Lazare",
+"street": "Saint-Lazare",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "station",
+"lat": 48.875934,
+"lon": 2.326493
+},
+{
+"id": "wiki:72552",
+"label": "Cathédrale Saint-Lazare d'Autun",
+"street": "Cathédrale Saint-Lazare d'Autun",
+"city": "cathédrale située en Saône-et-Loire, en France",
+"cat": "monument",
+"lat": 46.945,
+"lon": 4.299167
+},
+{
+"id": "poi:EQ_RESEA0000000000140114",
+"label": "Haussmann-Saint-Lazare",
+"street": "Haussmann-Saint-Lazare",
+"city": "75009 Paris 9e Arrondissement",
+"cat": "station",
+"lat": 48.874843,
+"lon": 2.32869
+},
+{
+"id": "poi:EQ_RESEA0000000000140116",
+"label": "Gare Saint-Lazare",
+"street": "Gare Saint-Lazare",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "station",
+"lat": 48.877478,
+"lon": 2.324805
+}
+],
+"partial": false
+},
+{
+"q": "Saint-Lazare",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71370",
+"name": "Saint-Lazare",
+"city": "",
+"lat": 48.87626,
+"lon": 2.32533,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2940
+},
+{
+"id": "idfmap:IDFM:73688",
+"name": "Haussmann Saint-Lazare",
+"city": "",
+"lat": 48.87599,
+"lon": 2.32905,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 2742
+},
+{
+"id": "gtfs:fr77b679d377:FR:75108:ZE:StopPointxOCECarxTERx87384008:ATOUMOD002",
+"name": "Paris Saint-Lazare",
+"city": "Paris",
+"lat": 48.87624,
+"lon": 2.32533,
+"network": "fr77b679d377",
+"modes": [
+"train"
+],
+"distance_m": 2938
+},
+{
+"id": "idfmap:1371143468",
+"name": "Gare Saint-Lazare",
+"city": "",
+"lat": 48.87643,
+"lon": 2.32536,
+"network": "idf",
+"modes": [
+"train"
+],
+"distance_m": 2952
+},
+{
+"id": "idfmap:IDFM:28262",
+"name": "Grenier Saint-Lazare - Quartier de l'Horloge",
+"city": "",
+"lat": 48.86283,
+"lon": 2.35368,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 701
+},
+{
+"id": "idfmap:IDFM:22737",
+"name": "Gare Saint-Lazare - Havre",
+"city": "",
+"lat": 48.8747,
+"lon": 2.32671,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2744
+},
+{
+"id": "idfmap:IDFM:28631",
+"name": "Gare Saint-Lazare - Budapest",
+"city": "",
+"lat": 48.87628,
+"lon": 2.32709,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2857
+},
+{
+"id": "idfmap:IDFM:37510",
+"name": "Gare Saint-Lazare - Rome",
+"city": "",
+"lat": 48.87675,
+"lon": 2.32335,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3078
+}
+],
+"places": [
+{
+"id": "wiki:105799",
+"label": "Gare de Paris-Saint-Lazare",
+"street": "Gare de Paris-Saint-Lazare",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.876479,
+"lon": 2.325202
+},
+{
+"id": "wiki:221778",
+"label": "Prison Saint-Lazare",
+"street": "Prison Saint-Lazare",
+"city": "prison dans le 10e arrondissement de Paris",
+"cat": "monument",
+"lat": 48.87556,
+"lon": 2.35444
+},
+{
+"id": "poi:EQ_RESEA0000000000140118",
+"label": "Saint-Lazare",
+"street": "Saint-Lazare",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "station",
+"lat": 48.875934,
+"lon": 2.326493
+},
+{
+"id": "poi:EQ_RESEA0000000000140114",
+"label": "Haussmann-Saint-Lazare",
+"street": "Haussmann-Saint-Lazare",
+"city": "75009 Paris 9e Arrondissement",
+"cat": "station",
+"lat": 48.874843,
+"lon": 2.32869
+},
+{
+"id": "poi:EQ_RESEA0000000000140116",
+"label": "Gare Saint-Lazare",
+"street": "Gare Saint-Lazare",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "station",
+"lat": 48.877478,
+"lon": 2.324805
+},
+{
+"id": "ign:77316_B101",
+"label": "Saint Lazare",
+"street": "Saint Lazare",
+"city": "77250 Moret-Loing-et-Orvanne",
+"cat": "street",
+"lat": 48.367219,
+"lon": 2.834923
+}
+],
+"partial": false
+},
+{
+"q": "Montparnasse",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71139",
+"name": "Montparnasse - Bienvenüe",
+"city": "",
+"lat": 48.84398,
+"lon": 2.32398,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2497
+},
+{
+"id": "idfmap:IDFM:37380",
+"name": "Montparnasse",
+"city": "",
+"lat": 48.84365,
+"lon": 2.32351,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2546
+},
+{
+"id": "idfmap:IDFM:28435",
+"name": "Montparnasse - Cinémas",
+"city": "",
+"lat": 48.84368,
+"lon": 2.32459,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2479
+},
+{
+"id": "idfmap:IDFM:26757",
+"name": "Montparnasse - Alencon",
+"city": "",
+"lat": 48.84436,
+"lon": 2.32247,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2566
+},
+{
+"id": "idfmap:IDFM:22645",
+"name": "Montparnasse - Rue de l'Arrivée",
+"city": "",
+"lat": 48.84361,
+"lon": 2.32237,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2617
+},
+{
+"id": "idfmap:IDFM:26609",
+"name": "Montparnasse 2 - Gare TGV",
+"city": "",
+"lat": 48.83857,
+"lon": 2.31715,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3255
+},
+{
+"id": "gtfs:fr77b679d377:FR:75115:ZE:StopPointxOCETrainxTERx87391003:ATOUMOD002",
+"name": "Paris Montparnasse Hall 1 - 2",
+"city": "Paris",
+"lat": 48.84117,
+"lon": 2.32051,
+"network": "fr77b679d377",
+"modes": [
+"train"
+],
+"distance_m": 2885
+},
+{
+"id": "gtfs:fr77b679d377:FR:75115:ZE:StopPointxOCETrainxTERx87391102:ATOUMOD002",
+"name": "Paris Montparnasse Vaugirard",
+"city": "Paris",
+"lat": 48.84117,
+"lon": 2.32051,
+"network": "fr77b679d377",
+"modes": [
+"train"
+],
+"distance_m": 2885
+}
+],
+"places": [
+{
+"id": "wiki:40368",
+"label": "Tour Montparnasse",
+"street": "Tour Montparnasse",
+"city": "gratte-ciel à Paris",
+"cat": "monument",
+"lat": 48.841667,
+"lon": 2.322222
+},
+{
+"id": "wiki:22708",
+"label": "Cimetière du Montparnasse",
+"street": "Cimetière du Montparnasse",
+"city": "cimetière situé à Paris, France",
+"cat": "monument",
+"lat": 48.837778,
+"lon": 2.328333
+},
+{
+"id": "wiki:55136",
+"label": "Gare de Paris-Montparnasse",
+"street": "Gare de Paris-Montparnasse",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.841157,
+"lon": 2.320474
+},
+{
+"id": "wiki:54849",
+"label": "Quartier du Montparnasse",
+"street": "Quartier du Montparnasse",
+"city": "quartier administratif de Paris, France",
+"cat": "city",
+"lat": 48.84038,
+"lon": 2.3276
+},
+{
+"id": "poi:PAIHABIT0000000000148293",
+"label": "Montparnasse",
+"street": "Montparnasse",
+"city": "75014 Paris 14e Arrondissement",
+"cat": "city",
+"lat": 48.837969,
+"lon": 2.330928
+},
+{
+"id": "poi:EQ_RESEA0000000000140361",
+"label": "Montparnasse-Bienvenüe",
+"street": "Montparnasse-Bienvenüe",
+"city": "75006 Paris",
+"cat": "station",
+"lat": 48.843662,
+"lon": 2.32494
+}
+],
+"partial": false
+},
+{
+"q": "République",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71311",
+"name": "République",
+"city": "",
+"lat": 48.86757,
+"lon": 2.36401,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 1495
+},
+{
+"id": "idfmap:IDFM:25886",
+"name": "République",
+"city": "",
+"lat": 48.84493,
+"lon": 2.5492,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14473
+},
+{
+"id": "idfmap:IDFM:32190",
+"name": "République",
+"city": "",
+"lat": 48.89782,
+"lon": 2.11555,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17903
+},
+{
+"id": "idfmap:IDFM:34744",
+"name": "République",
+"city": "",
+"lat": 48.89811,
+"lon": 2.09266,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 19533
+},
+{
+"id": "idfmap:IDFM:11341",
+"name": "République",
+"city": "",
+"lat": 48.69629,
+"lon": 2.18447,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 21652
+},
+{
+"id": "idfmap:IDFM:17570",
+"name": "République",
+"city": "",
+"lat": 48.61426,
+"lon": 2.47978,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 28525
+},
+{
+"id": "idfmap:IDFM:423083",
+"name": "République",
+"city": "",
+"lat": 48.9486,
+"lon": 1.92243,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 33037
+},
+{
+"id": "gtfs:orleans:ORLEANS:StopArea:TREPUB1",
+"name": "République",
+"city": "Orléans",
+"lat": 47.90432,
+"lon": 1.90439,
+"network": "orleans",
+"modes": [
+"tram"
+],
+"distance_m": 110933
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000356388569",
+"label": "République",
+"street": "République",
+"city": "75003 Paris 3e Arrondissement",
+"cat": "station",
+"lat": 48.867066,
+"lon": 2.363484
+},
+{
+"id": "poi:PAIHABIT0000000225329206",
+"label": "République",
+"street": "République",
+"city": "92800 Puteaux",
+"cat": "city",
+"lat": 48.885876,
+"lon": 2.244087
+},
+{
+"id": "poi:PAIHABIT0000000004274786",
+"label": "République",
+"street": "République",
+"city": "94320 Thiais",
+"cat": "city",
+"lat": 48.770315,
+"lon": 2.39746
+},
+{
+"id": "wiki:784",
+"label": "République du Congo",
+"street": "République du Congo",
+"city": "pays d'Afrique centrale, dont la capitale est Br",
+"cat": "monument",
+"lat": -1.44,
+"lon": 15.556
+},
+{
+"id": "ign:75111_8158",
+"label": "Avenue de la République",
+"street": "Avenue de la République",
+"city": "75011 Paris",
+"cat": "street",
+"lat": 48.864841,
+"lon": 2.376682
+},
+{
+"id": "ign:28319_e8q3xz",
+"label": "Republique",
+"street": "Republique",
+"city": "28310 Neuville Saint Denis",
+"cat": "street",
+"lat": 48.265853,
+"lon": 1.87798
+}
+],
+"partial": false
+},
+{
+"q": "Nation",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71673",
+"name": "Nation",
+"city": "",
+"lat": 48.84836,
+"lon": 2.39592,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 3327
+},
+{
+"id": "idfmap:IDFM:71043",
+"name": "Nationale",
+"city": "",
+"lat": 48.83306,
+"lon": 2.36258,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2726
+},
+{
+"id": "idfmap:IDFM:22736",
+"name": "Nation - Trône",
+"city": "",
+"lat": 48.84823,
+"lon": 2.39766,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3454
+},
+{
+"id": "idfmap:IDFM:73642",
+"name": "Assemblée Nationale",
+"city": "",
+"lat": 48.86097,
+"lon": 2.32081,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2347
+},
+{
+"id": "idfmap:IDFM:22567",
+"name": "Centre National de la Danse",
+"city": "",
+"lat": 48.89514,
+"lon": 2.39989,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5525
+},
+{
+"id": "idfmap:IDFM:2721",
+"name": "Golf National",
+"city": "",
+"lat": 48.75552,
+"lon": 2.07173,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 23414
+},
+{
+"id": "idfmap:IDFM:8491",
+"name": "Imprimerie Nationale",
+"city": "",
+"lat": 48.60293,
+"lon": 2.37144,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 28242
+},
+{
+"id": "gtfs:fr1b24f4c8c0:TOURS:StopPlace:AC-NATI_OKINA_tram",
+"name": "Nationale",
+"city": "Tours",
+"lat": 47.39341,
+"lon": 0.68757,
+"network": "fr1b24f4c8c0",
+"modes": [
+"tram"
+],
+"distance_m": 204285
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000000140286",
+"label": "Nation",
+"street": "Nation",
+"city": "75011 Paris 11e Arrondissement",
+"cat": "station",
+"lat": 48.84869,
+"lon": 2.396993
+},
+{
+"id": "ign:75111_6685",
+"label": "Place de la Nation",
+"street": "Place de la Nation",
+"city": "75011 Paris",
+"cat": "street",
+"lat": 48.849112,
+"lon": 2.396358
+},
+{
+"id": "poi:SURFACTI0000002205820046",
+"label": "Collège Math Assistance Nation",
+"street": "Collège Math Assistance Nation",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "peak",
+"lat": 48.844585,
+"lon": 2.390785
+},
+{
+"id": "poi:SURFACTI0000002275665783",
+"label": "Université Paris 3 Sorbonne Nouvelle - Campus Nation",
+"street": "Université Paris 3 Sorbonne Nouvelle - Campus Nation",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "school",
+"lat": 48.844708,
+"lon": 2.396357
+},
+{
+"id": "poi:EQ_RESEA0000000130211117",
+"label": "Parking Picpus Nation",
+"street": "Parking Picpus Nation",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "sport",
+"lat": 48.846944,
+"lon": 2.39953
+},
+{
+"id": "poi:SURFACTI0000000215422931",
+"label": "Église Évangélique Protestante de Nation",
+"street": "Église Évangélique Protestante de Nation",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "place",
+"lat": 48.847211,
+"lon": 2.403951
+}
+],
+"partial": false
+},
+{
+"q": "Bastille",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:463564",
+"name": "Bastille",
+"city": "",
+"lat": 48.85334,
+"lon": 2.36922,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 1297
+},
+{
+"id": "idfmap:IDFM:29790",
+"name": "Bastille - Henri IV",
+"city": "",
+"lat": 48.85254,
+"lon": 2.36702,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1175
+},
+{
+"id": "idfmap:IDFM:22636",
+"name": "Bastille - Rue Saint-Antoine",
+"city": "",
+"lat": 48.85333,
+"lon": 2.36783,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1200
+},
+{
+"id": "idfmap:IDFM:28401",
+"name": "Bastille - Beaumarchais",
+"city": "",
+"lat": 48.85438,
+"lon": 2.36882,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1241
+},
+{
+"id": "idfmap:IDFM:473793",
+"name": "Bastille - Roquette",
+"city": "",
+"lat": 48.85359,
+"lon": 2.3707,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1394
+},
+{
+"id": "idfmap:IDFM:29792",
+"name": "Bastille - Faubourg Saint-Antoine",
+"city": "",
+"lat": 48.8529,
+"lon": 2.37095,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1432
+},
+{
+"id": "gtfs:fr1b24f4c8c0:BLOIS:StopPlace:VIUBAS",
+"name": "Bastille",
+"city": "Blois",
+"lat": 47.62319,
+"lon": 1.32202,
+"network": "fr1b24f4c8c0",
+"modes": [
+"bus"
+],
+"distance_m": 156937
+},
+{
+"id": "gtfs:rouen:TCAR:ST:LABAS",
+"name": "La Bastille",
+"city": "Rouen",
+"lat": 49.40534,
+"lon": 1.1026,
+"network": "rouen",
+"modes": [
+"bus"
+],
+"distance_m": 109494
+}
+],
+"places": [
+{
+"id": "wiki:76907",
+"label": "Bastille",
+"street": "Bastille",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "monument",
+"lat": 48.853333,
+"lon": 2.369167
+},
+{
+"id": "wiki:23298",
+"label": "Prise de la Bastille",
+"street": "Prise de la Bastille",
+"city": "événement de la Révolution française",
+"cat": "monument",
+"lat": 48.853056,
+"lon": 2.369167
+},
+{
+"id": "wiki:23299",
+"label": "Place de la Bastille",
+"street": "Place de la Bastille",
+"city": "75012 Paris",
+"cat": "monument",
+"lat": 48.853092,
+"lon": 2.369563
+},
+{
+"id": "wiki:3698812",
+"label": "Éléphant de la Bastille",
+"street": "Éléphant de la Bastille",
+"city": "projet napoléonien de fontaine parisienne destin",
+"cat": "monument",
+"lat": 48.853056,
+"lon": 2.369167
+},
+{
+"id": "ign:75104_0715",
+"label": "Rue de la Bastille",
+"street": "Rue de la Bastille",
+"city": "75004 Paris",
+"cat": "street",
+"lat": 48.853849,
+"lon": 2.367928
+},
+{
+"id": "ign:75112_0713",
+"label": "Boulevard de la Bastille",
+"street": "Boulevard de la Bastille",
+"city": "75012 Paris",
+"cat": "street",
+"lat": 48.849014,
+"lon": 2.368218
+}
+],
+"partial": false
+},
+{
+"q": "La Défense",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71517",
+"name": "La Défense",
+"city": "",
+"lat": 48.89174,
+"lon": 2.23821,
+"network": "idf",
+"modes": [
+"metro",
+"rer",
+"train",
+"tram"
+],
+"distance_m": 9207
+},
+{
+"id": "idfmap:IDFM:16933",
+"name": "La Défense - Terminal Jules Verne",
+"city": "",
+"lat": 48.89146,
+"lon": 2.24163,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8968
+},
+{
+"id": "idfmap:IDFM:492175",
+"name": "La Défense-Métro-RER-Tramway",
+"city": "",
+"lat": 48.89073,
+"lon": 2.23991,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 9047
+},
+{
+"id": "idfmap:IDFM:71485",
+"name": "Esplanade de la Défense",
+"city": "",
+"lat": 48.88824,
+"lon": 2.24955,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 8291
+},
+{
+"id": "idfmap:IDFM:28514",
+"name": "Esplanade de la Défense - Métro",
+"city": "",
+"lat": 48.88681,
+"lon": 2.24893,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8266
+}
+],
+"places": [
+{
+"id": "wiki:86846",
+"label": "La Défense",
+"street": "La Défense",
+"city": "92800 Puteaux",
+"cat": "city",
+"lat": 48.89344,
+"lon": 2.23837
+},
+{
+"id": "wiki:55641",
+"label": "Arche de la Défense",
+"street": "Arche de la Défense",
+"city": "immeuble à Paris",
+"cat": "monument",
+"lat": 48.893056,
+"lon": 2.236389
+},
+{
+"id": "ign:92062_ky59ra",
+"label": "la Défense",
+"street": "la Défense",
+"city": "92800 Puteaux",
+"cat": "street",
+"lat": 48.890171,
+"lon": 2.242921
+},
+{
+"id": "poi:EQ_RESEA0000002008490004",
+"label": "la Défense Grande Arche",
+"street": "la Défense Grande Arche",
+"city": "92800 Puteaux",
+"cat": "station",
+"lat": 48.89274,
+"lon": 2.239359
+},
+{
+"id": "poi:EQ_RESEA0000000000388972",
+"label": "Esplanade de la Défense",
+"street": "Esplanade de la Défense",
+"city": "92400 Courbevoie",
+"cat": "station",
+"lat": 48.887683,
+"lon": 2.251264
+},
+{
+"id": "ign:75118_2641",
+"label": "Impasse de la Défense",
+"street": "Impasse de la Défense",
+"city": "75018 Paris",
+"cat": "street",
+"lat": 48.885401,
+"lon": 2.327312
+}
+],
+"partial": false
+},
+{
+"q": "Etoile",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:17190",
+"name": "Etoile",
+"city": "",
+"lat": 48.72079,
+"lon": 2.52428,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 19672
+},
+{
+"id": "idfmap:IDFM:16475",
+"name": "Étoile",
+"city": "",
+"lat": 48.79272,
+"lon": 2.60426,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 19772
+},
+{
+"id": "idfmap:IDFM:11776",
+"name": "Etoile Stalingrad",
+"city": "",
+"lat": 48.6455,
+"lon": 2.33455,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 23509
+},
+{
+"id": "idfmap:IDFM:71347",
+"name": "Charles de Gaulle - Étoile",
+"city": "",
+"lat": 48.87356,
+"lon": 2.29534,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 4567
+},
+{
+"id": "idfmap:IDFM:25399",
+"name": "Charles de Gaulle - Étoile - Friedland",
+"city": "",
+"lat": 48.87391,
+"lon": 2.29666,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4496
+},
+{
+"id": "idfmap:IDFM:27440",
+"name": "Belle Étoile",
+"city": "",
+"lat": 48.706,
+"lon": 2.37114,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 16803
+},
+{
+"id": "idfmap:IDFM:426734",
+"name": "Belle Étoile",
+"city": "",
+"lat": 48.57018,
+"lon": 2.45657,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 32756
+},
+{
+"id": "gtfs:fr1b24f4c8c0:REMI28:StopPlace:2284",
+"name": "Etoile",
+"city": "",
+"lat": 48.64809,
+"lon": 1.53443,
+"network": "fr1b24f4c8c0",
+"modes": [
+"bus"
+],
+"distance_m": 64279
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000000140122",
+"label": "Charles de Gaulle-Étoile",
+"street": "Charles de Gaulle-Étoile",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "station",
+"lat": 48.874164,
+"lon": 2.296412
+},
+{
+"id": "poi:SURFACTI0000000333511127",
+"label": "École Supérieure l'Étoile",
+"street": "École Supérieure l'Étoile",
+"city": "75007 Paris",
+"cat": "school",
+"lat": 48.852578,
+"lon": 2.326212
+},
+{
+"id": "poi:EQ_RESEA0000000130202212",
+"label": "Parking Étoile-Friedland",
+"street": "Parking Étoile-Friedland",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "sport",
+"lat": 48.874497,
+"lon": 2.301035
+},
+{
+"id": "poi:EQ_RESEA0000000211464085",
+"label": "Parking Marceau Étoile",
+"street": "Parking Marceau Étoile",
+"city": "75016 Paris 16e Arrondissement",
+"cat": "sport",
+"lat": 48.871503,
+"lon": 2.296894
+},
+{
+"id": "poi:EQ_RESEA0000000130201735",
+"label": "Parking Étoile-Wagram",
+"street": "Parking Étoile-Wagram",
+"city": "75008 Paris 8e Arrondissement",
+"cat": "sport",
+"lat": 48.876277,
+"lon": 2.29705
+},
+{
+"id": "ign:93063_3185",
+"label": "Place des Etoiles",
+"street": "Place des Etoiles",
+"city": "93230 Romainville",
+"cat": "street",
+"lat": 48.885342,
+"lon": 2.428808
+}
+],
+"partial": false
+},
+{
+"q": "Charles de Gaulle Etoile",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71347",
+"name": "Charles de Gaulle - Étoile",
+"city": "",
+"lat": 48.87356,
+"lon": 2.29534,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 4567
+},
+{
+"id": "idfmap:IDFM:24253",
+"name": "Charles de Gaulle - Étoile - Champs-Élysées",
+"city": "",
+"lat": 48.87326,
+"lon": 2.29669,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4463
+},
+{
+"id": "idfmap:IDFM:25399",
+"name": "Charles de Gaulle - Étoile - Friedland",
+"city": "",
+"lat": 48.87391,
+"lon": 2.29666,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4496
+},
+{
+"id": "idfmap:IDFM:28993",
+"name": "Charles de Gaulle - Étoile - Wagram",
+"city": "",
+"lat": 48.87474,
+"lon": 2.29573,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4597
+},
+{
+"id": "idfmap:IDFM:28003",
+"name": "Charles de Gaulle - Étoile - Kléber",
+"city": "",
+"lat": 48.87264,
+"lon": 2.2942,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4602
+},
+{
+"id": "idfmap:IDFM:39329",
+"name": "Charles de Gaulle - Étoile - Mac Mahon",
+"city": "",
+"lat": 48.87502,
+"lon": 2.29481,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4671
+},
+{
+"id": "idfmap:IDFM:28428",
+"name": "Charles de Gaulle - Étoile - Grande Armée",
+"city": "",
+"lat": 48.87425,
+"lon": 2.29363,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4712
+}
+],
+"places": [
+{
+"id": "wiki:117229",
+"label": "Charles de Gaulle - Étoile",
+"street": "Charles de Gaulle - Étoile",
+"city": "75017 Paris 17e Arrondissement",
+"cat": "station",
+"lat": 48.874408,
+"lon": 2.295763
+},
+{
+"id": "wiki:609765",
+"label": "Gare de Charles-de-Gaulle - Étoile",
+"street": "Gare de Charles-de-Gaulle - Étoile",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.873933,
+"lon": 2.2949
+}
+],
+"partial": false
+},
+{
+"q": "Opéra",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71337",
+"name": "Opéra",
+"city": "",
+"lat": 48.87098,
+"lon": 2.33217,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2169
+},
+{
+"id": "idfmap:IDFM:27316",
+"name": "Opéra - 4 Septembre",
+"city": "",
+"lat": 48.86987,
+"lon": 2.33277,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2049
+},
+{
+"id": "idfmap:IDFM:25413",
+"name": "Opéra - Rue de la Paix",
+"city": "",
+"lat": 48.87044,
+"lon": 2.33165,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2151
+},
+{
+"id": "idfmap:IDFM:34165",
+"name": "Opéra - Rue Halevy",
+"city": "",
+"lat": 48.8718,
+"lon": 2.33275,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2209
+},
+{
+"id": "idfmap:IDFM:39325",
+"name": "Opéra - Scribe",
+"city": "",
+"lat": 48.87259,
+"lon": 2.33086,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2366
+},
+{
+"id": "idfmap:IDFM:483660",
+"name": "Coopération",
+"city": "",
+"lat": 48.91685,
+"lon": 2.47053,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 10942
+},
+{
+"id": "idfmap:IDFM:416441",
+"name": "Coopération",
+"city": "",
+"lat": 48.95954,
+"lon": 1.85824,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 37872
+},
+{
+"id": "gtfs:reims:135168",
+"name": "Opera-Cathedrale",
+"city": "Reims",
+"lat": 49.25434,
+"lon": 4.03139,
+"network": "reims",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 130105
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000000140139",
+"label": "Opéra",
+"street": "Opéra",
+"city": "75009 Paris 9e Arrondissement",
+"cat": "station",
+"lat": 48.870868,
+"lon": 2.332233
+},
+{
+"id": "poi:SURFACTI0000000216600887",
+"label": "Bibliothèque-Musée de l'Opéra",
+"street": "Bibliothèque-Musée de l'Opéra",
+"city": "75009 Paris 9e Arrondissement",
+"cat": "monument",
+"lat": 48.871928,
+"lon": 2.331214
+},
+{
+"id": "poi:EQ_RESEA0000000130211276",
+"label": "Parking Opéra Bastille",
+"street": "Parking Opéra Bastille",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "sport",
+"lat": 48.849314,
+"lon": 2.371498
+},
+{
+"id": "poi:PAIHABIT0000000000419979",
+"label": "Résidence Opéra",
+"street": "Résidence Opéra",
+"city": "92160 Antony",
+"cat": "city",
+"lat": 48.752445,
+"lon": 2.309589
+},
+{
+"id": "poi:EQ_RESEA0000000130201841",
+"label": "Parking Meyerbeer-Opéra",
+"street": "Parking Meyerbeer-Opéra",
+"city": "75009 Paris 9e Arrondissement",
+"cat": "sport",
+"lat": 48.871469,
+"lon": 2.334019
+},
+{
+"id": "poi:EQ_RESEA0000002004140424",
+"label": "Parking de l'Opéra",
+"street": "Parking de l'Opéra",
+"city": "91300 Massy",
+"cat": "sport",
+"lat": 48.733129,
+"lon": 2.289375
+}
+],
+"partial": false
+},
+{
+"q": "Concorde",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71298",
+"name": "Concorde",
+"city": "",
+"lat": 48.86647,
+"lon": 2.32252,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2433
+},
+{
+"id": "idfmap:IDFM:12369",
+"name": "Concorde",
+"city": "",
+"lat": 48.81189,
+"lon": 2.44361,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8335
+},
+{
+"id": "idfmap:IDFM:18983",
+"name": "Concorde",
+"city": "",
+"lat": 48.91612,
+"lon": 2.46462,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 10553
+},
+{
+"id": "idfmap:IDFM:12755",
+"name": "Concorde",
+"city": "",
+"lat": 48.79603,
+"lon": 2.19765,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 13167
+},
+{
+"id": "idfmap:IDFM:7618",
+"name": "Concorde",
+"city": "",
+"lat": 48.92474,
+"lon": 2.17357,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 15098
+},
+{
+"id": "idfmap:IDFM:27444",
+"name": "Concorde",
+"city": "",
+"lat": 48.72127,
+"lon": 2.30347,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 15466
+},
+{
+"id": "idfmap:IDFM:11240",
+"name": "Concorde",
+"city": "",
+"lat": 48.9486,
+"lon": 2.91054,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 42073
+},
+{
+"id": "gtfs:fr77b679d377:FR:14118:ZE:con01:ATOUMOD029",
+"name": "Concorde",
+"city": "Caen",
+"lat": 49.15678,
+"lon": -0.34142,
+"network": "fr77b679d377",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 199278
+}
+],
+"places": [
+{
+"id": "wiki:69384",
+"label": "Place de la Concorde",
+"street": "Place de la Concorde",
+"city": "place de Paris, en France",
+"cat": "monument",
+"lat": 48.8655,
+"lon": 2.3211
+},
+{
+"id": "wiki:100642",
+"label": "Accident du Concorde",
+"street": "Accident du Concorde",
+"city": "accident aérien de 2000 impliquant un Concorde",
+"cat": "monument",
+"lat": 48.985556,
+"lon": 2.472222
+},
+{
+"id": "poi:EQ_RESEA0000000224178614",
+"label": "Concorde",
+"street": "Concorde",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.86625,
+"lon": 2.323514
+},
+{
+"id": "ign:94081_1549",
+"label": "Rue de la Concorde",
+"street": "Rue de la Concorde",
+"city": "94400 Vitry-sur-Seine",
+"cat": "street",
+"lat": 48.799185,
+"lon": 2.384134
+},
+{
+"id": "ign:92004_1530",
+"label": "Rue de la Concorde",
+"street": "Rue de la Concorde",
+"city": "92600 Asnières-sur-Seine",
+"cat": "street",
+"lat": 48.912805,
+"lon": 2.290434
+},
+{
+"id": "ign:94046_1469",
+"label": "Rue de la Concorde",
+"street": "Rue de la Concorde",
+"city": "94700 Maisons-Alfort",
+"cat": "street",
+"lat": 48.811896,
+"lon": 2.448985
+}
+],
+"partial": false
+},
+{
+"q": "Trocadero",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71285",
+"name": "Trocadéro",
+"city": "",
+"lat": 48.86299,
+"lon": 2.28713,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 4813
+},
+{
+"id": "idfmap:IDFM:25317",
+"name": "Georges Mandel - Trocadéro",
+"city": "",
+"lat": 48.8631,
+"lon": 2.28586,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4907
+}
+],
+"places": [
+{
+"id": "wiki:591568",
+"label": "Palais du Trocadéro",
+"street": "Palais du Trocadéro",
+"city": "ancien monument parisien",
+"cat": "monument",
+"lat": 48.862188,
+"lon": 2.288353
+},
+{
+"id": "wiki:943758",
+"label": "Place du Trocadéro-et-du-11-Novembre",
+"street": "Place du Trocadéro-et-du-11-Novembre",
+"city": "place de Paris, en France",
+"cat": "monument",
+"lat": 48.863038,
+"lon": 2.287108
+},
+{
+"id": "wiki:142885",
+"label": "Jardins du Trocadéro",
+"street": "Jardins du Trocadéro",
+"city": "espace vert de Paris, France",
+"cat": "monument",
+"lat": 48.860833,
+"lon": 2.29
+},
+{
+"id": "poi:EQ_RESEA0000000000140220",
+"label": "Trocadéro",
+"street": "Trocadéro",
+"city": "75016 Paris 16e Arrondissement",
+"cat": "station",
+"lat": 48.863023,
+"lon": 2.288404
+},
+{
+"id": "wiki:1508308",
+"label": "Bataille du Trocadéro",
+"street": "Bataille du Trocadéro",
+"city": "",
+"cat": "monument",
+"lat": 36.517,
+"lon": -6.217
+},
+{
+"id": "poi:SURFACTI0000000000140611",
+"label": "Clinique Chirurgicale du Trocadéro",
+"street": "Clinique Chirurgicale du Trocadéro",
+"city": "75016 Paris 16e Arrondissement",
+"cat": "health",
+"lat": 48.860767,
+"lon": 2.281377
+}
+],
+"partial": false
+},
+{
+"q": "Bercy",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71607",
+"name": "Bercy",
+"city": "",
+"lat": 48.84026,
+"lon": 2.37951,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 2701
+},
+{
+"id": "idfmap:IDFM:28738",
+"name": "Bercy",
+"city": "",
+"lat": 48.82757,
+"lon": 2.39303,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4399
+},
+{
+"id": "idfmap:IDFM:463613",
+"name": "Bercy - Arena",
+"city": "",
+"lat": 48.83931,
+"lon": 2.3772,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2654
+},
+{
+"id": "idfmap:IDFM:25726",
+"name": "Bercy - Arena",
+"city": "",
+"lat": 48.83792,
+"lon": 2.3821,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3017
+},
+{
+"id": "idfmap:IDFM:25723",
+"name": "Gare de Bercy",
+"city": "",
+"lat": 48.84008,
+"lon": 2.38168,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2833
+},
+{
+"id": "idfmap:IDFM:27100",
+"name": "Parc de Bercy",
+"city": "",
+"lat": 48.83397,
+"lon": 2.38292,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3374
+},
+{
+"id": "idfmap:IDFM:21699",
+"name": "Pont National - Quai de Bercy",
+"city": "",
+"lat": 48.82814,
+"lon": 2.38916,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4163
+},
+{
+"id": "idfmap:IDFM:27589",
+"name": "Pont Nelson Mandela - Rives de Bercy",
+"city": "",
+"lat": 48.82227,
+"lon": 2.40012,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5184
+}
+],
+"places": [
+{
+"id": "wiki:105068",
+"label": "Palais omnisports de Paris-Bercy",
+"street": "Palais omnisports de Paris-Bercy",
+"city": "salle polyvalente pour des évènements culturels ",
+"cat": "monument",
+"lat": 48.838541,
+"lon": 2.378599
+},
+{
+"id": "wiki:132710",
+"label": "Quartier de Bercy",
+"street": "Quartier de Bercy",
+"city": "quartier administratif de Paris, France",
+"cat": "city",
+"lat": 48.836111,
+"lon": 2.383333
+},
+{
+"id": "poi:EQ_RESEA0000000000140377",
+"label": "Bercy",
+"street": "Bercy",
+"city": "75012 Paris 12e Arrondissement",
+"cat": "station",
+"lat": 48.840287,
+"lon": 2.379029
+},
+{
+"id": "wiki:132561",
+"label": "Gare de Paris-Bercy-Bourgogne-Pays d'Auvergne",
+"street": "Gare de Paris-Bercy-Bourgogne-Pays d'Auvergne",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.839039,
+"lon": 2.383081
+},
+{
+"id": "ign:75112_0874",
+"label": "Allée de Bercy",
+"street": "Allée de Bercy",
+"city": "75012 Paris",
+"cat": "street",
+"lat": 48.843015,
+"lon": 2.375377
+},
+{
+"id": "ign:75112_0881",
+"label": "Rue de Bercy",
+"street": "Rue de Bercy",
+"city": "75012 Paris",
+"cat": "street",
+"lat": 48.841285,
+"lon": 2.377448
+}
+],
+"partial": false
+},
+{
+"q": "Austerlitz",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:16841",
+"name": "Austerlitz",
+"city": "",
+"lat": 48.87818,
+"lon": 2.57554,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 16511
+},
+{
+"id": "idfmap:IDFM:71135",
+"name": "Gare d'Austerlitz",
+"city": "",
+"lat": 48.84237,
+"lon": 2.36622,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 1886
+},
+{
+"id": "idfmap:IDFM:411308",
+"name": "Gare d'Austerlitz - Cour Seine",
+"city": "",
+"lat": 48.84349,
+"lon": 2.36577,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 1764
+},
+{
+"id": "idfmap:IDFM:463774",
+"name": "Quai d'Austerlitz",
+"city": "",
+"lat": 48.8387,
+"lon": 2.37228,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2474
+}
+],
+"places": [
+{
+"id": "wiki:7802",
+"label": "Bataille d'Austerlitz",
+"street": "Bataille d'Austerlitz",
+"city": "bataille entre l'Empire français et la Troisième",
+"cat": "monument",
+"lat": 49.128056,
+"lon": 16.7625
+},
+{
+"id": "wiki:61200",
+"label": "Gare de Paris-Austerlitz",
+"street": "Gare de Paris-Austerlitz",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.8416,
+"lon": 2.3661
+},
+{
+"id": "poi:EQ_RESEA0000002201214676",
+"label": "Gare d'Austerlitz",
+"street": "Gare d'Austerlitz",
+"city": "75013 Paris 13e Arrondissement",
+"cat": "station",
+"lat": 48.841567,
+"lon": 2.366197
+},
+{
+"id": "poi:EQ_RESEA0000000330316679",
+"label": "Paris Austerlitz",
+"street": "Paris Austerlitz",
+"city": "75013 Paris 13e Arrondissement",
+"cat": "station",
+"lat": 48.841567,
+"lon": 2.366197
+},
+{
+"id": "ign:75112_0588",
+"label": "Rue d'Austerlitz",
+"street": "Rue d'Austerlitz",
+"city": "75012 Paris",
+"cat": "street",
+"lat": 48.847018,
+"lon": 2.370636
+},
+{
+"id": "ign:75105_0584",
+"label": "Cité d'Austerlitz",
+"street": "Cité d'Austerlitz",
+"city": "75005 Paris",
+"cat": "street",
+"lat": 48.841837,
+"lon": 2.362453
+}
+],
+"partial": false
+},
+{
+"q": "Denfert",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:71056",
+"name": "Denfert-Rochereau",
+"city": "",
+"lat": 48.83395,
+"lon": 2.33282,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 2890
+},
+{
+"id": "idfmap:IDFM:427538",
+"name": "Denfert-Rochereau - Arago",
+"city": "",
+"lat": 48.83492,
+"lon": 2.33298,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2791
+},
+{
+"id": "idfmap:IDFM:479947",
+"name": "Denfert-Rochereau - Saint-Jacques",
+"city": "",
+"lat": 48.83411,
+"lon": 2.33365,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2845
+},
+{
+"id": "idfmap:IDFM:22980",
+"name": "Denfert-Rochereau - Daguerre",
+"city": "",
+"lat": 48.83257,
+"lon": 2.33112,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 3085
+},
+{
+"id": "idfmap:IDFM:2179",
+"name": "Denfert-Rochereau",
+"city": "",
+"lat": 48.93415,
+"lon": 2.35014,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8624
+},
+{
+"id": "idfmap:IDFM:496042",
+"name": "Gare de Denfert-Rochereau",
+"city": "",
+"lat": 48.83353,
+"lon": 2.33332,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2914
+},
+{
+"id": "idfmap:IDFM:19957",
+"name": "Denfert-Rochereau",
+"city": "",
+"lat": 48.99232,
+"lon": 1.70874,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 49375
+},
+{
+"id": "gtfs:auxerre:ARCOM@AUXDENF",
+"name": "Denfert",
+"city": "Auxerre",
+"lat": 47.79678,
+"lon": 3.56048,
+"network": "auxerre",
+"modes": [
+"bus"
+],
+"distance_m": 147873
+}
+],
+"places": [
+{
+"id": "wiki:302947",
+"label": "Place Denfert-Rochereau",
+"street": "Place Denfert-Rochereau",
+"city": "75014 Paris",
+"cat": "monument",
+"lat": 48.834403,
+"lon": 2.332372
+},
+{
+"id": "wiki:606785",
+"label": "Gare de Denfert-Rochereau",
+"street": "Gare de Denfert-Rochereau",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.833776,
+"lon": 2.332639
+},
+{
+"id": "wiki:510671",
+"label": "Denfert-Rochereau",
+"street": "Denfert-Rochereau",
+"city": "75014 Paris 14e Arrondissement",
+"cat": "station",
+"lat": 48.833901,
+"lon": 2.332728
+},
+{
+"id": "wiki:3504380",
+"label": "Avenue Denfert-Rochereau",
+"street": "Avenue Denfert-Rochereau",
+"city": "75014 Paris",
+"cat": "monument",
+"lat": 48.836493,
+"lon": 2.33452
+},
+{
+"id": "ign:92012_2540",
+"label": "Place Denfert-Rochereau",
+"street": "Place Denfert-Rochereau",
+"city": "92100 Boulogne-Billancourt",
+"cat": "street",
+"lat": 48.843414,
+"lon": 2.246157
+},
+{
+"id": "ign:92012_2541",
+"label": "Rue Denfert-Rochereau",
+"street": "Rue Denfert-Rochereau",
+"city": "92100 Boulogne-Billancourt",
+"cat": "street",
+"lat": 48.844233,
+"lon": 2.245408
+}
+],
+"partial": false
+},
+{
+"q": "Porte Maillot",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:490882",
+"name": "Porte Maillot",
+"city": "",
+"lat": 48.87794,
+"lon": 2.28174,
+"network": "idf",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 5674
+},
+{
+"id": "idfmap:IDFM:28427",
+"name": "Porte Maillot - Grande Armée",
+"city": "",
+"lat": 48.87699,
+"lon": 2.28492,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5418
+},
+{
+"id": "idfmap:IDFM:25325",
+"name": "Porte Maillot - Malakoff",
+"city": "",
+"lat": 48.87645,
+"lon": 2.28363,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5480
+},
+{
+"id": "idfmap:IDFM:490898",
+"name": "Porte Maillot - Palais des Congrès",
+"city": "",
+"lat": 48.8776,
+"lon": 2.28301,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5574
+},
+{
+"id": "idfmap:IDFM:490897",
+"name": "Porte Maillot - Neuilly",
+"city": "",
+"lat": 48.87839,
+"lon": 2.28057,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5772
+},
+{
+"id": "idfmap:IDFM:26951",
+"name": "Porte Maillot - Métro - RER",
+"city": "",
+"lat": 48.87826,
+"lon": 2.28018,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 5792
+},
+{
+"id": "idfmap:IDFM:71379",
+"name": "Neuilly - Porte Maillot",
+"city": "",
+"lat": 48.87811,
+"lon": 2.28312,
+"network": "idf",
+"modes": [
+"metro",
+"rer"
+],
+"distance_m": 5590
+},
+{
+"id": "gtfs:fr35b68c0282:2212",
+"name": "Porte de Bourgogne",
+"city": "",
+"lat": 48.17201,
+"lon": 3.29422,
+"network": "fr35b68c0282",
+"modes": [
+"bus"
+],
+"distance_m": 103001
+}
+],
+"places": [
+{
+"id": "wiki:3509286",
+"label": "Porte Maillot",
+"street": "Porte Maillot",
+"city": "75017 Paris 17e Arrondissement",
+"cat": "monument",
+"lat": 48.878218,
+"lon": 2.281112
+},
+{
+"id": "wiki:110288",
+"label": "Gare de Neuilly - Porte Maillot",
+"street": "Gare de Neuilly - Porte Maillot",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.877664,
+"lon": 2.281744
+},
+{
+"id": "wiki:5476790",
+"label": "Place de la Porte-Maillot",
+"street": "Place de la Porte-Maillot",
+"city": "75116 Paris",
+"cat": "monument",
+"lat": 48.877819,
+"lon": 2.282361
+},
+{
+"id": "poi:EQ_RESEA0000000000140123",
+"label": "Neuilly-Porte Maillot",
+"street": "Neuilly-Porte Maillot",
+"city": "75017 Paris 17e Arrondissement",
+"cat": "station",
+"lat": 48.877956,
+"lon": 2.284479
+},
+{
+"id": "poi:EQ_RESEA0000002202316705",
+"label": "Neuilly-Porte Maillot-Palais des Congrès",
+"street": "Neuilly-Porte Maillot-Palais des Congrès",
+"city": "75017 Paris 17e Arrondissement",
+"cat": "station",
+"lat": 48.878564,
+"lon": 2.2833
+},
+{
+"id": "poi:EQ_RESEA0000000258985768",
+"label": "Gare Routière Pershing-Porte Maillot",
+"street": "Gare Routière Pershing-Porte Maillot",
+"city": "75017 Paris 17e Arrondissement",
+"cat": "station",
+"lat": 48.879965,
+"lon": 2.282261
+}
+],
+"partial": false
+},
+{
+"q": "CDG",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:73596",
+"name": "Aéroport CDG 1 (Terminal 3)",
+"city": "",
+"lat": 49.00975,
+"lon": 2.56123,
+"network": "idf",
+"modes": [
+"bus",
+"rer"
+],
+"distance_m": 22873
+},
+{
+"id": "idfmap:IDFM:73699",
+"name": "Aéroport CDG (Terminal 2) - TGV",
+"city": "",
+"lat": 49.00457,
+"lon": 2.57093,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 22935
+},
+{
+"id": "idfmap:IDFM:38110",
+"name": "Centre d'Activités CDG",
+"city": "",
+"lat": 48.96443,
+"lon": 2.56581,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 19684
+},
+{
+"id": "idfmap:IDFM:38111",
+"name": "Aéroport CDG - Terminal 2 (Route de service)",
+"city": "",
+"lat": 49.00349,
+"lon": 2.55851,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 22225
+},
+{
+"id": "idfmap:IDFM:34206",
+"name": "Aéroport CDG - Terminal 2B-2D",
+"city": "",
+"lat": 49.00396,
+"lon": 2.56499,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 22586
+},
+{
+"id": "idfmap:IDFM:477638",
+"name": "Roissypôle - Aéroport CDG1 (B3)",
+"city": "",
+"lat": 49.01021,
+"lon": 2.55937,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 22820
+},
+{
+"id": "idfmap:IDFM:494649",
+"name": "Gare de Roissypôle - Aéroport CDG 1",
+"city": "",
+"lat": 49.01019,
+"lon": 2.55965,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 22832
+},
+{
+"id": "gtfs:fr875a58be26-2:3103562",
+"name": "Pem Quai Cdg",
+"city": "Auxerre",
+"lat": 47.80214,
+"lon": 3.56725,
+"network": "fr875a58be26-2",
+"modes": [
+"bus"
+],
+"distance_m": 147699
+}
+],
+"places": [
+{
+"id": "poi:SURFACTI0000002322769323",
+"label": "CFA - Paris Cdg",
+"street": "CFA - Paris Cdg",
+"city": "95700 Roissy-en-France",
+"cat": "school",
+"lat": 48.994342,
+"lon": 2.521832
+},
+{
+"id": "poi:SURFACTI0000000003754660",
+"label": "Service de Secours et de Lutte contre les Incendies de l'Aéroport Cdg",
+"street": "Service de Secours et de Lutte contre les Incendies de l'Aéroport Cdg",
+"city": "95700 Roissy-en-France",
+"cat": "place",
+"lat": 49.015674,
+"lon": 2.528287
+}
+],
+"partial": false
+},
+{
+"q": "Orly",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:478974",
+"name": "Orly - Gaston Viens",
+"city": "",
+"lat": 48.74506,
+"lon": 2.40866,
+"network": "idf",
+"modes": [
+"tram"
+],
+"distance_m": 13074
+},
+{
+"id": "idfmap:IDFM:69639",
+"name": "Orly Ville",
+"city": "",
+"lat": 48.74186,
+"lon": 2.40272,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 13284
+},
+{
+"id": "idfmap:1691746031",
+"name": "Pont de Rungis Aéroport d'Orly",
+"city": "",
+"lat": 48.74816,
+"lon": 2.37285,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 12152
+},
+{
+"id": "idfmap:IDFM:69677",
+"name": "Thiais - Orly​",
+"city": "",
+"lat": 48.74816,
+"lon": 2.37287,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 12153
+},
+{
+"id": "idfmap:IDFM:35932",
+"name": "Coeur d'Orly",
+"city": "",
+"lat": 48.73347,
+"lon": 2.37141,
+"network": "idf",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 13764
+},
+{
+"id": "idfmap:IDFM:29894",
+"name": "Aéroport d'Orly",
+"city": "",
+"lat": 48.72956,
+"lon": 2.36826,
+"network": "idf",
+"modes": [
+"tram"
+],
+"distance_m": 14175
+},
+{
+"id": "idfmap:1569384653",
+"name": "Aéroport d'Orly",
+"city": "",
+"lat": 48.72796,
+"lon": 2.36253,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 14324
+},
+{
+"id": "idfmap:IDFM:26929",
+"name": "Aéroport Orly 4",
+"city": "",
+"lat": 48.72866,
+"lon": 2.3692,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 14281
+}
+],
+"places": [
+{
+"id": "wiki:162978",
+"label": "Orly",
+"street": "Orly",
+"city": "94310",
+"cat": "city",
+"lat": 48.743889,
+"lon": 2.392778
+},
+{
+"id": "wiki:121482",
+"label": "Aéroport de Paris-Orly",
+"street": "Aéroport de Paris-Orly",
+"city": "aéroport desservant Paris (Île-de-France, France",
+"cat": "place",
+"lat": 48.72551,
+"lon": 2.359443
+},
+{
+"id": "ign:77345",
+"label": "Orly-sur-Morin",
+"street": "Orly-sur-Morin",
+"city": "77750",
+"cat": "city",
+"lat": 48.901179,
+"lon": 3.225724
+},
+{
+"id": "poi:EQ_RESEA0000000003089576",
+"label": "Orly Ouest",
+"street": "Orly Ouest",
+"city": "91550 Paray-Vieille-Poste",
+"cat": "station",
+"lat": 48.729672,
+"lon": 2.360141
+},
+{
+"id": "poi:EQ_RESEA0000000004264438",
+"label": "Orly Sud",
+"street": "Orly Sud",
+"city": "91550 Paray-Vieille-Poste",
+"cat": "station",
+"lat": 48.729023,
+"lon": 2.369914
+},
+{
+"id": "poi:EQ_RESEA0000000359116120",
+"label": "Orly - Gaston Viens",
+"street": "Orly - Gaston Viens",
+"city": "94310 Orly",
+"cat": "sport",
+"lat": 48.745058,
+"lon": 2.408691
+}
+],
+"partial": false
+},
+{
+"q": "Versailles Chantiers",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "gtfs:fr77b679d377:FR:78646:ZE:StopPointxOCETGVxINOUIx87393009:ATOUMOD002",
+"name": "Versailles Chantiers",
+"city": "Paris",
+"lat": 48.79583,
+"lon": 2.13588,
+"network": "fr77b679d377",
+"modes": [
+"train"
+],
+"distance_m": 17217
+},
+{
+"id": "idfmap:IDFM:491507",
+"name": "Versailles Chantiers Gare - Quai E",
+"city": "",
+"lat": 48.79558,
+"lon": 2.13368,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17376
+},
+{
+"id": "idfmap:IDFM:477080",
+"name": "Versailles Chantiers Gare - Quai J",
+"city": "",
+"lat": 48.79549,
+"lon": 2.13317,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17414
+},
+{
+"id": "idfmap:IDFM:492183",
+"name": "Versailles Chantiers Gare - Quai B",
+"city": "",
+"lat": 48.79517,
+"lon": 2.1333,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17420
+},
+{
+"id": "idfmap:IDFM:20265",
+"name": "Gare de Versailles Chantiers - Cour de Buc",
+"city": "",
+"lat": 48.79401,
+"lon": 2.1375,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17189
+},
+{
+"id": "idfmap:IDFM:485179",
+"name": "Gare routière de Versailles Chantiers - Quai G",
+"city": "",
+"lat": 48.79585,
+"lon": 2.13406,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17339
+},
+{
+"id": "idfmap:IDFM:477497",
+"name": "Gare routière de Versailles Chantiers - Quai A",
+"city": "",
+"lat": 48.7954,
+"lon": 2.13401,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17362
+},
+{
+"id": "idfmap:IDFM:477079",
+"name": "Gare routière de Versailles Chantiers - Quai I",
+"city": "",
+"lat": 48.79562,
+"lon": 2.13341,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 17393
+}
+],
+"places": [
+{
+"id": "wiki:341785",
+"label": "Gare de Versailles-Chantiers",
+"street": "Gare de Versailles-Chantiers",
+"city": "78000 Versailles",
+"cat": "station",
+"lat": 48.795737,
+"lon": 2.135953
+},
+{
+"id": "ign:78646_0520",
+"label": "Impasse des Chantiers",
+"street": "Impasse des Chantiers",
+"city": "78000 Versailles",
+"cat": "street",
+"lat": 48.793573,
+"lon": 2.145546
+},
+{
+"id": "ign:78646_0530",
+"label": "Rue des Chantiers",
+"street": "Rue des Chantiers",
+"city": "78000 Versailles",
+"cat": "street",
+"lat": 48.794754,
+"lon": 2.140542
+},
+{
+"id": "poi:SURFACTI0000000004796884",
+"label": "Poste de Versailles - Chantiers",
+"street": "Poste de Versailles - Chantiers",
+"city": "78000 Versailles",
+"cat": "place",
+"lat": 48.797467,
+"lon": 2.135656
+},
+{
+"id": "poi:PAIHABIT0000000004827402",
+"label": "les Chantiers",
+"street": "les Chantiers",
+"city": "78000 Versailles",
+"cat": "city",
+"lat": 48.793758,
+"lon": 2.134186
+}
+],
+"partial": false
+},
+{
+"q": "Marne la Vallée",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:68385",
+"name": "Marne-la-Vallée - Chessy",
+"city": "",
+"lat": 48.87047,
+"lon": 2.78273,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 31531
+},
+{
+"id": "idfmap:IDFM:36315",
+"name": "Hôpital Privé de Marne-la-Vallée",
+"city": "",
+"lat": 48.83893,
+"lon": 2.53905,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 13813
+},
+{
+"id": "idfmap:IDFM:493576",
+"name": "Gare de Marne-la-Vallée Chessy Sud",
+"city": "",
+"lat": 48.86591,
+"lon": 2.7831,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 31539
+},
+{
+"id": "gtfs:fr1a69f0752c:STA-ESSVALL1",
+"name": "La Vallee",
+"city": "",
+"lat": 49.03282,
+"lon": 3.37764,
+"network": "fr1a69f0752c",
+"modes": [
+"bus"
+],
+"distance_m": 77410
+}
+],
+"places": [
+{
+"id": "wiki:19496",
+"label": "Marne-la-Vallée",
+"street": "Marne-la-Vallée",
+"city": "ville nouvelle française",
+"cat": "monument",
+"lat": 48.859167,
+"lon": 2.598611
+},
+{
+"id": "wiki:548825",
+"label": "Gare de Marne-la-Vallée - Chessy",
+"street": "Gare de Marne-la-Vallée - Chessy",
+"city": "gare ferroviaire française à Chessy",
+"cat": "station",
+"lat": 48.8704,
+"lon": 2.782799
+},
+{
+"id": "poi:SURFACTI0000000224864451",
+"label": "Hôpital Privé de Marne-la-Vallée",
+"street": "Hôpital Privé de Marne-la-Vallée",
+"city": "94360 Bry-sur-Marne",
+"cat": "health",
+"lat": 48.839402,
+"lon": 2.538412
+},
+{
+"id": "poi:PAIHABIT0000000001791525",
+"label": "Marne la Vallée",
+"street": "Marne la Vallée",
+"city": "",
+"cat": "city",
+"lat": 48.841909,
+"lon": 2.732714
+},
+{
+"id": "poi:SURFACTI0000000002556147",
+"label": "Université Paris Est Marne-la-Vallée - CNAM",
+"street": "Université Paris Est Marne-la-Vallée - CNAM",
+"city": "93160 Noisy-le-Grand",
+"cat": "school",
+"lat": 48.841739,
+"lon": 2.574325
+},
+{
+"id": "poi:SURFACTI0000000001729796",
+"label": "Banque de France, Succursale de Marne-la-Vallée",
+"street": "Banque de France, Succursale de Marne-la-Vallée",
+"city": "77186 Noisiel",
+"cat": "place",
+"lat": 48.840581,
+"lon": 2.624036
+}
+],
+"partial": false
+},
+{
+"q": "Nanterre Université",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:70956",
+"name": "Nanterre - Université",
+"city": "",
+"lat": 48.90122,
+"lon": 2.21343,
+"network": "idf",
+"modes": [
+"rer",
+"train"
+],
+"distance_m": 11296
+},
+{
+"id": "idfmap:IDFM:23867",
+"name": "Nanterre - Université RER - Gascogne",
+"city": "",
+"lat": 48.90029,
+"lon": 2.21443,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 11185
+},
+{
+"id": "idfmap:IDFM:423182",
+"name": "Nanterre - Université RER",
+"city": "",
+"lat": 48.90071,
+"lon": 2.2131,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 11293
+}
+],
+"places": [
+{
+"id": "wiki:541919",
+"label": "Gare de Nanterre-Université",
+"street": "Gare de Nanterre-Université",
+"city": "92000 Nanterre",
+"cat": "station",
+"lat": 48.901518,
+"lon": 2.214657
+},
+{
+"id": "poi:SURFACTI0000000000390117",
+"label": "Université Paris Nanterre",
+"street": "Université Paris Nanterre",
+"city": "92000 Nanterre",
+"cat": "school",
+"lat": 48.904088,
+"lon": 2.213336
+},
+{
+"id": "poi:SURFACTI0000002010938933",
+"label": "Inspé de l'Académie de Versailles-Antenne de Nanterre Université",
+"street": "Inspé de l'Académie de Versailles-Antenne de Nanterre Université",
+"city": "92000 Nanterre",
+"cat": "school",
+"lat": 48.905222,
+"lon": 2.214334
+},
+{
+"id": "ign:92050_9556",
+"label": "Terrasse de l'Université",
+"street": "Terrasse de l'Université",
+"city": "92000 Nanterre",
+"cat": "street",
+"lat": 48.899217,
+"lon": 2.214811
+},
+{
+"id": "ign:92050_9554",
+"label": "Allée de l'Université",
+"street": "Allée de l'Université",
+"city": "92000 Nanterre",
+"cat": "street",
+"lat": 48.905146,
+"lon": 2.215519
+},
+{
+"id": "poi:PAIHABIT0000000000419483",
+"label": "Université",
+"street": "Université",
+"city": "92000 Nanterre",
+"cat": "city",
+"lat": 48.900052,
+"lon": 2.213455
+}
+],
+"partial": false
+},
+{
+"q": "Bécon",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:72124",
+"name": "Bécon-les-Bruyères",
+"city": "",
+"lat": 48.90587,
+"lon": 2.2685,
+"network": "idf",
+"modes": [
+"train"
+],
+"distance_m": 8214
+},
+{
+"id": "idfmap:IDFM:72057",
+"name": "Pont de Levallois - Bécon",
+"city": "",
+"lat": 48.89735,
+"lon": 2.27991,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 6963
+},
+{
+"id": "idfmap:IDFM:20439",
+"name": "Pont de Levallois - Bécon - Métro",
+"city": "",
+"lat": 48.89735,
+"lon": 2.27956,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 6982
+},
+{
+"id": "idfmap:IDFM:8082",
+"name": "Place de Belgique / Bécon les Bruyères",
+"city": "",
+"lat": 48.90328,
+"lon": 2.2688,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8009
+}
+],
+"places": [
+{
+"id": "wiki:901177",
+"label": "Bécon-les-Bruyères",
+"street": "Bécon-les-Bruyères",
+"city": "92400 Courbevoie",
+"cat": "city",
+"lat": 48.9042,
+"lon": 2.2669
+},
+{
+"id": "wiki:475534",
+"label": "Bécon-les-Granits",
+"street": "Bécon-les-Granits",
+"city": "49370",
+"cat": "city",
+"lat": 47.503333,
+"lon": -0.799722
+},
+{
+"id": "wiki:424567",
+"label": "Gare de Bécon-les-Bruyères",
+"street": "Gare de Bécon-les-Bruyères",
+"city": "92400 Courbevoie",
+"cat": "station",
+"lat": 48.905464,
+"lon": 2.268806
+},
+{
+"id": "wiki:7228657",
+"label": "Parc de Bécon",
+"street": "Parc de Bécon",
+"city": "parc à Courbevoie (Hauts-de-Seine)",
+"cat": "monument",
+"lat": 48.8998,
+"lon": 2.2702
+},
+{
+"id": "poi:EQ_RESEA0000000000388948",
+"label": "Pont de Levallois-Bécon",
+"street": "Pont de Levallois-Bécon",
+"city": "92300 Levallois-Perret",
+"cat": "station",
+"lat": 48.896354,
+"lon": 2.281058
+},
+{
+"id": "poi:PAIHABIT0000002215783838",
+"label": "Bac - Bécon - Flachat",
+"street": "Bac - Bécon - Flachat",
+"city": "92600 Asnières-sur-Seine",
+"cat": "city",
+"lat": 48.909495,
+"lon": 2.274476
+}
+],
+"partial": false
+},
+{
+"q": "Tour Eiffel",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:23455",
+"name": "Tour Eiffel",
+"city": "",
+"lat": 48.85983,
+"lon": 2.29437,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 4246
+},
+{
+"id": "idfmap:IDFM:73844",
+"name": "Champ de Mars Tour Eiffel",
+"city": "",
+"lat": 48.8551,
+"lon": 2.28909,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 4620
+}
+],
+"places": [
+{
+"id": "wiki:1359783",
+"label": "Tour Eiffel",
+"street": "Tour Eiffel",
+"city": "75007 Paris",
+"cat": "monument",
+"lat": 48.858296,
+"lon": 2.294479
+},
+{
+"id": "poi:EQ_RESEA0000000000140277",
+"label": "Champ de Mars - Tour Eiffel",
+"street": "Champ de Mars - Tour Eiffel",
+"city": "75015 Paris 15e Arrondissement",
+"cat": "station",
+"lat": 48.856292,
+"lon": 2.289578
+},
+{
+"id": "poi:SURFACTI0000002492694579",
+"label": "Tour Eiffel d'Alsace",
+"street": "Tour Eiffel d'Alsace",
+"city": "68160 Sainte-Croix-aux-Mines",
+"cat": "monument",
+"lat": 48.255552,
+"lon": 7.205021
+},
+{
+"id": "poi:EQ_RESEA0000000130201362",
+"label": "Parking Pullman Tour Eiffel",
+"street": "Parking Pullman Tour Eiffel",
+"city": "75015 Paris 15e Arrondissement",
+"cat": "sport",
+"lat": 48.855743,
+"lon": 2.293459
+},
+{
+"id": "ign:59367_0810",
+"label": "Rue de la Tour Eiffel",
+"street": "Rue de la Tour Eiffel",
+"city": "59390 Lys-lez-Lannoy",
+"cat": "street",
+"lat": 50.664551,
+"lon": 3.214085
+},
+{
+"id": "poi:PAIE_NAT0000000006007428",
+"label": "la Tour Eiffel",
+"street": "la Tour Eiffel",
+"city": "45300 Yèvre-la-Ville",
+"cat": "city",
+"lat": 48.135399,
+"lon": 2.302016
+}
+],
+"partial": false
+},
+{
+"q": "Louvre",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:73630",
+"name": "Louvre - Rivoli",
+"city": "",
+"lat": 48.86073,
+"lon": 2.34092,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 944
+},
+{
+"id": "idfmap:IDFM:69300",
+"name": "Louvres",
+"city": "",
+"lat": 49.04864,
+"lon": 2.5006,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 23946
+},
+{
+"id": "idfmap:IDFM:71297",
+"name": "Palais Royal - Musée du Louvre",
+"city": "",
+"lat": 48.86246,
+"lon": 2.33666,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 1310
+},
+{
+"id": "idfmap:IDFM:39788",
+"name": "Pont Neuf - Quai du Louvre",
+"city": "",
+"lat": 48.8584,
+"lon": 2.34233,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 749
+},
+{
+"id": "idfmap:IDFM:419756",
+"name": "Gare de Louvres",
+"city": "",
+"lat": 49.04862,
+"lon": 2.50051,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 23941
+},
+{
+"id": "idfmap:IDFM:423527",
+"name": "Parc de Louvres",
+"city": "",
+"lat": 49.04794,
+"lon": 2.50647,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 24074
+},
+{
+"id": "gtfs:frf7658e70c8:80:05434",
+"name": "LOUVRECHY - Ecole",
+"city": "Amiens",
+"lat": 49.73273,
+"lon": 2.39562,
+"network": "frf7658e70c8",
+"modes": [
+"bus"
+],
+"distance_m": 97472
+}
+],
+"places": [
+{
+"id": "wiki:36857",
+"label": "Musée du Louvre",
+"street": "Musée du Louvre",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "monument",
+"lat": 48.861111,
+"lon": 2.335833
+},
+{
+"id": "wiki:402485",
+"label": "Palais du Louvre",
+"street": "Palais du Louvre",
+"city": "ancien palais royal, hébergeant aujourd'hui le m",
+"cat": "monument",
+"lat": 48.861028,
+"lon": 2.335886
+},
+{
+"id": "wiki:90005",
+"label": "Pyramide du Louvre",
+"street": "Pyramide du Louvre",
+"city": "pyramide de verre et de métal, cour Napoléon, mu",
+"cat": "monument",
+"lat": 48.860932,
+"lon": 2.335902
+},
+{
+"id": "wiki:412256",
+"label": "Louvre-Lens",
+"street": "Louvre-Lens",
+"city": "musée de Lens, France",
+"cat": "monument",
+"lat": 50.430689,
+"lon": 2.803303
+},
+{
+"id": "poi:EQ_RESEA0000000000140206",
+"label": "Louvre-Rivoli",
+"street": "Louvre-Rivoli",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "station",
+"lat": 48.86073,
+"lon": 2.340887
+},
+{
+"id": "poi:SURFACTI0000000000140616",
+"label": "Clinique du Louvre",
+"street": "Clinique du Louvre",
+"city": "75001 Paris 1er Arrondissement",
+"cat": "health",
+"lat": 48.859117,
+"lon": 2.341096
+}
+],
+"partial": false
+},
+{
+"q": "Sacré Coeur",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:2638",
+"name": "Sacré Coeur",
+"city": "",
+"lat": 48.7246,
+"lon": 2.41581,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 15400
+},
+{
+"id": "idfmap:IDFM:492482",
+"name": "Sacré Coeur",
+"city": "",
+"lat": 48.65032,
+"lon": 2.41063,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 23334
+},
+{
+"id": "idfmap:IDFM:28244",
+"name": "Anvers - Sacré Coeur",
+"city": "",
+"lat": 48.88287,
+"lon": 2.34413,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 2980
+},
+{
+"id": "idfmap:IDFM:12378",
+"name": "Église Sacré Coeur",
+"city": "",
+"lat": 48.64987,
+"lon": 2.40933,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 23366
+},
+{
+"id": "idfmap:IDFM:18005",
+"name": "Sacré Coeur",
+"city": "",
+"lat": 48.98388,
+"lon": 1.70782,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 49164
+},
+{
+"id": "gtfs:fr77b679d377:FR:76351:ZE:3991:ATOUMOD003",
+"name": "Sacré Coeur",
+"city": "Le Havre",
+"lat": 49.51549,
+"lon": 0.12129,
+"network": "fr77b679d377",
+"modes": [
+"tram"
+],
+"distance_m": 177913
+},
+{
+"id": "gtfs:fr1b24f4c8c0:REMI28:StopPlace:1490",
+"name": "Sacré Coeur",
+"city": "",
+"lat": 48.07236,
+"lon": 1.34717,
+"network": "fr1b24f4c8c0",
+"modes": [
+"bus"
+],
+"distance_m": 114434
+},
+{
+"id": "gtfs:fr77b679d377:FR:14488:ZE:ousc01:ATOUMOD029",
+"name": "Sacré Coeur",
+"city": "Caen",
+"lat": 49.2774,
+"lon": -0.26254,
+"network": "fr77b679d377",
+"modes": [
+"bus"
+],
+"distance_m": 196141
+}
+],
+"places": [
+{
+"id": "wiki:42465",
+"label": "Basilique du Sacré-Cœur de Montmartre",
+"street": "Basilique du Sacré-Cœur de Montmartre",
+"city": "basilique située à Paris, France",
+"cat": "monument",
+"lat": 48.88694,
+"lon": 2.34306
+},
+{
+"id": "wiki:663019",
+"label": "Hôpital du Sacré-Cœur de Montréal",
+"street": "Hôpital du Sacré-Cœur de Montréal",
+"city": "hôpital de Montréal, Québec",
+"cat": "monument",
+"lat": 45.5325,
+"lon": -73.713889
+},
+{
+"id": "poi:SURFACTI0000000000140722",
+"label": "Basilique du Sacré-Cœur",
+"street": "Basilique du Sacré-Cœur",
+"city": "75018 Paris 18e Arrondissement",
+"cat": "place",
+"lat": 48.886792,
+"lon": 2.343015
+},
+{
+"id": "ign:75118_8458",
+"label": "Parvis du Sacré-Coeur",
+"street": "Parvis du Sacré-Coeur",
+"city": "75018 Paris",
+"cat": "street",
+"lat": 48.886335,
+"lon": 2.34252
+},
+{
+"id": "ign:75118_8457",
+"label": "Cité du Sacré-Coeur",
+"street": "Cité du Sacré-Coeur",
+"city": "75018 Paris",
+"cat": "street",
+"lat": 48.887485,
+"lon": 2.342357
+},
+{
+"id": "ign:02211_pfqnzy",
+"label": "Sacré Cœur",
+"street": "Sacré Cœur",
+"city": "02190 Condé-sur-Suippe",
+"cat": "place",
+"lat": 49.420852,
+"lon": 3.954692
+}
+],
+"partial": false
+},
+{
+"q": "Stade de France",
+"near": {
+"lat": 48.8566,
+"lon": 2.3522
+},
+"stations": [
+{
+"id": "idfmap:IDFM:72206",
+"name": "Stade de France Saint-Denis",
+"city": "",
+"lat": 48.91783,
+"lon": 2.35121,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 6809
+},
+{
+"id": "idfmap:IDFM:25650",
+"name": "Stade de France - Saint-Denis RER",
+"city": "",
+"lat": 48.91812,
+"lon": 2.35295,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 6841
+},
+{
+"id": "idfmap:IDFM:72211",
+"name": "La Plaine Stade de France",
+"city": "",
+"lat": 48.91831,
+"lon": 2.36267,
+"network": "idf",
+"modes": [
+"rer"
+],
+"distance_m": 6904
+},
+{
+"id": "idfmap:IDFM:26958",
+"name": "La Plaine - Stade de France RER",
+"city": "",
+"lat": 48.9187,
+"lon": 2.36181,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 6941
+},
+{
+"id": "idfmap:IDFM:26979",
+"name": "Avenue du Stade de France",
+"city": "",
+"lat": 48.92108,
+"lon": 2.36158,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 7203
+},
+{
+"id": "idfmap:IDFM:2146",
+"name": "Porte de Paris - Stade de France",
+"city": "",
+"lat": 48.92946,
+"lon": 2.35689,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 8109
+},
+{
+"id": "gtfs:fr8eb73032df:1:STADMUR",
+"name": "Stade Henri Murano",
+"city": "",
+"lat": 14.67388,
+"lon": -61.03607,
+"network": "fr8eb73032df",
+"modes": [
+"bus"
+],
+"distance_m": 6847805
+},
+{
+"id": "gtfs:fr8eb73032df:1:PADI",
+"name": "Park Stade de Dillon",
+"city": "",
+"lat": 14.60015,
+"lon": -61.04885,
+"network": "fr8eb73032df",
+"modes": [
+"bus"
+],
+"distance_m": 6854821
+}
+],
+"places": [
+{
+"id": "wiki:62014",
+"label": "Stade de France",
+"street": "Stade de France",
+"city": "93200 Saint-Denis",
+"cat": "monument",
+"lat": 48.924444,
+"lon": 2.36
+},
+{
+"id": "poi:EQ_RESEA0000002011187435",
+"label": "Stade de France",
+"street": "Stade de France",
+"city": "93200 Saint-Denis",
+"cat": "station",
+"lat": 48.917896,
+"lon": 2.363136
+},
+{
+"id": "poi:EQ_RESEA0000000002554676",
+"label": "Gare de la Plaine Stade de France",
+"street": "Gare de la Plaine Stade de France",
+"city": "93200 Saint-Denis",
+"cat": "station",
+"lat": 48.918056,
+"lon": 2.362576
+},
+{
+"id": "poi:EQ_RESEA0000000002554679",
+"label": "Gare du Stade de France Saint-Denis",
+"street": "Gare du Stade de France Saint-Denis",
+"city": "93200 Saint-Denis",
+"cat": "station",
+"lat": 48.917685,
+"lon": 2.351229
+},
+{
+"id": "ign:93066_8568",
+"label": "Avenue du Stade de France",
+"street": "Avenue du Stade de France",
+"city": "93210 Saint-Denis",
+"cat": "street",
+"lat": 48.919062,
+"lon": 2.361903
+},
+{
+"id": "poi:SURFACTI0000000332094707",
+"label": "Stade Annexe du Stade de France",
+"street": "Stade Annexe du Stade de France",
+"city": "93200 Saint-Denis",
+"cat": "sport",
+"lat": 48.926794,
+"lon": 2.359877
+}
+],
+"partial": false
+},
+{
+"q": "Bellecour",
+"near": {
+"lat": 45.764,
+"lon": 4.8357
+},
+"stations": [
+{
+"id": "gtfs:lyon:S5002",
+"name": "Bellecour",
+"city": "Lyon",
+"lat": 45.75712,
+"lon": 4.83347,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 784
+},
+{
+"id": "gtfs:lyon:48375",
+"name": "Bellecour St Exupéry",
+"city": "Lyon",
+"lat": 45.75771,
+"lon": 4.83041,
+"network": "lyon",
+"modes": [
+"bus"
+],
+"distance_m": 811
+},
+{
+"id": "gtfs:lyon:11518",
+"name": "Bellecour A. Poncet",
+"city": "Lyon",
+"lat": 45.75614,
+"lon": 4.83378,
+"network": "lyon",
+"modes": [
+"bus"
+],
+"distance_m": 887
+},
+{
+"id": "gtfs:fr649ffe1b9f:S10158",
+"name": "Chapareillan, École Privée Bellecour",
+"city": "Chambéry",
+"lat": 45.46453,
+"lon": 5.99174,
+"network": "fr649ffe1b9f",
+"modes": [
+"bus"
+],
+"distance_m": 95883
+}
+],
+"places": [
+{
+"id": "wiki:11164293",
+"label": "Bellecour",
+"street": "Bellecour",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "city",
+"lat": 45.757838,
+"lon": 4.832179
+},
+{
+"id": "wiki:88029",
+"label": "Place Bellecour",
+"street": "Place Bellecour",
+"city": "69002 Lyon",
+"cat": "monument",
+"lat": 45.757838,
+"lon": 4.832179
+},
+{
+"id": "ign:01272_crji0s",
+"label": "Bellecour",
+"street": "Bellecour",
+"city": "01400 Neuville-les-Dames",
+"cat": "place",
+"lat": 46.154215,
+"lon": 5.00469
+},
+{
+"id": "ign:03057_wdiuhs",
+"label": "Bellecour",
+"street": "Bellecour",
+"city": "03230 La Chapelle-aux-Chasses",
+"cat": "place",
+"lat": 46.667699,
+"lon": 3.5462
+},
+{
+"id": "poi:EQ_RESEA0000000130200263",
+"label": "Parc Bellecour",
+"street": "Parc Bellecour",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "sport",
+"lat": 45.757819,
+"lon": 4.830751
+},
+{
+"id": "ign:45035_l2ys7q",
+"label": "Bellecour",
+"street": "Bellecour",
+"city": "45340 Boiscommun",
+"cat": "street",
+"lat": 48.053373,
+"lon": 2.369804
+}
+],
+"partial": true
+},
+{
+"q": "Part Dieu",
+"near": {
+"lat": 45.764,
+"lon": 4.8357
+},
+"stations": [
+{
+"id": "gtfs:lyon:32118",
+"name": "Part-Dieu Auditorium",
+"city": "Lyon",
+"lat": 45.76121,
+"lon": 4.85338,
+"network": "lyon",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 1406
+},
+{
+"id": "gtfs:lyon:46630",
+"name": "Part-Dieu Villette Sud",
+"city": "Lyon",
+"lat": 45.75665,
+"lon": 4.86199,
+"network": "lyon",
+"modes": [
+"tram"
+],
+"distance_m": 2197
+},
+{
+"id": "gtfs:lyon:2206",
+"name": "Part-Dieu Jules Favre",
+"city": "Lyon",
+"lat": 45.76403,
+"lon": 4.85765,
+"network": "lyon",
+"modes": [
+"bus"
+],
+"distance_m": 1703
+},
+{
+"id": "gtfs:fr80a78cf407:FR:69383:ZE:107150:CARSxREGIONxEXPRESS",
+"name": "Part Dieu Gare SNCF",
+"city": "Lyon",
+"lat": 45.76053,
+"lon": 4.86271,
+"network": "fr80a78cf407",
+"modes": [
+"bus"
+],
+"distance_m": 2130
+},
+{
+"id": "gtfs:lyon:S5520",
+"name": "Gare Part-Dieu V.Merle",
+"city": "Lyon",
+"lat": 45.76153,
+"lon": 4.85783,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 1739
+},
+{
+"id": "gtfs:fr5a9a8a771f:10006",
+"name": "Lyon-Part-Dieu",
+"city": "Lyon",
+"lat": 45.76,
+"lon": 4.85972,
+"network": "fr5a9a8a771f",
+"modes": [
+"train"
+],
+"distance_m": 1916
+},
+{
+"id": "gtfs:lyon:35659",
+"name": "Gare Part-Dieu Villette",
+"city": "Lyon",
+"lat": 45.76065,
+"lon": 4.86196,
+"network": "lyon",
+"modes": [
+"tram"
+],
+"distance_m": 2071
+},
+{
+"id": "ch:8769712",
+"name": "Lyon-Part-Dieu Gare Routière",
+"city": "Suisse",
+"lat": 45.760513,
+"lon": 4.862536,
+"network": "lausanne",
+"modes": [],
+"distance_m": 2118
+}
+],
+"places": [
+{
+"id": "wiki:73885",
+"label": "La Part-Dieu",
+"street": "La Part-Dieu",
+"city": "69003 Lyon",
+"cat": "city",
+"lat": 45.761011,
+"lon": 4.857159
+},
+{
+"id": "wiki:703312",
+"label": "Tour Part-Dieu",
+"street": "Tour Part-Dieu",
+"city": "69003 Lyon",
+"cat": "monument",
+"lat": 45.761111,
+"lon": 4.853611
+},
+{
+"id": "wiki:130334",
+"label": "Gare de Lyon-Part-Dieu",
+"street": "Gare de Lyon-Part-Dieu",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 45.7599,
+"lon": 4.8596
+},
+{
+"id": "wiki:3056653",
+"label": "Chartreuse de la Part-Dieu",
+"street": "Chartreuse de la Part-Dieu",
+"city": "ensemble de bâtiments religieux situé à Gruyères",
+"cat": "monument",
+"lat": 46.597102,
+"lon": 7.016991
+},
+{
+"id": "ign:69383_5220",
+"label": "Rue de la Part-Dieu",
+"street": "Rue de la Part-Dieu",
+"city": "69003 Lyon",
+"cat": "street",
+"lat": 45.759487,
+"lon": 4.846313
+},
+{
+"id": "poi:EQ_RESEA0000000256041116",
+"label": "Gare Part-Dieu Vivier Merle",
+"street": "Gare Part-Dieu Vivier Merle",
+"city": "69003 Lyon",
+"cat": "station",
+"lat": 45.761339,
+"lon": 4.858313
+}
+],
+"partial": false
+},
+{
+"q": "Perrache",
+"near": {
+"lat": 45.764,
+"lon": 4.8357
+},
+"stations": [
+{
+"id": "gtfs:lyon:S5085",
+"name": "Perrache",
+"city": "Lyon",
+"lat": 45.74955,
+"lon": 4.82693,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 1745
+},
+{
+"id": "gtfs:fr5a9a8a771f:10009",
+"name": "Lyon-Perrache-Voyageurs",
+"city": "Lyon",
+"lat": 45.74833,
+"lon": 4.82556,
+"network": "fr5a9a8a771f",
+"modes": [
+"train"
+],
+"distance_m": 1912
+},
+{
+"id": "ch:8769713",
+"name": "Lyon-Perrache Gare Routière",
+"city": "Suisse",
+"lat": 45.750002,
+"lon": 4.826118,
+"network": "lausanne",
+"modes": [],
+"distance_m": 1725
+},
+{
+"id": "ch:8772202",
+"name": "Lyon Perrache",
+"city": "Suisse",
+"lat": 45.748366,
+"lon": 4.825301,
+"network": "lausanne",
+"modes": [],
+"distance_m": 1917
+},
+{
+"id": "ch:8501368",
+"name": "La Perche",
+"city": "Suisse",
+"lat": 46.436403,
+"lon": 6.975104,
+"network": "lausanne",
+"modes": [],
+"distance_m": 181099
+},
+{
+"id": "stop_area:IDFM:62331",
+"name": "Lachenal",
+"city": "Saint-Pierre-du-Perray",
+"lat": 48.609721,
+"lon": 2.511251,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 361873
+},
+{
+"id": "stop_area:IDFM:62534",
+"name": "Marrache",
+"city": "Combs-la-Ville",
+"lat": 48.661838,
+"lon": 2.579511,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 364472
+},
+{
+"id": "stop_area:IDFM:62651",
+"name": "Chemin Neuf",
+"city": "Le Perray-en-Yvelines",
+"lat": 48.685109,
+"lon": 1.845999,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 395498
+}
+],
+"places": [
+{
+"id": "wiki:207492",
+"label": "Perrache",
+"street": "Perrache",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "city",
+"lat": 45.744048,
+"lon": 4.82214
+},
+{
+"id": "wiki:130329",
+"label": "Gare de Lyon-Perrache",
+"street": "Gare de Lyon-Perrache",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "station",
+"lat": 45.7483,
+"lon": 4.825605
+},
+{
+"id": "wiki:15665652",
+"label": "Quai Perrache",
+"street": "Quai Perrache",
+"city": "69002 Lyon",
+"cat": "monument",
+"lat": 45.741118,
+"lon": 4.823875
+},
+{
+"id": "wiki:6238436",
+"label": "Centre d'échanges de Perrache",
+"street": "Centre d'échanges de Perrache",
+"city": "station du métro de Lyon, en France",
+"cat": "station",
+"lat": 45.749554,
+"lon": 4.826965
+},
+{
+"id": "poi:EQ_RESEA0000000255902466",
+"label": "Perrache",
+"street": "Perrache",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "sport",
+"lat": 45.749521,
+"lon": 4.826978
+},
+{
+"id": "poi:EQ_RESEA0000002223701198",
+"label": "Station de Métro Perrache",
+"street": "Station de Métro Perrache",
+"city": "69002 Lyon 2e Arrondissement",
+"cat": "station",
+"lat": 45.749632,
+"lon": 4.826971
+}
+],
+"partial": false
+},
+{
+"q": "Hôtel de Ville",
+"near": {
+"lat": 45.764,
+"lon": 4.8357
+},
+"stations": [
+{
+"id": "gtfs:lyon:S5046",
+"name": "Hôtel de Ville L. Pradel",
+"city": "Lyon",
+"lat": 45.76759,
+"lon": 4.83601,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 400
+},
+{
+"id": "gtfs:lyon:48292",
+"name": "Hôtel de Ville - TNP",
+"city": "Lyon",
+"lat": 45.76599,
+"lon": 4.88028,
+"network": "lyon",
+"modes": [
+"tram"
+],
+"distance_m": 3465
+},
+{
+"id": "gtfs:lyon:10147",
+"name": "Bron Hôtel de Ville",
+"city": "Lyon",
+"lat": 45.73351,
+"lon": 4.90886,
+"network": "lyon",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 6612
+},
+{
+"id": "gtfs:lyon:39392",
+"name": "M. Houël Hôtel de Ville",
+"city": "Lyon",
+"lat": 45.69641,
+"lon": 4.88385,
+"network": "lyon",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 8394
+},
+{
+"id": "gtfs:lyon:2868",
+"name": "St-Priest Hôtel de Ville",
+"city": "Lyon",
+"lat": 45.69499,
+"lon": 4.93581,
+"network": "lyon",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 10921
+},
+{
+"id": "gtfs:saintetienne:32FZ58",
+"name": "Hotel de Ville",
+"city": "Saint-Étienne",
+"lat": 45.43868,
+"lon": 4.38736,
+"network": "saintetienne",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 50251
+},
+{
+"id": "gtfs:bourgenbresse:30104",
+"name": "Hôtel de Ville",
+"city": "Bourg-en-Bresse",
+"lat": 46.20555,
+"lon": 5.22683,
+"network": "bourgenbresse",
+"modes": [
+"bus"
+],
+"distance_m": 57653
+},
+{
+"id": "gtfs:macon:HOTVIL",
+"name": "Hôtel de Ville",
+"city": "Mâcon",
+"lat": 46.30239,
+"lon": 4.83193,
+"network": "macon",
+"modes": [
+"bus"
+],
+"distance_m": 59867
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000255902474",
+"label": "Station de Métro Hôtel de Ville - Louis Pradel",
+"street": "Station de Métro Hôtel de Ville - Louis Pradel",
+"city": "69001 Lyon 1er Arrondissement",
+"cat": "station",
+"lat": 45.767442,
+"lon": 4.836146
+},
+{
+"id": "poi:EQ_RESEA0000000130200385",
+"label": "Parc de l'Hôtel de Ville",
+"street": "Parc de l'Hôtel de Ville",
+"city": "69001 Lyon 1er Arrondissement",
+"cat": "sport",
+"lat": 45.768369,
+"lon": 4.837159
+},
+{
+"id": "poi:EQ_RESEA0000000130200269",
+"label": "Parking de l'Hôtel de Ville",
+"street": "Parking de l'Hôtel de Ville",
+"city": "69100 Villeurbanne",
+"cat": "sport",
+"lat": 45.766069,
+"lon": 4.879225
+},
+{
+"id": "poi:EQ_RESEA0000002498447028",
+"label": "Station Tramway Hôtel de Ville-Tnp",
+"street": "Station Tramway Hôtel de Ville-Tnp",
+"city": "69100 Villeurbanne",
+"cat": "sport",
+"lat": 45.765905,
+"lon": 4.880267
+},
+{
+"id": "poi:EQ_RESEA0000000247262881",
+"label": "Hôtel de Ville-Bron",
+"street": "Hôtel de Ville-Bron",
+"city": "69500 Bron",
+"cat": "sport",
+"lat": 45.733397,
+"lon": 4.909101
+},
+{
+"id": "poi:EQ_RESEA0000000130200386",
+"label": "Parking Hôtel de Ville",
+"street": "Parking Hôtel de Ville",
+"city": "69200 Vénissieux",
+"cat": "sport",
+"lat": 45.697075,
+"lon": 4.88421
+}
+],
+"partial": false
+},
+{
+"q": "Saxe Gambetta",
+"near": {
+"lat": 45.764,
+"lon": 4.8357
+},
+"stations": [
+{
+"id": "gtfs:lyon:S5092",
+"name": "Saxe - Gambetta",
+"city": "Lyon",
+"lat": 45.75383,
+"lon": 4.84705,
+"network": "lyon",
+"modes": [
+"metro"
+],
+"distance_m": 1433
+},
+{
+"id": "stop_area:IDFM:71808",
+"name": "Gambetta",
+"city": "Quartier du Père-Lachaise",
+"lat": 48.865056,
+"lon": 2.39868,
+"network": "idf",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 390660
+},
+{
+"id": "ch:8767713",
+"name": "Chauffailles Gambetta",
+"city": "Suisse",
+"lat": 46.206917,
+"lon": 4.336509,
+"network": "lausanne",
+"modes": [],
+"distance_m": 62555
+},
+{
+"id": "ch:1400974",
+"name": "Valserhône, Gambetta",
+"city": "Suisse",
+"lat": 46.110141,
+"lon": 5.826778,
+"network": "lausanne",
+"modes": [],
+"distance_m": 85761
+},
+{
+"id": "ch:8579196",
+"name": "Clarens, Gambetta",
+"city": "Suisse",
+"lat": 46.440259,
+"lon": 6.895765,
+"network": "lausanne",
+"modes": [],
+"distance_m": 175724
+},
+{
+"id": "ch:8571007",
+"name": "Saxé, garage Gay",
+"city": "Suisse",
+"lat": 46.145827,
+"lon": 7.130054,
+"network": "lausanne",
+"modes": [],
+"distance_m": 182370
+},
+{
+"id": "stop_area:IDFM:67941",
+"name": "Gambetta",
+"city": "Coulommiers",
+"lat": 48.813843,
+"lon": 3.086636,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 363856
+},
+{
+"id": "stop_area:IDFM:62529",
+"name": "Gambetta",
+"city": "Combs-la-Ville",
+"lat": 48.661291,
+"lon": 2.556575,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 365231
+}
+],
+"places": [
+{
+"id": "wiki:214549",
+"label": "Saxe - Gambetta",
+"street": "Saxe - Gambetta",
+"city": "69007 Lyon 7e Arrondissement",
+"cat": "station",
+"lat": 45.753799,
+"lon": 4.846988
+}
+],
+"partial": false
+},
+{
+"q": "Vieux Port",
+"near": {
+"lat": 43.2965,
+"lon": 5.3698
+},
+"stations": [
+{
+"id": "gtfs:marseille:RTM-00002285",
+"name": "Vieux-Port",
+"city": "Marseille",
+"lat": 43.2954,
+"lon": 5.37428,
+"network": "marseille",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 383
+},
+{
+"id": "gtfs:marseille:RTM-00004392",
+"name": "Vieux-Port Ballard",
+"city": "Marseille",
+"lat": 43.29362,
+"lon": 5.37435,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 488
+},
+{
+"id": "gtfs:fr708ada1789-15:AST-RTM-00002285-RTM-00002300-RTM-00003801-RTM-00003802-RTM-00003804-RTM-00003806-RTM-00004338",
+"name": "Métro Vieux Port",
+"city": "Marseille",
+"lat": 43.29529,
+"lon": 5.3742,
+"network": "fr708ada1789-15",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 381
+},
+{
+"id": "gtfs:fr708ada1789-15:FRI-SMARS1",
+"name": "Marseille Vieux Port",
+"city": "Marseille",
+"lat": 43.29464,
+"lon": 5.37409,
+"network": "fr708ada1789-15",
+"modes": [
+"bus"
+],
+"distance_m": 404
+},
+{
+"id": "gtfs:fr708ada1789-15:MAMP-S20546",
+"name": "Le Port Vieux",
+"city": "",
+"lat": 43.17437,
+"lon": 5.60778,
+"network": "fr708ada1789-15",
+"modes": [
+"bus"
+],
+"distance_m": 23582
+},
+{
+"id": "stop_area:IDFM:59912",
+"name": "Vieux Lavoir",
+"city": "Marolles-en-Hurepoix",
+"lat": 48.559899,
+"lon": 2.309729,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 631170
+},
+{
+"id": "stop_area:IDFM:67662",
+"name": "Vieux Moulin",
+"city": "La Houssaye-en-Brie",
+"lat": 48.74789,
+"lon": 2.872312,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 636005
+},
+{
+"id": "stop_area:IDFM:67602",
+"name": "Vieux Moulin",
+"city": "Gretz-Armainvilliers",
+"lat": 48.736045,
+"lon": 2.737379,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 637988
+}
+],
+"places": [
+{
+"id": "wiki:261861",
+"label": "Vieux-Port de Marseille",
+"street": "Vieux-Port de Marseille",
+"city": "plus ancien port de Marseille, France",
+"cat": "monument",
+"lat": 43.294,
+"lon": 5.37
+},
+{
+"id": "wiki:15402352",
+"label": "Reconstruction du Vieux-Port de Marseille",
+"street": "Reconstruction du Vieux-Port de Marseille",
+"city": "",
+"cat": "city",
+"lat": 43.29655,
+"lon": 5.3692
+},
+{
+"id": "ign:27686",
+"label": "Vieux-Port",
+"street": "Vieux-Port",
+"city": "27680",
+"cat": "city",
+"lat": 49.425937,
+"lon": 0.608293
+},
+{
+"id": "poi:EQ_RESEA0000000227790782",
+"label": "Vieux Port",
+"street": "Vieux Port",
+"city": "13001 Marseille 1er Arrondissement",
+"cat": "station",
+"lat": 43.295873,
+"lon": 5.374475
+},
+{
+"id": "wiki:12715402",
+"label": "Ombrière du Vieux-Port de Marseille",
+"street": "Ombrière du Vieux-Port de Marseille",
+"city": "ombrière Marseille",
+"cat": "monument",
+"lat": 43.294675,
+"lon": 5.37412
+},
+{
+"id": "poi:EQ_RESEA0000000040208513",
+"label": "Vieux Port",
+"street": "Vieux Port",
+"city": "",
+"cat": "sport",
+"lat": 43.294617,
+"lon": 5.369602
+}
+],
+"partial": false
+},
+{
+"q": "Saint Charles",
+"near": {
+"lat": 43.2965,
+"lon": 5.3698
+},
+"stations": [
+{
+"id": "gtfs:marseille:RTM-00002283",
+"name": "Saint-Charles",
+"city": "Marseille",
+"lat": 43.30235,
+"lon": 5.38013,
+"network": "marseille",
+"modes": [
+"metro"
+],
+"distance_m": 1059
+},
+{
+"id": "gtfs:fr708ada1789-15:MAMP-S30464",
+"name": "Saint Charles",
+"city": "Aix-en-Provence",
+"lat": 43.46249,
+"lon": 5.61049,
+"network": "fr708ada1789-15",
+"modes": [
+"bus"
+],
+"distance_m": 26815
+},
+{
+"id": "gtfs:fr708ada1789-15:TER-S87751008",
+"name": "Marseille Saint-Charles",
+"city": "Marseille",
+"lat": 43.30266,
+"lon": 5.38041,
+"network": "fr708ada1789-15",
+"modes": [
+"train"
+],
+"distance_m": 1098
+},
+{
+"id": "gtfs:fr3d391cbed7:ZOE:01054-1305500C",
+"name": "Gare Routière Saint-Charles",
+"city": "Marseille",
+"lat": 43.30397,
+"lon": 5.37947,
+"network": "fr3d391cbed7",
+"modes": [
+"bus"
+],
+"distance_m": 1141
+},
+{
+"id": "gtfs:marseille:RTM-00000379",
+"name": "Nédelec St Charles",
+"city": "Marseille",
+"lat": 43.30312,
+"lon": 5.37852,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 1020
+},
+{
+"id": "gtfs:marseille:RTM-00003369",
+"name": "Bourdet St Charles",
+"city": "Marseille",
+"lat": 43.30256,
+"lon": 5.37954,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 1037
+},
+{
+"id": "gtfs:marseille:RTM-00003837",
+"name": "Gare St Charles",
+"city": "Marseille",
+"lat": 43.3023,
+"lon": 5.38102,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 1114
+},
+{
+"id": "gtfs:marseille:RTM-00003355",
+"name": "Faculté St Charles",
+"city": "Marseille",
+"lat": 43.30455,
+"lon": 5.37878,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 1153
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000040208439",
+"label": "Gare Saint-Charles",
+"street": "Gare Saint-Charles",
+"city": "13001 Marseille 1er Arrondissement",
+"cat": "station",
+"lat": 43.303393,
+"lon": 5.380479
+},
+{
+"id": "poi:PAIHABIT0000000040327081",
+"label": "Saint-Charles",
+"street": "Saint-Charles",
+"city": "13001 Marseille 1er Arrondissement",
+"cat": "city",
+"lat": 43.304044,
+"lon": 5.386559
+},
+{
+"id": "poi:SURFACTI0000000040209500",
+"label": "Église Saint-Charles",
+"street": "Église Saint-Charles",
+"city": "13001 Marseille 1er Arrondissement",
+"cat": "place",
+"lat": 43.291967,
+"lon": 5.375397
+},
+{
+"id": "ign:13040_B147",
+"label": "Saint-charles",
+"street": "Saint-charles",
+"city": "13710 Fuveau",
+"cat": "street",
+"lat": 43.462751,
+"lon": 5.598772
+},
+{
+"id": "poi:PAIHABIT0000000322936964",
+"label": "Saint-Charles",
+"street": "Saint-Charles",
+"city": "13360 Roquevaire",
+"cat": "city",
+"lat": 43.352309,
+"lon": 5.596476
+},
+{
+"id": "poi:SURFACTI0000000040208687",
+"label": "Piscine Saint-Charles",
+"street": "Piscine Saint-Charles",
+"city": "13001 Marseille 1er Arrondissement",
+"cat": "place",
+"lat": 43.306056,
+"lon": 5.389566
+}
+],
+"partial": false
+},
+{
+"q": "Castellane",
+"near": {
+"lat": 43.2965,
+"lon": 5.3698
+},
+"stations": [
+{
+"id": "gtfs:fr708ada1789-15:AST-RTM-Métro_Castellane",
+"name": "Castellane",
+"city": "Marseille",
+"lat": 43.2857,
+"lon": 5.38432,
+"network": "fr708ada1789-15",
+"modes": [
+"bus",
+"metro",
+"tram"
+],
+"distance_m": 1680
+},
+{
+"id": "gtfs:fr708ada1789-15:MAMP-S38469",
+"name": "Castellane/Toulon",
+"city": "Marseille",
+"lat": 43.28591,
+"lon": 5.38527,
+"network": "fr708ada1789-15",
+"modes": [
+"bus"
+],
+"distance_m": 1719
+},
+{
+"id": "gtfs:fr708ada1789-15:MAMP-S38468",
+"name": "Castellane/Schweitzer",
+"city": "Marseille",
+"lat": 43.28379,
+"lon": 5.38692,
+"network": "fr708ada1789-15",
+"modes": [
+"bus"
+],
+"distance_m": 1979
+},
+{
+"id": "gtfs:marseille:RTM-00000032",
+"name": "La Castellane Ecole",
+"city": "Marseille",
+"lat": 43.36518,
+"lon": 5.34275,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 7944
+},
+{
+"id": "gtfs:marseille:RTM-00002549",
+"name": "La Castellane",
+"city": "Marseille",
+"lat": 43.36667,
+"lon": 5.34345,
+"network": "marseille",
+"modes": [
+"bus"
+],
+"distance_m": 8088
+},
+{
+"id": "gtfs:fr76ad259501:9",
+"name": "Castellane",
+"city": "",
+"lat": 43.27426,
+"lon": 6.51406,
+"network": "fr76ad259501",
+"modes": [
+"bus"
+],
+"distance_m": 92653
+},
+{
+"id": "stop_area:IDFM:61734",
+"name": "Castellani Frot",
+"city": "Bois-le-Roi",
+"lat": 48.479732,
+"lon": 2.70499,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 612040
+}
+],
+"places": [
+{
+"id": "wiki:318930",
+"label": "Castellane",
+"street": "Castellane",
+"city": "04120",
+"cat": "city",
+"lat": 43.8475,
+"lon": 6.513889
+},
+{
+"id": "wiki:7349355",
+"label": "La Castellane",
+"street": "La Castellane",
+"city": "quartier de Marseille",
+"cat": "city",
+"lat": 43.366429,
+"lon": 5.34139
+},
+{
+"id": "poi:EQ_RESEA0000000227790788",
+"label": "Castellane",
+"street": "Castellane",
+"city": "13006 Marseille",
+"cat": "station",
+"lat": 43.28566,
+"lon": 5.38403
+},
+{
+"id": "ign:13206_1829",
+"label": "Place castellane",
+"street": "Place castellane",
+"city": "13006 Marseille",
+"cat": "street",
+"lat": 43.285993,
+"lon": 5.383658
+},
+{
+"id": "ign:13215_1827",
+"label": "Boulevard de castellane",
+"street": "Boulevard de castellane",
+"city": "13015 Marseille",
+"cat": "street",
+"lat": 43.375625,
+"lon": 5.34129
+},
+{
+"id": "poi:PAIHABIT0000000040325646",
+"label": "Castellane",
+"street": "Castellane",
+"city": "13119 Saint-Savournin",
+"cat": "city",
+"lat": 43.407341,
+"lon": 5.55593
+}
+],
+"partial": false
+},
+{
+"q": "Capitole",
+"near": {
+"lat": 43.6047,
+"lon": 1.4442
+},
+"stations": [
+{
+"id": "gtfs:toulouse:stop_area:SA_1715",
+"name": "Capitole",
+"city": "Toulouse",
+"lat": 43.60447,
+"lon": 1.44554,
+"network": "toulouse",
+"modes": [
+"metro"
+],
+"distance_m": 111
+}
+],
+"places": [
+{
+"id": "wiki:66102",
+"label": "Capitole",
+"street": "Capitole",
+"city": "une des sept collines de Rome",
+"cat": "monument",
+"lat": 41.8909,
+"lon": 12.484
+},
+{
+"id": "wiki:85838",
+"label": "Capitole de Toulouse",
+"street": "Capitole de Toulouse",
+"city": "mairie de Toulouse (Haute-Garonne)",
+"cat": "monument",
+"lat": 43.604444,
+"lon": 1.444
+},
+{
+"id": "wiki:85795",
+"label": "Place du Capitole",
+"street": "Place du Capitole",
+"city": "31000 Toulouse",
+"cat": "monument",
+"lat": 43.6043,
+"lon": 1.44334
+},
+{
+"id": "poi:EQ_RESEA0000000234881419",
+"label": "Capitole",
+"street": "Capitole",
+"city": "31000 Toulouse",
+"cat": "station",
+"lat": 43.604619,
+"lon": 1.445213
+},
+{
+"id": "wiki:89058",
+"label": "Capitole des États-Unis",
+"street": "Capitole des États-Unis",
+"city": "édifice législatif situé à Washington D.C. aux É",
+"cat": "monument",
+"lat": 38.889722,
+"lon": -77.008889
+},
+{
+"id": "wiki:13844351",
+"label": "Assaut du Capitole par des partisans de Donald Trump",
+"street": "Assaut du Capitole par des partisans de Donald Trump",
+"city": "interruption violente de la séance de certificat",
+"cat": "monument",
+"lat": 38.889722,
+"lon": -77.009167
+}
+],
+"partial": false
+},
+{
+"q": "Jean Jaurès",
+"near": {
+"lat": 43.6047,
+"lon": 1.4442
+},
+"stations": [
+{
+"id": "gtfs:toulouse:stop_area:SA_1707",
+"name": "Jean Jaurès",
+"city": "Toulouse",
+"lat": 43.60592,
+"lon": 1.44908,
+"network": "toulouse",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 416
+},
+{
+"id": "gtfs:toulouse:stop_area:SA_2224",
+"name": "Jean Jaurès",
+"city": "Toulouse",
+"lat": 43.52396,
+"lon": 1.39899,
+"network": "toulouse",
+"modes": [
+"bus"
+],
+"distance_m": 9689
+},
+{
+"id": "gtfs:toulouse:stop_area:SA_26",
+"name": "Jean Jaurès",
+"city": "Toulouse",
+"lat": 43.50627,
+"lon": 1.32345,
+"network": "toulouse",
+"modes": [
+"bus"
+],
+"distance_m": 14645
+},
+{
+"id": "gtfs:fr3c79af4c7a:241204",
+"name": "Jean Jaurès",
+"city": "",
+"lat": 43.85047,
+"lon": 1.80475,
+"network": "fr3c79af4c7a",
+"modes": [
+"bus"
+],
+"distance_m": 39827
+},
+{
+"id": "gtfs:fr3e99be5343:zenbus:StopArea:SA:602270024:LOC",
+"name": "Allées Jean Jaurès",
+"city": "",
+"lat": 43.69908,
+"lon": 1.81515,
+"network": "fr3e99be5343",
+"modes": [
+"bus"
+],
+"distance_m": 31636
+},
+{
+"id": "gtfs:montauban:JAUR-A",
+"name": "Jean Jaures Aller",
+"city": "Montauban",
+"lat": 44.01461,
+"lon": 1.34616,
+"network": "montauban",
+"modes": [
+"bus"
+],
+"distance_m": 46254
+},
+{
+"id": "gtfs:montauban:JAUR-R",
+"name": "Jean Jaures Retour",
+"city": "Montauban",
+"lat": 44.01468,
+"lon": 1.346,
+"network": "montauban",
+"modes": [
+"bus"
+],
+"distance_m": 46264
+},
+{
+"id": "gtfs:fr3cec613674:82S04432",
+"name": "MONTAUBAN - Jean Jaurès",
+"city": "Montauban",
+"lat": 44.01486,
+"lon": 1.34638,
+"network": "fr3cec613674",
+"modes": [
+"bus"
+],
+"distance_m": 46278
+}
+],
+"places": [
+{
+"id": "wiki:4875388",
+"label": "Allées Jean-Jaurès",
+"street": "Allées Jean-Jaurès",
+"city": "31000 Toulouse",
+"cat": "monument",
+"lat": 43.607665,
+"lon": 1.45159
+},
+{
+"id": "wiki:2872986",
+"label": "Assassinat de Jean Jaurès",
+"street": "Assassinat de Jean Jaurès",
+"city": "assassinat en 1914 à Paris",
+"cat": "monument",
+"lat": 48.86917,
+"lon": 2.34333
+},
+{
+"id": "poi:EQ_RESEA0000000234881403",
+"label": "Jean Jaurès",
+"street": "Jean Jaurès",
+"city": "31000 Toulouse",
+"cat": "station",
+"lat": 43.605551,
+"lon": 1.448434
+},
+{
+"id": "poi:EQ_RESEA0000000271266540",
+"label": "Jean Jaurès",
+"street": "Jean Jaurès",
+"city": "31600 Muret",
+"cat": "sport",
+"lat": 43.462855,
+"lon": 1.326442
+},
+{
+"id": "poi:EQ_RESEA0000000130183767",
+"label": "Parking Jean Jaurès",
+"street": "Parking Jean Jaurès",
+"city": "31000 Toulouse",
+"cat": "sport",
+"lat": 43.606327,
+"lon": 1.449235
+},
+{
+"id": "ign:24322_643cft",
+"label": "Jean Jaurès",
+"street": "Jean Jaurès",
+"city": "24000 Périgueux",
+"cat": "street",
+"lat": 45.185333,
+"lon": 0.716101
+}
+],
+"partial": false
+},
+{
+"q": "Matabiau",
+"near": {
+"lat": 43.6047,
+"lon": 1.4442
+},
+"stations": [
+{
+"id": "gtfs:toulouse:stop_area:SA_1373",
+"name": "Matabiau Gare SNCF",
+"city": "Toulouse",
+"lat": 43.61114,
+"lon": 1.45288,
+"network": "toulouse",
+"modes": [
+"bus"
+],
+"distance_m": 1001
+},
+{
+"id": "gtfs:toulouse:stop_area:SA_911",
+"name": "Matabiau - Raynal",
+"city": "Toulouse",
+"lat": 43.61461,
+"lon": 1.45152,
+"network": "toulouse",
+"modes": [
+"bus"
+],
+"distance_m": 1250
+},
+{
+"id": "gtfs:fr3cec613674:31S16535",
+"name": "TOULOUSE - Matabiau Gare SNCF",
+"city": "Toulouse",
+"lat": 43.61111,
+"lon": 1.45253,
+"network": "fr3cec613674",
+"modes": [
+"bus"
+],
+"distance_m": 979
+},
+{
+"id": "gtfs:toulouse:stop_area:SA_1282",
+"name": "Pont Matabiau",
+"city": "Toulouse",
+"lat": 43.61378,
+"lon": 1.45029,
+"network": "toulouse",
+"modes": [
+"bus"
+],
+"distance_m": 1122
+},
+{
+"id": "gtfs:fr3cec613674:31S02070",
+"name": "TOULOUSE - Pont Matabiau",
+"city": "Toulouse",
+"lat": 43.61419,
+"lon": 1.44967,
+"network": "fr3cec613674",
+"modes": [
+"bus"
+],
+"distance_m": 1143
+}
+],
+"places": [
+{
+"id": "wiki:1055107",
+"label": "Matabiau",
+"street": "Matabiau",
+"city": "31000 Toulouse",
+"cat": "city",
+"lat": 43.60957,
+"lon": 1.44974
+},
+{
+"id": "wiki:88958",
+"label": "Gare de Toulouse-Matabiau",
+"street": "Gare de Toulouse-Matabiau",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 43.611322,
+"lon": 1.454112
+},
+{
+"id": "wiki:7232473",
+"label": "Grand Matabiau",
+"street": "Grand Matabiau",
+"city": "projet d'urbanisme de la ville de Toulouse",
+"cat": "city",
+"lat": 43.611322,
+"lon": 1.454112
+},
+{
+"id": "poi:EQ_RESEA0000000073015866",
+"label": "Gare Matabiau",
+"street": "Gare Matabiau",
+"city": "31000 Toulouse",
+"cat": "station",
+"lat": 43.611448,
+"lon": 1.453496
+},
+{
+"id": "ign:31555_5776",
+"label": "Rue Matabiau",
+"street": "Rue Matabiau",
+"city": "31000 Toulouse",
+"cat": "street",
+"lat": 43.611679,
+"lon": 1.448097
+},
+{
+"id": "ign:31555_5772",
+"label": "Boulevard Matabiau",
+"street": "Boulevard Matabiau",
+"city": "31000 Toulouse",
+"cat": "street",
+"lat": 43.614979,
+"lon": 1.444441
+}
+],
+"partial": false
+},
+{
+"q": "Hôtel de Ville",
+"near": {
+"lat": 44.8378,
+"lon": -0.5792
+},
+"stations": [
+{
+"id": "gtfs:bordeaux:THDVA",
+"name": "Hôtel de Ville",
+"city": "Bordeaux",
+"lat": 44.83732,
+"lon": -0.57716,
+"network": "bordeaux",
+"modes": [
+"tram"
+],
+"distance_m": 169
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:47222",
+"name": "Hotel de Ville",
+"city": "Bordeaux",
+"lat": 44.84418,
+"lon": -0.65827,
+"network": "fre8bceb4ce1",
+"modes": [
+"tram"
+],
+"distance_m": 6274
+},
+{
+"id": "gtfs:bordeaux:TUTRILL",
+"name": "Hotel de Ville Mérignac",
+"city": "Bordeaux",
+"lat": 44.84418,
+"lon": -0.65827,
+"network": "bordeaux",
+"modes": [
+"tram"
+],
+"distance_m": 6274
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:72627",
+"name": "Hotel de Ville",
+"city": "",
+"lat": 45.12631,
+"lon": -0.66362,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 32761
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:57022",
+"name": "Hôtel de Ville",
+"city": "",
+"lat": 44.63657,
+"lon": -1.07113,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 44838
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:71485",
+"name": "Hotel de Ville",
+"city": "",
+"lat": 45.30539,
+"lon": -0.93608,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 59065
+},
+{
+"id": "gtfs:frd91aad26a1:287",
+"name": "Hôtel de Ville",
+"city": "",
+"lat": 44.40915,
+"lon": 0.70552,
+"network": "frd91aad26a1",
+"modes": [
+"bus"
+],
+"distance_m": 112291
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:60682",
+"name": "Hôtel de Ville",
+"city": "",
+"lat": 46.169,
+"lon": 1.87188,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 241639
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000291368845",
+"label": "Hôtel de Ville",
+"street": "Hôtel de Ville",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.837622,
+"lon": -0.576353
+},
+{
+"id": "poi:PAIHABIT0000000050816292",
+"label": "Hôtel de Ville-Quinconces",
+"street": "Hôtel de Ville-Quinconces",
+"city": "33000 Bordeaux",
+"cat": "city",
+"lat": 44.840061,
+"lon": -0.57453
+},
+{
+"id": "poi:EQ_RESEA0000000348667919",
+"label": "Hôtel de Ville de Mérignac",
+"street": "Hôtel de Ville de Mérignac",
+"city": "33700 Mérignac",
+"cat": "sport",
+"lat": 44.844181,
+"lon": -0.658217
+},
+{
+"id": "poi:PAIHABIT0000000354720247",
+"label": "Hôtel de Ville",
+"street": "Hôtel de Ville",
+"city": "78210 Saint-Cyr-l'École",
+"cat": "city",
+"lat": 48.798877,
+"lon": 2.065316
+},
+{
+"id": "ign:44184_wpjeo1",
+"label": "Hôtel de Ville",
+"street": "Hôtel de Ville",
+"city": "44600 Saint-Nazaire",
+"cat": "place",
+"lat": 47.273022,
+"lon": -2.213154
+},
+{
+"id": "ign:06027_efqbla",
+"label": "Hôtel de Ville",
+"street": "Hôtel de Ville",
+"city": "06800 Cagnes-sur-Mer",
+"cat": "place",
+"lat": 43.66373,
+"lon": 7.148837
+}
+],
+"partial": true
+},
+{
+"q": "Quinconces",
+"near": {
+"lat": 44.8378,
+"lon": -0.5792
+},
+"stations": [
+{
+"id": "gtfs:bordeaux:TQUIN_B",
+"name": "Quinconces",
+"city": "Bordeaux",
+"lat": 44.84401,
+"lon": -0.57371,
+"network": "bordeaux",
+"modes": [
+"tram"
+],
+"distance_m": 815
+},
+{
+"id": "gtfs:bordeaux:BQUIN69",
+"name": "Quinconces (Jean Jaurès)",
+"city": "Bordeaux",
+"lat": 44.84295,
+"lon": -0.56898,
+"network": "bordeaux",
+"modes": [
+"bus"
+],
+"distance_m": 989
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:77943",
+"name": "Quinconces All. Munich",
+"city": "Bordeaux",
+"lat": 44.84465,
+"lon": -0.5739,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 869
+},
+{
+"id": "stop_area:IDFM:63068",
+"name": "Les Quinconces",
+"city": "Gif-sur-Yvette",
+"lat": 48.707275,
+"lon": 2.12312,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 476873
+},
+{
+"id": "stop_area:IDFM:65549",
+"name": "Rond-Point du Christ / Les Quinconces",
+"city": "Arnouville",
+"lat": 48.976096,
+"lon": 2.423351,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 513483
+}
+],
+"places": [
+{
+"id": "wiki:155286",
+"label": "Place des Quinconces",
+"street": "Place des Quinconces",
+"city": "33000 Bordeaux",
+"cat": "monument",
+"lat": 44.84556,
+"lon": -0.57361
+},
+{
+"id": "wiki:1627411",
+"label": "Quinconces des Jacobins",
+"street": "Quinconces des Jacobins",
+"city": "parc au Mans",
+"cat": "monument",
+"lat": 48.00961,
+"lon": 0.2026
+},
+{
+"id": "poi:EQ_RESEA0000000109047177",
+"label": "Des Quinconces",
+"street": "Des Quinconces",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.844029,
+"lon": -0.573885
+},
+{
+"id": "poi:EQ_RESEA0000002222421683",
+"label": "Quinconces Fleuve",
+"street": "Quinconces Fleuve",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.844506,
+"lon": -0.570709
+},
+{
+"id": "poi:PAIHABIT0000000050816292",
+"label": "Hôtel de Ville-Quinconces",
+"street": "Hôtel de Ville-Quinconces",
+"city": "33000 Bordeaux",
+"cat": "city",
+"lat": 44.840061,
+"lon": -0.57453
+},
+{
+"id": "ign:16374_0790",
+"label": "Rue des Quinconces",
+"street": "Rue des Quinconces",
+"city": "16800 Soyaux",
+"cat": "street",
+"lat": 45.643572,
+"lon": 0.190581
+}
+],
+"partial": false
+},
+{
+"q": "Gare Saint Jean",
+"near": {
+"lat": 44.8378,
+"lon": -0.5792
+},
+"stations": [
+{
+"id": "gtfs:bordeaux:TSJEAN",
+"name": "Gare Saint-Jean",
+"city": "Bordeaux",
+"lat": 44.82592,
+"lon": -0.55683,
+"network": "bordeaux",
+"modes": [
+"tram"
+],
+"distance_m": 2204
+},
+{
+"id": "gtfs:fr36bed4f8df:ALEOP:StopPlace:SNCF:ST:87581009_OKINA_train",
+"name": "Gare de Bordeaux Saint-Jean",
+"city": "Bordeaux",
+"lat": 44.82587,
+"lon": -0.5567,
+"network": "fr36bed4f8df",
+"modes": [
+"train"
+],
+"distance_m": 2215
+},
+{
+"id": "gtfs:fre8bceb4ce1:MOBIITI:StopPlace:71267",
+"name": "Gare St Jean",
+"city": "Bordeaux",
+"lat": 44.82518,
+"lon": -0.5568,
+"network": "fre8bceb4ce1",
+"modes": [
+"bus"
+],
+"distance_m": 2256
+},
+{
+"id": "stop_area:IDFM:68980",
+"name": "Changis - Saint-Jean",
+"city": "Changis-sur-Marne",
+"lat": 48.958658,
+"lon": 3.025092,
+"network": "idf",
+"modes": [
+"bus",
+"train"
+],
+"distance_m": 533669
+},
+{
+"id": "stop_area:IDFM:74228",
+"name": "Clos Saint Jean",
+"city": "Saint-Pierre-lès-Nemours",
+"lat": 48.271371,
+"lon": 2.677711,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 455740
+},
+{
+"id": "stop_area:IDFM:480957",
+"name": "Hameau Saint-Jean",
+"city": "Montereau-Fault-Yonne",
+"lat": 48.397922,
+"lon": 2.97067,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 479691
+},
+{
+"id": "stop_area:IDFM:486748",
+"name": "Place Saint-Jean",
+"city": "Melun",
+"lat": 48.539341,
+"lon": 2.663385,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 480082
+},
+{
+"id": "stop_area:IDFM:64059",
+"name": "Saint-Jean",
+"city": "Le Chesnay",
+"lat": 48.817006,
+"lon": 2.135814,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 488225
+}
+],
+"places": [
+{
+"id": "wiki:285736",
+"label": "Gare de Bordeaux-Saint-Jean",
+"street": "Gare de Bordeaux-Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "station",
+"lat": 44.825815,
+"lon": -0.555732
+},
+{
+"id": "poi:PAIHABIT0000000050817267",
+"label": "Gare Saint-Jean",
+"street": "Gare Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "city",
+"lat": 44.819831,
+"lon": -0.5556
+},
+{
+"id": "poi:EQ_RESEA0000000291369055",
+"label": "Gare Saint-Jean",
+"street": "Gare Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.8254,
+"lon": -0.557018
+},
+{
+"id": "poi:EQ_RESEA0000000130186515",
+"label": "Parking Gare Saint-Jean",
+"street": "Parking Gare Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.826122,
+"lon": -0.557303
+},
+{
+"id": "poi:EQ_RESEA0000002222568349",
+"label": "Parking P3 Belcier Gare Saint-Jean",
+"street": "Parking P3 Belcier Gare Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.823903,
+"lon": -0.555152
+},
+{
+"id": "poi:EQ_RESEA0000000130186476",
+"label": "Parking P4 Belcier Gare Saint-Jean",
+"street": "Parking P4 Belcier Gare Saint-Jean",
+"city": "33000 Bordeaux",
+"cat": "sport",
+"lat": 44.822712,
+"lon": -0.555433
+}
+],
+"partial": false
+},
+{
+"q": "Lille Flandres",
+"near": {
+"lat": 50.6292,
+"lon": 3.0573
+},
+"stations": [
+{
+"id": "gtfs:lille:920",
+"name": "Gare Lille Flandres",
+"city": "Lille",
+"lat": 50.63778,
+"lon": 3.07086,
+"network": "lille",
+"modes": [
+"bus",
+"metro",
+"tram"
+],
+"distance_m": 1351
+},
+{
+"id": "gtfs:lille:492",
+"name": "Square Flandres",
+"city": "Lille",
+"lat": 50.6252,
+"lon": 3.11605,
+"network": "lille",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 4168
+},
+{
+"id": "gtfs:fr4af5184dd7:1019",
+"name": "Lille Centre (Flandre station)",
+"city": "Lille",
+"lat": 50.63753,
+"lon": 3.07097,
+"network": "fr4af5184dd7",
+"modes": [
+"bus"
+],
+"distance_m": 1337
+},
+{
+"id": "gtfs:lille:6988",
+"name": "Lp De Flandres",
+"city": "Lille",
+"lat": 50.68886,
+"lon": 2.89019,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 13519
+},
+{
+"id": "gtfs:lille:7880",
+"name": "C. Des Flandres",
+"city": "Lille",
+"lat": 50.53322,
+"lon": 2.92784,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 14052
+}
+],
+"places": [
+{
+"id": "wiki:211582",
+"label": "Gare de Lille-Flandres",
+"street": "Gare de Lille-Flandres",
+"city": "59000 Lille",
+"cat": "station",
+"lat": 50.635759,
+"lon": 3.072469
+},
+{
+"id": "wiki:127386",
+"label": "Gare Lille-Flandres",
+"street": "Gare Lille-Flandres",
+"city": "59000 Lille",
+"cat": "station",
+"lat": 50.6371,
+"lon": 3.070842
+},
+{
+"id": "poi:EQ_RESEA0000000130207729",
+"label": "Parking Gare Lille-Flandres",
+"street": "Parking Gare Lille-Flandres",
+"city": "59000 Lille",
+"cat": "sport",
+"lat": 50.634978,
+"lon": 3.072557
+},
+{
+"id": "poi:EQ_RESEA0000002002043735",
+"label": "Square Flandres",
+"street": "Square Flandres",
+"city": "59000 Lille",
+"cat": "station",
+"lat": 50.625347,
+"lon": 3.116014
+},
+{
+"id": "ign:59350_3428",
+"label": "Pont de Flandres",
+"street": "Pont de Flandres",
+"city": "59800 Lille",
+"cat": "street",
+"lat": 50.63636,
+"lon": 3.076893
+},
+{
+"id": "poi:PAIHABIT0000000056581701",
+"label": "Village en Flandres",
+"street": "Village en Flandres",
+"city": "59520 Marquette-lez-Lille",
+"cat": "city",
+"lat": 50.665554,
+"lon": 3.041619
+}
+],
+"partial": false
+},
+{
+"q": "Lille Europe",
+"near": {
+"lat": 50.6292,
+"lon": 3.0573
+},
+"stations": [
+{
+"id": "gtfs:lille:7536",
+"name": "Gare Lille Europe",
+"city": "Lille",
+"lat": 50.63928,
+"lon": 3.0757,
+"network": "lille",
+"modes": [
+"bus",
+"metro",
+"tram"
+],
+"distance_m": 1715
+},
+{
+"id": "gtfs:lille:5577",
+"name": "Europe",
+"city": "Lille",
+"lat": 50.63208,
+"lon": 2.97926,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 5514
+},
+{
+"id": "gtfs:lille:6261",
+"name": "Europe",
+"city": "Lille",
+"lat": 50.61195,
+"lon": 2.97572,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 6067
+},
+{
+"id": "gtfs:lille:6992",
+"name": "Europe",
+"city": "Lille",
+"lat": 50.66717,
+"lon": 2.97968,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 6912
+},
+{
+"id": "gtfs:lille:6901",
+"name": "Europe",
+"city": "Lille",
+"lat": 50.68986,
+"lon": 2.86476,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 15156
+},
+{
+"id": "gtfs:lille:5745",
+"name": "Europe",
+"city": "Lille",
+"lat": 50.77152,
+"lon": 3.04592,
+"network": "lille",
+"modes": [
+"bus"
+],
+"distance_m": 15846
+}
+],
+"places": [
+{
+"id": "wiki:228921",
+"label": "Gare de Lille-Europe",
+"street": "Gare de Lille-Europe",
+"city": "59000 Lille",
+"cat": "station",
+"lat": 50.639717,
+"lon": 3.074911
+},
+{
+"id": "poi:EQ_RESEA0000002002043656",
+"label": "Gare Lille Europe",
+"street": "Gare Lille Europe",
+"city": "59000 Lille",
+"cat": "station",
+"lat": 50.6388,
+"lon": 3.07687
+},
+{
+"id": "ign:59350_3246",
+"label": "Rue de l'Europe (Lille)",
+"street": "Rue de l'Europe (Lille)",
+"city": "59000 Lille",
+"cat": "street",
+"lat": 50.611497,
+"lon": 3.056019
+},
+{
+"id": "poi:EPCI____0000002150236994",
+"label": "Métropole Européenne de Lille",
+"street": "Métropole Européenne de Lille",
+"city": "",
+"cat": "place",
+"lat": 50.627528,
+"lon": 3.043081
+},
+{
+"id": "poi:EQ_RESEA0000000130207731",
+"label": "Parking Gare Lille-Europe",
+"street": "Parking Gare Lille-Europe",
+"city": "59000 Lille",
+"cat": "sport",
+"lat": 50.639477,
+"lon": 3.076376
+},
+{
+"id": "poi:EQ_RESEA0000000130207662",
+"label": "Parking Gare TGV Lille-Europe",
+"street": "Parking Gare TGV Lille-Europe",
+"city": "59000 Lille",
+"cat": "sport",
+"lat": 50.639967,
+"lon": 3.075353
+}
+],
+"partial": true
+},
+{
+"q": "Commerce",
+"near": {
+"lat": 47.2184,
+"lon": -1.5536
+},
+"stations": [
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:20",
+"name": "Commerce",
+"city": "Nantes",
+"lat": 47.21427,
+"lon": -1.55591,
+"network": "nantes",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 491
+},
+{
+"id": "stop_area:IDFM:71132",
+"name": "Commerce",
+"city": "Quartier de Grenelle",
+"lat": 48.844157,
+"lon": 2.294505,
+"network": "idf",
+"modes": [
+"metro"
+],
+"distance_m": 338398
+},
+{
+"id": "gtfs:larochesuryon:lrycomm2",
+"name": "Commerce",
+"city": "La Roche-sur-Yon",
+"lat": 46.65426,
+"lon": -1.44201,
+"network": "larochesuryon",
+"modes": [
+"bus"
+],
+"distance_m": 63299
+},
+{
+"id": "stop_area:IDFM:67800",
+"name": "Commerce",
+"city": "Roissy-en-Brie",
+"lat": 48.789438,
+"lon": 2.660506,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 358831
+},
+{
+"id": "gtfs:frb0982e5eb2:LRAD-NODE__PDLL_LRAD__38545",
+"name": "PLACE DU COMMERCE - OMBREE-D'ANJOU (COMBREE) (49COMBfleuR)_3",
+"city": "",
+"lat": 47.71088,
+"lon": -0.98908,
+"network": "frb0982e5eb2",
+"modes": [
+"bus"
+],
+"distance_m": 69279
+},
+{
+"id": "gtfs:fr36bed4f8df:ALEOP:StopPlace:49COMBcomm",
+"name": "Place du Commerce",
+"city": "",
+"lat": 47.71089,
+"lon": -0.98904,
+"network": "fr36bed4f8df",
+"modes": [
+"bus"
+],
+"distance_m": 69282
+},
+{
+"id": "gtfs:fr36bed4f8df:LES_SABLES_D_OLONNE:StopPlace:COM_3360",
+"name": "Vaire - Commerces",
+"city": "",
+"lat": 46.60061,
+"lon": -1.75608,
+"network": "fr36bed4f8df",
+"modes": [
+"bus"
+],
+"distance_m": 70396
+},
+{
+"id": "gtfs:fr36bed4f8df:ALEOP:StopPlace:85TRANcomm",
+"name": "La Terrière, Commerce",
+"city": "",
+"lat": 46.36171,
+"lon": -1.45701,
+"network": "fr36bed4f8df",
+"modes": [
+"bus"
+],
+"distance_m": 95543
+}
+],
+"places": [
+{
+"id": "poi:EQ_RESEA0000000239027914",
+"label": "Commerce",
+"street": "Commerce",
+"city": "44000 Nantes",
+"cat": "sport",
+"lat": 47.213578,
+"lon": -1.556002
+},
+{
+"id": "ign:44109_2092",
+"label": "Place du Commerce",
+"street": "Place du Commerce",
+"city": "44000 Nantes",
+"cat": "street",
+"lat": 47.21348,
+"lon": -1.55796
+},
+{
+"id": "ign:44109_2089",
+"label": "Passage du Commerce",
+"street": "Passage du Commerce",
+"city": "44000 Nantes",
+"cat": "street",
+"lat": 47.21314,
+"lon": -1.559725
+},
+{
+"id": "poi:SURFACTI0000000320557696",
+"label": "Tribunal de Commerce de Nantes",
+"street": "Tribunal de Commerce de Nantes",
+"city": "44000 Nantes",
+"cat": "place",
+"lat": 47.207339,
+"lon": -1.556088
+},
+{
+"id": "poi:EQ_RESEA0000000239027923",
+"label": "Commerce 2",
+"street": "Commerce 2",
+"city": "44000 Nantes",
+"cat": "sport",
+"lat": 47.214328,
+"lon": -1.555684
+},
+{
+"id": "poi:EQ_RESEA0000000130187967",
+"label": "Parking du Commerce",
+"street": "Parking du Commerce",
+"city": "44000 Nantes",
+"cat": "sport",
+"lat": 47.21297,
+"lon": -1.558164
+}
+],
+"partial": false
+},
+{
+"q": "Gare de Nantes",
+"near": {
+"lat": 47.2184,
+"lon": -1.5536
+},
+"stations": [
+{
+"id": "gtfs:fr36ebac182c:87481002",
+"name": "Gare de Nantes",
+"city": "Nantes",
+"lat": 47.21749,
+"lon": -1.54208,
+"network": "fr36ebac182c",
+"modes": [
+"bus",
+"train"
+],
+"distance_m": 876
+},
+{
+"id": "gtfs:fr36ebac182c:87463083",
+"name": "Gare de Nantes Pirmil",
+"city": "Nantes",
+"lat": 47.19673,
+"lon": -1.54302,
+"network": "fr36ebac182c",
+"modes": [
+"bus"
+],
+"distance_m": 2539
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:514",
+"name": "Gare de Pont Rousseau",
+"city": "Nantes",
+"lat": 47.19302,
+"lon": -1.54908,
+"network": "nantes",
+"modes": [
+"tram"
+],
+"distance_m": 2843
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:735",
+"name": "Gare de l'État",
+"city": "Nantes",
+"lat": 47.20447,
+"lon": -1.56018,
+"network": "nantes",
+"modes": [
+"bus"
+],
+"distance_m": 1627
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:1147",
+"name": "Gare des Pas Enchantés",
+"city": "Nantes",
+"lat": 47.2053,
+"lon": -1.50988,
+"network": "nantes",
+"modes": [
+"bus"
+],
+"distance_m": 3609
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:62",
+"name": "Gare de Chantenay",
+"city": "Nantes",
+"lat": 47.19781,
+"lon": -1.59392,
+"network": "nantes",
+"modes": [
+"bus"
+],
+"distance_m": 3810
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:222",
+"name": "Gare de Vertou Sud",
+"city": "Nantes",
+"lat": 47.18576,
+"lon": -1.47663,
+"network": "nantes",
+"modes": [
+"bus"
+],
+"distance_m": 6855
+},
+{
+"id": "gtfs:nantes:FR_NAOLIB:StopPlace:940",
+"name": "Gare de Bouaye",
+"city": "Nantes",
+"lat": 47.13798,
+"lon": -1.67734,
+"network": "nantes",
+"modes": [
+"bus"
+],
+"distance_m": 12940
+}
+],
+"places": [
+{
+"id": "wiki:2835410",
+"label": "Gare de Nantes",
+"street": "Gare de Nantes",
+"city": "44000 Nantes",
+"cat": "station",
+"lat": 47.217,
+"lon": -1.542
+},
+{
+"id": "wiki:2835370",
+"label": "Gare de Nantes-État",
+"street": "Gare de Nantes-État",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 47.204215,
+"lon": -1.559449
+}
+],
+"partial": false
+},
+{
+"q": "Homme de Fer",
+"near": {
+"lat": 48.5734,
+"lon": 7.7521
+},
+"stations": [
+{
+"id": "gtfs:strasbourg:HOFER_04",
+"name": "Homme de Fer",
+"city": "Strasbourg",
+"lat": 48.58419,
+"lon": 7.74468,
+"network": "strasbourg",
+"modes": [
+"tram"
+],
+"distance_m": 1318
+},
+{
+"id": "stop_area:IDFM:67954",
+"name": "Lotissement de la Ferme",
+"city": "Pommeuse",
+"lat": 48.815676,
+"lon": 3.018303,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 348432
+},
+{
+"id": "stop_area:IDFM:62264",
+"name": "Droits de l'Homme",
+"city": "Savigny-le-Temple",
+"lat": 48.587639,
+"lon": 2.585259,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 380019
+},
+{
+"id": "stop_area:IDFM:68968",
+"name": "Mail des Droits de l'Homme",
+"city": "Mitry-Mory",
+"lat": 48.961424,
+"lon": 2.582551,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 381252
+},
+{
+"id": "stop_area:IDFM:60451",
+"name": "Bonhomme en Pierre",
+"city": "Mousseau",
+"lat": 48.62856,
+"lon": 2.453112,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 389621
+},
+{
+"id": "stop_area:IDFM:66508",
+"name": "ZAE Fransbonhomme",
+"city": "Goussainville",
+"lat": 49.021517,
+"lon": 2.45147,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 391355
+},
+{
+"id": "stop_area:IDFM:60592",
+"name": "Maison d'Arrêt des Hommes",
+"city": "Fleury-Mérogis",
+"lat": 48.640796,
+"lon": 2.37496,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 395339
+},
+{
+"id": "stop_area:IDFM:64849",
+"name": "Place des Droits de L'Homme",
+"city": "Bezons",
+"lat": 48.931045,
+"lon": 2.212136,
+"network": "idf",
+"modes": [
+"bus"
+],
+"distance_m": 408000
+}
+],
+"places": [
+{
+"id": "wiki:6101673",
+"label": "Place de l'Homme-de-Fer",
+"street": "Place de l'Homme-de-Fer",
+"city": "67000 Strasbourg",
+"cat": "monument",
+"lat": 48.58417,
+"lon": 7.74472
+},
+{
+"id": "poi:EQ_RESEA0000000048606889",
+"label": "Homme de Fer",
+"street": "Homme de Fer",
+"city": "67000 Strasbourg",
+"cat": "sport",
+"lat": 48.58423,
+"lon": 7.744569
+},
+{
+"id": "poi:SURFACTI0000000357247006",
+"label": "Musée Homme de Fer",
+"street": "Musée Homme de Fer",
+"city": "07300 Saint-Jean-de-Muzols",
+"cat": "monument",
+"lat": 45.067728,
+"lon": 4.787268
+},
+{
+"id": "poi:EQ_RESEA0000000130203885",
+"label": "Parking Kléber-Homme de Fer",
+"street": "Parking Kléber-Homme de Fer",
+"city": "67000 Strasbourg",
+"cat": "sport",
+"lat": 48.584099,
+"lon": 7.744276
+},
+{
+"id": "ign:54366_0162",
+"label": "Rue des Hommes du Fer",
+"street": "Rue des Hommes du Fer",
+"city": "54850 Messein",
+"cat": "street",
+"lat": 48.610553,
+"lon": 6.149775
+},
+{
+"id": "ign:76583_B004",
+"label": "Ferme de l'Homme Dieu",
+"street": "Ferme de l'Homme Dieu",
+"city": "76690 Saint-Germain-sous-Cailly",
+"cat": "place",
+"lat": 49.574207,
+"lon": 1.217549
+}
+],
+"partial": false
+},
+{
+"q": "Strasbourg gare",
+"near": {
+"lat": 48.5734,
+"lon": 7.7521
+},
+"stations": [
+{
+"id": "gtfs:fr17e972500f:ST:144528",
+"name": "Gare de Strasbourg",
+"city": "Strasbourg",
+"lat": 48.58511,
+"lon": 7.7348,
+"network": "fr17e972500f",
+"modes": [
+"bus",
+"train",
+"tram"
+],
+"distance_m": 1821
+},
+{
+"id": "gtfs:strasbourg:FANAG_01",
+"name": "Faubourg National Gare Centrale",
+"city": "Strasbourg",
+"lat": 48.5824,
+"lon": 7.73657,
+"network": "strasbourg",
+"modes": [
+"tram"
+],
+"distance_m": 1519
+},
+{
+"id": "gtfs:strasbourg:GACEN_01",
+"name": "Gare Centrale",
+"city": "Strasbourg",
+"lat": 48.58511,
+"lon": 7.73537,
+"network": "strasbourg",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 1792
+},
+{
+"id": "gtfs:strasbourg:HOEGA_02",
+"name": "Hoenheim Gare",
+"city": "Strasbourg",
+"lat": 48.62802,
+"lon": 7.75869,
+"network": "strasbourg",
+"modes": [
+"bus",
+"tram"
+],
+"distance_m": 6093
+},
+{
+"id": "gtfs:strasbourg:GRGAR_03",
+"name": "Graffenstaden Gare",
+"city": "Strasbourg",
+"lat": 48.53278,
+"lon": 7.69,
+"network": "strasbourg",
+"modes": [
+"bus"
+],
+"distance_m": 6426
+},
+{
+"id": "gtfs:strasbourg:ENGAR_01",
+"name": "Entzheim Gare",
+"city": "Strasbourg",
+"lat": 48.54707,
+"lon": 7.62827,
+"network": "strasbourg",
+"modes": [
+"bus"
+],
+"distance_m": 9572
+},
+{
+"id": "gtfs:strasbourg:VEGAR_01",
+"name": "Vendenheim Gare",
+"city": "Strasbourg",
+"lat": 48.66609,
+"lon": 7.71789,
+"network": "strasbourg",
+"modes": [
+"bus"
+],
+"distance_m": 10609
+},
+{
+"id": "stop_area:IDFM:73633",
+"name": "Strasbourg - Saint-Denis",
+"city": "Quartier de Bonne-Nouvelle",
+"lat": 48.869242,
+"lon": 2.353017,
+"network": "idf",
+"modes": [
+"bus",
+"metro"
+],
+"distance_m": 397344
+}
+],
+"places": [
+{
+"id": "wiki:1252760",
+"label": "Gare de Strasbourg-Ville",
+"street": "Gare de Strasbourg-Ville",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.585144,
+"lon": 7.734263
+},
+{
+"id": "wiki:7451523",
+"label": "Gare de Strasbourg-Cronenbourg",
+"street": "Gare de Strasbourg-Cronenbourg",
+"city": "gare ferroviaire française",
+"cat": "station",
+"lat": 48.592518,
+"lon": 7.73178
+},
+{
+"id": "wiki:2894",
+"label": "Strasbourg",
+"street": "Strasbourg",
+"city": "capitale de la région historique d'Alsace, préfe",
+"cat": "city",
+"lat": 48.573405,
+"lon": 7.752111
+},
+{
+"id": "poi:EQ_RESEA0000000048606890",
+"label": "Gare de Strasbourg",
+"street": "Gare de Strasbourg",
+"city": "67000 Strasbourg",
+"cat": "station",
+"lat": 48.585038,
+"lon": 7.734217
+},
+{
+"id": "poi:SURFACTI0000000323795374",
+"label": "Commissariat Subdivisionnaire de Police de Strasbourg-Gare",
+"street": "Commissariat Subdivisionnaire de Police de Strasbourg-Gare",
+"city": "67000 Strasbourg",
+"cat": "place",
+"lat": 48.58433,
+"lon": 7.733898
+}
+],
+"partial": false
+}
+]

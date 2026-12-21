@@ -65,3 +65,47 @@ h = mergeHits("lycee", [], [bus("b4", "Lycée Masséna")], [pl("p9", "Boulangeri
 assert.deepEqual(h.map((x) => x.type), ["station", "place"]);
 
 console.log("test-recherche : OK");
+
+// ---- V14 (QA-03) : 50 vraies recherches (réponses réelles du serveur le 21/12, scripts/fixtures/recherche50.json,
+// tirées par l'essai de l'API en mode « brut ») et le premier résultat attendu. Elles ont fait corriger le serveur le
+// 21/12 : « St Lazare », « Hôtel de Ville » depuis Lyon, « Montparnasse », les villes des réseaux régionaux.
+{
+  const fs = await import("node:fs");
+  const fx = JSON.parse(fs.readFileSync(new URL("./fixtures/recherche50.json", import.meta.url), "utf8"));
+  const S = (n) => `S:${n}`, P = (n) => `P:${n}`;
+  const want = {
+    "Châtelet": S("Châtelet"), "chatelet": S("Châtelet"), "Gare de Lyon": S("Gare de Lyon"), "gare du nord": S("Gare du Nord"),
+    "St Lazare": S("Saint-Lazare"), "Saint-Lazare": S("Saint-Lazare"), "Montparnasse": S("Montparnasse - Bienvenüe"),
+    "République": S("République"), "Nation": S("Nation"), "Bastille": S("Bastille"), "La Défense": S("La Défense"),
+    "Etoile": S("Charles de Gaulle - Étoile"), "Charles de Gaulle Etoile": S("Charles de Gaulle - Étoile"), "Opéra": S("Opéra"),
+    "Concorde": S("Concorde"), "Trocadero": S("Trocadéro"), "Bercy": S("Bercy"), "Austerlitz": S("Gare d'Austerlitz"),
+    "Denfert": S("Denfert-Rochereau"), "Porte Maillot": S("Porte Maillot"), "CDG": [S("Aéroport CDG 1 (Terminal 3)"), S("Aéroport CDG (Terminal 2) - TGV")],
+    "Orly": [S("Orly - Gaston Viens"), S("Orly Ville")], "Versailles Chantiers": S("Versailles Chantiers"),
+    "Marne la Vallée": S("Marne-la-Vallée - Chessy"), "Nanterre Université": S("Nanterre - Université"), "Bécon": S("Bécon-les-Bruyères"),
+    "Tour Eiffel": [S("Champ de Mars Tour Eiffel"), P("Tour Eiffel")], "Louvre": [S("Louvre - Rivoli"), S("Palais Royal - Musée du Louvre")],
+    "Sacré Coeur": [S("Sacré Coeur"), P("Basilique du Sacré-Cœur de Montmartre")], "Stade de France": S("Stade de France Saint-Denis"),
+    "Bellecour": S("Bellecour"), "Part Dieu": [S("Part-Dieu Auditorium"), S("Gare Part-Dieu V.Merle"), S("Part-Dieu Villette Sud")],
+    "Perrache": S("Perrache"), "Saxe Gambetta": S("Saxe - Gambetta"), "Vieux Port": S("Vieux-Port"), "Saint Charles": S("Saint-Charles"),
+    "Castellane": S("Castellane"), "Capitole": S("Capitole"), "Jean Jaurès": S("Jean Jaurès"), "Matabiau": [P("Matabiau"), P("Gare de Toulouse-Matabiau")],
+    "Quinconces": S("Quinconces"), "Gare Saint Jean": [S("Gare Saint-Jean"), S("Gare de Bordeaux Saint-Jean")], "Lille Flandres": S("Gare Lille Flandres"),
+    "Lille Europe": S("Gare Lille Europe"), "Commerce": S("Commerce"), "Gare de Nantes": S("Gare de Nantes"), "Homme de Fer": S("Homme de Fer"),
+    "Strasbourg gare": [S("Gare de Strasbourg"), P("Gare de Strasbourg-Ville")],
+  };
+  // « Hôtel de Ville » deux fois : depuis Lyon (le métro A et C) et depuis Bordeaux (le tram)
+  const hdv = { lyon: S("Hôtel de Ville L. Pradel"), bordeaux: S("Hôtel de Ville") };
+  const bad = [];
+  let n = 0;
+  for (const c of fx) {
+    const h = mergeHits(c.q, [], c.stations, c.places, c.near);
+    const top = h[0] ? (h[0].type === "station" ? S(h[0].st.name) : h[0].type === "place" ? P(h[0].p.label) : "mine") : "rien";
+    const w = c.q === "Hôtel de Ville" ? (c.near.lat > 45 ? hdv.lyon : hdv.bordeaux) : want[c.q];
+    assert.ok(w, `pas d'attendu pour « ${c.q} »`);
+    if (!(Array.isArray(w) ? w : [w]).includes(top)) bad.push(`« ${c.q} » : ${top} (attendu ${w})`);
+    // aucune ville fausse sur une station (réseaux régionaux : avant, « Cabriès » pour Castellane à Marseille)
+    for (const s of c.stations) assert.ok(!["Cabriès", "Chailland", "Vannecrocq", "Pulnoy"].includes(s.city), `« ${c.q} » : ${s.name} à ${s.city}`);
+    n++;
+  }
+  assert.equal(n, 50);
+  assert.deepEqual(bad, []);
+  console.log("QA-03 : 50 vraies recherches ok");
+}
