@@ -7,6 +7,12 @@ set -u
 WHICH="$1"; OUT="$2"
 DIR="$(cd "$(dirname "$0")/../maestro" && pwd)"
 mkdir -p "$OUT"
+# Maestro installé au besoin (machine GitHub : Java est déjà là)
+if ! command -v maestro >/dev/null 2>&1; then
+  curl -Ls "https://get.maestro.mobile.dev" | bash >/dev/null 2>&1
+  export PATH="$PATH:$HOME/.maestro/bin"
+fi
+maestro --version || { echo "Maestro introuvable"; exit 1; }
 # le compte d'essai, sur le serveur de test seulement (valeurs d'essai, rien de réel)
 export PARCOURS_EMAIL="parcours@optigo.test" PARCOURS_PW="Parcours-essai-2026"
 curl -s -X POST http://localhost:8001/api/account/signup -H "Content-Type: application/json" \
