@@ -70,7 +70,8 @@ export default function MyScreens() {
               {/* V13 (10/12, maquette v13-reglages-5) : le point vert « Connecté » (ou gris « En veille »), puis l'écran réglé */}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 {onlineOf(d.id) != null ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: onlineOf(d.id) ? "#34C759" : "#8E8E93" }} /> : null}
-                <Text style={s.sub} numberOfLines={1}>
+                {/* V14 (QA-04) : sur deux lignes au besoin (en 360 points, « réglé en ce … » était coupé) */}
+                <Text style={[s.sub, { flexShrink: 1 }]} numberOfLines={2}>
                   {[onlineOf(d.id) == null ? null : t(onlineOf(d.id) ? "Connecté" : "En veille"), d.id === cur ? t("réglé en ce moment") : `${t("code")} ${d.id}`].filter(Boolean).join(" · ")}
                 </Text>
               </View>

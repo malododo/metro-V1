@@ -2846,7 +2846,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         CHECK = """() => {
           const vis = (e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect();
             return c.visibility === 'visible' && c.display !== 'none' && +c.opacity > 0.05 && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight; };
-          const leaves = [...document.querySelectorAll('div,span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(e));
+          const leaves = [...document.querySelectorAll('div,span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(e) && !e.closest('#eink-preview'));
           const cut = [], over = [];
           for (const e of leaves) {
             const c = getComputedStyle(e);
@@ -2862,10 +2862,13 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
           }
           return { cut: cut.slice(0, 8), over: over.slice(0, 8), nCut: cut.length, nOver: over.length };
         }"""
+        NEWS_NOW = re.search(r'version: "([^"]+)"', (Path(__file__).parent.parent / "src" / "changelog.ts").read_text(encoding="utf-8")).group(1)
         totals = {}
         for label, vp, a11y in (("360", {"width": 360, "height": 780}, None), ("grand-texte", {"width": 393, "height": 852}, {"textSize": 3})):
             c = browser.new_context(viewport=vp, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
-            c.add_init_script(INIT + (f'localStorage.setItem("a11y_prefs", {json.dumps(json.dumps(json.dumps(a11y)))});\n' if a11y else ""))
+            # les nouveautés déjà vues : leur feuille cacherait la page (et ses textes passeraient pour des chevauchements)
+            c.add_init_script(INIT + f'localStorage.setItem("news_seen", {json.dumps(json.dumps(NEWS_NOW))});\n'
+                              + (f'localStorage.setItem("a11y_prefs", {json.dumps(json.dumps(json.dumps(a11y)))});\n' if a11y else ""))
             bad = 0
             for route in PAGES:
                 try:

@@ -51,7 +51,8 @@ export default function Departures() {
       <Pressable key={l.id} testID={`place-line-${l.id}`} onPress={() => setOpen(l)} style={({ pressed }) => [s.line, pressed && { backgroundColor: colors.surfaceTertiary }]}>
         <View style={s.badge}><LineBadge line={l.line} narrow /></View>
         <View style={[s.lineBody, !first && { borderTopWidth: 0.5, borderTopColor: colors.border }]}>
-          <Text style={s.lineName} numberOfLines={1}>
+          {/* V14 (QA-04) : sur deux lignes au besoin (texte Très grand : « Les Halles · les deux … » était coupé) */}
+          <Text style={s.lineName} numberOfLines={2}>
             {l.station.name}
             <Text style={s.lineDir}>{l.both ? ` · ${t("les deux sens")}` : l.direction ? ` → ${l.direction}` : ""}</Text>
           </Text>

@@ -10,7 +10,7 @@ export const WALNUT: ViewStyle = { backgroundColor: "#5A3E2B", borderRadius: 16,
 export function WalnutFrame({ children, testID }: { children: React.ReactNode; testID?: string }) {
   const { scheme } = useTheme();
   return (
-    <View style={WALNUT} testID={testID}>
+    <View style={WALNUT} testID={testID} nativeID="eink-preview" /* V14 (QA-04) : le robot de captures ne mesure pas l'intérieur de l'aperçu (dessin à taille fixe) */>
       <View style={{ opacity: scheme === "dark" ? 0.94 : 1 }}>{children}</View>
     </View>
   );

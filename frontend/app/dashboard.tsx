@@ -69,7 +69,7 @@ const NO_LONG_PRESS = () => undefined;
 import { objectConfirm } from "@/src/phoneAlarm";
 import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
-import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
+import { departureSentence, haptic, reduceMotionNow, textScale, useA11y } from "@/src/a11y";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 import { quiet } from "@/src/quiet";
 import { markHomeReady, scrollFps } from "@/src/perf";
@@ -688,6 +688,14 @@ export default function Dashboard() {
   // V11 suite, point 8 : la ligne en tête de la liste (Mes lieux) donne sa couleur au bandeau de Mon écran
   const headLine = screenLines(device).find((l) => l.visible)?.line;
   const bandPalette = useMemo(() => lineBand(headLine?.color), [headLine?.color]);
+  // V14 (QA-04, captures du 21/12 en 360 points et en texte Très grand : « Mon éc… ») : le titre rapetisse pour tenir
+  // en entier (jusqu'à 22 points) ; « Démo » ne garde que son icône quand la place manque
+  const tight = winW < 380 || textScale() > 1.15;
+  const titleFit = (name: string, base: number, demo: boolean) => {
+    const avail = winW - 32 - (demo ? (tight ? 44 : 96) : 0) - 52 - 30;
+    const est = Math.max(1, name.length) * 0.56 * base * textScale();
+    return est > avail ? Math.max(22, Math.floor((base * avail) / est)) : base;
+  };
   const header = (onBand: string | null, tour = false, big = false, fixedTitle?: string) => (
       <View style={s.header}>
         {fixedTitle ? (
@@ -703,7 +711,7 @@ export default function Dashboard() {
           style={s.titleBtn}
           hitSlop={6}
         >
-          <Text style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+          <Text style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null, { fontSize: titleFit(screenName ?? "", onBand ? (big ? 34 : 32) : 34, !!v?.demo) }]} numberOfLines={1}>
             {screenName}
           </Text>
           <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
@@ -715,9 +723,9 @@ export default function Dashboard() {
         ) : (
         <View style={s.headRight}>
         {v?.demo && !fixedTitle ? (
-          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
+          <Pressable testID="demo-why" accessibilityRole="button" accessibilityLabel={t("Démo")} onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
             <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
-            <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
+            {tight ? null : <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>}
           </Pressable>
         ) : null}
         <View ref={tour ? tourRef("settings") : undefined} collapsable={false}>
