@@ -4937,7 +4937,111 @@ def same_name_stops(station: "Station", room: int) -> list:
     return out
 
 
-STOP_NEXT_WAIT = float(os.environ.get("STOP_NEXT_WAIT") or "8")  # secondes d'attente d'un réseau qui charge un arrêt
+_LINE_STOP: dict = {}
+
+
+def line_stop(station: "Station", ln: "Line") -> "Station":
+    """L'arrêt où lire une ligne : la station elle-même si la ligne est de son réseau ; sinon l'arrêt le plus proche (moins
+    de 500 m) du réseau de la ligne qui la dessert (la gare SNCF à côté de l'arrêt du tram). Gardé en mémoire."""
+    if not ln.id.startswith("gtfs:"):
+        return station
+    parts = ln.id.split(":", 2)
+    if len(parts) < 3:
+        return station
+    lnet, rid = parts[1], parts[2]
+    if station.id.startswith(f"gtfs:{lnet}:"):
+        return station
+    key = (station.id, ln.id)
+    if key in _LINE_STOP:
+        return _LINE_STOP[key] or station
+    found = None
+    try:
+        ix = stop_index(lnet)
+        if ix:
+            best = None
+            for k, st in ix.stations.items():
+                if abs(st["lat"] - station.lat) > 0.006 or abs(st["lon"] - station.lon) > 0.009:
+                    continue
+                d = haversine_m(station.lat, station.lon, st["lat"], st["lon"])
+                if d <= 500 and (best is None or d < best[0]) and any(r.get("id") == rid for r in ix.station_lines(k)):
+                    best = (d, k, st)
+            if best:
+                found = Station(id=f"gtfs:{lnet}:{best[1]}", name=best[2]["name"], lat=best[2]["lat"], lon=best[2]["lon"], distance_m=0, lines=[])
+    except Exception as e:  # noqa: BLE001
+        logger.info("line_stop %s %s : %s", station.id, ln.id, e)
+    if len(_LINE_STOP) > 5000:
+        _LINE_STOP.clear()
+    _LINE_STOP[key] = found
+    return found or station
+
+
+def dedupe_lines(pairs: list) -> list:
+    """La même ligne demandée deux fois au même arrêt : gardée une fois."""
+    seen, out = set(), []
+    for st, ln in pairs:
+        if (st.id, ln.id) not in seen:
+            seen.add((st.id, ln.id))
+            out.append((st, ln))
+    return out
+
+
+def merge_same_code(lines: list) -> list:
+    """« P4 » deux fois dans la fiche (deux itinéraires SNCF du même nom et de la même couleur) : une seule ligne, avec
+    les sens des deux, les plus proches d'abord."""
+    out: list = []
+    at: dict = {}
+    for x in lines:
+        ln = x["line"]
+        k = (ln.get("code"), (ln.get("color") or "").upper(), ln.get("mode"))
+        if k in at:
+            y = out[at[k]]
+            dirs = {d["destination"]: d for d in y["directions"]}
+            for d in x["directions"]:
+                if d["destination"] in dirs:
+                    dirs[d["destination"]]["minutes"] = sorted(set(dirs[d["destination"]]["minutes"]) | set(d["minutes"]))[:5]
+                else:
+                    y["directions"].append(d)
+            y["directions"].sort(key=lambda d: d["minutes"][0] if d.get("minutes") else 9999)
+        else:
+            at[k] = len(out)
+            out.append(x)
+    return out
+
+
+# V14 (21/12) : 8 s → 2 s ; au-delà, la fiche dit « en chargement » et l'appli redemande toutes les 1,5 s
+STOP_NEXT_WAIT = float(os.environ.get("STOP_NEXT_WAIT") or "2")  # secondes d'attente d'un réseau qui charge un arrêt
+
+
+@api_router.get("/stop/warm")
+async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 800):
+    """V14 (21/12, Malo : « extrêmement long pour obtenir les horaires sur les stations en général ») : la carte, une
+    fois immobile, dit au serveur où elle regarde ; il lit d'avance les horaires des arrêts à l'écran (en arrière-plan,
+    réponse immédiate). Le toucher d'une station trouve alors ses horaires déjà prêts."""
+    try:
+        res = await map_stops(lat, lon, max(150.0, min(1500.0, r)))
+    except Exception as e:  # noqa: BLE001
+        logger.info("stop/warm : %s", e)
+        return {"nets": []}
+    if not isinstance(res, dict):
+        return {"nets": []}
+    need: dict = {}
+    for st in (res.get("stations") or [])[:80]:
+        if str(st.get("id", "")).startswith("gtfs:"):
+            try:
+                n, sid, _ = gtfs_ids(st["id"])
+            except ValueError:
+                continue
+            need.setdefault(n, set()).add(sid)
+    for n, ids in need.items():
+        if n not in NETWORKS:
+            continue
+        try:
+            await gtfs_net(n, wait=0, need=ids)
+        except GtfsLoading:
+            pass
+        except Exception as e:  # noqa: BLE001
+            logger.info("stop/warm %s : %s", n, e)
+    return {"nets": sorted(need)}
 
 
 @api_router.post("/stop/next")
@@ -4950,36 +5054,51 @@ async def stop_next(station: Station):
     # (comme les horaires de Paris, qui arrivent tout de suite), puis on dit « en chargement » : l'appli redemande seule.
     loading = False
     partial = False
-    pairs = [(station, ln) for ln in station.lines[:4]]
+    # V14 (21/12, Malo à la gare d'Orléans : « extrêmement long », 8 s mesurées) : le rond de la carte réunit le tram de
+    # l'agglomération et les trains SNCF (A, K1, P4, P8) ; les lignes SNCF étaient cherchées à l'arrêt du tram, sans
+    # rien trouver, en attendant le réseau d'Orléans. Chaque ligne est maintenant lue à l'arrêt de son propre réseau
+    # (le plus proche, à moins de 500 m), et une gare montre jusqu'à six lignes.
+    pairs = dedupe_lines([(line_stop(station, ln), ln) for ln in station.lines[:8]])
     if station.id.startswith("gtfs:"):
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
         # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
         pairs += same_name_stops(station, 8 - len(pairs))
+    by_net: dict = {}
+    for st, _ in pairs:
+        if st.id.startswith("gtfs:"):
+            try:
+                n, sid, _ = gtfs_ids(st.id)
+            except ValueError:
+                continue
+            by_net.setdefault(n, set()).add(sid)
+    for net, need in by_net.items():
         try:
-            net, sid, _ = gtfs_ids(station.id)
-            if net in NETWORKS:
-                need = {sid} | {gtfs_ids(st.id)[1] for st, _ in pairs}
-                hit = _GTFS.get(net)
-                have = None if hit is None else hit[1].keep
-                if hit is not None and have is not None and not need <= have:
-                    # V14 (PERF-02, 21/12, Malo : « 10 s c'est trop long, 0,5 s max » ; mesuré : 8 s à Valmy, Lyon) : le
-                    # réseau est déjà là mais pas tous les arrêts demandés (un bus du même nom à côté) : on répond tout
-                    # de suite avec ce qu'il a, la suite se lit en arrière-plan et l'appli redemande (« partial »).
-                    # Avant : jusqu'à 8 s d'attente de la relecture de tout le réseau.
-                    try:
-                        await gtfs_net(net, wait=0, need=need)
-                    except GtfsLoading:
-                        pass
-                    ready = [(st, ln) for st, ln in pairs if gtfs_ids(st.id)[1] in have]
-                    partial = len(ready) < len(pairs)
-                    pairs = ready
-                    loading = not pairs
-                else:
-                    await gtfs_net(net, wait=STOP_NEXT_WAIT, need=need)
+            if net not in NETWORKS:
+                continue
+            hit = _GTFS.get(net)
+            have = None if hit is None else hit[1].keep
+            if hit is not None and have is not None and not need <= have:
+                # V14 (PERF-02, 21/12, Malo : « 10 s c'est trop long, 0,5 s max » ; mesuré : 8 s à Valmy, Lyon) : le
+                # réseau est déjà là mais pas tous les arrêts demandés : on répond tout de suite avec ce qu'il a, la
+                # suite se lit en arrière-plan et l'appli redemande (« partial »)
+                try:
+                    await gtfs_net(net, wait=0, need=need)
+                except GtfsLoading:
+                    pass
+                keep = [(st, ln) for st, ln in pairs if not st.id.startswith(f"gtfs:{net}:") or gtfs_ids(st.id)[1] in have]
+                partial = partial or len(keep) < len(pairs)
+                pairs = keep
+            else:
+                # un réseau pas encore lu : on attend un peu s'il est seul ; à côté d'autres lignes prêtes, on répond
+                # sans lui (« partial ») et l'appli redemande
+                await gtfs_net(net, wait=STOP_NEXT_WAIT if len(by_net) == 1 else 1.0, need=need)
         except GtfsLoading:
-            loading = True
+            others = [(st, ln) for st, ln in pairs if not st.id.startswith(f"gtfs:{net}:")]
+            partial = partial or bool(others)
+            pairs = others
         except Exception as e:  # noqa: BLE001
             logger.info("stop/next %s : %s", station.id, e)
+    loading = not pairs and bool(by_net)
     if loading:
         return {"id": station.id, "name": station.name, "lines": [], "traffic": None, "loading": True}
 
@@ -5001,7 +5120,7 @@ async def stop_next(station: Station):
     idf_lines = [l for l in station.lines[:4] if l.id.startswith("line:IDFM:")]
     want_alerts = prim_key() is not None and bool(idf_lines)
     out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(st, ln) for st, ln in pairs]), lines_alerts(idf_lines) if want_alerts else no_alerts())
-    out = list(out_t)
+    out = merge_same_code(list(out_t))
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
     traffic = None

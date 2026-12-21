@@ -125,7 +125,7 @@ export const addMinutes = (hm: string, d: number) => {
 };
 
 // ---- les prochains passages d'une station (même lecture que la fiche de la carte)
-export type StopNext = { lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean };
+export type StopNext = { lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean; partial?: boolean };
 export function useStopNext(st: { id: string; name: string; lat?: number; lon?: number; lines?: Line[] } | null | undefined, enabled = true) {
   return useQuery({
     // 20/12 : les lignes demandées font partie de la clé (la tuile et la page d'une station ne demandent pas les mêmes ;
@@ -139,9 +139,9 @@ export function useStopNext(st: { id: string; name: string; lat?: number; lon?: 
         timeout: 20000,
       }),
     staleTime: 30000,
-    // un réseau de province qui charge encore les horaires répond « loading » : redemandé toutes les 3 s (2 min au plus),
+    // un réseau de province qui charge encore les horaires répond « loading » : redemandé toutes les 1,5 s (2 min au plus),
     // puis toutes les minutes
-    refetchInterval: (q: any) => (q.state.data?.loading && q.state.dataUpdateCount < 40 ? 3000 : 60000),
+    refetchInterval: (q: any) => ((q.state.data?.loading || q.state.data?.partial) && q.state.dataUpdateCount < 80 ? 1500 : 60000),
   });
 }
 const MODE_RANK: Record<string, number> = { rer: 0, train: 1, metro: 2, tram: 3, bus: 4 };

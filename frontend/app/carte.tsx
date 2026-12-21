@@ -382,6 +382,24 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     };
   }, [region]);
 
+  // V14 (21/12, Malo : « extrêmement long pour obtenir les horaires sur les stations ») : une fois la carte immobile
+  // (0,8 s), le serveur lit d'avance les horaires des arrêts à l'écran ; le toucher d'une station les trouve prêts.
+  // Une même zone n'est redemandée qu'après 10 minutes.
+  const warmed = useRef<{ lat: number; lon: number; at: number }[]>([]);
+  useEffect(() => {
+    if (!region || region.zoom < STOPS_FROM) return;
+    const h = setTimeout(() => {
+      const now = Date.now();
+      warmed.current = warmed.current.filter((w) => now - w.at < 600000).slice(-40);
+      const r = Math.min(1500, Math.max(300, region.radiusM));
+      const near = warmed.current.some((w) => Math.hypot((w.lat - region.center.lat) * 111320, (w.lon - region.center.lon) * 74000) < r / 2);
+      if (near) return;
+      warmed.current.push({ lat: region.center.lat, lon: region.center.lon, at: now });
+      api(`/stop/warm?lat=${region.center.lat.toFixed(5)}&lon=${region.center.lon.toFixed(5)}&r=${Math.round(r)}`, { timeout: 15000 }).catch(quiet("carte:warm"));
+    }, 800);
+    return () => clearTimeout(h);
+  }, [region]);
+
   // la carte de sélection monte d'en bas
   useEffect(() => {
     spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
@@ -615,7 +633,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     // la fiche redemande toute seule toutes les 3 s (au plus 2 min), comme si les horaires étaient là d'emblée à Paris
     // V14 (PERF-02) : une réponse en partie (les lignes déjà prêtes tout de suite, les autres en lecture) : redemandée
     // aussi, pour compléter la fiche sans faire attendre les premières
-    refetchInterval: (q: any) => ((q.state.data?.loading || q.state.data?.partial) && q.state.dataUpdateCount < 40 ? 3000 : false),
+    refetchInterval: (q: any) => ((q.state.data?.loading || q.state.data?.partial) && q.state.dataUpdateCount < 80 ? 1500 : false),
   });
   const nextLoading = !!next.data?.loading;
   // V14 (TRAIN-02) : rangés par sorte (métro, RER, Transilien, tram, TER, grandes lignes, bus) ; une gare où passent
