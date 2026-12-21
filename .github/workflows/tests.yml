@@ -38,6 +38,7 @@ jobs:
         working-directory: backend
         env:
           MONGO_URL: mongodb://localhost:27017
+          CORS_ORIGINS: http://localhost:8080,http://localhost:8081  # V14 (SEC-02) : l'appli web des essais
           DB_NAME: ci
         run: |
           nohup python -m uvicorn server:app --port 8001 > server.log 2>&1 &

@@ -53,6 +53,7 @@ jobs:
         working-directory: backend
         env:
           MONGO_URL: mongodb://localhost:27017
+          CORS_ORIGINS: http://localhost:8080,http://localhost:8081  # V14 (SEC-02) : l'appli web des essais
           DB_NAME: captures
         run: |
           # V11 : les horaires téléchargés et les réseaux de la carte gardés sur le serveur d'un passage à l'autre (sinon

@@ -8789,7 +8789,7 @@ async def google_link(device_id: str, what: str = "tasks", request: Request = No
 
 
 def google_page(title: str, text: str, ok: bool, what: str = "tasks", back: str = "") -> Response:
-    back = back or ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
+    back = back or ("frontend://reglages/notifs" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OptiGo</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
@@ -11218,10 +11218,21 @@ async def account_context(request: Request, call_next):
     CALLER.set(await live_caller(read_token(auth[7:])) if auth.lower().startswith("bearer ") else None)
     return await call_next(request)
 
+
+
+def allowed_origins() -> List[str]:
+    """V14 (SEC-02) : les pages web qui ont le droit de lire le serveur : le site et son appli web, et la page cachée de
+    l'appli qui garde la carte (téléphones sans la carte native). L'appli elle-même et l'objet n'envoient pas d'origine :
+    ils ne sont pas concernés. CORS_ORIGINS (séparées par des virgules) en ajoute pour les essais sur GitHub."""
+    out = ["https://optigoing.fr", "https://www.optigoing.fr", "https://quaidheure.local"]
+    extra = [os.environ.get("PUBLIC_URL", ""), *os.environ.get("CORS_ORIGINS", "").split(",")]
+    return out + [x for x in (e.strip().rstrip("/") for e in extra) if x and x != "*" and x not in out]
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=False,  # V11 (Q01) : aucun cookie ; le compte passe par l'en-tête Authorization
-    allow_origins=["*"],
+    allow_origins=allowed_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )

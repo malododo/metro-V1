@@ -54,6 +54,7 @@ jobs:
         working-directory: backend
         env:
           MONGO_URL: mongodb://localhost:27017
+          CORS_ORIGINS: http://localhost:8080,http://localhost:8081  # V14 (SEC-02) : l'appli web des essais
           DB_NAME: gestes
           MAP_BUILD: "0"
           WARM_MAP: "0"
