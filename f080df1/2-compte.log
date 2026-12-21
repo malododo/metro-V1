@@ -1,0 +1,24 @@
+Running on test
+ > Flow 2-compte
+Launch app "com.emergent.metroeink.cero7c" with clear state... COMPLETED
+Assert that id: welcome-login is visible... COMPLETED
+Run _connexion.yaml...
+  Tap on id: welcome-login... COMPLETED
+  Assert that id: account-email is visible... COMPLETED
+  Tap on id: account-email... COMPLETED
+  Input text ${PARCOURS_EMAIL}... COMPLETED
+  Tap on id: account-password... FAILED
+Run _connexion.yaml... FAILED
+
+Element not found: Id matching regex: account-password
+
+Element with Id matching regex: account-password not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/.maestro/tests/2026-12-21_092522

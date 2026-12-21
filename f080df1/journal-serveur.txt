@@ -1,0 +1,249 @@
+INFO:     Started server process [2533]
+INFO:     Waiting for application startup.
+2026-12-21 09:17:49,210 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54728 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54736 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54736 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54736 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-21 09:17:49,702 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54736 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54748 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54752 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54768 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54784 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54786 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54802 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+2026-12-21 09:18:29,733 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-21 09:18:30,561 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-21 09:18:37,396 - server - INFO - GTFS lyon : 159 stations, 677 lignes (161 demandées)
+2026-12-21 09:18:37,396 - server - INFO - GTFS lyon prêt d'avance (8 s)
+2026-12-21 09:18:38,068 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-21 09:18:41,440 - server - INFO - GTFS marseille : 1351 stations, 120 lignes
+2026-12-21 09:18:41,440 - server - INFO - GTFS marseille prêt d'avance (4 s)
+2026-12-21 09:18:41,938 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-21 09:18:46,334 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées)
+2026-12-21 09:18:46,335 - server - INFO - GTFS lille prêt d'avance (5 s)
+2026-12-21 09:18:47,360 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-21 09:18:51,439 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées)
+2026-12-21 09:18:51,439 - server - INFO - GTFS toulouse prêt d'avance (5 s)
+2026-12-21 09:18:52,408 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-21 09:18:58,288 - server - INFO - GTFS bordeaux : 139 stations, 202 lignes (139 demandées)
+2026-12-21 09:18:58,288 - server - INFO - GTFS bordeaux prêt d'avance (7 s)
+2026-12-21 09:18:58,715 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-21 09:18:59,461 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-21 09:19:08,840 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées)
+2026-12-21 09:19:08,840 - server - INFO - GTFS nantes prêt d'avance (11 s)
+2026-12-21 09:19:09,261 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-21 09:19:12,534 - server - INFO - GTFS strasbourg : 575 stations, 47 lignes
+2026-12-21 09:19:12,534 - server - INFO - GTFS strasbourg prêt d'avance (4 s)
+2026-12-21 09:19:13,140 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-21 09:19:17,274 - server - INFO - GTFS rennes : 28 stations, 153 lignes (28 demandées)
+2026-12-21 09:19:17,274 - server - INFO - GTFS rennes prêt d'avance (5 s)
+2026-12-21 09:19:18,499 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-21 09:19:20,185 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées)
+2026-12-21 09:19:20,185 - server - INFO - GTFS montpellier prêt d'avance (3 s)
+INFO:     127.0.0.1:52191 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59139 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-21 09:22:52,360 - realtime - WARNING - SIRI marseille : liste des arrêts indisponible ()
+INFO:     127.0.0.1:52191 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+2026-12-21 09:22:52,937 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-aix?apiKey=020c7c326b6c5e750b168064336e344c61213521 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52191 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59139 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-21 09:22:54,409 - server - INFO - GTFS aix : 509 stations, 63 lignes
+INFO:     127.0.0.1:52191 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59139 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45383 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49615 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54601 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-21 09:22:55,427 - realtime - WARNING - SIRI aix : liste des arrêts indisponible ()
+INFO:     127.0.0.1:52191 - "GET /api/map/stops/region?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+2026-12-21 09:22:56,007 - httpx - INFO - HTTP Request: GET https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery "HTTP/1.1 401 Unauthorized"
+2026-12-21 09:22:56,008 - realtime - WARNING - SIRI strasbourg : liste des arrêts indisponible (Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401)
+2026-12-21 09:22:56,771 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs/SEM "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:47673 - "GET /api/map/tiles/10/518/352.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57303 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35181 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51393 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45793 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "GET /api/map/network?lat=45.44&lon=4.39 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37189 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38085 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52191 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59139 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45383 - "GET /api/status HTTP/1.1" 200 OK
+2026-12-21 09:23:00,594 - server - INFO - GTFS grenoble : 1028 stations, 131 lignes
+2026-12-21 09:23:00,702 - httpx - INFO - HTTP Request: GET https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update "HTTP/1.1 403 Forbidden"
+INFO:     127.0.0.1:52191 - "GET /api/beta/state?device=CAPT01&version=1.0.0&runtime= HTTP/1.1" 200 OK
+2026-12-21 09:23:01,328 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update "HTTP/1.1 404 Not Found"
+2026-12-21 09:23:01,331 - realtime - WARNING - GTFS-RT grenoble : https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update : HTTPStatusError ; https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update : HTTPStatusError
+2026-12-21 09:23:01,766 - httpx - INFO - HTTP Request: POST https://ara-api.enroute.mobi/transvilles/siri "HTTP/1.1 200 OK"
+2026-12-21 09:23:02,031 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52191 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802 HTTP/1.1" 200 OK
+2026-12-21 09:23:02,526 - httpx - INFO - HTTP Request: GET https://bus-prod.saint-etienne-metropole.fr/Public/stas/api/gtfs.aspx "HTTP/1.1 200 OK"
+2026-12-21 09:23:05,298 - server - INFO - GTFS valenciennes : 829 stations, 118 lignes
+2026-12-21 09:23:05,514 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/transvilles/gtfs "HTTP/1.1 200 OK"
+2026-12-21 09:23:06,148 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/mulhouse/TRANSPORT_GTFS/SOLEA.GTFS_current.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:09,136 - server - INFO - GTFS saintetienne : 1171 stations, 82 lignes
+2026-12-21 09:23:09,886 - server - INFO - GTFS mulhouse : 480 stations, 49 lignes
+2026-12-21 09:23:10,533 - server - WARNING - e-mail NON envoyé par aucun : Aucun envoi d'e-mails réglé : reliez le compte Gmail expéditeur (Réglages › Bêta › E-mails de l'appli)
+INFO:     127.0.0.1:51118 - "POST /api/account/signup HTTP/1.1" 200 OK
+2026-12-21 09:23:10,627 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/solea-mulhouse-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-21 09:23:14,029 - httpx - INFO - HTTP Request: GET https://data.twisto.fr/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:14,809 - server - INFO - GTFS caen : 0 stations, 0 lignes
+2026-12-21 09:23:15,446 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/caen/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39865 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-21 09:23:16,390 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+2026-12-21 09:23:19,588 - server - INFO - GTFS perpignan : 672 stations, 174 lignes
+2026-12-21 09:23:20,191 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+2026-12-21 09:23:21,167 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:22,492 - server - INFO - GTFS larochelle : 539 stations, 123 lignes
+2026-12-21 09:23:22,670 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo "HTTP/1.1 301 Moved Permanently"
+2026-12-21 09:23:22,808 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo/ "HTTP/1.1 502 Bad Gateway"
+2026-12-21 09:23:22,809 - realtime - WARNING - GTFS-RT larochelle : https://gtfs.bus-tracker.fr/gtfs-rt/yelo : HTTPStatusError
+2026-12-21 09:23:23,554 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 301 Moved Permanently"
+2026-12-21 09:23:24,357 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 200 OK"
+2026-12-21 09:23:27,330 - server - INFO - GTFS chambery : 433 stations, 26 lignes
+2026-12-21 09:23:27,837 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 301 Moved Permanently"
+2026-12-21 09:23:28,425 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 200 OK"
+2026-12-21 09:23:29,275 - httpx - INFO - HTTP Request: GET https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:30,422 - server - INFO - GTFS lorient : 1181 stations, 132 lignes
+2026-12-21 09:23:31,144 - httpx - INFO - HTTP Request: GET https://feed-rdla-lorient.ratpdev.com/GTFS-RT "HTTP/1.1 200 OK"
+2026-12-21 09:23:31,954 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:32,392 - httpx - INFO - HTTP Request: POST https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS "HTTP/1.1 200 OK"
+2026-12-21 09:23:33,038 - server - INFO - GTFS niort : 316 stations, 23 lignes
+2026-12-21 09:23:33,569 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:35,382 - server - INFO - GTFS arras : 431 stations, 53 lignes
+2026-12-21 09:23:35,828 - httpx - INFO - HTTP Request: GET https://api.pysae.com/api/v4/groups/keolis-arras-8H8k/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-21 09:23:38,960 - httpx - INFO - HTTP Request: GET https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:39,944 - server - INFO - GTFS blois : 407 stations, 73 lignes
+2026-12-21 09:23:40,465 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/realtime/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04 "HTTP/1.1 200 OK"
+2026-12-21 09:23:41,029 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:41,888 - server - INFO - GTFS carcassonne : 391 stations, 54 lignes
+2026-12-21 09:23:42,283 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-21 09:23:42,748 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip "HTTP/1.1 404 Not Found"
+2026-12-21 09:23:42,748 - server - WARNING - GTFS tarbes : https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip injoignable (Client error '404 Not Found' for url 'https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)
+2026-12-21 09:23:43,162 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b "HTTP/1.1 302 FOUND"
+2026-12-21 09:23:43,764 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/84f7501c-de7b-46d9-8e0c-14c30d9fa58b/20261208-085055/gtfs-aero-l5-07122026.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:45,329 - server - INFO - GTFS tarbes : 398 stations, 26 lignes
+2026-12-21 09:23:45,991 - httpx - INFO - HTTP Request: GET https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites "HTTP/1.1 200 OK"
+2026-12-21 09:23:46,492 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip "HTTP/1.1 200 OK"
+2026-12-21 09:23:47,247 - server - INFO - GTFS auxerre : 227 stations, 36 lignes
+2026-12-21 09:23:47,889 - httpx - INFO - HTTP Request: GET https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34955 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34955 - "PUT /api/devices/V8Y4SQ HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34955 - "POST /api/devices/V8Y4SQ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34955 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43447 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34955 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43447 - "GET /api/map/stops/region?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32867 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56969 - "GET /api/dashboard/V8Y4SQ?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54537 - "GET /api/map/tiles/10/518/352.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53263 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34955 - "GET /api/map/network?lat=45.44&lon=4.39 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41529 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53263 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54083 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58113 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53263 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+2026-12-21 09:24:27,824 - server - INFO - GTFS saintetienne : 1171 stations, 82 lignes
+2026-12-21 09:24:32,859 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20ru&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:32,970 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20ru&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,040 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20ru&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,150 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20ru&limit=10&lang=en&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,237 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,287 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20ru&limit=10&lang=en&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:50157 - "GET /api/geo/search?q=10%20ru&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:33,316 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,317 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,621 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20rue&limit=10&lang=en&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,630 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20rue&limit=10&lang=en&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41657 - "GET /api/geo/search?q=10%20rue&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:33,736 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20d&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,759 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20d&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,782 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20d&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,964 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20rue%20d&limit=10&lang=en&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+2026-12-21 09:24:33,989 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=10%20rue%20d&limit=10&lang=en&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41447 - "GET /api/geo/search?q=10%20rue%20d&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:35,104 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:35,111 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:35,170 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:36,744 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:36,745 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:36,838 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:37,257 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Ri&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:37,264 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Ri&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:37,273 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Ri&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:37,994 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Riv&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:38,027 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Riv&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:38,456 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Riv&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41657 - "GET /api/geo/search?q=10%20rue%20de&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:38,599 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Rivol&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-21 09:24:38,627 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivol&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:38,631 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivol&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:39,438 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:39,448 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:39,483 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Rivoli&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41447 - "GET /api/geo/search?q=10%20rue%20de&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:40,495 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli%20Pa&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:40,496 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli%20Pa&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:40,573 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Rivoli%20Pa&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41447 - "GET /api/geo/search?q=10%20rue%20de%20Rivoli%20Pa&lang=en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57335 - "GET /api/geo/search?q=10%20rue%20de%20Ri&lang=en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54187 - "GET /api/geo/search?q=10%20rue%20de%20Riv&lang=en HTTP/1.1" 200 OK
+2026-12-21 09:24:41,490 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli%20Paris&limit=7&index=poi "HTTP/1.1 200 OK"
+2026-12-21 09:24:41,493 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=10%20rue%20de%20Rivoli%20Paris&limit=7&autocomplete=1 "HTTP/1.1 200 OK"
+2026-12-21 09:24:41,566 - httpx - INFO - HTTP Request: GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=10%20rue%20de%20Rivoli%20Paris&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41447 - "GET /api/geo/search?q=10%20rue%20de%20Rivoli%20Paris&lang=en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41657 - "GET /api/geo/search?q=10%20rue%20de%20Rivol&lang=en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33563 - "GET /api/geo/search?q=10%20rue%20de%20Rivoli&lang=en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52369 - "GET /api/stations/nearby?lat=48.8555&lon=2.36041&mode=tram HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39779 - "GET /api/stations/nearby?lat=48.8555&lon=2.36041&mode=rer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57341 - "GET /api/stations/nearby?lat=48.8555&lon=2.36041&mode=metro HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45397 - "GET /api/stations/nearby?lat=48.8555&lon=2.36041&mode=train HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37491 - "GET /api/map/stops?lat=48.8555&lon=2.3604&r=700 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46831 - "GET /api/stations/nearby?lat=48.8555&lon=2.36041&mode=bus HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55315 - "GET /api/dashboard/V8Y4SQ?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55315 - "GET /api/stations/directions?station_id=mock%3Asaintpaul&line_id=mock%3Aline%3A1&lat=48.8552&lon=2.3608 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39235 - "POST /api/devices/V8Y4SQ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48859 - "GET /api/dashboard/V8Y4SQ?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50899 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50899 - "PUT /api/devices/4Q9HEQ HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50899 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50899 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50899 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53193 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56075 - "GET /api/map/stops/region?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46463 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41103 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36347 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35937 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58757 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42827 - "GET /api/map/tiles/10/518/352.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33905 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54567 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50899 - "GET /api/map/network?lat=45.44&lon=4.39 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58757 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797844660 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34303 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34303 - "PUT /api/devices/SDGEHS HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34303 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34303 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50649 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35559 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35559 - "PUT /api/devices/BXHX4Y HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:35559 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35559 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54579 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60101 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60101 - "PUT /api/devices/EPKNV6 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60101 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60101 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55405 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
