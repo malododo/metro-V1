@@ -109,14 +109,19 @@ def test_gtfs_memory_keeps_only_recent_networks():
 def test_api_routes_lead_to_their_own_function():
     """V10 : une fonction glissée entre « @api_router.get(…) » et la sienne prend sa place (la liste des stations
     proches a répondu « false » un moment). Chaque adresse de l'API mène à une fonction qui n'est pas un simple test."""
-    routes = {r.path: r.endpoint.__name__ for r in S.api_router.routes if getattr(r, "path", "").startswith("/api/")}
-    assert routes["/api/stations/nearby"] == "stations_nearby"
-    assert routes["/api/lines/trains"] == "line_trains"
-    assert routes["/api/lines/timetable"] == "line_timetable"
+    # V14 (ARCH-01) : les horaires, les cartes et les écrans ont chacun leur fichier
+    import cartes_routes, comptes_routes, ecrans_routes, horaires_routes  # noqa: E401
+    every = [r for m in (S.api_router, *(x.router for x in (cartes_routes, comptes_routes, ecrans_routes, horaires_routes))) for r in m.routes]
+    if not hasattr(S.app, "openapi"):
+        return  # sans FastAPI (essais hors ligne)
+    routes = {r.path.removeprefix("/api"): r.endpoint.__name__ for r in every if hasattr(r, "endpoint")}
+    assert routes["/stations/nearby"] == "stations_nearby"
+    assert routes["/lines/trains"] == "line_trains"
+    assert routes["/lines/timetable"] == "line_timetable"
     import inspect
-    for r in S.api_router.routes:  # (V14, ARCH-04 : FastAPI récent range les routes incluses autrement dans app.routes)
+    for r in every:  # (V14, ARCH-04 : FastAPI récent range les routes incluses autrement dans app.routes)
         ep = getattr(r, "endpoint", None)
-        if ep and getattr(r, "path", "").startswith("/api/"):
+        if ep:
             assert inspect.signature(ep).return_annotation is not bool, f"{r.path} → {ep.__name__}"
 
 

@@ -50,7 +50,9 @@ def test_flux_lent_on_repond_quand_meme(monkeypatch):
         # deux minutes plus tard : l'ancienne lecture sert tout de suite, la nouvelle se fait derrière
         S._GRANDLYON["at"] -= 120
         t = time.time()
-        assert await S.grandlyon_feed() and time.time() - t < 0.05 and len(calls) == 2
+        assert await S.grandlyon_feed() and time.time() - t < 0.05
+        await asyncio.sleep(0)
+        assert len(calls) == 2
         S._GRANDLYON["task"].cancel()
     asyncio.run(go())
 
