@@ -34,7 +34,7 @@ ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
 # V14 (QA-04) : les parties longues ne tournent que si on les demande
-ON_DEMAND = {"carte", "v14tailles"}
+ON_DEMAND = {"carte", "v14tailles", "v14voir", "v14memoire"}
 
 
 def want(tag: str) -> bool:
@@ -2885,6 +2885,119 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             totals[label] = bad
             c.close()
         done.append(f"v14tailles : pages avec un défaut sur {len(PAGES)} : " + ", ".join(f"{k} {v}" for k, v in totals.items()))
+
+    if want("v14voir"):
+        # V14 (22/12) : les fiches « À voir » qui se vérifient sur la version web : le mode sombre de toutes les pages
+        # touchées par DS-03 à DS-05, « Pas de réseau » (NET-01), L'objet pas encore relié (UX-04)
+        def vctx(extra="", code=CODE):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+            c.add_init_script(INIT.replace(json.dumps(json.dumps(CODE)), json.dumps(json.dumps(code))) + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
+            return c
+
+        c = vctx(f'localStorage.setItem("theme_pref", {json.dumps(json.dumps("dark"))});\n')
+        # un texte sombre sur un fond sombre (ou clair sur clair) : le contraste de chaque texte avec ce qui est derrière lui
+        CONTRAST = """() => {
+          const lum = (r,g,b) => { const f = (v) => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(r)+.7152*f(g)+.0722*f(b); };
+          const rgb = (s) => (s.match(/[\\d.]+/g) || []).map(Number);
+          const bad = [];
+          for (const e of document.querySelectorAll('div,span')) {
+            if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+            const r = e.getBoundingClientRect(); if (r.width < 3 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+            let p = e, bg = null, op = 1, img = false;
+            while (p) { const cs = getComputedStyle(p); op *= +cs.opacity; if (cs.backgroundImage !== 'none') { img = true; break; }
+              const b = rgb(cs.backgroundColor); if (b.length && (b.length < 4 || b[3] > .9)) { bg = b; break; } p = p.parentElement; }
+            if (img || !bg || op < .3) continue;
+            const t = rgb(getComputedStyle(e).color); if (t.length === 4 && t[3] < .3) continue;
+            const a = lum(...t), z = lum(...bg), k = (Math.max(a,z)+.05)/(Math.min(a,z)+.05);
+            if (k < 2.2) bad.push(e.textContent.trim().slice(0,30) + ' ' + k.toFixed(1));
+          }
+          return [...new Set(bad)].slice(0, 10);
+        }"""
+        total = 0
+        for route in ("/dashboard", "/carte", "/itineraire", "/horaires", "/departs", "/settings", "/mon-ecran", "/reglages/compte", "/reglages/apparence", "/reglages/accessibilite",
+                      "/reglages/notifications", "/reglages/hors-ligne", "/reglages/reveils", "/reglages/objet", "/reglages/envoyer", "/reglages/horloge", "/reglages/planning",
+                      "/reglages/mes-cadrans", "/reglages/nouveautes", "/reglages/agenda", "/reglages/batterie", "/reglages/transport", "/reglages/labo", "/widgets"):
+            try:
+                page = open_page(c, route, 4000)
+                bad = page.evaluate(CONTRAST)
+                total += len(bad)
+                shot(page, "v14voir-sombre" + route.replace("/", "-"), f"DS-05 · sombre · {route} : {len(bad)} texte(s) peu lisible(s) {bad}")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"v14voir sombre {route} impossible : {e}"[:200])
+        done.append(f"v14voir : textes peu lisibles en mode sombre : {total}")
+        c.close()
+
+        # NET-01 : la lecture de l'accueil échoue une fois, puis traîne, alors que le réseau est là : pas de bandeau
+        try:
+            c = vctx()
+            page = open_page(c, "/dashboard", 6000)
+            n = {"k": 0}
+
+            def flaky(r, *_):
+                n["k"] += 1
+                r.abort("connectionreset") if n["k"] % 2 else r.continue_()
+            page.route("**/api/dashboard/**", flaky)
+            page.wait_for_timeout(75000)
+            seen = page.get_by_text("Pas de réseau").count() + page.get_by_text("Hors ligne").count()
+            shot(page, "v14voir-net01-la", f"NET-01 · une lecture sur deux coupée ({n['k']} demandes), le réseau est là : {seen} bandeau")
+            page.route("**/api/**", lambda r, *_: r.abort("internetdisconnected"))
+            c.set_offline(True)
+            page.wait_for_timeout(45000)
+            seen2 = page.locator("[data-testid*=offline]").count()
+            shot(page, "v14voir-net01-coupe", f"NET-01 · réseau vraiment coupé : {seen2} repère hors ligne")
+            done.append(f"v14voir NET-01 : bandeau avec réseau {seen}, sans réseau {seen2}")
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14voir NET-01 impossible : {e}"[:200])
+
+        # UX-04 : un écran tout neuf, pas encore relié : ni Batterie ni Version
+        try:
+            import urllib.request as _ur
+            _ur.urlopen(_ur.Request("http://localhost:8001/api/devices/NEUF01", method="POST"), timeout=20).read()
+            c = vctx(code="NEUF01")
+            page = open_page(c, "/reglages/objet", 5000)
+            b = page.get_by_text("Batterie", exact=True).count()
+            shot(page, "v14voir-ux04-objet", f"UX-04 · L'objet pas encore relié : Batterie affichée {b} fois")
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14voir UX-04 impossible : {e}"[:200])
+
+    if want("v14memoire"):
+        # STAB-02 : l'accueil ouvert deux heures. L'horloge de la page avance de 2 h (toutes les minuteries tournent, toutes
+        # les demandes partent), et la mémoire est lue après un ménage complet, au début puis toutes les 15 minutes.
+        try:
+            c = browser.new_context(viewport={"width": 393, "height": 852}, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n")
+            page = c.new_page()
+            page.clock.install()
+            page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
+            for _ in range(20):
+                page.clock.run_for(1000)
+                page.wait_for_timeout(250)
+            cdp = c.new_cdp_session(page)
+            asked = {"n": 0}
+            page.on("request", lambda _r: asked.__setitem__("n", asked["n"] + 1))
+
+            def mem():
+                for _ in range(3):
+                    cdp.send("HeapProfiler.collectGarbage")
+                m = {x["name"]: x["value"] for x in cdp.send("Performance.getMetrics")["metrics"]}
+                return m["JSHeapUsedSize"] / 1048576, int(m["Nodes"]), int(m["JSEventListeners"])
+            cdp.send("Performance.enable")
+            rows = [mem()]
+            for q in range(8):
+                for _ in range(90):  # 15 minutes, par pas de 10 s (les réponses du serveur ont le temps d'arriver)
+                    page.clock.run_for(10000)
+                    page.wait_for_timeout(60)
+                rows.append(mem())
+                print("mémoire", (q + 1) * 15, "min", [round(rows[-1][0], 1), *rows[-1][1:]], flush=True)
+            shot(page, "v14memoire-2h", "STAB-02 · l'accueil après 2 h")
+            done.append(f"v14memoire : {asked['n']} demandes en 2 h ; mémoire (Mo, éléments, écoutes) toutes les 15 min : " + " ; ".join(f"{a:.1f}, {b}, {d}" for a, b, d in rows))
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v14memoire impossible : {e}"[:300])
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
