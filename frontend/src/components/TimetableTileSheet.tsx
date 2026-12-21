@@ -1,27 +1,31 @@
 // V14 (HOR-05, maquette A2 validée le 20/12) : « Régler » la tuile Horaires (appui long sur la tuile). Sa taille (Petit,
 // Moyen, Grand, Très grand) avec l'aperçu, puis la gare qu'elle montre (une gare de « Gares et stations », ou une
 // autre à ajouter). Sans gare, la tuile montre la station.
+// V14 (UX-30, maquettes H1 et G3 choisies le 21/12, d'après « Modifier un dossier » d'HyperOS, la forme seulement, le
+// style reste iOS) : l'aperçu en haut sur un fond gris uni ; « Taille » : quatre cases dessinées (2 × 1, 2 × 2, 4 × 2,
+// 4 × 4), celle choisie bordée de bleu ; « Gare » : une liste courte, les lignes en pastilles de couleur.
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { haptic } from "@/src/a11y";
 import { CheckRow, Group, Row } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { ShortcutTile, TileData, tileBg } from "@/src/components/ShortcutTiles";
 import { Text } from "@/src/components/TText";
-import { Segmented } from "@/src/components/ui";
+import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { tileGareOf, useMyStations, useTileGare } from "@/src/myStations";
+import Lucide from "@react-native-vector-icons/lucide";
 import { fonts, useTheme } from "@/src/theme";
 
 // les tailles de la tuile (celles de la grille de l'accueil) : Petit = 2 places, Moyen = 4, Grand = toute la largeur,
 // Très grand = toute la largeur sur quatre rangées
 const SIZES = [
-  { value: "1", label: "Petit" },
-  { value: "2", label: "Moyen" },
-  { value: "3", label: "Grand" },
-  { value: "4", label: "Très grand" },
+  { value: 1, label: "Petit", cols: 2, rows: 1 },
+  { value: 2, label: "Moyen", cols: 2, rows: 2 },
+  { value: 3, label: "Grand", cols: 4, rows: 2 },
+  { value: 4, label: "Très grand", cols: 4, rows: 4 },
 ] as const;
 const GAP = 10;
 
@@ -36,26 +40,17 @@ export function TimetableTileSheet({ visible, onClose, size, onSize, data, cell 
   // l'aperçu, à la vraie taille de la tuile (réduit pour « Très grand », qui ferait toute la feuille)
   const w = size >= 3 ? 4 * cell + 3 * GAP : size >= 1 ? 2 * cell + GAP : cell;
   const h = size >= 4 ? 4 * cell + 3 * GAP : size >= 2 ? 2 * cell + GAP : cell;
-  const sc = size >= 4 ? 0.62 : 1;
+  const PREV_H = 250; // la place de l'aperçu (fixe : la feuille ne saute pas quand la taille change)
+  const sc = Math.min(1, (PREV_H - 28) / h, 340 / w);
+  const choose = (n: 1 | 2 | 3 | 4) => {
+    const ok = onSize(n);
+    setNoRoom(!ok);
+    haptic(ok ? "select" : "warning");
+  };
   return (
     <Sheet visible={visible} title={t("Horaires")} onClose={onClose} grouped testID="tt-tile-sheet">
       <View style={{ paddingTop: 4 }}>
-        <Segmented
-          testID="tt-tile-size"
-          value={String(size) as (typeof SIZES)[number]["value"]}
-          onChange={(v) => {
-            const ok = onSize(Number(v) as 1 | 2 | 3 | 4);
-            setNoRoom(!ok);
-            haptic(ok ? "select" : "warning");
-          }}
-          options={SIZES.map((x) => ({ value: x.value, label: t(x.label) }))}
-        />
-        {noRoom ? (
-          <Text style={{ marginTop: 8, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13.5, color: colors.error }} testID="tt-tile-noroom">
-            {t("Plus de place sur l’accueil pour cette taille : réduisez ou retirez un raccourci.")}
-          </Text>
-        ) : null}
-        <View style={{ marginTop: 16, alignItems: "center", paddingVertical: 14, borderRadius: 22, backgroundColor: scheme === "dark" ? colors.surfaceSecondary : colors.surface }} testID="tt-tile-preview">
+        <View style={{ height: PREV_H, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: scheme === "dark" ? colors.surfaceSecondary : "#E5E5EA" }} testID="tt-tile-preview">
           <View style={{ width: w * sc, height: h * sc, overflow: "hidden" }}>
             <View
               pointerEvents="none"
@@ -66,25 +61,80 @@ export function TimetableTileSheet({ visible, onClose, size, onSize, data, cell 
           </View>
         </View>
       </View>
+      <Group title="Taille" testID="tt-tile-size">
+        <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 10, paddingVertical: 12 }}>
+          {SIZES.map((x) => {
+            const on = size === x.value;
+            return (
+              <Pressable
+                key={x.value}
+                testID={`tt-tile-size-${x.value}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={t(x.label)}
+                onPress={() => choose(x.value)}
+                style={{ alignItems: "center", gap: 7, flex: 1 }}
+              >
+                <View
+                  style={{
+                    width: 70,
+                    height: 70,
+                    borderRadius: 16,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: 2.5,
+                    borderColor: on ? colors.brandPrimary : "transparent",
+                    backgroundColor: on ? colors.surface : scheme === "dark" ? colors.surfaceSecondary : "#F2F2F7",
+                  }}
+                >
+                  <View style={{ width: x.cols * 11 + (x.cols - 1) * 3, flexDirection: "row", flexWrap: "wrap", gap: 3 }}>
+                    {Array.from({ length: x.cols * x.rows }).map((_, i) => (
+                      <View key={i} style={{ width: 11, height: 11, borderRadius: 3.5, backgroundColor: on ? colors.brandPrimary : scheme === "dark" ? "#48484A" : "#C7C7CC", opacity: on ? 0.55 : 1 }} />
+                    ))}
+                  </View>
+                </View>
+                <Text style={{ fontFamily: on ? fonts.semibold : fonts.regular, fontSize: 13, color: on ? colors.brandPrimary : colors.onSurface }} numberOfLines={1}>
+                  {t(x.label)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Group>
+      {noRoom ? (
+        <Text style={{ marginTop: -6, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13.5, color: colors.error }} testID="tt-tile-noroom">
+          {t("Plus de place sur l’accueil pour cette taille : réduisez ou retirez un raccourci.")}
+        </Text>
+      ) : null}
       <Group title="Gare" footer="Sans gare, la tuile montre ta station." testID="tt-tile-gares">
         {gares.map((x, i) => (
-          <CheckRow
+          <Row
             key={x.id}
             testID={`tt-tile-gare-${i}`}
             label={x.name}
-            sub={x.lines.filter((l) => l.mode === "train" || l.mode === "rer").map((l) => (l.mode === "rer" ? `RER ${l.code}` : l.code)).join(" · ")}
-            selected={gare?.id === x.id}
+            chevron={false}
             onPress={() => {
               haptic("select");
               setChosen(x.id);
             }}
+            right={
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                {x.lines
+                  .filter((l) => l.mode === "train" || l.mode === "rer")
+                  .slice(0, 4)
+                  .map((l) => (
+                    <LineBadge key={l.id} line={l} />
+                  ))}
+                <View style={{ width: 26, alignItems: "flex-end" }}>{gare?.id === x.id ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}</View>
+              </View>
+            }
           />
         ))}
         <Row
           testID="tt-tile-gare-add"
           accent
           chevron={false}
-          label={gares.length ? "Choisir une autre gare" : "Ajouter ma gare"}
+          label={gares.length ? "Autre gare…" : "Ajouter ma gare"}
           onPress={() => {
             onClose();
             router.push("/horaires?add=1&from=home" as any);
