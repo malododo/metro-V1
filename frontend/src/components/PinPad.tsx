@@ -11,7 +11,7 @@ import { reduceMotionNow } from "@/src/a11y";
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
 const LETTERS: Record<string, string> = { "2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ" };
 
-export function PinPad({ title, sub, error, onDone, testID }: { title: string; sub?: string; error?: string | null; onDone: (code: string) => Promise<boolean | void> | boolean | void; testID?: string }) {
+export function PinPad({ title, sub, error, onDone, testID, compact }: { compact?: boolean; title: string; sub?: string; error?: string | null; onDone: (code: string) => Promise<boolean | void> | boolean | void; testID?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
   const [code, setCode] = useState("");
@@ -38,22 +38,22 @@ export function PinPad({ title, sub, error, onDone, testID }: { title: string; s
     <View style={s.wrap} testID={testID}>
       <Text style={s.title}>{title}</Text>
       {sub ? <Text style={[s.sub, error ? { color: colors.error } : null]}>{error ?? sub}</Text> : error ? <Text style={[s.sub, { color: colors.error }]}>{error}</Text> : null}
-      <Animated.View style={[s.dots, { transform: [{ translateX: shake }] }]}>
+      <Animated.View style={[s.dots, compact && { marginVertical: 12 }, { transform: [{ translateX: shake }] }]}>
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={[s.dot, i < code.length && { backgroundColor: colors.onSurface }]} />
         ))}
       </Animated.View>
-      <View style={s.pad}>
+      <View style={[s.pad, compact && { width: 232, rowGap: 10 }]}>
         {KEYS.map((k, i) =>
           k === "" ? (
-            <View key={i} style={s.key} />
+            <View key={i} style={[s.key, compact && s.small]} />
           ) : (
-            <Pressable key={i} testID={`pin-key-${k}`} onPress={() => press(k)} style={({ pressed }) => [s.key, k !== "del" && s.keyBg, pressed && k !== "del" && { backgroundColor: colors.surfaceTertiary }]}>
+            <Pressable key={i} testID={`pin-key-${k}`} onPress={() => press(k)} style={({ pressed }) => [s.key, compact && s.small, k !== "del" && s.keyBg, pressed && k !== "del" && { backgroundColor: colors.surfaceTertiary }]}>
               {k === "del" ? (
                 <Lucide name="delete" size={26} color={colors.onSurface} />
               ) : (
                 <>
-                  <Text style={s.keyNum}>{k}</Text>
+                  <Text style={[s.keyNum, compact && { fontSize: 26, lineHeight: 30 }]}>{k}</Text>
                   {LETTERS[k] ? <Text style={s.keyLetters}>{LETTERS[k]}</Text> : null}
                 </>
               )}
@@ -100,6 +100,7 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: c.onSurface },
   pad: { width: 300, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 16 },
   key: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
+  small: { width: 60, height: 60, borderRadius: 30 }, // petit téléphone : tout le pavé tient avec le reste de la page
   keyBg: { backgroundColor: c.surfaceSecondary },
   keyNum: { fontFamily: fonts.regular, fontSize: 34, color: c.onSurface, lineHeight: 38 },
   keyLetters: { fontFamily: fonts.semibold, fontSize: 10, letterSpacing: 1.5, color: c.muted },

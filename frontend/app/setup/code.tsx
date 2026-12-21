@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 
 import { PinPad } from "@/src/components/PinPad";
 import { Text } from "@/src/components/TText";
@@ -16,6 +16,7 @@ export default function CodeStep() {
   const { colors } = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
+  const { height } = useWindowDimensions();
   const [first, setFirst] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const leave = () => {
@@ -44,8 +45,8 @@ export default function CodeStep() {
   return (
     <SetupScaffold
       testID="code-screen"
-      title="Protéger votre écran"
-      description="Avec un code, personne d’autre ne voit votre adresse ni ne change vos réglages."
+      title="Protéger l’écran"
+      description="Avec un code, personne d’autre ne voit votre adresse."
       footer={
         <Pressable testID="code-later" onPress={leave} style={s.later} hitSlop={8} accessibilityRole="button">
           <Text style={[s.laterText, { color: colors.brandPrimary }]}>Plus tard</Text>
@@ -53,7 +54,7 @@ export default function CodeStep() {
       }
     >
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 12 }} showsVerticalScrollIndicator={false} bounces={false}>
-        <PinPad key={first ? "confirm" : "first"} testID="code-pad" title={first ? "Confirmez le code" : "Nouveau code"} sub="4 chiffres, faciles à retenir pour la famille." error={err} onDone={onCode} />
+        <PinPad key={first ? "confirm" : "first"} testID="code-pad" compact={height < 820} title={first ? "Confirmez le code" : "Nouveau code"} sub="4 chiffres, faciles à retenir pour la famille." error={err} onDone={onCode} />
       </ScrollView>
     </SetupScaffold>
   );
