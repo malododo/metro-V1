@@ -11,10 +11,13 @@ cd /opt/quai/deploy
 DB=$(grep -E '^DB_NAME=' .env | tail -1 | cut -d= -f2- || true); DB=${DB:-metro}
 D=/opt/quai-backups
 mkdir -p "$D"
+# la sauvegarde la plus récente : celle de chaque nuit est faite par update.sh dans /opt/quai-backup (base-AAAAMMJJ) ;
+# ce script-ci range les siennes dans $D
+latest() { ls -1t /opt/quai-backup/base-*.archive.gz "$D"/quai-*.archive.gz 2>/dev/null | head -1 || true; }
 count() { docker compose exec -T mongo mongosh --quiet --eval "db.getSiblingDB('$1').devices.countDocuments()" | tr -d '\r'; }
 
 if [ "${1:-}" = "--check" ]; then
-  F=$(ls -1t "$D"/quai-*.archive.gz 2>/dev/null | head -1 || true)
+  F=$(latest)
   [ -n "$F" ] || { echo "Aucune sauvegarde pour l'instant."; exit 1; }
   docker compose exec -T mongo mongorestore --uri=mongodb://localhost:27017 --archive --gzip --nsFrom="$DB.*" --nsTo="verif.*" --drop --quiet < "$F"
   N=$(count verif)
@@ -27,7 +30,7 @@ if [ "${1:-}" = "--mensuel" ]; then
   V=/opt/quai-veille; mkdir -p "$V"
   MOIS=$(date +%Y-%m)
   [ "$(cat "$V/restauration.mois" 2>/dev/null || true)" = "$MOIS" ] && exit 0
-  F=$(ls -1t "$D"/quai-*.archive.gz 2>/dev/null | head -1 || true)
+  F=$(latest)
   [ -n "$F" ] || exit 0                              # pas encore de sauvegarde : on verra demain
   echo "$MOIS" > "$V/restauration.mois"              # un seul essai par mois, même s'il rate (l'e-mail le dit)
   OUT=$(bash "$0" --check 2>&1) && OK=true || OK=false
