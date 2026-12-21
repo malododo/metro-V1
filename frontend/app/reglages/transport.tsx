@@ -197,7 +197,7 @@ export default function TransportSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 0, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18 },
   gareIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },

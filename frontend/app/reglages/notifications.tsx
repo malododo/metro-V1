@@ -205,7 +205,7 @@ export default function NotificationSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   allowed: { flexDirection: "row", alignItems: "center", gap: 6 },
   allowedText: { fontFamily: fonts.regular, fontSize: 17 },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingHorizontal: 16, paddingTop: 10 },

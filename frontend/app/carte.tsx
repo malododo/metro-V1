@@ -1609,7 +1609,7 @@ const useStyles = makeStyles((c) => ({
   chipIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   chipText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, maxWidth: 140 },
   chipTime: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  secHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 4, marginTop: 16, marginBottom: 7 },
+  secHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 4, marginTop: 16, marginBottom: 7 },
   group: { borderRadius: 14, overflow: "hidden" },
   nearCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   nearMin: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"] },

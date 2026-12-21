@@ -379,7 +379,7 @@ const useStyles = makeStyles((c) => ({
   field: { marginTop: 0, borderRadius: 22, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, minHeight: 112 },
   input: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, padding: 0, paddingRight: 22, textAlignVertical: "top", minHeight: 70 },
   clear: { position: "absolute", top: 14, right: 14 },
-  head: { marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { height: 34, borderRadius: 17, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
   chipText: { fontFamily: fonts.semibold, fontSize: 15, flexShrink: 1 },

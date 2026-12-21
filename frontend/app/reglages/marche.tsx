@@ -336,7 +336,7 @@ function WalkSlider({ value, color, label, onSlide, onDone, testID }: { value: n
 
 const useStyles = makeStyles((c) => ({
   lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 22, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6 },
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
   station: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },

@@ -347,7 +347,7 @@ const PRESETS: { label: string; start: string; end: string }[] = [
 const useStyles = makeStyles((c) => ({
   dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
   presets: { flexDirection: "row", gap: 8, padding: 8, borderRadius: 22 },
-  sheetTitle: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 22, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  sheetTitle: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 22, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   times: { marginTop: 22, borderRadius: 22, overflow: "hidden" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
   timeIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },

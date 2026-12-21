@@ -329,7 +329,7 @@ function Thumb({ line, count, icon, compose }: { line: WidgetLine | null; count:
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 28, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 28, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   prow: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   plabel: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   psub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },

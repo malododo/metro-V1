@@ -398,7 +398,7 @@ const useStyles = makeStyles((c) => ({
   time: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"], letterSpacing: -0.2 },
   rt: { fontFamily: fonts.medium, fontSize: 15, flexShrink: 1 },
   panelHead: { flexDirection: "row", alignItems: "center", height: 46, paddingLeft: 4 },
-  head: { marginTop: 18, marginBottom: 8, marginHorizontal: 18, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 18, marginBottom: 8, marginHorizontal: 18, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   alertRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 18 },
   alertDot: { minWidth: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   alertCode: { fontFamily: fonts.bold, fontSize: 11, color: "#FFFFFF" },

@@ -201,7 +201,7 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 22, overflow: "hidden", marginTop: 14 },
   plusBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   empty: { padding: 22, alignItems: "center", gap: 10 },

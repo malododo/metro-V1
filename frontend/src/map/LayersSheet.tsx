@@ -329,7 +329,7 @@ const useStyles = makeStyles((c) => ({
   follow: { fontFamily: fonts.medium, fontSize: 16, marginRight: 8 },
   thumbRing: { borderWidth: 2.5, borderRadius: 14, padding: 2 },
   typeName: { fontSize: 15 },
-  label: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.2, paddingHorizontal: 20, marginTop: 22, marginBottom: 8 },
+  label: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, marginTop: 22, marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16 },
   chip: { height: 38, paddingHorizontal: 16, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   chipText: { fontFamily: fonts.semibold, fontSize: 16 },

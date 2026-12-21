@@ -1854,7 +1854,7 @@ const useStyles = makeStyles((c) => ({
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
-  sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  sectionHeadText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
   levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
   infoText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },

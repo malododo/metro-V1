@@ -280,7 +280,7 @@ const useStyles = makeStyles((c) => ({
   body: { paddingHorizontal: 16 },
   tip: { marginTop: 14, borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
   tipText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
   reachBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   reachText: { fontFamily: fonts.medium, fontSize: 15 },

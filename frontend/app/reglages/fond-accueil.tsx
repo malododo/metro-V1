@@ -120,7 +120,7 @@ const useStyles = makeStyles((c) => ({
   pSub: { fontFamily: fonts.bold, fontSize: 22, marginTop: 18, letterSpacing: -0.3 },
   pSearch: { marginTop: 14, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 14 },
   pSearchText: { fontFamily: fonts.regular, fontSize: 16, color: "#8E8E93" },
-  head: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 24, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  head: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 24, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   cityRow: { flexDirection: "row", alignItems: "center", minHeight: 50, paddingHorizontal: 16, gap: 10 },
   cityText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
 }));

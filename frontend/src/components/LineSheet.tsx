@@ -216,7 +216,7 @@ const useStyles = makeStyles((c) => ({
   segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   segText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   segTextOn: { fontFamily: fonts.semibold },
-  gh: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 7 },
+  gh: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 7 },
   card: { borderRadius: 22, overflow: "hidden" },
   times: { flexDirection: "row", paddingVertical: 14, paddingHorizontal: 6, alignItems: "flex-end" },
   time: { flex: 1, alignItems: "center" },

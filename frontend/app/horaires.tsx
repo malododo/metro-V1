@@ -738,7 +738,7 @@ const useStyles = makeStyles((c) => ({
   bigCard: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
   bigLabel: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
   bigValue: { fontFamily: fonts.bold, fontSize: 28, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  groupHead: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  groupHead: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   band: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 50, gap: 10 },
   bandTime: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
   bandFreq: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },

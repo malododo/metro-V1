@@ -148,7 +148,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
 const useStyles = makeStyles((c) => ({
   preview: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 12 },
   name: { flex: 1, fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface, paddingVertical: 4 },
-  head: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   grid: { flexDirection: "row", gap: 8 },
   tile: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: 14, borderWidth: 2 },
   tileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },

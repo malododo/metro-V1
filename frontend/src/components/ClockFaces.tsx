@@ -327,7 +327,7 @@ const useStyles = makeStyles((c) => ({
   navTitle: { flex: 1, textAlign: "center", fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
   search: { height: 38, borderRadius: 11, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 0 },
-  section: { marginTop: 18, paddingHorizontal: 4, paddingBottom: 8, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  section: { marginTop: 18, paddingHorizontal: 4, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 22, overflow: "hidden" },
   featured: { padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
   featTitle: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },

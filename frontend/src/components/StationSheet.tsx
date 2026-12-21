@@ -89,7 +89,7 @@ export function StationSheet({ station, place, onClose, onLine }: {
 const useStyles = makeStyles((c) => ({
   rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   none: { marginTop: 24, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },
-  modeHead: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  modeHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   lineGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   lineCell: { minWidth: 54, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
 }));

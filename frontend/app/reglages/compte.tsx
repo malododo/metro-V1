@@ -785,7 +785,7 @@ const useStyles = makeStyles((c) => ({
   dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   dot: { width: 26, height: 26, borderRadius: 13 },
   sheetCard: { borderRadius: 20, marginTop: 6, backgroundColor: c.surfaceSecondary },
-  sheetHead: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 2, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.2 },
+  sheetHead: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 2, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   sheetText: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
   banner: { marginTop: 18, borderRadius: 16, padding: 14, flexDirection: "row", gap: 12, alignItems: "flex-start" },
   bannerTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },

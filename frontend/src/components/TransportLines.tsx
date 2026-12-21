@@ -285,7 +285,7 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
 
 const useStyles = makeStyles((c) => ({
   headRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
-  head: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   headRight: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   card: { borderRadius: 22 },
   row: { flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 4, minHeight: 62 },

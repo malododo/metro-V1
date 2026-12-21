@@ -557,7 +557,8 @@ function fadeTo(c: string) {
 const useStyles = makeStyles((c) => ({
   // 10.0 (harmonisation) : cartes arrondies à 22, plus d'air entre les groupes, titres de groupe plus lisibles
   group: { marginTop: 30 },
-  groupTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  // V14 (DS-06, maquette 13, validée le 21/12) : les titres de groupe comme sur iOS 27, en minuscules, gras et plus foncés
+  groupTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: radii.card, overflow: "hidden" },
   sep: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
   footer: { paddingHorizontal: 16, paddingTop: 7, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
@@ -580,7 +581,7 @@ const useStyles = makeStyles((c) => ({
   // V14 (inventaire 5) : le titre d'une partie (« Réveils ») est un petit titre gris comme celui d'un groupe (« Son »),
   // son action à droite sur la même ligne ; la partie colle à son titre comme les lignes d'un groupe
   partHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 30, marginBottom: -16 },
-  partTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  partTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
   lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21.5, color: c.muted },
   action: { marginTop: 16, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },

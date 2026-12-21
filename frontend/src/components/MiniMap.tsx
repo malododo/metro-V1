@@ -316,7 +316,7 @@ const useStyles = makeStyles((c) => ({
   hintText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
   attr: { position: "absolute", right: 8, bottom: 4 },
   attrText: { fontFamily: fonts.regular, fontSize: 9 },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 22, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 11, minHeight: 60 },
   name: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },

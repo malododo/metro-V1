@@ -87,7 +87,7 @@ function Reference() {
 const useStyles = makeStyles((c) => ({
   mode: { paddingHorizontal: 4, marginBottom: 8, fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface },
   panel: { borderRadius: radii.card, padding: 12, paddingTop: 0, paddingBottom: 18 },
-  head: { marginTop: 26, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  head: { marginTop: 26, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   tiles: { flexDirection: "row", gap: 10 },
   badges: { flexDirection: "row", gap: 8, paddingHorizontal: 4 },
 }));

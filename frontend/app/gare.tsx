@@ -211,7 +211,7 @@ export default function GarePage() {
 const useStyles = makeStyles((c) => ({
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
   head: { flexDirection: "row", alignItems: "flex-end", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
-  headText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  headText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 22, overflow: "hidden" },
   sep: { height: 1, marginLeft: 16, backgroundColor: c.divider },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 64, paddingVertical: 9 },
@@ -231,7 +231,7 @@ const useStyles = makeStyles((c) => ({
   retry: { alignSelf: "flex-start" },
   retryText: { fontFamily: fonts.semibold, fontSize: 16 },
   foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   link: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
   linkTitle: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
   linkBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },

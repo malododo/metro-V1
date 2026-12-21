@@ -214,7 +214,7 @@ export function StationSearchSheet({ visible, place, pace, onPick, onClose }: { 
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 10, marginBottom: 2, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  head: { marginTop: 10, marginBottom: 2, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: 18, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 52, paddingVertical: 8 },
   sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },

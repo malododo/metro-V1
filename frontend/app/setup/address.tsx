@@ -342,7 +342,7 @@ const useStyles = makeStyles((c) => ({
   street: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   city: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   thumb: { width: 52, height: 52, borderRadius: 12, overflow: "hidden" },
-  others: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 12, marginTop: 6 },
+  others: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 12, marginTop: 6 },
   backdrop: { flex: 1, justifyContent: "flex-end" }, // le fond assombri : SheetDim
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, gap: 16 },
   sheetIcon: {
