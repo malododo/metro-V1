@@ -5106,6 +5106,39 @@ def line_stop(station: "Station", ln: "Line") -> "Station":
     return found or station
 
 
+_CITY_TWIN: dict[tuple, Optional[tuple]] = {}
+
+
+def city_twin(station: "Station", ln: "Line") -> tuple:
+    """V14 (PERF-03, 21/12) : à Nantes, le tram de la carte vient du fichier de toute la région (Pays de la Loire), dont
+    le site ne répond plus : aucun horaire. La même ligne, au même endroit, est dans le réseau de la ville (Naolib), plus
+    petit et avec le temps réel : on la lit là. Même numéro, même mode, arrêt à moins de 250 m ; sinon rien ne change."""
+    parts = ln.id.split(":", 2)
+    if len(parts) < 3 or parts[0] != "gtfs" or not NETWORKS.get(parts[1], {}).get("auto") or not station.id.startswith(f"gtfs:{parts[1]}:"):
+        return station, ln
+    key = (station.id, ln.id)
+    if key not in _CITY_TWIN:
+        found = None
+        try:
+            for net in networks_at(station.lat, station.lon):
+                if net not in LISTED_NETWORKS or NETWORKS[net].get("provider") != "gtfs" or not (ix := stop_index(net)):
+                    continue
+                for st in ix.nearby(station.lat, station.lon, ln.mode, 250, 6):
+                    same = next((x for x in st["lines"] if x["code"] == ln.code and x["mode"] == ln.mode), None)
+                    if same:
+                        found = (Station(id=f"gtfs:{net}:{st['id']}", name=st["name"], lat=st["lat"], lon=st["lon"], distance_m=0, lines=[]),
+                                 ln.model_copy(update={"id": f"gtfs:{net}:{same['id']}"}))
+                        break
+                if found:
+                    break
+        except Exception as e:  # noqa: BLE001
+            logger.info("city_twin %s %s : %s", station.id, ln.id, e)
+        if len(_CITY_TWIN) > 5000:
+            _CITY_TWIN.clear()
+        _CITY_TWIN[key] = found
+    return _CITY_TWIN[key] or (station, ln)
+
+
 def dedupe_lines(pairs: list) -> list:
     """La même ligne demandée deux fois au même arrêt : gardée une fois."""
     seen, out = set(), []
@@ -5194,6 +5227,14 @@ async def stop_next(station: Station, split: int = 0):
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
         # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
         pairs += same_name_stops(station, 8 - len(pairs))
+    # la ligne est lue dans le réseau de la ville quand il la connaît, et montrée telle que la carte l'a demandée
+    shown: dict = {}
+    twins = []
+    for st, ln in pairs:
+        t = city_twin(st, ln)
+        shown[(t[0].id, t[1].id)] = ln
+        twins.append(t)
+    pairs = dedupe_lines(twins)
     by_net: dict = {}
     for st, _ in pairs:
         if st.id.startswith("gtfs:"):
@@ -5213,7 +5254,8 @@ async def stop_next(station: Station, split: int = 0):
                 # réseau est déjà là mais pas tous les arrêts demandés : on répond tout de suite avec ce qu'il a, la
                 # suite se lit en arrière-plan et l'appli redemande (« partial »)
                 try:
-                    await gtfs_net(net, wait=0, need=need)
+                    # V14 (PERF-03) : le fichier est découpé, les arrêts manquants viennent d'être lus : ils comptent déjà
+                    have = (await gtfs_net(net, wait=0, need=need)).keep or have
                 except GtfsLoading:
                     pass
                 keep = [(st, ln) for st, ln in pairs if not st.id.startswith(f"gtfs:{net}:") or gtfs_ids(st.id)[1] in have]
@@ -5241,7 +5283,7 @@ async def stop_next(station: Station, split: int = 0):
             deps = []
         # 16/12 (Malesherbes à 12 min à pied, trains à 2, 3, 5 et 7 min : pas de « Partez dans… ») : cinq passages par
         # sens, pour trouver le premier qu'on peut attraper en marchant
-        return {"line": ln.model_dump(), "directions": group_by_destination(deps, st.name, now, keep=5)}
+        return {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": group_by_destination(deps, st.name, now, keep=5)}
 
     async def no_alerts() -> list:
         return []
@@ -6956,7 +6998,8 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
     deps: List[dict] = []
     if station.id.startswith(("ch:", "nav:", "gtfs:")):  # autres réseaux
         try:
-            deps, demo = await other_departures(station.id, line.id), False
+            src, src_line = city_twin(station, line)  # V14 (PERF-03) : le réseau de la ville plutôt que celui de la région
+            deps, demo = await other_departures(src.id, src_line.id), False
         except Exception as e:  # noqa: BLE001
             # V12.0.6 : jamais les horaires de démonstration (ceux de Paris : « Cergy le Haut » pour le tram A de
             # Strasbourg) quand un réseau n'a pas répondu — la fiche dit « horaires indisponibles »

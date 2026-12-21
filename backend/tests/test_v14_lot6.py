@@ -112,3 +112,52 @@ def test_un_nouvel_arret_ne_relit_pas_tout(monkeypatch, tmp_path):
         assert g2 is g and set(g.stations) == {"PA", "C1"} and S._GTFS_TASKS["essai"] is t
     run(go())
     S._GTFS.pop("essai", None)
+
+
+NANTES_GARE = dict(id="gtfs:fr36bed4f8df:NANTES:StopPlace:FR_NAOLIB:StopPlace:33", name="Gare Nord", lat=47.2175, lon=-1.54372, distance_m=0)
+NANTES_T1 = dict(code="1", color="#00A754", text_color="#FFFFFF", mode="tram")
+
+
+def test_nantes_lu_chez_naolib(monkeypatch):
+    fresh(monkeypatch)
+    ln = S.Line(id="gtfs:fr36bed4f8df:NANTES:Line:1", **NANTES_T1)
+    st = S.Station(**NANTES_GARE, lines=[ln])
+    a, b = S.city_twin(st, ln)
+    assert (a.id, b.id) == ("gtfs:nantes:FR_NAOLIB:StopPlace:33", "gtfs:nantes:FR_NAOLIB:Line:1")
+    ter = S.Line(id="gtfs:fr36bed4f8df:ALEOP:Line:T1", code="T1", color="#000000", text_color="#FFFFFF", mode="train")
+    assert S.city_twin(st, ter) == (st, ter)  # inconnue de la ville : rien ne change
+    asked = []
+
+    async def net(n, wait=30, need=None):
+        asked.append(n)
+
+    async def deps(st, ln, *_):
+        asked.append(ln.id)
+        return [{"time": datetime.now(S.PARIS) + timedelta(minutes=4), "destination": "Beaujoire"}], False
+    monkeypatch.setattr(S, "gtfs_net", net)
+    monkeypatch.setattr(S, "fetch_stop_departures", deps)
+    out = run(S.stop_next(st, split=1))
+    assert asked == ["nantes", "gtfs:nantes:FR_NAOLIB:Line:1"]
+    assert out["lines"][0]["line"]["id"] == ln.id and out["lines"][0]["directions"][0]["destination"] == "Beaujoire"
+
+
+def test_nouvel_arret_servi_des_la_premiere_reponse(monkeypatch):
+    """Réseau déjà lu, arrêt nouveau : il vient d'être lu dans son morceau, la réponse le montre sans attendre la suivante."""
+    fresh(monkeypatch)
+
+    class G:
+        keep = {"A"}
+    g = G()
+
+    async def net(n, wait=30, need=None):
+        g.keep = g.keep | need
+        return g
+
+    async def deps(st, ln, *_):
+        return [{"time": datetime.now(S.PARIS) + timedelta(minutes=4), "destination": "Perrache"}], False
+    monkeypatch.setitem(S._GTFS, "lyon", (time.time(), g))
+    monkeypatch.setattr(S, "gtfs_net", net)
+    monkeypatch.setattr(S, "fetch_stop_departures", deps)
+    ln = S.Line(id="gtfs:lyon:T1", code="T1", color="#000000", text_color="#FFFFFF", mode="tram")
+    out = run(S.stop_next(S.Station(id="gtfs:lyon:NOUVEAU", name="Nouveau", lat=45.7, lon=4.8, distance_m=0, lines=[ln]), split=1))
+    assert not out.get("loading") and not out.get("partial") and out["lines"][0]["directions"]
