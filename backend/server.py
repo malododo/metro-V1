@@ -2107,6 +2107,9 @@ def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
     return None
 
 
+_GTFS_LOAD_S: dict = {}
+
+
 async def _gtfs_load(net: str):
     from gtfs import Gtfs
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
@@ -2118,7 +2121,9 @@ async def _gtfs_load(net: str):
             return hit[1]
         try:
             path = await _gtfs_zip(net)
+            t0 = time.time()
             g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
+            _GTFS_LOAD_S[net] = round(time.time() - t0, 1)  # V14 (21/12) : la durée de lecture, pour /labo/serveur
             # V11 (D08) : un nouveau fichier est contrôlé avant de remplacer l'ancien — vide, à moitié, ou sans aucun
             # service ni aujourd'hui ni dans la semaine : on garde la version précédente et on le note
             if hit and (why := gtfs_suspect(g, hit[1], subset)):
@@ -2127,7 +2132,7 @@ async def _gtfs_load(net: str):
                 _gtfs_keep(net, (time.time() - 86400 + 6 * 3600, hit[1]))  # nouvel essai dans 6 h
                 return hit[1]
             _gtfs_keep(net, (time.time(), g))
-            logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
+            logger.info("GTFS %s : %d stations, %d lignes%s, lu en %.1f s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "", _GTFS_LOAD_S[net])
             return g
         except Exception as e:  # noqa: BLE001
             if hit:  # on garde l'ancien jusqu'au prochain essai (dans 1 h)
@@ -7782,7 +7787,10 @@ async def labo_serveur():
     has_key = prim_key() is not None
     return {"memory": mem, "veille": veille, "cartes": cartes, "uptime_h": round((time.time() - _STARTED_AT) / 3600, 1),
             "live": has_key and _prim_last["ok"] is not False,
-            "errors": [{"where": k, "n": v} for k, v in _ERRS.most_common(25)]}  # V14 (STAB-01)
+            "errors": [{"where": k, "n": v} for k, v in _ERRS.most_common(25)],  # V14 (STAB-01)
+            # V14 (21/12) : la dernière durée de lecture de chaque réseau d'horaires, les plus longues d'abord
+            "gtfs_load_s": dict(sorted(_GTFS_LOAD_S.items(), key=lambda x: -x[1])[:40]),
+            "gtfs_loading": sorted(n for n, t in _GTFS_TASKS.items() if not t.done())}
 
 
 @api_router.get("/status")

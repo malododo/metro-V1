@@ -281,6 +281,7 @@ jobs:
             CHEMINS=""
           fi
           for p in $CHEMINS; do
+            case "$p" in journal:*) continue;; esac
             echo "=== $p"
             # « POST:/chemin:<json en base64> » : un appel POST (corps JSON)
             if [ "${p%%:*}" = POST ]; then
@@ -289,6 +290,10 @@ jobs:
               continue
             fi
             curl -sS --max-time 40 -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$p" | head -c 6000; echo
+          done
+          # V14 (21/12) : « journal:<motif> » dans les chemins : les lignes du journal qui contiennent ce motif
+          for p in $CHEMINS; do
+            case "$p" in journal:*) echo "=== journal ${p#journal:}"; docker logs --since 6h deploy-api-1 2>&1 | grep -iE "${p#journal:}" | tail -n 80 || true;; esac
           done
           echo "=== journal de l'API : les directions demandées (3 dernières heures)"
           docker logs --since 3h deploy-api-1 2>&1 | grep -iE "stations/directions|directions failed|departures .* failed|siri|strasbourg|cts|Traceback|Error" | grep -v estimated-timetable | tail -n 60 || true
