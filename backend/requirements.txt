@@ -1,6 +1,6 @@
 # Paquets nécessaires au serveur (hébergement Render ou autre)
-fastapi==0.110.1
-uvicorn[standard]==0.25.0
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
 motor==3.7.1
 pymongo==4.18.2
 pydantic>=2.6.4,<3
