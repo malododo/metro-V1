@@ -1,0 +1,340 @@
+"""V14 : les photos des fiches « À voir » du plan, prises sur un vrai Android (émulateur) avec la carte native et les vrais
+horaires (scripts/relai.py). Chaque essai dit en clair ce qu'il vérifie ; rien n'arrête la suite.
+   python voir.py <dossier des photos> <journal du serveur>"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+src = open(os.path.join(HERE, "android_gestures.py"), encoding="utf-8").read()
+exec(compile(src.split("\ndens = ")[0], "android_gestures.py", "exec"))  # adb, shot, nodes, find, open_link, drag…
+exec(compile("def set_storage" + src.split("\ndef set_storage")[1].split("\n\n\n")[0], "android_gestures.py", "exec"))
+dens = re.findall(r"\d+", sh("wm density"))
+DP = (int(dens[-1]) / 160) if dens else 2.625
+W, H = [int(x) for x in re.findall(r"\d+", sh("wm size"))[-2:]]
+import json  # noqa: E402
+
+
+def tap(b, wait=1.5):
+    if b:
+        sh(f"input tap {int(b['x'])} {int(b['y'])}")
+        time.sleep(wait)
+    return bool(b)
+
+
+def tap_id(i, wait=1.5, look=8):
+    return tap(find(i, look), wait)
+
+
+def text(pattern, wait=6):
+    """Le premier texte à l'écran qui ressemble à `pattern` : (texte, position)."""
+    end = time.time() + wait
+    while True:
+        for k, b in nodes().items():
+            if k.startswith(("text:", "desc:")) and b and re.search(pattern, k[5:], re.I):
+                return k[5:], b
+        if time.time() > end:
+            return None, None
+        time.sleep(0.8)
+
+
+def back(n=1):
+    for _ in range(n):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(1.2)
+
+
+def zoom_out(times=1):
+    """Deux touchers, le second gardé et glissé vers le haut : la carte s'éloigne (geste de MapLibre)."""
+    x, y = W // 2, int(H * 0.45)
+    for _ in range(times):
+        sh(f"input tap {x} {y}; input motionevent DOWN {x} {y}; " + "; ".join(f"input motionevent MOVE {x} {y - 60 * i}" for i in range(1, 9)) + f"; input motionevent UP {x} {y - 480}")
+        time.sleep(1)
+
+
+def part(name):
+    def deco(f):
+        only = os.environ.get("VOIR", "tout")
+        if only not in ("tout", "true", "") and name not in only.split(","):
+            return f
+        print(f"== {name}", flush=True)
+        try:
+            f()
+        except Exception as e:  # noqa: BLE001
+            check(f"{name} : la partie est allée au bout", False, repr(e)[:200])
+        return f
+    return deco
+
+
+find("home-tab-telephone", 90)
+
+
+@part("offline")
+def _():
+    open_link("/carte", "map-rest", 3, 10)
+    k, _b = text(r"Garder .* hors ligne", 25)
+    shot("voir-map07-question", "MAP-07 · première ouverture de la carte : la question")
+    check("MAP-07 : la carte propose de garder la ville", bool(k), k or "pas de question")
+    if k:
+        tap(text(r"^Non merci$", 3)[1], 2)
+        check("MAP-07 : « Non merci » ferme la question", not text(r"Garder .* hors ligne", 2)[0])
+        home()
+        open_link("/carte", "map-rest", 2, 9)
+        check("MAP-07 : elle ne revient pas", not text(r"Garder .* hors ligne", 6)[0])
+
+
+@part("cartes")
+def _():
+    for name, lat, lon, z, note in (
+        ("lyon", 45.762, 4.835, 11.6, "CARTE-03/04, MAP-02 · Lyon : les trains à l'ouest, le B, le T3"),
+        ("lyon-gorge", 45.7665, 4.805, 13.5, "CARTE-03 · Gorge de Loup et Vaise"),
+        ("lyon-est", 45.768, 4.965, 12.6, "MAP-02 · le T3 et le T7 à Décines"),
+        ("lille", 50.66, 3.10, 11.3, "CARTE-04, MAP-02 · Lille : les TER, le tram de Roubaix et de Tourcoing"),
+        ("rennes", 48.11, -1.675, 11.3, "CARTE-04 · Rennes"),
+        ("rouen", 49.43, 1.085, 12.0, "MAP-02 · Rouen"),
+        ("montpellier", 43.612, 3.879, 13.3, "MAP-02 · Montpellier, le 4"),
+        ("caen", 49.18, -0.36, 11.5, "CARTE-04 · Caen"),
+        ("nanterre", 48.8955, 2.2235, 14.3, "MAP-01/09 · Nanterre-Préfecture : les fourches du RER"),
+        ("etoile", 48.8738, 2.2950, 15.2, "MAP-09 · Étoile : le rond au milieu de ses lignes"),
+        ("becon", 48.9005, 2.2690, 14.6, "MAP-09 · Bécon"),
+        ("lazare", 48.8765, 2.3253, 15.6, "UX-31 · Saint-Lazare : le pôle P3"),
+        ("bordeaux", 44.8378, -0.5792, 16.0, "MAP-04 · Bordeaux, Hôtel de Ville : un seul rond"),
+        ("massena", 45.7695, 4.8530, 16.0, "MAP-04 · Lyon, Masséna : un seul rond"),
+        ("capitole", 43.6045, 1.4452, 16.0, "MAP-04 · Toulouse, Capitole : un seul rond"),
+        ("rihour", 50.6358, 3.0625, 16.0, "MAP-04 · Lille, Rihour : un seul rond"),
+        ("stcharles", 43.3025, 5.3801, 16.0, "MAP-04 · Marseille, Saint-Charles : un seul rond"),
+    ):
+        open_link(f"/carte?lat={lat}\\&lon={lon}\\&z={z}", "", 1, 12)
+        shot(f"voir-carte-{name}", note)
+
+
+@part("stations")
+def _():
+    for name, q, note, want in (
+        ("foch", "Foch Lyon", "MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois", None),
+        ("massena", "Massena Lyon", "MAP-03 · Masséna à Lyon", None),
+        ("valmy", "Valmy Lyon", "PERF-03 · Valmy à Lyon", None),
+        ("capitole", "Capitole Toulouse", "MAP-03 · Capitole à Toulouse", None),
+        ("bordeaux", "Hotel de Ville Bordeaux", "MAP-03 · Hôtel de Ville à Bordeaux", None),
+        ("blanche", "Blanche", "UX-31 · la fiche d'une station", None),
+        ("gdl", "Paris Gare de Lyon", "GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte", r"RER|Grandes lignes|TGV"),
+        ("laval", "Gare de Laval", "TRAIN-01 · la gare de Laval et ses trains", None),
+        ("brigue", "La Brigue", "TRAIN-01 · La Brigue", None),
+        ("malesherbes", "Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
+        ("lazare", "Saint-Lazare", "UX-31 · le pôle Saint-Lazare", None),
+    ):
+        open_link("/carte", "map-rest-search", 2, 5)
+        if not tap_id("map-rest-search", 1.5, 15):
+            tap_id("map-search", 1)
+        sh("input text '" + q.replace(" ", "%s") + "'")
+        r = find("map-search-station-0", 20) or find("map-search-place-0", 2)
+        if not r:
+            shot(f"voir-fiche-{name}-rien", note)
+            check(f"{note.split(' · ')[0]} : « {q} » trouvée", False)
+            continue
+        t0 = time.time()
+        tap(r, 0)
+        ok = find("map-card-next", 25)
+        k, _b = text(r"^\d+ ?(min|h)|^\d+$|à l’approche|Aucun|horaires", 15)
+        took = time.time() - t0
+        time.sleep(3)
+        shot(f"voir-fiche-{name}", f"{note} (lue en {took:.0f} s sur l'émulateur)")
+        check(f"{note.split(' · ')[0]} : la fiche de « {q} » montre des passages", bool(ok and k), k or "")
+        all_text = " ".join(k[5:] for k in nodes() if k.startswith("text:"))
+        if name in ("foch", "massena", "valmy", "capitole", "bordeaux"):
+            check(f"MAP-03 : pas de « trafic normal » inventé ({q})", "Trafic normal" not in all_text)
+        g = find("map-card-grab", 3)
+        if g:
+            drag(g["x"], g["y"], g["x"], H * 0.14, 0.15)
+            time.sleep(2.5)
+            shot(f"voir-fiche-{name}-grand", note + " (agrandie)")
+            if want:
+                all_text = " ".join(k[5:] for k in nodes() if k.startswith("text:"))
+                check(f"{note.split(' · ')[0]} : les sortes de trains", bool(re.search(want, all_text)), all_text[:160])
+        back()
+
+
+@part("position")
+def _():
+    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        sh(f"pm revoke {PKG} android.permission.{p}")
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    find("home-tab-telephone", 90)
+    open_link("/carte", "map-rest", 3, 8)
+    for i in range(3):
+        if not tap_id("map-locate", 2, 6):
+            tap_id("map-rest-locate", 2, 4)
+        k, b = text(r"Don.t allow|Ne pas autoriser|Refuser", 5)
+        if b:
+            tap(b, 2)
+        if text(r"Localisation refusée|Ouvrir les réglages", 3)[0]:
+            break
+    shot("voir-map06-refus", "MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »")
+    check("MAP-06 : le refus est dit", bool(text(r"Localisation refusée|Ouvrir les réglages", 2)[0]))
+    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        sh(f"pm grant {PKG} android.permission.{p}")
+    adb("emu", "geo", "fix", "2.3380", "48.8845")  # Abbesses
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    find("home-tab-telephone", 60)
+    open_link("/carte", "map-rest", 3, 8)
+    tap_id("map-locate", 9, 6) or tap_id("map-rest-locate", 9, 4)
+    shot("voir-map06-ici", "MAP-06 · avec l'autorisation : la carte va à ma position (Abbesses)")
+
+
+@part("accueil")
+def _():
+    set_storage({"phone_shortcuts_v1": json.dumps(["timetables", "map", "weather", "alerts", "journey"]),
+                 "phone_shortcuts_grand_v1": json.dumps(["timetables"]), "phone_shortcuts_wide_v1": json.dumps(["alerts"]),
+                 "screen_tiles_v1": json.dumps(["message", "birthday", "alarm", "pause"]), "map_offline_offer": "1", "news_seen": "14.0"})
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    t = find("home-tab-telephone", 90)
+    time.sleep(3)
+    b = find("quick-birthday", 3)
+    if not b:
+        sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .35)} 500")
+        time.sleep(1.5)
+    shot("voir-ux09-tuile", "UX-09 · la tuile Anniversaire : le prénom, puis quand")
+    check("UX-09 : le prénom en titre", bool(text(r"^Maman$", 3)[0]) and bool(text(r"^Dans \d+ jours$", 3)[0]))
+    sh(f"input swipe {W // 2} {int(H * .35)} {W // 2} {int(H * .75)} 400")
+    tap(find("home-tab-telephone", 5) or t, 4)
+    shot("voir-telephone", "Mes transports : les tuiles")
+    c = find("phone-timetables", 15)
+    if c:
+        sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
+        time.sleep(2)
+        shot("voir-bug20d-appui-long", "BUG-20D · l'appui long ouvre le menu, pas Fiches horaires")
+        check("BUG-20D : l'appui long n'ouvre pas la page", bool(find("shortcut-menu-change", 4) or find("shortcut-menu-settings", 1)))
+        if tap_id("shortcut-menu-settings", 3, 4):
+            shot("voir-ux30-taille", "UX-30 · la feuille de la tuile : l'aperçu, les quatre tailles, la gare")
+            back()
+        close_focus() if find("tile-focus-backdrop", 1) else None
+    # Personnaliser cette page
+    k, b = text(r"^Personnaliser", 2)
+    for _i in range(4):
+        if b:
+            break
+        sh(f"input swipe {W // 2} {int(H * .8)} {W // 2} {int(H * .3)} 400")
+        time.sleep(1.2)
+        k, b = text(r"^Personnaliser", 2)
+    if tap(b, 3):
+        shot("voir-ux20-personnaliser", "UX-20, NAV-04 · Personnaliser cette page, le fondu de la feuille")
+        sh(f"input swipe {W // 2} {int(H * .8)} {W // 2} {int(H * .5)} 400")
+        time.sleep(1.5)
+        shot("voir-nav04-fondu", "NAV-04 · le fondu quand la feuille défile")
+        back()
+    else:
+        check("UX-20 : « Personnaliser » trouvé", False)
+
+
+@part("trajet")
+def _():
+    sh("rm -f /sdcard/t.mp4")
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 40 --bit-rate 6000000 /sdcard/t.mp4"])
+    import urllib.parse as up
+    end = lambda n, lon, lat: up.quote(json.dumps({"id": f"{lon:.5f};{lat:.5f}", "name": n}))  # noqa: E731
+    open_link(f"/itineraire?from={end('Abbesses', 2.3380, 48.8845)}\\&to={end('Gare de Lyon', 2.3735, 48.8443)}", "", 1, 25)
+    shot("voir-map08bis-vignette", "MAP-08 bis · la vignette du trajet")
+    rec.wait(timeout=60)
+    adb("pull", "/sdcard/t.mp4", os.path.join(OUT, "voir-map08bis.mp4"), timeout=90)
+
+
+@part("pages")
+def _():
+    for path, name, note in (
+        ("/reglages/notifications", "notifications", "NAV-03, DS-06 · l'en-tête et les titres de groupe"),
+        ("/reglages/reveil-telephone", "reveil-telephone", "NAV-01 · Réveil du téléphone s'ouvre"),
+        ("/reglages/objet", "objet", "UX-04 · L'objet"),
+        ("/reglages/hors-ligne", "hors-ligne", "UX-04 · Hors ligne, sans « Supprimer » quand il n'y a rien"),
+        ("/reglages/mes-cadrans", "mes-cadrans", "B9 · Mes cadrans, sans +"),
+        ("/reglages/carte", "carte-reglages", "MAP-08 · l'aperçu de Réglages › Carte"),
+        ("/reglages/mesures", "mesures", "PERF-01 · les trois mesures"),
+        ("/horaires", "horaires", "HOR-02 · Fiches horaires"),
+        ("/settings", "reglages", "DS-01 · un seul nom, un seul numéro"),
+    ):
+        open_link(path, "", 1, 8)
+        shot(f"voir-page-{name}", note)
+        if name == "notifications":
+            sh(f"input swipe {W // 2} {int(H * .8)} {W // 2} {int(H * .25)} 400")
+            time.sleep(1.5)
+            k, b = text(r"^Réveil du téléphone", 4)
+            tap(b, 5)
+            shot("voir-nav01-ligne", "NAV-01 · en touchant la ligne depuis Notifications")
+            check("NAV-01 : la ligne ouvre sa page", not text(r"^Heures de silence", 1)[0], "")
+    # MAP-08 : l'aperçu ne se redessine pas tout seul : deux photos à 6 s d'écart, identiques
+    open_link("/reglages/carte", "", 1, 12)
+    shot("voir-map08-a", "MAP-08 · l'aperçu")
+    time.sleep(6)
+    shot("voir-map08-b", "MAP-08 · l'aperçu, 6 s plus tard")
+    try:
+        from PIL import Image, ImageChops
+        a, b2 = (Image.open(os.path.join(OUT, f"voir-map08-{x}.png")).convert("L").crop((0, 120, W, int(H * .5))) for x in "ab")
+        diff = sum(1 for p in ImageChops.difference(a, b2).getdata() if p > 24)
+        check("MAP-08 : l'aperçu ne bouge plus", diff < 400, f"{diff} points changés")
+    except Exception as e:  # noqa: BLE001
+        print("comparaison impossible", e)
+    # BUG-20A/B : une page courte ne défile pas sous le doigt
+    for path in ("/reglages/carte-station", "/reglages/ecran-veille", "/reglages/langue"):
+        open_link(path, "", 1, 6)
+        n0 = {k: v for k, v in nodes().items() if k.startswith("text:") and v}
+        x, y = W // 2, int(H * .7)
+        sh(f"input motionevent DOWN {x} {y}; " + "; ".join(f"input motionevent MOVE {x} {y - 40 * i}" for i in range(1, 9)))
+        n1 = {k: v for k, v in nodes().items() if k.startswith("text:") and v}
+        sh(f"input motionevent UP {x} {y - 320}")
+        both = [k for k in n0 if k in n1]
+        mv = max((abs(n0[k]["y"] - n1[k]["y"]) for k in both), default=0)
+        if path != "/reglages/langue":
+            check(f"BUG-20A/B : {path} ne bouge pas (rien à faire défiler)", mv <= 3, f"{mv:.0f} points")
+        else:
+            check("BUG-20A/B : une page longue défile bien", mv > 60, f"{mv:.0f} points")
+
+
+@part("qa02")
+def _():
+    open_link("/reglages/reveils", "", 1, 7)
+    if not tap_id("alarm-add", 3, 6):
+        tap(text(r"Ajouter", 3)[1], 3)
+    shot("voir-qa02-nouveau", "QA-02 · Nouveau réveil")
+    tap_id("alarm-label-input", 3, 6)
+    shot("voir-qa02-clavier", "QA-02 (1) · le clavier ouvert : les roues de l'heure restent")
+    check("QA-02 (1) : les roues restent avec le clavier", bool(find("alarm-hour", 4)))
+    back()
+    b = find("alarm-sheet", 4)
+    if b:
+        drag(W / 2, b["top"] + 20 * DP, W / 2, H * .97, 0.1)
+        time.sleep(2)
+        check("QA-02 (2) : la feuille descend par la poignée", not find("alarm-sheet", 1))
+        shot("voir-qa02-fermee", "QA-02 (2) · la feuille fermée en la glissant")
+
+
+@part("lecteur")
+def _():
+    """A11Y-01 : ce que TalkBack lirait. Un bouton sans texte ni nom (ni dans ce qu'il contient) est muet."""
+    import xml.etree.ElementTree as ET2
+    mute_all = {}
+    for path, name in (("/dashboard", "accueil"), ("/carte", "carte"), ("/itineraire", "trajet"), ("/horaires", "horaires"), ("/settings", "réglages"),
+                       ("/mon-ecran", "réglages de l'écran"), ("/reglages/reveils", "réveils"), ("/reglages/envoyer", "envoyer"), ("/departs", "mes lieux")):
+        open_link(path, "", 1, 7)
+        nodes()
+        try:
+            root = ET2.fromstring(LAST["xml"])
+        except Exception:  # noqa: BLE001
+            continue
+        tot, mute = 0, []
+        for n in root.iter("node"):
+            if n.get("clickable") != "true" or n.get("package") != PKG:
+                continue
+            tot += 1
+            said = " ".join((m.get("text") or "") + (m.get("content-desc") or "") for m in n.iter("node")).strip()
+            if not said:
+                mute.append((n.get("resource-id") or n.get("class", "")).split("/")[-1] + " " + n.get("bounds", ""))
+        mute_all[name] = (tot, mute)
+        print(f"  lecteur d'écran · {name} : {tot} boutons, {len(mute)} muets {mute[:8]}", flush=True)
+    bad = {k: v[1] for k, v in mute_all.items() if v[1]}
+    check("A11Y-01 : aucun bouton muet pour le lecteur d'écran", not bad, json.dumps(bad, ensure_ascii=False)[:600])
+
+
+with open(os.path.join(OUT, "voir.txt"), "w", encoding="utf-8") as f:
+    f.write("\n".join([("OK   " if o else "RATÉ ") + n + (f" — {d}" if d else "") for n, o, d in results] + [""] + [f"{a} : {b}" for a, b in shots]))
+print(f"{sum(1 for r in results if r[1])} vérifications bonnes sur {len(results)}, {len(shots)} photos", flush=True)

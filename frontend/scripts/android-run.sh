@@ -13,7 +13,7 @@ adb install -r -g "$APK" || { echo "::error::l'APK ne s'installe pas"; exit 1; }
 adb reverse tcp:8081 tcp:8081
 # V12 : un journal du téléphone assez grand pour garder, jusqu'à la fin, ce que la carte écrit à l'ouverture (QhMapTune)
 adb logcat -G 16M || true
-adb reverse tcp:8001 tcp:8001
+adb reverse tcp:8001 tcp:${RELAI:-8001}  # (le relais vers les vrais horaires pour les photos « À voir »)
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p 2>/dev/null || true; done
 adb emu geo fix 2.3470 48.8606 || true
 # pas de fenêtre « … ne répond pas » (l'émulateur est lent, ce n'est pas l'appli)

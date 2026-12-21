@@ -75,7 +75,7 @@ let lastView: { center: LatLon; zoom: number } | null = null;
 // V11 (Q06) : la carte reste vivante. La route /carte n'affiche qu'une place vide ; la vraie carte (CarteView) est posée
 // au-dessus de l'appli par CarteHost (src/map/CarteHost.tsx), une seule fois, puis cachée quand on la quitte et montrée
 // de nouveau quand on revient : pas de page de carte à relancer, les lignes sont déjà là, même endroit, même zoom.
-export type CarteParams = { want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string; pick?: string };
+export type CarteParams = { z?: string; want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string; pick?: string };
 
 export default function CartePlaceholder() {
   const { colors } = useTheme();
@@ -113,7 +113,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     lastView = { center: r.center, zoom: r.zoom };
     setRegionState(r);
   };
-  const startZoom = useMemo(() => (params.lat ? 16 : lastView && !params.place && !(globalThis as any).__MAPSTART ? lastView.zoom : 15), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const startZoom = useMemo(() => (params.lat ? Number(params.z) || 16 : lastView && !params.place && !(globalThis as any).__MAPSTART ? lastView.zoom : 15), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [stops, setStops] = useState<Record<string, MapStop>>({});
   const [loading, setLoading] = useState(false);
   const [me, setMe] = useState<LatLon | null>(null);
@@ -255,7 +255,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       }
       setVelibNow(params.layer === "velib");
       const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
-      if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? 16 : 15);
+      if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? Number(params.z) || 16 : 15); // « &z= » : le zoom demandé par un lien
     }
     if (!onScreen && wasOnScreen.current) {
       if (!answered.current) answerPick(null);

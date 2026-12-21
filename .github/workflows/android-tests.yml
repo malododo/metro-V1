@@ -17,6 +17,10 @@ on:
         description: "Ne pas jouer les gestes, seulement les parcours"
         type: boolean
         default: false
+      voir:
+        description: "V14 : les photos des fiches « À voir » avec les vrais horaires (vide = non, « tout », ou des parties : offline, cartes, stations, position, accueil, trajet, pages, qa02, lecteur)"
+        required: false
+        default: ""
   workflow_call:
   push:
     branches: [main]
@@ -68,6 +72,10 @@ jobs:
           EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_extras.py CAPT01
           curl -fsS -X POST http://localhost:8001/api/device/CAPT01/sync -H "Content-Type: application/json" -d '{"wifi_ok": true}' > /dev/null
           curl -fsS http://localhost:8001/api/map/tiles.json; echo
+          # V14 : un anniversaire dans 9 jours (UX-09), et le relais vers les vrais horaires pour les photos « À voir »
+          D=$(date -d "+9 days" "+%-d %-m"); curl -fsS -X PUT http://localhost:8001/api/devices/CAPT01 -H "Content-Type: application/json" \
+            -d "{\"birthdays\":[{\"id\":\"b1\",\"name\":\"Maman\",\"day\":${D% *},\"month\":${D#* }}]}" -o /dev/null -w "anniversaire : %{http_code}\n" || true
+          if [ -n "${{ inputs.voir }}" ]; then nohup python ../frontend/scripts/relai.py 8002 8001 > relai.log 2>&1 & sleep 1; curl -s -o /dev/null -w "relais : %{http_code}\n" http://localhost:8002/api/ping || true; fi
       - name: Installer les dépendances de l'appli
         working-directory: frontend
         run: corepack enable && yarn install
@@ -113,6 +121,7 @@ jobs:
         working-directory: frontend
         env:
           EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
+          EXPO_PUBLIC_INTERNAL: "1"  # les pages internes (Mesures) aussi en photo
           CI: "1"
           EXPO_OFFLINE: "1"
         run: |
@@ -154,7 +163,9 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            export RELAI="${{ inputs.voir && '8002' || '8001' }}"
             SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+            if [ -n "${{ inputs.voir }}" ]; then VOIR="${{ inputs.voir }}" python3 frontend/scripts/voir.py "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"; fi
             if [ -n "${{ inputs.parcours }}" ]; then bash frontend/scripts/parcours.sh "${{ inputs.parcours }}" "$RUNNER_TEMP/shots"; fi
       - name: Ranger les photos sur la branche « android-tests »
         if: always()
