@@ -122,3 +122,23 @@ def test_tout_le_pays(tmp_path):
     R.lay(feats, [MAIN, NORTH])
     assert off(feats[0], [MAIN]) < 40 and len(feats[0]["geometry"]["coordinates"]) == 1
     assert [g["properties"]["name"] for g in R.missing_stations(gares[:1], gares)] == [g["properties"]["name"] for g in gares[1:]]
+
+
+def test_arret_de_car_au_milieu_et_etranger():
+    # la ligne passe par un arrêt de car à 3 km des rails, puis finit à l'étranger, à 60 km : ni crochet, ni trait droit
+    f = line("A", [P(0, 0.1), P(5, 1.6), P(8, 6), P(10, 2.2), P(20, 0.1), P(80, 0)])
+    R.lay([f], [MAIN])
+    assert len(f["geometry"]["coordinates"]) == 1 and off(f, [MAIN]) < 40
+
+
+def test_trou_du_fichier_et_voie_neutralisee():
+    a, b = MAIN[:50], MAIN[51:]                     # 400 m manquent au milieu
+    f = line("A", [P(0, 0.1), P(20, 0.1)])
+    R.lay([f], [a, b])
+    assert off(f, [MAIN]) < 40 and len(f["geometry"]["coordinates"]) == 1
+    mid = R.Part(MAIN[40:61])
+    mid.w = R.weight({"mnemo": "NEUT"})
+    f = line("A", [P(0, 0.1), P(20, 0.1)])
+    R.lay([f], [MAIN[:41], mid, MAIN[60:]])
+    assert mid.w == 3 and off(f, [MAIN]) < 40
+    assert R.weight({"MNEMO": "FERME D"}) == 0 and R.weight({"mnemo": "EXPLOITE"}) == 1 == R.weight({})

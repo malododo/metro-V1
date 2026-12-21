@@ -25,29 +25,47 @@ SWAP_M = 25.0        # deux lignes qui se touchent : on peut passer de l'une à 
 SWAP_COST = 400.0    # … mais seulement si ça évite un vrai détour (deux lignes qui se croisent ne sont pas un aiguillage)
 SNAP_M = 450.0       # une gare est à moins de ça de ses rails
 SNAP_DENSE_M = 120.0  # un point d'un tracé déjà fidèle : beaucoup plus près
-DETOUR, DETOUR_M = 1.7, 1500.0  # le chemin par les rails fait au plus 1,7 fois la ligne droite, plus 1,5 km
+DETOUR, DETOUR_M = 2.0, 1500.0  # le chemin par les rails fait au plus 2 fois la ligne droite, plus 1,5 km (Metz – Jarny : 1,9)
+SHORT_M = 8000.0     # deux gares voisines que le fichier ne relie pas (Douai – Somain, Nantes – Rezé) : un petit trait droit
 SPUR_M = 1200.0      # un aller-retour plus court que ça (un quai en cul-de-sac) n'est pas dessiné
 
 
-def exploited(pr: dict) -> bool:
-    """La ligne est en service (ou le fichier ne le dit pas)."""
+GONE = ("FERME D", "FERME DT", "FERME MV", "DEC V", "DEC NV", "RETRANCHE", "PROJET")  # plus de rails (ou pas encore)
+SPARE = 3.0          # une voie neutralisée ou de service compte triple : prise seulement s'il n'y a rien d'autre
+FAR_SNAP_M = 1300.0  # une gare sans rails à moins de 450 m (Marne-la-Vallée – Chessy, à 1 km du dessin de la ligne)
+GAP_M = 500.0        # un bout de ligne qui s'arrête à moins de ça de la suite (le fichier a des trous)
+
+
+def weight(pr: dict) -> float:
+    """1 : ligne en service (ou le fichier ne le dit pas) ; 3 : voie qui existe sans être en service ; 0 : disparue."""
     for k, v in (pr or {}).items():
         if k.lower() in ("mnemo", "statut", "libelle_statut"):
-            return str(v).strip().upper().startswith("EXPLOIT")
-    return True
+            v = str(v).strip().upper()
+            return 1.0 if v.startswith("EXPLOIT") else 0.0 if v in GONE else SPARE
+    return 1.0
+
+
+class Part(list):
+    """Un morceau de ligne, avec son poids."""
+    w = 1.0
 
 
 def load(path: str) -> list[list[list[float]]]:
-    """Les morceaux de lignes en service du fichier (GeoJSON, compressé ou non)."""
+    """Les morceaux de lignes du fichier qui existent encore (GeoJSON, compressé ou non)."""
     raw = open(path, "rb").read()
     d = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
     out = []
     for f in d.get("features", []):
         g = f.get("geometry") or {}
-        if not exploited(f.get("properties") or {}):
+        w = weight(f.get("properties") or {})
+        if not w:
             continue
         parts = [g["coordinates"]] if g.get("type") == "LineString" else g.get("coordinates") or [] if g.get("type") == "MultiLineString" else []
-        out += [[[c[0], c[1]] for c in p] for p in parts if len(p) >= 2]
+        for p in parts:
+            if len(p) >= 2:
+                q = Part([c[0], c[1]] for c in p)
+                q.w = w
+                out.append(q)
     return out
 
 
@@ -67,7 +85,10 @@ class Rails:
         self.of: list[int] = []   # nœud → morceau
         adj: list[dict] = []
         ends = []
+        self.w: list[float] = []
         for n, part in enumerate(parts):
+            w = getattr(part, "w", 1.0)
+            self.w.append(w)
             prev = None
             for i, p in enumerate(part):
                 if prev is not None and p == part[i - 1]:
@@ -85,7 +106,7 @@ class Rails:
                     if prev is None:
                         ends.append(m)
                     else:
-                        adj[prev][m] = adj[m][prev] = dist(self.pts[prev], q)
+                        adj[prev][m] = adj[m][prev] = w * dist(self.pts[prev], q)
                     prev = m
             if prev is not None:
                 ends.append(prev)
@@ -100,6 +121,12 @@ class Rails:
             for d, k in self.around(self.pts[m], JOIN_M):
                 if self.of[k] != self.of[m] and (self.of[k] not in best or d < best[self.of[k]][0]):
                     best[self.of[k]] = (d, k)
+            # un trou du fichier (la suite commence à quelques centaines de mètres) : refermé, mais ce raccord coûte cher,
+            # il ne sert que s'il évite un vrai détour
+            for d, k in self.around(self.pts[m], GAP_M):
+                o = self.of[k]
+                if o != self.of[m] and (o not in best or 3 * d + 600 < best[o][0]):
+                    best[o] = (3 * d + 600, k) if d > JOIN_M else best.get(o, (d, k))
             for d, k in best.values():
                 adj[m][k] = adj[k][m] = min(d, adj[m].get(k, 1e18))
         for m, p in enumerate(self.pts):
@@ -252,14 +279,23 @@ def follow(rails: Rails, part: list, memo: dict) -> list[tuple[bool, list]]:
     """Le tracé d'un morceau de ligne sur les rails : [(sur les rails ?, nœuds ou points)…]. Là où les rails ne mènent pas
     d'un point au suivant, le tracé d'avant reste."""
     pts, r = _waypoints(part)
-    cands = []
-    for p in pts:
+    dense = r == SNAP_DENSE_M
+
+    def around(p, r):
         best: dict = {}
         for d, m in rails.around(p, r):
             o = rails.of[m]
-            if o not in best or d < best[o][0]:
-                best[o] = (d, m)
-        cands.append(sorted(best.values())[:5])
+            v = d + (150 if rails.w[o] > 1 else 0)
+            if o not in best or v < best[o][0]:
+                best[o] = (v, m)
+        return sorted(best.values())[:5]
+    cands = [around(p, r) for p in pts]
+    if not dense:
+        cands = [c or around(p, FAR_SNAP_M) for c, p in zip(cands, pts)]
+        # un arrêt de car ou une gare étrangère au milieu de la ligne : le train passe d'une vraie gare à la suivante
+        ok = [i for i, c in enumerate(cands) if c]
+        if len(ok) >= 2:
+            pts, cands = [pts[i] for i in ok], [cands[i] for i in ok]
     # le meilleur choix de rails pour l'ensemble des gares (Viterbi) : près des quais, et un chemin court entre elles
     cost: list[dict] = []
     back: list[dict] = []
@@ -301,7 +337,6 @@ def follow(rails: Rails, part: list, memo: dict) -> list[tuple[bool, list]]:
                 break
             m = m0
     out: list = []
-    dense = r == SNAP_DENSE_M
     j = 0  # avancement dans le tracé d'origine (tracé déjà fidèle)
     for i in range(1, len(pts)):
         a, b = pick[i - 1], pick[i]
@@ -336,13 +371,15 @@ def lay(feats: list[dict], parts: list[list], simplify=None) -> dict:
     """Pose toutes les lignes de train sur les rails (modifie les tracés). Chaque voie n'est dessinée qu'une fois par
     ligne. Renvoie le relevé."""
     rails = Rails(parts)
-    memo: dict = {}
-    stat = {"lignes": 0, "recalees": 0, "km_rails": 0.0, "km_restes": 0.0}
+    memo: dict = {}  # les recherches déjà faites (vidé ligne par ligne quand il grossit)
+    stat = {"lignes": 0, "recalees": 0, "km_rails": 0.0, "km_restes": 0.0, "km_enleves": 0.0}
     for f in feats:
         pr, g = f["properties"], f["geometry"]
         if pr.get("mode") != "train" or "IDFM" in str(pr.get("id")):
             continue  # Île-de-France : ses tracés officiels sont déjà justes (validés le 20/12)
         stat["lignes"] += 1
+        if len(memo) > 1500:
+            memo.clear()
         old = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
         seen: set = set()
         new: list = []
@@ -384,8 +421,18 @@ def lay(feats: list[dict], parts: list[list], simplify=None) -> dict:
         lines = [[rails.pts[m] for m in s] for s in new]
         stat["km_rails"] += sum(dist(a, b) for s in lines for a, b in zip(s, s[1:])) / 1000
         keep = []
-        for s in raws:  # un reste tout droit entre deux gares que les rails relient déjà par ailleurs : inutile
-            if len(s) == 2 and _linked(s, rails, seen):
+        for s in raws:  # un reste tout droit d'une gare à l'autre (l'étranger, un car) n'est plus dessiné ; un vrai tracé, si
+            if _median_step(s) > 200:
+                for a, b in zip(s, s[1:]):
+                    d = dist(a, b)
+                    if d <= SHORT_M and rails.around(a, SNAP_M) and rails.around(b, SNAP_M):
+                        k = (tuple(a), tuple(b)) if tuple(a) < tuple(b) else (tuple(b), tuple(a))
+                        if k not in seen:
+                            seen.add(k)
+                            keep.append([a, b])
+                            stat["km_restes"] += d / 1000
+                    else:
+                        stat["km_enleves"] += d / 1000
                 continue
             keep.append(s)
             stat["km_restes"] += sum(dist(a, b) for a, b in zip(s, s[1:])) / 1000
@@ -394,8 +441,7 @@ def lay(feats: list[dict], parts: list[list], simplify=None) -> dict:
             lines = [simplify([tuple(p) for p in s], 3.0) for s in lines]
         f["geometry"] = {"type": "MultiLineString", "coordinates": [[[round(p[0], 6), round(p[1], 6)] for p in s] for s in lines]}
         pr["rails"] = 1
-    stat["km_rails"], stat["km_restes"] = round(stat["km_rails"]), round(stat["km_restes"])
-    return stat
+    return {k: round(v) for k, v in stat.items()}
 
 
 def _trim(seq: list[int], rails: Rails) -> list[int]:
@@ -410,14 +456,11 @@ def _trim(seq: list[int], rails: Rails) -> list[int]:
     return out if L <= SPUR_M else seq
 
 
-def _linked(s, rails: Rails, seen: set) -> bool:
-    used = {m for e in seen for m in e} if len(seen) < 200000 else set()
-    return all(any(m in used for _, m in rails.around(p, SNAP_M)) for p in s)
-
-
-def drop_ghosts(stations: list[dict], parts: list[list], near_m: float = 700.0) -> list[dict]:
+def drop_ghosts(stations: list[dict], parts: list[list], near_m: float = 700.0, new: Iterable[str] = ()) -> list[dict]:
     """Les « gares » de cars de remplacement (« Écully Arrêt TCL Demi-Lune », « Lyon-Saint-Paul Quai de Bondy ») : une gare
-    à plus de 100 m des rails, à côté d'une autre gare de la même ligne qui, elle, y est : pas dessinée."""
+    à plus de 100 m des rails, à côté d'une autre gare de la même ligne qui, elle, y est : pas dessinée. `new` : les gares ajoutées par le fichier national ; à plus
+    de 500 m des rails, ce sont des arrêts de cars ou l'étranger : pas ajoutées."""
+    new = set(new)
     grid: dict = defaultdict(list)
     for p in parts:
         for a, b in zip(p, p[1:]):
@@ -430,7 +473,7 @@ def drop_ghosts(stations: list[dict], parts: list[list], near_m: float = 700.0) 
     def off(p):
         x, y = xy(p)
         cx, cy = int(x // 200), int(y // 200)
-        return min((math.hypot(x - a, y - b) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b in grid.get((cx + i, cy + j), ())), default=1e9)
+        return min((math.hypot(x - a, y - b) for i in range(-3, 4) for j in range(-3, 4) for a, b in grid.get((cx + i, cy + j), ())), default=1e9)
 
     items = []
     for f in stations:
@@ -450,6 +493,9 @@ def drop_ghosts(stations: list[dict], parts: list[list], near_m: float = 700.0) 
     ghosts = set()
     for f, p, ids, d in items:
         if d <= 100:
+            continue
+        if d > 500 and f["properties"].get("id") in new or "Gare Routière" in str(f["properties"].get("name")) and f["properties"].get("id") in new:
+            ghosts.add(id(f))
             continue
         x, y = xy(p)
         cx, cy = int(x // near_m), int(y // near_m)

@@ -220,6 +220,7 @@ _rail = [{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineSt
 _rfn = os.environ.get("RFN") or os.path.join(src, "osm", "rfn.geojson.gz")
 _sncf = os.environ.get("SNCF_GTFS") or os.path.join(src, "osm", "sncf.zip")
 _laid: list = []
+_added: set = set()
 if os.path.exists(_rfn):
     import rail as R
     _parts = R.load(_rfn)
@@ -234,10 +235,11 @@ if os.path.exists(_rfn):
         _rail += _all_fr
         _new_st = R.missing_stations(others, _st_fr)
         others += _new_st
+        _added = {x["properties"]["id"] for x in _new_st}
         print(f"{len(_new_st)} gares ajoutées sur {len(_st_fr)}")
     print(f"rails SNCF : {len(_parts)} morceaux de lignes en service ; relevé : {R.lay(_rail, _parts, L.simplify)}")
     n0 = len(others)
-    others = R.drop_ghosts(others, _parts)
+    others = R.drop_ghosts(others, _parts, new=_added)
     print(f"{n0 - len(others)} arrêts de cars de remplacement dessinés comme des gares retirés")
     _laid = [x for x in _rail if x["properties"].pop("rails", None)]
     _rail = [x for x in _rail if not any(x is y for y in _laid)]
@@ -271,6 +273,18 @@ print(f"{n_rail} sauts de trains recalés sur les voies")
 if _laid:  # les gares, reposées sur leur nouveau tracé
     _all = [{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": parts}} for pr, parts in lines.values()]
     L.snap_stations(_all + [x for x in others if (x.get("properties") or {}).get("kind") == "st" and (x["properties"].get("modes") or "") == "train"])
+    # une gare de train sans aucune ligne à moins de 400 m environ (un arrêt de car, l'étranger) n'est pas dessinée
+    _g = set()
+    for x in _all:
+        if x["properties"].get("mode") in ("train", "rer"):
+            for p in x["geometry"]["coordinates"]:
+                for a, b in zip(p, p[1:]):
+                    n = int(math.hypot((a[0] - b[0]) * 76000, (a[1] - b[1]) * 110540) // 150) + 1
+                    _g.update((int((a[0] + (b[0] - a[0]) * k / n) * 250), int((a[1] + (b[1] - a[1]) * k / n) * 250)) for k in range(n + 1))
+    n0 = len(others)
+    others = [x for x in others if (x.get("properties") or {}).get("kind") != "st" or x["properties"].get("modes") != "train"
+              or any((int(x["geometry"]["coordinates"][0] * 250) + i, int(x["geometry"]["coordinates"][1] * 250) + j) in _g for i in (-1, 0, 1) for j in (-1, 0, 1))]
+    print(f"{n0 - len(others)} gares sans aucune ligne retirées")
 
 with open(out, "w") as f:
     n_parts = 0
