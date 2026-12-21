@@ -2845,8 +2845,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                  "/reglages/batterie", "/reglages/beta", "/reglages/developpeur"]
         CHECK = """() => {
           const vis = (e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect();
-            return c.visibility === 'visible' && c.display !== 'none' && +c.opacity > 0.05 && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight; };
-          const leaves = [...document.querySelectorAll('div,span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(e) && !e.closest('#eink-preview'));
+            return c.visibility === 'visible' && c.display !== 'none' && +c.opacity > 0.05 && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight
+              && r.right > 0 && r.left < innerWidth; };  // les pages voisines de l'accueil, hors de l'écran, ne comptent pas
+          const leaves = [...document.querySelectorAll('div,span')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(e) && !e.closest('#eink-preview, [data-testid="eink-preview"]'));
           const cut = [], over = [];
           for (const e of leaves) {
             const c = getComputedStyle(e);
