@@ -1860,7 +1860,9 @@ async def gtfs_lookup(net: str):
 _GTFS: "OrderedDict[str, tuple[float, Any]]" = OrderedDict()
 # 10.0 : avec toute la France (plusieurs centaines de réseaux), on ne garde en mémoire que les horaires des réseaux
 # servis le plus récemment ; les autres sont relus depuis le disque (GTFS_DIR) à la demande
-GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 16)
+# V14 (PERF-02, 21/12 : Laval et La Brigue à 2,5 s à chaque fiche, relus du disque faute de place) : 40 réseaux gardés ;
+# les gros (Lyon, Marseille…) sont épinglés à part, les autres sont petits (quelques Mo chacun)
+GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 40)
 
 
 # V14 (lot 1, MAP-03, mesuré sur le serveur le 20/12) : la fiche d'une station de Toulouse ou de Bordeaux disait « en

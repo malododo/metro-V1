@@ -6,7 +6,7 @@ services:
       dockerfile: deploy/Dockerfile
     env_file: .env
     environment:
-      GTFS_KEEP: "4"                 # 4 réseaux d'horaires gardés en mémoire (16 avant)
+      GTFS_KEEP: "24"                # V14 (PERF-02, 21/12) : 24 réseaux (les 9 grandes villes et les trains, épinglés, comptent dedans ; 4 avant : Laval ou La Brigue relus du disque à chaque fiche, 2,5 s). Mémoire mesurée : 1,2 Go sur 3
       GTFS_CACHE_DIR: /cache/gtfs    # les fichiers d'horaires téléchargés restent sur le disque entre deux redémarrages
       WARM_MAP: "0"                  # V11 (1/12) : plus de préparation au démarrage, les cartes viennent de GitHub
       MAP_BUILD: "0"                 # V11 (1/12) : le serveur ne prépare plus aucune ville (mémoire) : build_maps.py le fait
