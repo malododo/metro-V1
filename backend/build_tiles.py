@@ -262,9 +262,9 @@ for k in [k for k, (pr, _) in lines.items() if pr.get("mode") == "train"]:
     del lines[k]
 for x in _rail + _laid:
     if "IDFM" not in str(x["properties"].get("id")):
+        x["properties"]["rank"] = _rank(x["properties"])
         if (x["properties"].get("color") or "").upper() == "#000000":  # les grandes lignes, publiées en noir : gris, discret
             x["properties"]["color"] = GL_GREY
-        x["properties"]["rank"] = _rank(x["properties"])
     lines[json.dumps(x["properties"], sort_keys=True, ensure_ascii=False)] = (x["properties"], [p for p in x["geometry"]["coordinates"] if len(p) >= 2 and p[0] != p[-1] or len(p) > 2])
 print(f"{n_rail} sauts de trains recalés sur les voies")
 

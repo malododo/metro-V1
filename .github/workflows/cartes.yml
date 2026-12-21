@@ -12,6 +12,10 @@ on:
         description: "Seulement les tuiles, à partir des tracés déjà prêts (branche « cartes ») : 3 minutes au lieu de 45"
         type: boolean
         default: false
+      essai:
+        description: "Essai : rangé dans la branche « cartes-essai », que le serveur ne lit pas"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/lines.py", "backend/tools/osm_overpass.py", ".github/workflows/cartes.yml"]
@@ -110,7 +114,8 @@ jobs:
           n=$(ls *.json.gz 2>/dev/null | wc -l)
           echo "$n fichiers" && cat LISEZ-MOI.txt
           [ "$n" -ge 10 ] || { echo "::error::Trop peu de cartes ($n) : rien n'est remplacé"; exit 1; }
-          git init -q && git checkout -q -b cartes
+          B=${{ inputs.essai && 'cartes-essai' || 'cartes' }}
+          git init -q && git checkout -q -b "$B"
           git -c user.name=bot -c user.email=bot@example.com add -A
           git -c user.name=bot -c user.email=bot@example.com commit -qm "Cartes préparées par GitHub"
-          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" cartes
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" "$B"
