@@ -12,5 +12,5 @@ appId: com.emergent.metroeink.cero7c
 - hideKeyboard
 - tapOn: { id: "account-go" }
 - extendedWaitUntil:
-    visible: { id: "dashboard-screen" }
+    visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
     timeout: 60000

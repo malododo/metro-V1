@@ -15,9 +15,9 @@ appId: com.emergent.metroeink.cero7c
     element: { id: "account-logout" }
     direction: DOWN
 - tapOn: { id: "account-logout" }
-- tapOn: "Se déconnecter"
+- tapOn: "Se déconnecter|Log out|Sign out"   # l'émulateur est en anglais
 - extendedWaitUntil:
-    visible: { id: "welcome-screen" }
+    visible: { id: "welcome-get-started-button" }
     timeout: 30000
 - takeScreenshot: parcours-2b-deconnecte
 - runFlow: _connexion.yaml

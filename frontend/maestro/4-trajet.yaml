@@ -3,7 +3,7 @@ appId: com.emergent.metroeink.cero7c
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: { id: "dashboard-screen" }
+    visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
     timeout: 60000
 - tapOn: { id: "home-tab-telephone" }
 - tapOn: { id: "phone-journey" }

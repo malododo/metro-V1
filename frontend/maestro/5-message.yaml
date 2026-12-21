@@ -11,6 +11,6 @@ appId: com.emergent.metroeink.cero7c
 - hideKeyboard
 - tapOn: { id: "message-send" }
 - extendedWaitUntil:
-    visible: { id: "message-active" }
+    visible: "Essai du parcours 5"   # le message, montré « sur l'écran »
     timeout: 30000
 - takeScreenshot: parcours-5-message

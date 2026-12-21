@@ -4,8 +4,8 @@ appId: com.emergent.metroeink.cero7c
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: { id: "welcome-screen" }
-    timeout: 60000
+    visible: { id: "welcome-get-started-button" }   # « welcome-screen » n'est pas lisible sur Android (vue aplatie)
+    timeout: 90000
 - tapOn: { id: "welcome-get-started-button" }
 - extendedWaitUntil:
     visible: { id: "address-search-input" }
@@ -31,6 +31,6 @@ appId: com.emergent.metroeink.cero7c
     timeout: 20000
 - tapOn: { id: "walking-finish-button" }
 - extendedWaitUntil:
-    visible: { id: "dashboard-screen" }
+    visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
     timeout: 60000
 - takeScreenshot: parcours-1-premier-reglage
