@@ -28,20 +28,21 @@ fi
 
 if [ "${1:-}" = "--mensuel" ]; then
   V=/opt/quai-veille; mkdir -p "$V"
-  MOIS=$(date +%Y-%m)
+  MOIS="$(date +%Y-%m) b"                              # « b » : le premier essai (21/12) s'était mal lancé, il est refait
   [ "$(cat "$V/restauration.mois" 2>/dev/null || true)" = "$MOIS" ] && exit 0
   F=$(latest)
   [ -n "$F" ] || exit 0                              # pas encore de sauvegarde : on verra demain
   echo "$MOIS" > "$V/restauration.mois"              # un seul essai par mois, même s'il rate (l'e-mail le dit)
-  OUT=$(bash "$0" --check 2>&1) && OK=true || OK=false
+  OUT=$(bash /opt/quai/deploy/db-backup.sh --check 2>&1 </dev/null) && OK=true || OK=false
   # « N écrans relus ; la base en a M » : bon si on relit au moins un écran, et presque autant que la vraie base
   read -r LUS BASE < <(echo "$OUT" | sed -nE 's/.* : ([0-9]+) écrans relus ; la base en a ([0-9]+)\..*/\1 \2/p' | tail -1) || true
   LUS=${LUS:-0}; BASE=${BASE:-0}
   if [ "$LUS" -lt 1 ] || [ $((LUS * 10)) -lt $((BASE * 8)) ]; then OK=false; fi
-  python3 - "$OK" "$LUS" "$BASE" "$(basename "$F")" "$(date +%s)" > "$V/restauration.json.new" <<'PY'
+  WHY=$([ "$OK" = true ] || echo "$OUT" | tail -3 | sed -E 's#mongodb(\+srv)?://[^ "]*#mongodb://•••#g' | cut -c1-300)
+  python3 - "$OK" "$LUS" "$BASE" "$(basename "$F")" "$(date +%s)" "$WHY" > "$V/restauration.json.new" <<'PY'
 import json, sys
-ok, lus, base, f, at = sys.argv[1:6]
-print(json.dumps({"ok": ok == "true", "ecrans": int(lus), "base": int(base), "fichier": f, "at": int(at)}))
+ok, lus, base, f, at, why = sys.argv[1:7]
+print(json.dumps({"ok": ok == "true", "ecrans": int(lus), "base": int(base), "fichier": f, "at": int(at), "pourquoi": why or None}))
 PY
   mv "$V/restauration.json.new" "$V/restauration.json"
   echo "$(date '+%F %H:%M') · $([ "$OK" = true ] && echo réussie || echo RATÉE) · $(basename "$F") · $LUS écrans relus, $BASE dans la base" | tee -a "$V/restaurations.log"
