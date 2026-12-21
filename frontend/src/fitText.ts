@@ -10,7 +10,7 @@ export function textWidth(s: string, size: number): number {
   return em * size;
 }
 // ce qui ne finit jamais un texte raccourci : un séparateur, un petit mot, un nombre sans son unité
-const DANGLING = /(\s+(de|du|des|d['’]|la|le|les|l['’]|et|à|au|aux|en|sur|dans|\d+))+$|[\s·,:;–—\-→]+$/i;
+const DANGLING = /((^|\s+)(de|du|des|d['’]|la|le|les|l['’]|et|à|au|aux|en|sur|dans|encore|\d+))+$|[\s·,:;–—\-→]+$/i;
 /** Le texte entier, sinon une forme courte prévue, sinon les premiers mots entiers qui tiennent. */
 export function fitText(full: string, width: number, size: number, short: string[] = []): string {
   if (!(width > 0)) return full;
@@ -22,5 +22,12 @@ export function fitText(full: string, width: number, size: number, short: string
     for (let p = ""; p !== s; ) (p = s), (s = s.replace(DANGLING, ""));
     if (s && textWidth(s, size) <= width) return s;
   }
-  return words[0] || full;
+  // un seul mot, trop long : il rétrécira encore (fitScale) ; un très long nom composé perd ses derniers morceaux
+  let one = short[short.length - 1] ?? (words[0].replace(DANGLING, "") ? words[0] : full);
+  while (one.includes("-") && textWidth(one, size * 0.75) > width) one = one.slice(0, one.lastIndexOf("-"));
+  return one;
+}
+/** Jusqu'où rétrécir pour qu'un mot seul, trop long, ne soit jamais coupé. */
+export function fitScale(s: string, width: number, size: number, min: number): number {
+  return width > 0 ? Math.max(0.5, Math.min(min, (width * 0.9) / textWidth(s, size))) : min;
 }

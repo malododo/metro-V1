@@ -80,7 +80,7 @@ export function PrimaryButton({
   const { colors } = useTheme();
   return (
     <PressableScale testID={testID} onPress={onPress} disabled={disabled || loading} style={[s.primary, (disabled || loading) && { opacity: 0.4 }]}>
-      {loading ? <ActivityIndicator color={colors.onBrandPrimary} /> : <Text style={s.primaryLabel}>{t(label)}</Text>}
+      {loading ? <ActivityIndicator color={colors.onBrandPrimary} /> : <Text style={s.primaryLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t(label)}</Text>}
     </PressableScale>
   );
 }

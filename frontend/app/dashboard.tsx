@@ -526,7 +526,7 @@ export default function Dashboard() {
       const go = pick(() => router.push("/reglages/anniversaires?from=home"));
       if (big && nextBday) return bigTile({ testID: "quick-birthday", icon: "cake", color: meta.tint, on: bdayIn === 0, bigText: true, title: nextBday.name, sub: t(tileWhen(bdayIn ?? 0)), onPress: go, onLongPress: lp });
       // V14 (UX-09, maquette 17) : en titre, le prénom du prochain anniversaire ; dessous, quand
-      return <ShortcutTile testID="quick-birthday" icon="cake" label={nextBday ? nextBday.name : "Anniversaire"} state={nextBday ? tileWhen(bdayIn ?? 0) : "Ajouter"} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
+      return <ShortcutTile testID="quick-birthday" icon="cake" label={nextBday ? nextBday.name : "Anniversaire"} state={nextBday ? tileWhen(bdayIn ?? 0) : "Ajouter"} short={nextBday && bdayIn != null && bdayIn > 1 && bdayIn < 31 ? [`${bdayIn} jours`] : undefined} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
     }
     if (k === "weather") {
       const go = pick(() => setWxSheet(true));
@@ -787,8 +787,8 @@ export default function Dashboard() {
           <View style={[s.card, { backgroundColor: ink.night }]} testID="moment-night">
             <Lucide name="moon-star" size={21} color={ink.white} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle} numberOfLines={2}>{nightBand.title}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{nightBand.sub}</Text>
+              <Text style={s.cardTitle}>{nightBand.title}</Text>
+              <Text style={s.cardSub}>{nightBand.sub}</Text>
             </View>
             <PressableScale testID="moment-night-action" onPress={nightBand.go} style={[s.cardBtn, nightBusy && { opacity: 0.5 }]} hitSlop={6}>
               <Lucide name={nightBand.icon as any} size={15} color={ink.night} />

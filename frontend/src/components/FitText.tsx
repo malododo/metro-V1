@@ -6,19 +6,23 @@ import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
 
 import { textScale } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
-import { fitText } from "@/src/fitText";
+import { fitScale, fitText } from "@/src/fitText";
 import { t } from "@/src/i18n";
+import { fonts } from "@/src/theme";
 
 export function FitText({ text, short, style, min = 0.8, fixed, testID }: { text: string; short?: string[]; style: StyleProp<TextStyle>; min?: number; fixed?: boolean; testID?: string }) {
   const [w, setW] = useState(0);
-  const size = (StyleSheet.flatten(style)?.fontSize ?? 15) * textScale();
+  const f = StyleSheet.flatten(style);
+  const heavy = f?.fontFamily === fonts.bold || f?.fontFamily === fonts.semibold ? 1.08 : 1; // le gras est plus large
+  const size = (f?.fontSize ?? 15) * textScale() * heavy;
+  const shown = fitText(t(text), w, size * min, short?.map((x) => t(x)));
   return (
     <Text
       testID={testID}
       allowFontScaling={fixed ? false : undefined}
       numberOfLines={1}
       adjustsFontSizeToFit
-      minimumFontScale={min}
+      minimumFontScale={fitScale(shown, w, size, min)}
       accessibilityLabel={t(text)}
       onLayout={(e) => {
         const n = Math.round(e.nativeEvent.layout.width);
@@ -26,7 +30,7 @@ export function FitText({ text, short, style, min = 0.8, fixed, testID }: { text
       }}
       style={style}
     >
-      {fitText(t(text), w, size * min, short?.map((x) => t(x)))}
+      {shown}
     </Text>
   );
 }

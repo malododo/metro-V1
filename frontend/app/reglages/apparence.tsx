@@ -96,8 +96,8 @@ function ThemeTile({ dark, on, onPress }: { dark: boolean; on: boolean; onPress:
 const useStyles = makeStyles((c) => ({
   tiles: { flexDirection: "row", justifyContent: "center", gap: 22, paddingTop: 22, paddingBottom: 18 },
   tileCell: { alignItems: "center" },
-  ringOut: { borderRadius: radii.round, borderWidth: 2.5, padding: 0 },
-  ringIn: { borderRadius: radii.card, borderWidth: 3.5 },
+  ringOut: { borderRadius: radii.card + 6, borderWidth: 2.5, padding: 0 },
+  ringIn: { borderRadius: radii.card + 3.5, borderWidth: 3.5 },
   // la même marge des quatre côtés (12) ; les deux cadres remplissent la vignette, leurs coins suivent les siens (24 − 12)
   tile: { width: 140, height: 126, borderRadius: radii.card, padding: 12, gap: 8 },
   mini: { flex: 1, borderRadius: radii.chip, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", gap: 7 },

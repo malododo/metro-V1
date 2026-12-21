@@ -1,6 +1,6 @@
 // V14 (UX-09) : les textes des tuiles ne sont jamais coupés au milieu d'un mot. node --experimental-strip-types scripts/test-fit.mjs
 import assert from "node:assert";
-import { fitText, textWidth } from "../src/fitText.ts";
+import { fitScale, fitText, textWidth } from "../src/fitText.ts";
 
 const SIZE = 15 * 0.8; // la plus petite taille permise avant de raccourcir
 const TILE = (360 - 32 - 10) / 2 - 13 - 10 - 38 - 11; // une petite tuile sur un téléphone de 360 points
@@ -9,11 +9,14 @@ for (const w of [TILE, 60, 90, 200])
   for (const x of texts) {
     const y = fitText(x, w, SIZE);
     assert(x.startsWith(y) && !y.includes("…"), `${x} → ${y}`);
-    assert(y === x || /[\s·]/.test(x[y.length]), `coupé dans un mot : ${x} → ${y}`);
+    assert(y === x || /[\s·-]/.test(x[y.length]), `coupé dans un mot : ${x} → ${y}`);
     assert(y === x || !/( de| la| \d+|·)$/.test(y), `fin bancale : ${x} → ${y}`);
-    assert(textWidth(y, SIZE) <= w || !/\s/.test(y), `trop long : ${y}`);
+    const k = fitScale(y, w, 15, 0.8); // la taille où il finit vraiment
+    assert(textWidth(y, 15 * k) <= w + 0.5, `trop long : ${y} (${w})`);
   }
 assert.equal(fitText("Dans 9 jours", TILE, SIZE), "Dans 9 jours");
+assert.equal(fitText("Dans 9 jours", 52, SIZE, ["9 jours"]), "9 jours");
+assert.equal(fitText("Jean-Christophe", 84, SIZE), "Jean-Christophe");
 assert.equal(fitText("7:30 · demain", 45, SIZE), "7:30");
 assert.equal(fitText("Encore 42 min", 45, SIZE, ["42 min"]), "42 min");
 

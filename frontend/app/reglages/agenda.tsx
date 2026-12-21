@@ -93,7 +93,7 @@ export default function Agenda() {
       <View style={s.minis}>
         <Pressable testID="agenda-next-event" onPress={() => router.push("/reglages/agendas" as any)} style={[s.mini, { backgroundColor: g.card }]}>
           <Lucide name="calendar-days" size={18} color={TINT.pink} />
-          <Text style={s.miniTitle} numberOfLines={1}>{ev ? ev.title : t(agenda?.linked ? "Rien de prévu" : "Relier l’agenda")}</Text>
+          <Text style={s.miniTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{ev ? ev.title : t(agenda?.linked ? "Rien de prévu" : "Relier l’agenda")}</Text>
           <Text style={s.miniSub} numberOfLines={1}>{ev ? (ev.allDay ? `${inDays(evDay)} · ${t("Toute la journée")}` : `${inDays(evDay)} · ${hm(ev.start)}`) : t(agenda?.linked ? "Cette semaine" : "Vos rendez-vous")}</Text>
         </Pressable>
         <Pressable testID="agenda-tasks" onPress={() => router.push("/reglages/taches" as any)} style={[s.mini, { backgroundColor: g.card }]}>
