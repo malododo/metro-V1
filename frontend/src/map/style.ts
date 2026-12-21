@@ -46,7 +46,7 @@ const ESRI = (dark: boolean, part: "Base" | "Reference") =>
   `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark ? "Dark" : "Light"}_Gray_${part}/MapServer/tile/{z}/{y}/{x}`;
 
 export const ATTRIBUTION: Record<"vector" | "satellite" | "raster", string> = {
-  vector: "© OpenStreetMap · OpenMapTiles · OpenFreeMap",
+  vector: "© OpenStreetMap · OpenMapTiles · OpenFreeMap · SNCF Réseau",
   satellite: "© IGN · © OpenStreetMap · OpenFreeMap",
   raster: "© Esri, HERE, Garmin, OpenStreetMap",
 };

@@ -68,6 +68,25 @@ jobs:
           python build_maps.py "$RUNNER_TEMP/cartes" 2>&1 | tee "$RUNNER_TEMP/build.log"
           echo "::notice::$(grep -c "voies d'OpenStreetMap" "$RUNNER_TEMP/build.log" || true) réseaux passés par OpenStreetMap"
           grep "voies d'OpenStreetMap" "$RUNNER_TEMP/build.log" || true
+      # V14 (CARTE-04, 21/12) : les vrais rails de toute la France (SNCF Réseau, licence ODbL, 9 Mo) et les horaires de la
+      # SNCF (5 Mo, pour savoir quelles gares chaque ligne relie). Gardés dans la branche : si un site ne répond pas, ceux
+      # de la fois d'avant servent. Sans eux, les tracés se font comme avant (backend/build_tiles.py).
+      - name: Les rails de la SNCF
+        continue-on-error: true
+        run: |
+          D="$RUNNER_TEMP/cartes/osm"; mkdir -p "$D"
+          git fetch -q origin +refs/heads/cartes:refs/remotes/origin/cartes 2>/dev/null || true
+          for f in rfn.geojson.gz sncf.zip; do [ -s "$D/$f" ] || git show "origin/cartes:osm/$f" > "$D/$f" 2>/dev/null || rm -f "$D/$f"; done
+          T="$RUNNER_TEMP/rfn.geojson"
+          for u in "https://www.data.gouv.fr/api/1/datasets/r/93aa5f9f-07c7-4c01-a201-1b7e4e03f075" \
+                   "https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/formes-des-lignes-du-rfn/exports/geojson"; do
+            curl -fsSL --max-time 180 --retry 2 "$u" -o "$T" && python -I -c "import json,sys;d=json.load(open(sys.argv[1]));n=len(d['features']);print(n,'lignes ;',d['features'][0]['properties']);assert n>500" "$T" && { gzip -c "$T" > "$D/rfn.geojson.gz"; break; } || echo "::warning::rails : $u ne répond pas"
+          done
+          Z="$RUNNER_TEMP/sncf.zip"
+          for u in "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip" "https://transport.data.gouv.fr/resources/83582/download"; do
+            curl -fsSL --max-time 180 --retry 2 "$u" -o "$Z" && unzip -tq "$Z" stops.txt trips.txt stop_times.txt routes.txt && { cp "$Z" "$D/sncf.zip"; break; } || echo "::warning::SNCF : $u ne répond pas"
+          done
+          ls -la "$D"
       # V12 (1/12) : les mêmes lignes et stations en tuiles vectorielles (net.mbtiles, couche « net », zooms 6 à 14),
       # que le moteur de carte du téléphone dessine lui-même pendant le geste
       - name: Les tuiles de la carte

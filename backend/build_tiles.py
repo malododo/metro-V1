@@ -215,14 +215,62 @@ others = kept
 # carte suit la voie qu'une autre carte connaît)
 _rail = [{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": parts}}
          for pr, parts in lines.values() if pr.get("mode") == "train"]
+# V14 (CARTE-04) : d'abord les vrais rails (dessin officiel de SNCF Réseau, rangé par le workflow dans osm/rfn.geojson.gz) ;
+# les moyens d'avant ne servent plus que là où il n'y a pas de rails SNCF
+_rfn = os.environ.get("RFN") or os.path.join(src, "osm", "rfn.geojson.gz")
+_sncf = os.environ.get("SNCF_GTFS") or os.path.join(src, "osm", "sncf.zip")
+_laid: list = []
+if os.path.exists(_rfn):
+    import rail as R
+    _parts = R.load(_rfn)
+    if os.path.exists(_sncf):
+        # toutes les lignes SNCF du pays, pas seulement celles des 32 villes ; une ligne déjà venue d'une carte de ville
+        # (même identifiant SNCF) est remplacée par celle-ci, entière
+        _all_fr, _st_fr = R.national(_sncf, "fr81f6adfdf7")
+        _keys = {line_key(x["properties"]) for x in _all_fr}
+        n0 = len(_rail)
+        _rail = [x for x in _rail if line_key(x["properties"]) not in _keys]
+        print(f"{len(_all_fr)} lignes SNCF dans tout le pays ({n0 - len(_rail)} venues des villes remplacées)")
+        _rail += _all_fr
+        _new_st = R.missing_stations(others, _st_fr)
+        others += _new_st
+        print(f"{len(_new_st)} gares ajoutées sur {len(_st_fr)}")
+    print(f"rails SNCF : {len(_parts)} morceaux de lignes en service ; relevé : {R.lay(_rail, _parts, L.simplify)}")
+    n0 = len(others)
+    others = R.drop_ghosts(others, _parts)
+    print(f"{n0 - len(others)} arrêts de cars de remplacement dessinés comme des gares retirés")
+    _laid = [x for x in _rail if x["properties"].pop("rails", None)]
+    _rail = [x for x in _rail if not any(x is y for y in _laid)]
 n_rail = L.rail_match(_rail)
 n_snap = L.rail_snap_sparse(_rail)
 print(f"{n_snap} points de trains sans voie posés sur la voie voisine")
 n_par = L.rail_drop_parallel(_rail)
 print(f"{n_par} morceaux de trains en double sur le même couloir retirés")
-for x in _rail:
+# une même voie porte plusieurs trains : toujours la même couleur dessus (les TER et leurs couleurs au-dessus des grandes
+# lignes grises ou noires, puis un ordre fixe), sinon le trait change de couleur au milieu d'une ligne
+_COLORS = sorted({(x["properties"].get("color") or "").upper() for x in _rail + _laid})
+
+
+def _rank(pr: dict) -> float:
+    c = (pr.get("color") or "").upper()
+    h = c.lstrip("#")
+    v = [int(h[i:i + 2], 16) for i in (0, 2, 4)] if len(h) == 6 else [0, 0, 0]
+    return round((0.1 if max(v) - min(v) < 24 else 0.5) + 0.4 * _COLORS.index(c) / max(1, len(_COLORS)), 3)
+
+
+for k in [k for k, (pr, _) in lines.items() if pr.get("mode") == "train"]:
+    del lines[k]
+for x in _rail + _laid:
+    if "IDFM" not in str(x["properties"].get("id")):
+        if (x["properties"].get("color") or "").upper() == "#000000":  # les grandes lignes, publiées en noir : gris, discret
+            x["properties"]["color"] = GL_GREY
+        x["properties"]["rank"] = _rank(x["properties"])
     lines[json.dumps(x["properties"], sort_keys=True, ensure_ascii=False)] = (x["properties"], [p for p in x["geometry"]["coordinates"] if len(p) >= 2 and p[0] != p[-1] or len(p) > 2])
 print(f"{n_rail} sauts de trains recalés sur les voies")
+
+if _laid:  # les gares, reposées sur leur nouveau tracé
+    _all = [{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": parts}} for pr, parts in lines.values()]
+    L.snap_stations(_all + [x for x in others if (x.get("properties") or {}).get("kind") == "st" and (x["properties"].get("modes") or "") == "train"])
 
 with open(out, "w") as f:
     n_parts = 0
