@@ -1,0 +1,105 @@
+# État du serveur netcup — 2026-12-21 22:07 UTC
+
+## Machine
+ 23:07:34 up 22 days,  7:12,  0 users,  load average: 1.17, 1.20, 0.64
+processeurs : 2
+
+## Mémoire (Mo)
+               total        used        free      shared  buff/cache   available
+Mem:            3921        1832         232          38        2161        2089
+Swap:           4095          81        4014
+
+## Disque
+total 78G, utilisé 35G, libre 40G (47%)
+
+## Conteneurs (3 relevés, 10 s d'écart)
+deploy-api-1	6.05%	1.045GiB / 3GiB	34.84%
+deploy-mongo-1	0.71%	195MiB / 700MiB	27.86%
+deploy-caddy-1	0.19%	38.05MiB / 3.83GiB	0.97%
+
+deploy-api-1	8.94%	1.045GiB / 3GiB	34.85%
+deploy-mongo-1	0.78%	195MiB / 700MiB	27.86%
+deploy-caddy-1	0.22%	38.05MiB / 3.83GiB	0.97%
+
+deploy-api-1	24.05%	1.045GiB / 3GiB	34.85%
+deploy-mongo-1	2.00%	195MiB / 700MiB	27.86%
+deploy-caddy-1	1.67%	38.06MiB / 3.83GiB	0.97%
+
+## Images, volumes, cache Docker
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          5         3         1.962GB   341.1MB (17%)
+Containers      3         3         307.2kB   0B (0%)
+Local Volumes   5         5         1.938GB   0B (0%)
+Build Cache     151       0         1.397GB   1.063GB
+
+## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)
+{
+ "uptime_h": 0.1,
+ "live": true,
+ "usage": {
+  "passages": 1340,
+  "navitia": 915,
+  "trafic": 235,
+  "global": 17
+ },
+ "quota": {
+  "passages": 900000,
+  "navitia": 18000,
+  "trafic": 27000,
+  "global": 900
+ },
+ "usage_by_function": {
+  "prim_departures": 45,
+  "prim_station_lines": 39,
+  "idf_stop_for_line": 25,
+  "_line_alerts": 13,
+  "prim_nearby": 7,
+  "journey": 3,
+  "_rames_fetch": 1
+ },
+ "gtfs_refused": {}
+}
+
+## Sécurité · ports ouverts (en écoute)
+0.0.0.0:22
+0.0.0.0:443
+0.0.0.0:80
+[::]:22
+[::]:443
+[::]:80
+
+## Sécurité · ports publiés par Docker
+deploy-api-1  8000/tcp
+deploy-mongo-1  27017/tcp
+deploy-caddy-1  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+
+## Sécurité · SSH
+PasswordAuthentication yes
+PermitRootLogin yes
+(réglages SSH illisibles)
+
+## Sécurité · services
+ssh : active
+unattended-upgrades : active
+fail2ban : active
+nftables : inactive
+ufw : active
+
+## Sécurité · pare-feu
+règles qui bloquent : 0
+
+## Sécurité · mises à jour Debian en attente
+paquets : 29
+dont sécurité : 23
+
+## Sécurité · droits du fichier de secrets (.env)
+600 root:root
+
+## Sécurité · sauvegardes de la base
+(aucune tâche de sauvegarde trouvée)
+deploy_mongo
+
+## Sécurité · HTTPS (en-têtes et certificat)
+server: Caddy
+server: uvicorn
+notAfter=Feb 22 18:33:12 2027 GMT
