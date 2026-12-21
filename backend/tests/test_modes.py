@@ -109,12 +109,12 @@ def test_gtfs_memory_keeps_only_recent_networks():
 def test_api_routes_lead_to_their_own_function():
     """V10 : une fonction glissée entre « @api_router.get(…) » et la sienne prend sa place (la liste des stations
     proches a répondu « false » un moment). Chaque adresse de l'API mène à une fonction qui n'est pas un simple test."""
-    routes = {r.path: r.endpoint.__name__ for r in S.app.routes if getattr(r, "path", "").startswith("/api/")}
+    routes = {r.path: r.endpoint.__name__ for r in S.api_router.routes if getattr(r, "path", "").startswith("/api/")}
     assert routes["/api/stations/nearby"] == "stations_nearby"
     assert routes["/api/lines/trains"] == "line_trains"
     assert routes["/api/lines/timetable"] == "line_timetable"
     import inspect
-    for r in S.app.routes:
+    for r in S.api_router.routes:  # (V14, ARCH-04 : FastAPI récent range les routes incluses autrement dans app.routes)
         ep = getattr(r, "endpoint", None)
         if ep and getattr(r, "path", "").startswith("/api/"):
             assert inspect.signature(ep).return_annotation is not bool, f"{r.path} → {ep.__name__}"

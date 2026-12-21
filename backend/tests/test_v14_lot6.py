@@ -91,8 +91,11 @@ def test_horaires_theoriques_quand_le_quota_est_epuise(monkeypatch):
 def test_comptes_memes_adresses():
     import comptes_routes
     assert S.delete_account is comptes_routes.delete_account
-    paths = {getattr(r, "path", None) or r[1] for r in S.app.routes}
-    assert {"/api/account", "/api/account/signup", "/api/account/login", "/api/devices/{device_id}/share"} <= paths
+    own = {getattr(r, "path", None) or r[1] for r in comptes_routes.router.routes}
+    assert {"/account", "/account/signup", "/account/login", "/devices/{device_id}/share"} <= own
+    if hasattr(S.app, "openapi"):  # les adresses vues de l'extérieur (le même contrôle avec un FastAPI ancien ou récent)
+        paths = set(S.app.openapi()["paths"])
+        assert {"/api/account", "/api/account/signup", "/api/account/login", "/api/devices/{device_id}/share"} <= paths
 
 
 def test_un_nouvel_arret_ne_relit_pas_tout(monkeypatch, tmp_path):
