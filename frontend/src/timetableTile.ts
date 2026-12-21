@@ -14,6 +14,17 @@ export type TimetableTile =
   | { kind: "station"; name: string; rows: { line: Line; destination: string; minutes: number[] }[]; loading: boolean; failed: boolean }
   | { kind: "none" };
 
+/** V14 (21/12) : le serveur range une grande gare en deux parties (grandes lignes, puis RER) ; la tuile, petite, garde
+ * simplement les trains les plus proches d'abord (minuit passé, 00:10 vient après 23:50). */
+export function soonest(rows: GareRow[], now = new Date()) {
+  const base = now.getHours() * 60 + now.getMinutes();
+  const at = (r: GareRow) => {
+    const [h, m] = r.time.split(":").map(Number);
+    return (h * 60 + m - base + 1560) % 1440;
+  };
+  return [...rows].sort((a, b) => at(a) - at(b));
+}
+
 export function useTimetableTile(device: Device | null | undefined, enabled: boolean) {
   const my = useMyStations();
   const [chosen] = useTileGare();
@@ -26,7 +37,7 @@ export function useTimetableTile(device: Device | null | undefined, enabled: boo
   const gb = useGareBoard(gare?.name, { at: gare, enabled: enabled && !!gare });
   const sn = useStopNext(station, enabled && !gare && !!station);
   let data: TimetableTile = { kind: "none" };
-  if (gare) data = { kind: "gare", name: gare.name, rows: gb.rows, loading: gb.loading, failed: !!gb.why && !gb.rows.length };
+  if (gare) data = { kind: "gare", name: gare.name, rows: soonest(gb.rows), loading: gb.loading, failed: !!gb.why && !gb.rows.length };
   else if (station) {
     // les passages de toutes les lignes, le plus proche d'abord
     const rows: { line: Line; destination: string; minutes: number[] }[] = (sn.data?.lines ?? []).flatMap((l) =>

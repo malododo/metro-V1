@@ -18,7 +18,7 @@ import { Text } from "@/src/components/TText";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { addMinutes, Board, sortLines, TrainFilter, trainLine, useGareBoard } from "@/src/trains";
+import { addMinutes, Board, GareRow, sortLines, TrainFilter, trainLine, useGareBoard } from "@/src/trains";
 
 type StationParam = { id: string; name: string; lat?: number; lon?: number; lines?: Line[] };
 // les colonnes : la même largeur pour les titres et pour chaque train (sinon rien ne tombe pile sous son titre)
@@ -30,6 +30,12 @@ const FILTERS: { value: TrainFilter; label: string }[] = [
   { value: "rer", label: "RER et Transilien" },
   { value: "grandes", label: "TER et grandes lignes" },
 ];
+
+/** Les parties du tableau : grandes lignes puis RER quand le serveur les a séparées, sinon un seul tableau. */
+function boardParts(rows: GareRow[]) {
+  if (!rows.some((r) => r.group)) return [{ gk: "", list: rows }];
+  return (["gl", "local"] as const).map((gk) => ({ gk, list: rows.filter((r) => r.group === gk) })).filter((x) => x.list.length);
+}
 
 export default function GarePage() {
   const { id: idParam, name, board: b0, station: stParam } = useLocalSearchParams<{ id?: string; name?: string; board?: Board; station?: string }>();
@@ -127,8 +133,16 @@ export default function GarePage() {
         </View>
       ) : null}
       {rows.length ? (
-        <View style={[s.card, { backgroundColor: g.card }]} testID="gare-rows">
-          {rows.map((r, i) => {
+        // V14 (TRAIN-02, 21/12) : quand la gare a des grandes lignes et des RER, deux tableaux, chacun sous son titre
+        boardParts(rows).map(({ gk, list }) => (
+          <React.Fragment key={gk || "all"}>
+            {gk ? (
+              <Text style={[s.group, { marginTop: gk === "gl" ? 6 : 22 }]} testID={`gare-group-${gk}`}>
+                {t(gk === "gl" ? "Grandes lignes et TER" : "RER et Transilien")}
+              </Text>
+            ) : null}
+        <View style={[s.card, { backgroundColor: g.card }]} testID={gk ? `gare-rows-${gk}` : "gare-rows"}>
+          {list.map((r, i) => {
             const late = !r.cancelled && r.delay > 0;
             const state = r.cancelled ? t("Supprimé") : late ? `+${r.delay} min · ${addMinutes(r.time, r.delay)}` : t("À l’heure");
             const tone = r.cancelled ? colors.error : late ? orange : green;
@@ -163,6 +177,8 @@ export default function GarePage() {
             );
           })}
         </View>
+          </React.Fragment>
+        ))
       ) : gb.data && !gb.loading ? (
         <Text style={s.foot}>{t(arr ? "Aucune arrivée dans les trois prochaines heures." : "Aucun départ dans les trois prochaines heures.")}</Text>
       ) : null}

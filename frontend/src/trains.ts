@@ -9,7 +9,7 @@ import { api, Line } from "@/src/api";
 
 export type Board = "departs" | "arrivees";
 export type TrainFilter = "tous" | "grandes" | "rer";
-export type GareRow = { time: string; type: string; number: string; dest: string; platform: string; hint?: string; delay: number; cancelled: boolean };
+export type GareRow = { time: string; type: string; number: string; dest: string; platform: string; hint?: string; delay: number; cancelled: boolean; group?: "gl" | "local" };
 export type GareBoard = { id: string; board: Board; rows: GareRow[]; demo: boolean; source: string; updated: string };
 
 // ---- la gare par son nom

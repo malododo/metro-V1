@@ -2609,6 +2609,54 @@ def pick_trains(rows: List[dict], trains: str) -> List[dict]:
     return rows
 
 
+def group_trains(rows: List[dict], trains: str) -> List[dict]:
+    """V14 (TRAIN-02, 21/12, capture de Malo à Paris Gare de Lyon : seulement des RER, ils remplissaient les 8 places et
+    aucun TGV n'apparaissait) : deux parties, les grandes lignes et TER d'abord, puis les RER et Transilien, six de chaque
+    au plus ; une gare qui n'a qu'une sorte de trains, ou un filtre choisi, garde un seul tableau de 8 trains."""
+    rows = [{k: v for k, v in r.items() if k != "group"} for r in rows]
+    if trains == "tous":
+        gl, lo = pick_trains(rows, "grandes")[:6], pick_trains(rows, "rer")[:6]
+        if gl and lo:
+            return [{**r, "group": "gl"} for r in gl] + [{**r, "group": "local"} for r in lo]
+    return pick_trains(rows, trains)[:8]
+
+
+def merge_boards(boards: List[List[dict]], now: datetime, trains: str) -> List[dict]:
+    """Les tableaux de deux parties d'une même gare (Paris Gare de Lyon : la gare des grandes lignes 87686006 et celle
+    du RER 87686030), mêlés par heure, sans doublon ; minuit passé, 00:10 vient après 23:50."""
+    base = now.hour * 60 + now.minute
+
+    def at(r: dict) -> int:
+        h, m = (int(x) for x in r["time"].split(":"))
+        return (h * 60 + m - base + 120) % 1440
+
+    seen, out = set(), []
+    for r in sorted((r for b in boards for r in b), key=at):
+        k = (r["time"], r.get("number"), r["dest"])
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return group_trains(out, trains)
+
+
+async def gare_twins(gid: str) -> List[str]:
+    """V14 (21/12) : les autres codes de la même gare — même nom, à moins de 800 m (la gare souterraine du RER)."""
+    if not gid.startswith("sncf:"):
+        return []
+    try:
+        import garelist
+        allg = await garelist_rows()
+        me = next((g for g in allg if g["uic"] == gid[5:]), None)
+        if not me:
+            return []
+        name = garelist._plain(me["name"])
+        return [f"sncf:{g['uic']}" for g in allg if g["uic"] != me["uic"] and garelist._plain(g["name"]) == name
+                and garelist._dist(me["lat"], me["lon"], g["lat"], g["lon"]) < 800][:2]
+    except Exception as e:  # noqa: BLE001
+        logger.warning("gare_twins %s : %s", gid, e)
+        return []
+
+
 async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str = "tous") -> tuple[List[dict], bool]:
     """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé).
     V11 (D17) : board="arrivees" — les 8 prochains trains à l'arrivée, la gare d'origine à la place de la destination.
@@ -2657,9 +2705,8 @@ async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str
     except Exception as e:  # noqa: BLE001
         logger.warning("gare %s failed: %s", gid, e)
         return pick_trains(demo_gare_rows(gid, now, arr), trains), True
-    if not gid.startswith("ch:"):
-        rows = pick_trains(rows, trains)
-    rows = [{**{k: v for k, v in r.items() if k != "local"}, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
+    rows = group_trains(rows, trains) if not gid.startswith("ch:") else rows[:8]
+    rows = [{**{k: v for k, v in r.items() if k != "local"}, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:12]]
     cache_set(key, rows, 60)
     return rows, False
 
@@ -2778,7 +2825,13 @@ async def gare_board(id: str = Query(..., max_length=40), board: Literal["depart
     if not re.fullmatch(r"(sncf:\d{8}|ch:\d{5,9})", id):
         raise HTTPException(status_code=400, detail="gare inconnue")
     now = datetime.now(PARIS)
-    rows, demo = await gare_rows(id, now, board, trains)
+    twins = await gare_twins(id)
+    if twins:
+        got = await asyncio.gather(*(gare_rows(g, now, board, trains) for g in [id, *twins]))
+        live = [r for r, d in got if not d]
+        rows, demo = (merge_boards(live, now, trains), False) if live else got[0]
+    else:
+        rows, demo = await gare_rows(id, now, board, trains)
     return {"id": id, "board": board, "trains": trains, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
             "updated": now.strftime("%H:%M")}
 
