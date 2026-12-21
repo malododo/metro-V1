@@ -6,7 +6,7 @@ import { GestureResponderEvent, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { haversine } from "@/src/geo";
-import { PACE_LABEL, Pace, updateDevice, walkMinutes } from "@/src/api";
+import { PACE_LABEL, Pace, updateDevice, useDevice, walkMinutes } from "@/src/api";
 import { PressableScale, PrimaryButton, Segmented, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -22,6 +22,9 @@ export default function WalkingStep() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trackW, setTrackW] = useState(0);
+  // V14 (choix 1A) : à la toute première mise en route, un code PIN est proposé avant l'accueil
+  const dev = useDevice().data;
+  const [offerPin] = useState(() => draft.profileKey === "home" && !!dev && !dev.pin_set && !dev.profiles.home?.station);
 
   const station = draft.station;
   const addr = draft.address;
@@ -60,6 +63,10 @@ export default function WalkingStep() {
       });
       await updateDevice({ active_profile: draft.profileKey });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      if (offerPin) {
+        router.replace("/setup/code" as any);
+        return;
+      }
       if (router.canDismiss()) router.dismissAll();
       router.replace("/dashboard");
     } catch {

@@ -31,6 +31,11 @@ appId: com.emergent.metroeink.cero7c
     visible: { id: "walking-finish-button" }
     timeout: 20000
 - tapOn: { id: "walking-finish-button" }
+# V14 (choix 1A) : le code PIN proposé à la fin de la mise en route
+- extendedWaitUntil:
+    visible: { id: "code-later" }
+    timeout: 30000
+- tapOn: { id: "code-later" }
 - extendedWaitUntil:
     visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
     timeout: 60000

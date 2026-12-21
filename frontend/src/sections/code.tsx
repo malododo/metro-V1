@@ -3,10 +3,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { ensureDeviceId, getPin, setPin, updateDevice, useDevice } from "@/src/api";
+import { ensureDeviceId, getPin, useDevice } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { PinPad } from "@/src/components/PinPad";
 import { Sheet } from "@/src/components/Sheet";
+import { savePin } from "@/src/pinSave";
 
 type Step = null | { first?: string; remove?: boolean };
 
@@ -18,20 +19,14 @@ export default function PinSettings() {
   const [done, setDone] = useState<string | null>(null);
 
   const apply = async (code: string) => {
-    const id = await ensureDeviceId();
-    const before = await getPin(id);
-    try {
-      await updateDevice({ new_pin: code });
-      await setPin(id, code);
-      await refetch();
-      setStep(null);
-      setDone(code ? "Code activé" : "Code retiré");
-      return true;
-    } catch {
-      await setPin(id, before);
+    if (!(await savePin(code))) {
       setErr("Enregistrement impossible");
       return false;
     }
+    await refetch();
+    setStep(null);
+    setDone(code ? "Code activé" : "Code retiré");
+    return true;
   };
 
   const onCode = async (code: string) => {
