@@ -5591,7 +5591,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
 def search_rank(q: str, name: str, dist: Optional[int], heavy: bool = False) -> tuple:
     """Le classement d'une station trouvée : d'abord ce qui est dans la région (moins de 60 km) ; puis ce dont le nom
     répond à la recherche ; V14 (QA-03, 21/12 : « Hôtel de Ville » depuis Lyon donnait Saint-Étienne, à 50 km, avant
-    la station du métro A et C) : parmi eux, ce qui est dans la ville (moins de 15 km) ; puis le nom le plus proche de la
+    la station du métro A et C) : parmi eux, ce qui est dans l'agglomération (moins de 40 km) ; puis le nom le plus proche de la
     recherche (le même, qui commence pareil, dont chaque mot commence par un mot cherché) ; à nom égal, une station de
     métro, tram ou train avant un arrêt de bus (« St Lazare » : la gare avant l'arrêt du 29) ; puis la plus proche."""
     from gtfs import query_words
@@ -5608,8 +5608,9 @@ def search_rank(q: str, name: str, dist: Optional[int], heavy: bool = False) -> 
         text = 2
     else:
         text = 3
-    city = 0 if dist is None or dist <= 15000 else 1
-    return (far, 0 if text <= 2 else 1, city, text, 0 if heavy else 1, dist if dist is not None else 0)
+    city = 0 if dist is None or dist <= 40000 else 1  # l'agglomération (Marne-la-Vallée – Chessy est à 32 km de Paris)
+    # le même nom ou qui commence pareil : la station avant l'arrêt de bus (« Montparnasse » : le métro, pas le bus)
+    return (far, 0 if text <= 2 else 1, city, 0 if text <= 1 else 1, 0 if heavy else 1, text, dist if dist is not None else 0)
 
 
 @api_router.get("/stations/lines")

@@ -93,3 +93,12 @@ def test_ville_d_un_reseau_regional():
     assert S._near_city(43.2857, 5.38432) == "Marseille"
     assert S._near_city(47.21749, -1.54208) == "Nantes"
     assert S._near_city(45.0, 0.0) == ""  # loin de toute grande ville : rien plutôt qu'un faux nom
+
+
+def test_station_avant_bus_et_agglomeration():
+    got = sorted([("Montparnasse", 3000, False), ("Montparnasse - Bienvenüe", 3100, True)],
+                 key=lambda x: S.search_rank("Montparnasse", x[0], x[1], x[2]))
+    assert got[0][0] == "Montparnasse - Bienvenüe"
+    got = sorted([("Hôpital Privé de Marne-la-Vallée", 20000, False), ("Marne-la-Vallée - Chessy", 32000, True)],
+                 key=lambda x: S.search_rank("Marne la Vallée", x[0], x[1], x[2]))
+    assert got[0][0] == "Marne-la-Vallée - Chessy"
