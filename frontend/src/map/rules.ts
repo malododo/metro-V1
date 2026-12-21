@@ -20,7 +20,7 @@ export function netReplace(cur: NetHeld | undefined, inc: NetResp | null): boole
 export function netUseStored(cur: NetHeld | undefined, stored: NetResp | null): boolean {
   return !!(stored && (stored.features ?? []).length && !(cur && cur.full));
 }
-type AppStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
+type AppStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string; ring?: string[]; idf?: boolean };
 // V12.0.3 : les stations du réseau rangées par carreau (≈ 500 m), pour savoir vite s'il y en a une à côté
 export type NetPts = Record<string, { lon: number; lat: number; n: string }[]>;
 const cellOf = (lon: number, lat: number) => `${Math.floor(lon / 0.005)}:${Math.floor(lat / 0.005)}`;
@@ -48,20 +48,6 @@ function nearNet(s: AppStop, pts: NetPts): boolean {
       for (const p of pts[`${cx + dx}:${cy + dy}`] ?? []) {
         const d = hav(s.lat, s.lon, p.lat, p.lon);
         if (d < 150 || (d < 400 && n && p.n && (p.n.includes(n) || n.includes(p.n)))) return true;
-      }
-  return false;
-}
-/** 16/12 (Malo, Masséna à Lyon : « plusieurs points pour la même station ») : l'arrêt de bus du même nom, à moins de
- *  250 m d'une station du réseau, n'a plus son propre rond ; ses bus sont dans la fiche de la station (serveur, /stop/next). */
-export function busUnderStation(s: { lat: number; lon: number; name: string }, pts?: NetPts): boolean {
-  const n = normName(s.name);
-  if (!pts || !n) return false;
-  const cx = Math.floor(s.lon / 0.005);
-  const cy = Math.floor(s.lat / 0.005);
-  for (let dx = -1; dx <= 1; dx++)
-    for (let dy = -1; dy <= 1; dy++)
-      for (const p of pts[`${cx + dx}:${cy + dy}`] ?? []) {
-        if (p.n && (p.n === n || p.n.includes(n) || n.includes(p.n)) && hav(s.lat, s.lon, p.lat, p.lon) < 250) return true;
       }
   return false;
 }
@@ -141,4 +127,4 @@ export function stopsIndexAdd(ix: StopsEntry[], e: StopsEntry) {
   return { ix: keep, drop };
 }
 export const stopsStale = (e: StopsEntry | null | undefined, now: number) => !e || now - e.t > STOPS_OLD;
-export const stopsUrl = (api: string, lat: number, lon: number) => `${api}/map/stops/region?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`;
+export const stopsUrl = (api: string, lat: number, lon: number) => `${api}/map/stops/region?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&split=1`; // split (V14, UX-31) : les arrêts de bus à part des stations

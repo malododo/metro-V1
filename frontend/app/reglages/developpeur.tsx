@@ -11,9 +11,12 @@ import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { SwitchRow } from "@/src/components/SettingsKit";
 import { t } from "@/src/i18n";
+import { internalOnly } from "@/src/internal";
 import { LABO_FEATURES, type LaboId, useLabo } from "@/src/labo";
 
-export default function Developpeur() {
+export default internalOnly(Developpeur);
+
+function Developpeur() {
   const beta = useQuery({ queryKey: ["beta-state", "dev"], queryFn: fetchBeta, staleTime: 60_000, retry: false });
   const [flags, setLabo] = useLabo();
   const native = Platform.OS !== "web";

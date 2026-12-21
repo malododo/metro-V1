@@ -14,6 +14,7 @@
 // Si les tuiles vectorielles ne viennent pas, le fond passe en images (Esri) ; sans WebGL ou sans la bibliothèque,
 // la page prévient l'appli (« error »), qui montre l'ancienne carte en images.
 import { NET_RULES_JS } from "@/src/map/netRules";
+import { ICON_JS, POLES_JS } from "@/src/map/iconArt";
 import { STOPS_RULES_JS } from "@/src/map/stopsRules";
 import type { MapStyle } from "@/src/map/style";
 
@@ -71,6 +72,8 @@ var EMPTY={type:"FeatureCollection",features:[]};
 var ACC="#0A84FF"; // V11 (Q04) : la couleur de l'appli (Apparence), envoyée par l'appli : position, station choisie, épingle
 ${NET_RULES_JS}
 ${STOPS_RULES_JS}
+${ICON_JS}
+${POLES_JS}
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
 window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){post({type:"log",msg:"qh "+m.type+" "+e})}};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window.qh(JSON.parse(d.__qhIn))});
@@ -168,6 +171,9 @@ function treeImg(id){var m=/^qh-tree-([0-9a-fA-F]{6})-([0-9a-fA-F]{6})$/.exec(id
   TREES.forEach(function(t){for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)one(t[0]*r+dx*S,t[1]*r+dy*S,t[2]*r)});
   map.addImage(id,c.getImageData(0,0,S,S),{pixelRatio:r})}
 
+// V14 (UX-31) : les icônes des stations, des bus et des pôles (src/map/iconArt.ts)
+function stationImg(id){if(map.hasImage(id))return;var x=qhIcon(id,2);if(x)map.addImage(id,x.img,{pixelRatio:2,sdf:x.sdf})}
+
 var started=false;
 function start(){if(started)return;started=true;
   if(!window.maplibregl){post({type:"error",why:"lib"});return}
@@ -180,7 +186,7 @@ function start(){if(started)return;started=true;
       fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:false,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
-  map.on("styleimagemissing",function(e){try{treeImg(e.id)}catch(x){}});
+  map.on("styleimagemissing",function(e){try{treeImg(e.id);stationImg(e.id)}catch(x){}});
   // les tuiles vectorielles ne viennent pas (réseau, serveur) : fond en images
   var got=false,fell=false;
   function fallback(why){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster "+(why||"")})}
@@ -228,10 +234,10 @@ function src(id,data){var s=map&&map.getSource(id);if(s)s.setData(data||EMPTY)}
 function refill(){wholeSig="";netSig="";pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
 function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filter(function(s){return!s.big}).map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color}}})})}
 // V11 (M01) : la station touchée fait ressortir ses lignes, les autres s'effacent
-var selHl=null,selBack=null;
+var selHl=null,selBack=null,selIcon=null,selRing=[];
 function pushHl(){["qh-line","qh-line-case"].forEach(function(id){if(!map.getLayer(id))return;
   map.setPaintProperty(id,"line-opacity",selHl&&selHl.length?["interpolate",["linear"],["zoom"],6.5,0,7.5,["case",["in",["concat",["get","mode"],":",["upcase",["get","code"]]],["literal",selHl]],1,0.22]]:["interpolate",["linear"],["zoom"],6.5,0,7.5,1])})}
-function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||ACC}}]}:EMPTY)}
+function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:Object.assign({color:selColor||ACC},selIcon?Object.assign({icon:selIcon},qhRingProps(selRing)):{})}]}:EMPTY)}
 function pushShape(){src("qh-shape",shape||EMPTY)}
 
 // ------------------------------------------------------------------ tracés et stations, par carreaux fixes
@@ -293,8 +299,8 @@ function pushNet(){if(!map||!map.getSource("qh-net"))return;
     // réseau n'apparaît qu'entier, jamais des lignes à moitié tracées ; ses stations, elles, se montrent déjà
     wk.forEach(function(k){var part=!whole[k].full;whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}else if(part)return;feats.push(f)})});
     extra.forEach(function(s){var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
-      feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
-    src("qh-net",{type:"FeatureCollection",features:feats})}
+      feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:"",idf:s.idf?1:0}})});
+    src("qh-net",{type:"FeatureCollection",features:feats});src("qh-pole",{type:"FeatureCollection",features:qhPoles(feats,extra)})}
   pushBusLines()}
 function pushBusLines(){if(!map.getSource("qh-netbus"))return;if(!busOn()){if(netSig!=="off"){netSig="off";src("qh-netbus",EMPTY)}return}
   var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
@@ -351,7 +357,7 @@ function handle(m){
     apply(m.style);setAttr();if(changed){netSig="";net();pushVelib()}}
   else if(m.type==="acc"){ACC=m.c||ACC;document.documentElement.style.setProperty("--acc",ACC);if(ready)pushSel()}
   else if(m.type==="stops"){appStops=m.list||[];appVer++;pushBus();pushNet()}
-  else if(m.type==="sel"){var wasSel=!!selP;selP=m.p||null;selColor=m.color||null;selHl=m.hl||null;pushSel();
+  else if(m.type==="sel"){var wasSel=!!selP;selP=m.p||null;selColor=m.color||null;selHl=m.hl||null;selIcon=m.icon||null;selRing=m.ring||[];pushSel();
     if(!selP&&wasSel&&selBack){var b=selBack;selBack=null;map.easeTo({center:b.c,zoom:b.z,duration:350})}
     // V11 (C08) : la station touchée reste visible au-dessus de la fiche ; la carte ne bouge que si elle serait cachée
     if(selP&&m.hide){var pt=map.project([selP.lon,selP.lat]),H=map.getCanvas().clientHeight,W=map.getCanvas().clientWidth;
@@ -374,7 +380,7 @@ function radius(){var c=map.getCenter(),ne=map.getBounds().getNorthEast();var dy
 function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c.lat,lon:c.lng,zoom:map.getZoom()+1,radius:radius(),pitch:map.getPitch()});stopsView()}
 
 // un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
-var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];
+var TAP=["qh-hub","qh-st","qh-hub-i","qh-st-i","qh-bus","qh-bus-i","qh-bus-cluster"];
 // V11 (C07) : de loin, une grande station se touche facilement (zone de toucher plus grande)
 function stopAt(pt){var r=map.getZoom()<11?22:14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
   if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var big=x.properties.kind==="st"?(x.properties.hub?90:60):0;var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-big;if(d<bd){bd=d;best=x}});return best}

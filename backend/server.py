@@ -1553,13 +1553,47 @@ def _prim_gate(fam: str) -> asyncio.Semaphore:
     return g
 
 
+PRIM_ALERT_AT = 0.8
+PRIM_NAMES = {"passages": "prochains passages", "navitia": "itinéraires et recherche", "trafic": "info trafic", "global": "rames en direct"}
+_prim_alerted: set[str] = set()
+
+
+def prim_near(fam: str) -> bool:
+    """V14 (STAB-05) : 80 % du vrai quota du jour de cette famille sont utilisés."""
+    return _prim_usage[fam] >= PRIM_ALERT_AT * (_prim_limits[fam].get("day") or PRIM_QUOTAS[fam])
+
+
+async def prim_alert(day: str, fam: str) -> bool:
+    """V14 (STAB-05) : un e-mail quand 80 % du quota sont passés, un seul par jour et par famille (noté en base : un
+    redémarrage du serveur n'en renvoie pas un second)."""
+    key = f"{day}:{fam}"
+    if key in _prim_alerted:
+        return False
+    _prim_alerted.add(key)
+    try:
+        doc = await db.prim_usage.find_one({"_id": key})
+        if (doc or {}).get("alerted"):
+            return False
+        await db.prim_usage.update_one({"_id": key}, {"$set": {"alerted": datetime.now(PARIS).isoformat()}}, upsert=True)
+        total = _prim_limits[fam].get("day") or PRIM_QUOTAS[fam]
+        logger.warning("PRIM %s : 80 %% du quota du jour utilisé (%d sur %d)", fam, _prim_usage[fam], total)
+        now = datetime.now(PARIS)
+        return await send_mail(os.environ.get("VEILLE_TO") or "OptiGoassist@gmail.com",
+                               f"OptiGo · quota PRIM à 80 % ({PRIM_NAMES[fam]})",
+                               f"À {now:%H:%M}, {_prim_usage[fam]} appels sur {total} pour aujourd'hui ({PRIM_NAMES[fam]}).\n\n"
+                               "L'appli espace déjà ses demandes. Si le quota s'épuise, elle montre les horaires théoriques jusqu'à minuit.")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("alerte PRIM %s non envoyée : %s", fam, e)
+        return False
+
+
 async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
     _note_prim_fn(day)
     _prim_usage[fam] += 1
-    if _prim_usage[fam] == int(prim_quota(fam) * 0.9):
-        logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
+    if prim_near(fam):
+        asyncio.create_task(prim_alert(day, fam))
     # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
     asyncio.create_task(_count_prim(day, fam))
     # V12 (bug B1, « Directions indisponibles » à Rome) : PRIM limite aussi le nombre d'appels par seconde (429 au milieu
@@ -1681,13 +1715,36 @@ def parse_iso(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(PARIS)
 
 
+async def prim_planned(station_id: str, line_id: str) -> List[dict]:
+    """V14 (STAB-05) : les horaires théoriques d'une ligne à un arrêt ([] si ce quota-là est épuisé aussi)."""
+    if await prim_ttl("navitia", f"plan:{station_id}:{line_id}", 300) is None:
+        return []
+    try:
+        data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/departures",
+                              {"count": 20, "data_freshness": "base_schedule", "depth": 0})
+    except Exception as e:  # noqa: BLE001
+        logger.warning("horaires théoriques : %s", e)
+        return []
+    out = [{"time": datetime.strptime(d["stop_date_time"]["departure_date_time"], "%Y%m%dT%H%M%S").replace(tzinfo=PARIS),
+            "destination": d.get("display_informations", {}).get("direction", ""), "realtime": False} for d in data.get("departures", [])]
+    return sorted(out, key=lambda d: d["time"])
+
+
 async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     key = f"deps:{station_id}:{line_id}"
     if (c := cache_get(key)) is not None:
         return c
     ttl = await prim_ttl("passages", key, 30)
     if ttl is None:  # quota du jour atteint : derniers horaires connus (les passages déjà partis sont filtrés ensuite)
-        return cache_get(key, stale=True) or []
+        # V14 (STAB-05) : les derniers connus tant qu'il en reste à venir, sinon les horaires théoriques (Navitia, qui a
+        # son propre quota), relus au plus toutes les 5 min
+        now = datetime.now(PARIS)
+        old = [d for d in cache_get(key, stale=True) or [] if d["time"] >= now]
+        if old:
+            return old
+        plan = await prim_planned(station_id, line_id)
+        cache_set(key, plan, 300 if plan else 60)
+        return plan
     deps: List[dict] = []
     errors = 0
     sa_num = station_id.split(":")[-1]
@@ -1987,6 +2044,12 @@ async def gtfs_net(net: str, wait: float = 30, need: Optional[set] = None):
     if ok:  # un jour plus tard : rechargé en arrière-plan, l'ancien sert en attendant
         _gtfs_start(net)
         return hit[1]
+    if hit is not None and subset and need and getattr(hit[1], "_cut", None):
+        # V14 (PERF-03) : le fichier est découpé : un nouvel arrêt ne lit que ses quais, sans relire tout le réseau
+        if await _gtfs_add(net, hit[1], need | _gtfs_around(net, need)):
+            if time.time() - hit[0] >= 86400:
+                _gtfs_start(net)
+            return hit[1]
     task = _gtfs_start(net)
     if wait <= 0:
         raise GtfsLoading(net)
@@ -2110,6 +2173,53 @@ def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
 _GTFS_LOAD_S: dict = {}
 
 
+_GTFS_ADD_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+async def _gtfs_add(net: str, g, need: set) -> bool:
+    """Les horaires de quelques stations de plus, lus dans le fichier découpé."""
+    async with _GTFS_ADD_LOCKS.setdefault(net, asyncio.Lock()):
+        if need <= g.keep:
+            return True
+        try:
+            await asyncio.to_thread(g.add, need - g.keep)
+            return True
+        except Exception as e:  # noqa: BLE001 — le découpage vient d'être refait ou effacé : lecture normale
+            logger.warning("GTFS %s : morceau illisible (%s)", net, e)
+            return False
+
+
+_GTFS_CUT_GATE = asyncio.Semaphore(1)  # un seul découpage à la fois : il prend un cœur et de la mémoire
+_GTFS_CUT_S: dict = {}
+
+
+async def _gtfs_cut(net: str, zip_path: Path) -> Optional[Path]:
+    """V14 (PERF-03) : le fichier du réseau, découpé par quai (fait une fois par fichier, dans un processus à part).
+    None : pas possible, on lit le zip comme avant."""
+    from gtfs import cut_ok
+    remap, out = NETWORKS[net].get("remap"), zip_path.with_suffix(".cut")
+    if await asyncio.to_thread(cut_ok, str(out), str(zip_path), remap):
+        return out
+    try:
+        async with _GTFS_CUT_GATE:
+            t0 = time.time()
+            p = await asyncio.create_subprocess_exec(sys.executable, str(ROOT_DIR / "gtfs.py"), "--cut", str(zip_path), str(out), json.dumps(remap),
+                                                     stderr=asyncio.subprocess.PIPE)
+            try:
+                _, err = await asyncio.wait_for(p.communicate(), 600)
+            except asyncio.TimeoutError:
+                p.kill()
+                raise RuntimeError("plus de 10 min")
+            if p.returncode:
+                raise RuntimeError((err or b"").decode(errors="replace")[-300:])
+            _GTFS_CUT_S[net] = round(time.time() - t0, 1)
+            logger.info("GTFS %s découpé en %.1f s (%.0f Mo)", net, _GTFS_CUT_S[net], out.stat().st_size / 1e6)
+        return out
+    except Exception as e:  # noqa: BLE001
+        logger.warning("GTFS %s : découpage impossible (%s)", net, e)
+        return None
+
+
 async def _gtfs_load(net: str):
     from gtfs import Gtfs
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
@@ -2121,8 +2231,17 @@ async def _gtfs_load(net: str):
             return hit[1]
         try:
             path = await _gtfs_zip(net)
+            cut = await _gtfs_cut(net, path) if subset else None
             t0 = time.time()
-            g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
+            if cut:
+                try:
+                    g = await asyncio.to_thread(Gtfs.from_cut, str(cut), keep)
+                except Exception as e:  # noqa: BLE001
+                    logger.warning("GTFS %s : découpage illisible (%s)", net, e)
+                    cut.unlink(missing_ok=True)
+                    cut = None
+            if not cut:
+                g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
             _GTFS_LOAD_S[net] = round(time.time() - t0, 1)  # V14 (21/12) : la durée de lecture, pour /labo/serveur
             # V11 (D08) : un nouveau fichier est contrôlé avant de remplacer l'ancien — vide, à moitié, ou sans aucun
             # service ni aujourd'hui ni dans la semaine : on garde la version précédente et on le note
@@ -3821,7 +3940,7 @@ def drop_cross_network_dupes(stations: list, primary: Optional[set] = None) -> l
     return out
 
 
-async def _map_idf(lat: float, lon: float, r: float) -> list:
+async def _map_idf(lat: float, lon: float, r: float, split: bool = False) -> list:
     """Île-de-France : l'index des stations (fait par GitHub d'après le GTFS d'IDFM, identifiants de PRIM), sinon PRIM
     mode par mode (moins complet, compté dans le quota)."""
     ix = stop_index("idf")
@@ -3841,12 +3960,18 @@ async def _map_idf(lat: float, lon: float, r: float) -> list:
                     out.append(o)
         # une même station en deux zones d'arrêt (le métro et le bus d'« Abbesses ») : un seul point, toutes ses lignes,
         # sous l'identifiant de celle qui a le plus de lignes lourdes (métro, RER, train, tram)
+        # V14 (UX-31, 21/12, Malo : « les bus et les métros, ce ne sont pas les mêmes stations ») : avec `split`, l'arrêt de
+        # bus garde son propre point, à sa vraie place ; seules deux zones de la même sorte sont encore réunies
         out.sort(key=lambda o: (-sum(1 for x in o["lines"] if x["mode"] != "bus"), -len(o["lines"])))
+        bus_only = lambda o: all(x["mode"] == "bus" for x in o["all"])  # noqa: E731
         merged: list = []
         by_name: dict = defaultdict(list)
+        # V14 (UX-31) : le métro « Saint-Lazare » et les trains de « Gare Saint-Lazare » sont la même gare : un seul pôle
+        key_of = lambda o: norm(o["name"]) if bus_only(o) else norm(re.sub(r"(?i)^gare\s+(?=\S)", "", o["name"]))  # noqa: E731
         for o in out:
-            same = by_name[norm(o["name"])]
-            twin = next((m for m in same if haversine_m(m["lat"], m["lon"], o["lat"], o["lon"]) < 150), None)
+            same = by_name[key_of(o)]
+            twin = next((m for m in same if haversine_m(m["lat"], m["lon"], o["lat"], o["lon"]) < 150
+                         and not (split and bus_only(m) != bus_only(o))), None)
             if twin:
                 have = {x["id"] for x in twin["all"]}
                 twin["all"] += [x for x in o["all"] if x["id"] not in have]
@@ -3971,18 +4096,19 @@ async def geo_search_with(body: GeoSearchIn):
 
 
 @api_router.get("/map/stops")
-async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 800):
+async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 800, split: int = 0):
     """Les stations autour d'un point, pour la carte : leur nom, leur position, leurs lignes (pastilles), tous modes.
-    Les réseaux voisins sont réunis (Monaco, Menton, Nice). 150 au plus, les plus proches."""
+    Les réseaux voisins sont réunis (Monaco, Menton, Nice). 150 au plus, les plus proches. `split` (V14, UX-31) : les
+    arrêts de bus à part des stations ; les anciennes versions de l'appli ne l'envoient pas, rien ne change pour elles."""
     r = max(150.0, min(3000.0, r))
-    key = f"map:{round(lat, 3)}:{round(lon, 3)}:{int(r // 100)}"
+    key = f"map{'2' if split else ''}:{round(lat, 3)}:{round(lon, 3)}:{int(r // 100)}"
     if (hit := cache_get(key)) is not None:
         return hit
     nets = networks_at(lat, lon)
     jobs = []
     for net in nets[:3]:
         if net == "idf":
-            jobs.append(_map_idf(lat, lon, r))
+            jobs.append(_map_idf(lat, lon, r, bool(split)))
         elif NETWORKS[net].get("provider") == "gtfs":
             jobs.append(_map_gtfs(net, lat, lon, r))
         elif NETWORKS[net].get("provider") == "ch":
@@ -4015,12 +4141,12 @@ _REGION_STOPS: "OrderedDict[str, tuple]" = OrderedDict()
 _REGION_LOCKS: dict[str, asyncio.Lock] = {}
 
 
-async def _region_stops_payload(lat: float, lon: float) -> tuple:
+async def _region_stops_payload(lat: float, lon: float, split: bool = False) -> tuple:
     """Les arrêts des réseaux présents au point (les mêmes que /map/stops, sur tout le réseau), compressés et gardés
     12 h : (gzip, max_age). Fait depuis les index du dépôt (backend/data/stops) : prêt dès le démarrage du serveur."""
     import gzip
     nets = networks_at(lat, lon)[:3]
-    key = ",".join(nets)
+    key = ("2:" if split else "") + ",".join(nets)
     hit = _REGION_STOPS.get(key)
     if hit and hit[0] > time.time():
         _REGION_STOPS.move_to_end(key)
@@ -4032,20 +4158,20 @@ async def _region_stops_payload(lat: float, lon: float) -> tuple:
         old = _net_disk_age("region:" + key) > 10 * 86400
         _REGION_STOPS[key] = (time.time() + (60 if old else 12 * 3600), disk, 6 * 3600)
         if old and (key not in _REGION_REBUILD or _REGION_REBUILD[key].done()):
-            _REGION_REBUILD[key] = asyncio.create_task(_region_stops_build(lat, lon, nets, key, force=True))
+            _REGION_REBUILD[key] = asyncio.create_task(_region_stops_build(lat, lon, nets, key, force=True, split=split))
         return disk, 6 * 3600
-    return await _region_stops_build(lat, lon, nets, key)
+    return await _region_stops_build(lat, lon, nets, key, split=split)
 
 
 _REGION_REBUILD: dict[str, asyncio.Task] = {}
 
 
-async def _region_stops_build(lat: float, lon: float, nets: list, key: str, force: bool = False) -> tuple:
+async def _region_stops_build(lat: float, lon: float, nets: list, key: str, force: bool = False, split: bool = False) -> tuple:
     async with _HEAVY:
-        return await _region_stops_build1(lat, lon, nets, key, force)
+        return await _region_stops_build1(lat, lon, nets, key, force, split)
 
 
-async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, force: bool = False) -> tuple:
+async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, force: bool = False, split: bool = False) -> tuple:
     import gzip
     async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
         hit = _REGION_STOPS.get(key)
@@ -4058,7 +4184,7 @@ async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, for
                 # V11 : avec l'index du dépôt, ces deux fonctions n'attendent rien ; elles tournent à part (un fil à elles,
                 # sa propre boucle) pour que le serveur continue de répondre pendant ce long calcul (4,5 s pour Paris)
                 if net == "idf":
-                    found = await asyncio.to_thread(lambda: asyncio.run(_map_idf(lat, lon, 1e9))) if stop_index("idf") else None
+                    found = await asyncio.to_thread(lambda: asyncio.run(_map_idf(lat, lon, 1e9, split))) if stop_index("idf") else None
                 elif NETWORKS[net].get("provider") == "gtfs" and stop_index(net):
                     found = await asyncio.to_thread(lambda n=net: asyncio.run(_map_gtfs(n, lat, lon, 1e9)))
                 else:
@@ -4082,11 +4208,11 @@ async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, for
 
 
 @api_router.get("/map/stops/region")
-async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), split: int = 0):
     """V10 : tous les arrêts de la région (réseaux présents au point), pour que la carte les garde dans le téléphone et
     trouve elle-même ceux autour de la vue, sans attendre le serveur ni le réseau (voir stopsdump.py)."""
     _gtfs_prewarm(lat, lon)
-    gz, max_age = await _region_stops_payload(lat, lon)
+    gz, max_age = await _region_stops_payload(lat, lon, bool(split))
     return _gz_json(request, gz, max_age)
 
 
@@ -5023,7 +5149,7 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     fois immobile, dit au serveur où elle regarde ; il lit d'avance les horaires des arrêts à l'écran (en arrière-plan,
     réponse immédiate). Le toucher d'une station trouve alors ses horaires déjà prêts."""
     try:
-        res = await map_stops(lat, lon, max(150.0, min(1500.0, r)))
+        res = await map_stops(lat, lon, max(150.0, min(1500.0, r)), 1)
     except Exception as e:  # noqa: BLE001
         logger.info("stop/warm : %s", e)
         return {"nets": []}
@@ -5050,7 +5176,7 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
 
 
 @api_router.post("/stop/next")
-async def stop_next(station: Station):
+async def stop_next(station: Station, split: int = 0):
     """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
     sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
     now = datetime.now(PARIS)
@@ -5064,7 +5190,7 @@ async def stop_next(station: Station):
     # rien trouver, en attendant le réseau d'Orléans. Chaque ligne est maintenant lue à l'arrêt de son propre réseau
     # (le plus proche, à moins de 500 m), et une gare montre jusqu'à six lignes.
     pairs = dedupe_lines([(line_stop(station, ln), ln) for ln in station.lines[:8]])
-    if station.id.startswith("gtfs:"):
+    if station.id.startswith("gtfs:") and split != 1:  # V14 (UX-31) : la nouvelle fiche a les bus dans leur propre arrêt
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
         # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
         pairs += same_name_stops(station, 8 - len(pairs))
@@ -7784,12 +7910,20 @@ async def labo_serveur():
         m = re.search(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC", lines[0])
         cartes = {"date": m.group(1) if m else None, "ready": sum(" PRÊT" in x for x in lines[1:]),
                   "total": sum(" : " in x for x in lines[1:])}
+    try:  # V14 (STAB-04) : la dernière restauration d'essai de la base (deploy/db-backup.sh --mensuel)
+        restore = json.loads(rd("/veille/restauration.json") or "null")
+    except ValueError:
+        restore = None
     has_key = prim_key() is not None
-    return {"memory": mem, "veille": veille, "cartes": cartes, "uptime_h": round((time.time() - _STARTED_AT) / 3600, 1),
+    await prim_usage_today()
+    # V14 (STAB-05) : la part du quota du jour déjà utilisée, par famille (en %)
+    quota = {f: round(100 * _prim_usage[f] / max(1, _prim_limits[f].get("day") or PRIM_QUOTAS[f]), 1) for f in PRIM_FAMILIES}
+    return {"memory": mem, "veille": veille, "restauration": restore, "prim_pct": quota, "prim_alert_at": round(PRIM_ALERT_AT * 100), "cartes": cartes, "uptime_h": round((time.time() - _STARTED_AT) / 3600, 1),
             "live": has_key and _prim_last["ok"] is not False,
             "errors": [{"where": k, "n": v} for k, v in _ERRS.most_common(25)],  # V14 (STAB-01)
             # V14 (21/12) : la dernière durée de lecture de chaque réseau d'horaires, les plus longues d'abord
             "gtfs_load_s": dict(sorted(_GTFS_LOAD_S.items(), key=lambda x: -x[1])[:40]),
+            "gtfs_cut_s": dict(sorted(_GTFS_CUT_S.items(), key=lambda x: -x[1])),
             "gtfs_loading": sorted(n for n, t in _GTFS_TASKS.items() if not t.done())}
 
 
@@ -10075,335 +10209,6 @@ def _auth_out(acc: dict) -> dict:
     return {"token": make_token(str(acc["_id"]), acc["email"], acc.get("ver", 0))}
 
 
-@api_router.post("/account/signup")
-async def signup(body: SignupIn):
-    await account_secret()
-    email = clean_email(body.email)
-    if await db.accounts.find_one({"email": email}):
-        raise HTTPException(409, "Un compte existe déjà avec cette adresse")
-    doc = {"email": email, "name": body.name.strip(), "pw": hash_password(body.password), "ver": 0,
-           "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}
-    res = await db.accounts.insert_one(doc)
-    acc = await db.accounts.find_one({"_id": res.inserted_id})
-    await send_verify_code(acc)
-    return {**_auth_out(acc), "account": await account_public(acc)}
-
-
-@api_router.post("/account/login")
-async def login(body: LoginIn, request: Request = None):
-    await account_secret()
-    email = clean_email(body.email)
-    ip = caller_ip(request) if request is not None else "?"
-    fails = [t for t in _login_fails.get(email, []) if t > time.time() - 600]
-    if len(fails) >= 10 or (not guard.local(ip) and _login_ip.blocked(ip)):
-        raise HTTPException(429, "Trop d'essais : réessayez dans 10 minutes")
-    acc = await db.accounts.find_one({"email": email})
-    if not acc or not password_ok(body.password, acc.get("pw", "")):
-        _login_fails[email] = fails + [time.time()]
-        _login_ip.hit(ip)
-        raise HTTPException(401, "E-mail ou mot de passe incorrect")
-    _login_fails.pop(email, None)
-    if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
-        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte OptiGo",
-                                      f"Bonjour {acc.get('name', '')},\n\nUn téléphone vient de se connecter à votre compte "
-                                      f"(le {datetime.now(PARIS).strftime('%d/%m à %H:%M')}).\n\nSi ce n'est pas vous : "
-                                      "changez votre mot de passe dans l'appli (Compte), puis « Déconnecter les autres appareils »."))
-    return {**_auth_out(acc), "account": await account_public(acc)}
-
-
-@api_router.post("/account/verify")
-async def verify_email(body: CodeIn, authorization: Optional[str] = Header(default=None)):
-    acc = await current_account(authorization)
-    v = acc.get("verify")
-    if not code_ok(v, body.code) and not code_ok(acc.get("verify_old"), body.code):  # 10.0 : le code du mail d'avant marche aussi
-        if v:
-            await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verify.n": v.get("n", 0) + 1}})
-        raise HTTPException(400, "Code incorrect ou expiré")
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": "", "verify_old": "", "verify_mail": ""}})
-    acc["verified"] = True
-    return await account_public(acc)
-    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
-
-
-@api_router.post("/account/verify/send")
-@api_router.post("/account/verify/resend")
-async def verify_resend(authorization: Optional[str] = Header(default=None)):
-    """Renvoyer le mail de confirmation (10.0 : /account/verify/resend ; l'ancienne adresse reste). Au plus un envoi par
-    minute et cinq par heure : au-delà, rien ne part et la réponse dit combien de secondes attendre."""
-    acc = await current_account(authorization)
-    if acc.get("verified"):
-        return {"sent": False, "verified": True}
-    wait = resend_wait(acc.get("verify_sends", []), time.time())
-    if wait:
-        return {"sent": False, "retry_after": wait, "mail_ready": mail_ready(), "error": f"Patientez {wait} s avant de renvoyer le code"}
-    r = await send_verify_code(acc)
-    return {"sent": r["ok"], "via": r["via"], "sent_at": r["sent_at"], "error": r["error"], "mail_ready": mail_ready(),
-            "retry_after": resend_wait(acc.get("verify_sends", []), time.time())}
-
-
-@api_router.post("/account/reset/request")
-async def reset_request(body: ResetRequestIn):
-    """Mot de passe oublié : un code par e-mail. La réponse est la même que le compte existe ou non."""
-    email = clean_email(body.email)
-    acc = await db.accounts.find_one({"email": email})
-    if acc and (acc.get("reset") or {}).get("t", 0) < time.time() - 60:  # au plus un e-mail par minute
-        c = new_code()
-        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"reset": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}})
-        await send_mail(email, f"{c['code']} : réinitialiser votre mot de passe",
-                        f"Bonjour {acc.get('name', '')},\n\nVoici votre code pour choisir un nouveau mot de passe : <b>{c['code']}</b>\n\n"
-                        "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.")
-    return {"ok": True, "mail_ready": mail_ready()}
-
-
-@api_router.post("/account/reset/confirm")
-async def reset_confirm(body: ResetConfirmIn):
-    email = clean_email(body.email)
-    acc = await db.accounts.find_one({"email": email})
-    r = (acc or {}).get("reset")
-    if not acc or not code_ok(r, body.code):
-        if acc and r:
-            await db.accounts.update_one({"_id": acc["_id"]}, {"$inc": {"reset.n": 1}})
-        raise HTTPException(400, "Code incorrect ou expiré")
-    ver = acc.get("ver", 0) + 1  # tous les téléphones connectés doivent se reconnecter
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.password), "ver": ver, "verified": True},
-                                                       "$unset": {"reset": ""}})
-    acc.update(ver=ver, verified=True)
-    return {**_auth_out(acc), "account": await account_public(acc)}
-    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
-
-
-class MailCodeIn(BaseModel):
-    email: str
-
-
-class MailCodeConfirmIn(BaseModel):
-    email: str
-    code: str = Field(min_length=4, max_length=12)
-    name: str = Field(default="", max_length=40)
-
-
-@api_router.post("/account/code")
-async def mail_code_request(body: MailCodeIn, request: Request = None):
-    """8.0 : se connecter (ou créer son compte) avec un code reçu par e-mail, sans mot de passe à retenir."""
-    await account_secret()
-    email = clean_email(body.email)
-    if not mail_ready():
-        raise HTTPException(503, "L'envoi d'e-mails n'est pas activé sur le serveur")
-    rec = await db.mail_codes.find_one({"_id": email}) or {}
-    if rec.get("t", 0) > time.time() - 45:  # un e-mail toutes les 45 s au plus
-        raise HTTPException(429, "Un code vient d'être envoyé : patientez un instant")
-    ip = caller_ip(request) if request is not None else "?"
-    if _mail_codes_mail.blocked(email) or (not guard.local(ip) and _mail_codes_ip.blocked(ip)) or _code_fails_mail.blocked(email):
-        raise HTTPException(429, "Trop de codes demandés : réessayez dans une heure")
-    _mail_codes_mail.hit(email)
-    _mail_codes_ip.hit(ip)
-    c = new_code()
-    await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
-    acc = await db.accounts.find_one({"email": email})
-    hello = f"Bonjour {acc.get('name', '')}," if acc else "Bonjour,"
-    ok = await send_mail(email, f"{c['code']} : votre code OptiGo",
-                         f"{hello}\n\nVoici votre code pour {'vous connecter' if acc else 'créer votre compte'} : <b>{c['code']}</b>\n\n"
-                         "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message.")
-    if not ok:
-        raise HTTPException(502, "L'e-mail n'est pas parti : réessayez dans un instant")
-    return {"sent": True, "exists": bool(acc)}
-
-
-@api_router.post("/account/code/confirm")
-async def mail_code_confirm(body: MailCodeConfirmIn):
-    await account_secret()
-    email = clean_email(body.email)
-    rec = await db.mail_codes.find_one({"_id": email})
-    if _code_fails_mail.blocked(email) or not code_ok(rec, body.code):
-        if rec:
-            await db.mail_codes.update_one({"_id": email}, {"$inc": {"n": 1}})
-            _code_fails_mail.hit(email)
-        raise HTTPException(400, "Code incorrect ou expiré")
-    await db.mail_codes.delete_one({"_id": email})
-    acc = await db.accounts.find_one({"email": email})
-    if not acc:  # premier passage : le compte est créé (l'e-mail est confirmé, puisque le code y est arrivé)
-        doc = {"email": email, "name": (body.name or email.split("@")[0]).strip()[:40], "pw": hash_password(secrets.token_urlsafe(24)),
-               "ver": 0, "verified": True, "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}
-        res = await db.accounts.insert_one(doc)
-        acc = await db.accounts.find_one({"_id": res.inserted_id})
-    elif not acc.get("verified"):
-        # V11 (Q01) : la vraie propriétaire de l'adresse arrive. Un compte jamais confirmé a pu être créé par quelqu'un
-        # d'autre avec son adresse : ses sessions sont fermées et son mot de passe ne sert plus
-        ver = acc.get("ver", 0) + 1
-        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True, "ver": ver, "pw": hash_password(secrets.token_urlsafe(24))}})
-        acc.update(verified=True, ver=ver)
-        _acc_state.pop(str(acc["_id"]), None)
-    return {**_auth_out(acc), "account": await account_public(acc)}
-
-
-@api_router.post("/account/logout_others")
-async def logout_others(authorization: Optional[str] = Header(default=None)):
-    """Déconnecte tous les autres téléphones (et le site) ; celui-ci reçoit un nouveau jeton."""
-    acc = await current_account(authorization)
-    ver = acc.get("ver", 0) + 1
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"ver": ver}})
-    acc["ver"] = ver
-    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
-    return _auth_out(acc)
-
-
-@api_router.get("/account")
-async def get_account(authorization: Optional[str] = Header(default=None)):
-    acc = await current_account(authorization)
-    await auto_backup(acc)  # 10.0 : une fois par jour au plus, la copie des réglages de ses écrans
-    return await account_public(acc)
-
-
-@api_router.put("/account")
-async def update_account(body: AccountUpdate, authorization: Optional[str] = Header(default=None)):
-    acc = await current_account(authorization)
-    upd = {}
-    if body.name is not None:
-        upd["name"] = body.name.strip()
-    if body.prefs is not None:
-        if len(json.dumps(body.prefs)) > 4000:
-            raise HTTPException(422, "Préférences trop longues")
-        upd["prefs"] = body.prefs
-    if body.avatar is not None:
-        try:
-            upd["avatar"] = avatar_jpeg(body.avatar) if body.avatar else None
-        except Exception:
-            raise HTTPException(422, "Image illisible")
-    if body.birthday is not None:
-        upd["birthday"] = body.birthday.model_dump()
-    if body.clear_birthday:
-        upd["birthday"] = None
-    for k in ("city", "bio", "color"):
-        if getattr(body, k) is not None:
-            upd[k] = getattr(body, k).strip()
-    if body.auto_backup is not None:
-        upd["auto_backup"] = body.auto_backup
-    if body.last_device is not None:
-        upd["last_device"] = body.last_device
-    if upd:
-        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
-        acc.update(upd)
-    if "birthday" in upd or "name" in upd:
-        await spread_birthday(acc)
-    return await account_public(acc)
-
-
-@api_router.post("/account/password")
-async def change_password(body: PasswordIn, authorization: Optional[str] = Header(default=None)):
-    acc = await current_account(authorization)
-    if not password_ok(body.old, acc.get("pw", "")):
-        raise HTTPException(401, "Mot de passe actuel incorrect")
-    ver = acc.get("ver", 0) + 1  # les autres téléphones devront se reconnecter
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.new), "ver": ver}})
-    acc["ver"] = ver
-    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
-    return _auth_out(acc)
-
-
-class DeleteAccountIn(BaseModel):
-    email: str
-    password: str = Field(default="", max_length=200)
-    # V14 (sécurité, point 11) : un compte créé avec un code par e-mail (8.0) n'a pas de mot de passe connu de son
-    # propriétaire ; il prouve que c'est lui avec un code reçu à son adresse (POST /account/code)
-    code: str = Field(default="", max_length=12)
-
-
-@api_router.post("/account/delete")
-async def delete_account(body: DeleteAccountIn, authorization: Optional[str] = Header(default=None)):
-    acc = await current_account(authorization)
-    if clean_email(body.email) != acc["email"]:
-        raise HTTPException(401, "Mot de passe incorrect")
-    if body.code:
-        rec = await db.mail_codes.find_one({"_id": acc["email"]})
-        if _code_fails_mail.blocked(acc["email"]) or not code_ok(rec, body.code):
-            if rec:
-                await db.mail_codes.update_one({"_id": acc["email"]}, {"$inc": {"n": 1}})
-                _code_fails_mail.hit(acc["email"])
-            raise HTTPException(401, "Code incorrect ou expiré")
-        await db.mail_codes.delete_one({"_id": acc["email"]})
-    elif not password_ok(body.password, acc.get("pw", "")):
-        raise HTTPException(401, "Mot de passe incorrect")
-    aid = str(acc["_id"])
-    # V14 (point 11) : son anniversaire quitte aussi les écrans où il avait été recopié (le sien et ceux qu'on lui partage)
-    acc["birthday"] = None
-    await spread_birthday(acc)
-    async for doc in db.devices.find({"account_ids": aid}, {"device_id": 1, "account_ids": 1}):
-        await db.devices.update_one({"_id": doc["_id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
-    await db.backups.delete_many({"account_id": aid})  # 10.0 : ses sauvegardes automatiques partent avec lui
-    await db.accounts.delete_one({"_id": acc["_id"]})
-    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
-    return {"deleted": True}
-
-
-@api_router.post("/account/devices")
-async def link_device(body: AccountDeviceIn, request: Request = None, authorization: Optional[str] = Header(default=None),
-                      x_pin: Optional[str] = Header(default=None)):
-    """Relie un écran au compte (avec son code PIN s'il en a un) : on le retrouvera sur tous ses téléphones."""
-    acc = await current_account(authorization)
-    dev = await load_device(body.device_id, request)
-    check_pin(dev, x_pin)
-    aid = str(acc["_id"])
-    if aid not in dev.account_ids:
-        dev.account_ids.append(aid)
-        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"account_ids": dev.account_ids[-20:]}})
-    devices = [d for d in acc.get("devices", []) if d["id"] != dev.device_id]
-    old = next((d for d in acc.get("devices", []) if d["id"] == dev.device_id), None)
-    devices.append({"id": dev.device_id, "name": body.name.strip() or (old or {}).get("name") or "Mon écran"})
-    acc["devices"] = devices[-20:]
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": acc["devices"]}})
-    if acc.get("birthday"):
-        await spread_birthday(acc)
-    return await account_public(acc)
-
-
-@api_router.delete("/account/devices/{device_id}")
-async def unlink_device(device_id: str, authorization: Optional[str] = Header(default=None)):
-    """Retire un écran du compte ; si on l'avait reçu en partage, le partage s'arrête."""
-    acc = await current_account(authorization)
-    device_id = device_id.upper()
-    aid = str(acc["_id"])
-    acc["devices"] = [d for d in acc.get("devices", []) if d["id"] != device_id]
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": acc["devices"]}})
-    doc = await db.devices.find_one({"device_id": device_id})
-    if doc:
-        await db.devices.update_one({"device_id": device_id}, {"$set": {
-            "account_ids": [x for x in doc.get("account_ids", []) if x != aid],
-            "shares": [sh for sh in doc.get("shares", []) if sh.get("email") != acc["email"]]}})
-    return await account_public(acc)
-
-
-@api_router.post("/devices/{device_id}/share")
-async def share_device(device_id: str, body: ShareIn, request: Request = None, x_pin: Optional[str] = Header(default=None),
-                       authorization: Optional[str] = Header(default=None)):
-    """Partage l'écran avec quelqu'un, par son e-mail : il apparaît dans son appli dès qu'il se connecte."""
-    dev = await load_device(device_id, request)
-    check_pin(dev, x_pin)
-    email = clean_email(body.email)
-    by = ""
-    t = read_token(authorization[7:]) if authorization and authorization.lower().startswith("bearer ") else None
-    if t:
-        me = await db.accounts.find_one({"_id": ObjectId(t["a"])})
-        by = (me or {}).get("name", "")
-        if me and me["email"] == email:
-            raise HTTPException(422, "C'est votre propre adresse")
-    if not any(sh.email == email for sh in dev.shares):
-        if len(dev.shares) >= 20:
-            raise HTTPException(422, "Trop de partages")
-        dev.shares.append(Share(email=email, by=by))
-        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"shares": [sh.model_dump() for sh in dev.shares]}})
-    return device_public(dev)
-
-
-@api_router.delete("/devices/{device_id}/share/{email}")
-async def unshare_device(device_id: str, email: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
-    dev = await load_device(device_id, request)
-    check_pin(dev, x_pin)
-    email = email.strip().lower()
-    dev.shares = [sh for sh in dev.shares if sh.email != email]
-    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"shares": [sh.model_dump() for sh in dev.shares]}})
-    return device_public(dev)
-
-
 # ---------------------------------------------------------------- 10.0 : supprimer un écran, vraiment
 # Avant : « supprimer » retirait l'écran de la liste du téléphone, mais tout restait sur le serveur (réglages, photo,
 # dessin, son, partages, place dans les comptes), et le premier téléphone qui l'avait gardé le recréait aussitôt
@@ -11324,6 +11129,12 @@ async def beta_mailer_unlink(body: BetaDevice, x_beta_key: Optional[str] = Heade
     _MAILER.update(doc={}, at=time.time(), token=None, exp=0.0)
     return {"ok": True}
 
+
+# V14 (ARCH-01) : server.py se découpe par domaine, un par version. Ici, sans filet : sans les comptes, le serveur ne
+# doit pas démarrer (la mise à jour serait refusée), contrairement au site.
+import comptes_routes  # noqa: E402
+api_router.include_router(comptes_routes.router)
+from comptes_routes import DeleteAccountIn, delete_account  # noqa: E402,F401 (appelés ici par les tests)
 
 try:  # les routes du site (/api/site/…) : si elles cassaient, l'appli et l'objet continuent de marcher
     import site_routes  # noqa: E402,F401

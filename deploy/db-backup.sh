@@ -3,6 +3,9 @@
 # Les 7 dernières restent dans /opt/quai-backups (V13, point 9).
 #   bash /opt/quai/deploy/db-backup.sh --check   relit la dernière sauvegarde dans une base d'essai, compte les écrans,
 #                                                puis efface la base d'essai (rien n'est touché dans la vraie base)
+#   bash /opt/quai/deploy/db-backup.sh --mensuel la même chose, une fois par mois (V14, STAB-04 ; appelée par update.sh) :
+#                                                le résultat, daté, dans /opt/quai-veille/restauration.json (page État du
+#                                                serveur) et dans restaurations.log ; un e-mail si l'essai rate
 set -euo pipefail
 cd /opt/quai/deploy
 DB=$(grep -E '^DB_NAME=' .env | tail -1 | cut -d= -f2- || true); DB=${DB:-metro}
@@ -17,6 +20,40 @@ if [ "${1:-}" = "--check" ]; then
   N=$(count verif)
   docker compose exec -T mongo mongosh --quiet --eval "db.getSiblingDB('verif').dropDatabase()" >/dev/null
   echo "Sauvegarde $(basename "$F") ($(du -h "$F" | cut -f1)) : $N écrans relus ; la base en a $(count "$DB")."
+  exit 0
+fi
+
+if [ "${1:-}" = "--mensuel" ]; then
+  V=/opt/quai-veille; mkdir -p "$V"
+  MOIS=$(date +%Y-%m)
+  [ "$(cat "$V/restauration.mois" 2>/dev/null || true)" = "$MOIS" ] && exit 0
+  F=$(ls -1t "$D"/quai-*.archive.gz 2>/dev/null | head -1 || true)
+  [ -n "$F" ] || exit 0                              # pas encore de sauvegarde : on verra demain
+  echo "$MOIS" > "$V/restauration.mois"              # un seul essai par mois, même s'il rate (l'e-mail le dit)
+  OUT=$(bash "$0" --check 2>&1) && OK=true || OK=false
+  # « N écrans relus ; la base en a M » : bon si on relit au moins un écran, et presque autant que la vraie base
+  read -r LUS BASE < <(echo "$OUT" | sed -nE 's/.* : ([0-9]+) écrans relus ; la base en a ([0-9]+)\..*/\1 \2/p' | tail -1) || true
+  LUS=${LUS:-0}; BASE=${BASE:-0}
+  if [ "$LUS" -lt 1 ] || [ $((LUS * 10)) -lt $((BASE * 8)) ]; then OK=false; fi
+  python3 - "$OK" "$LUS" "$BASE" "$(basename "$F")" "$(date +%s)" > "$V/restauration.json.new" <<'PY'
+import json, sys
+ok, lus, base, f, at = sys.argv[1:6]
+print(json.dumps({"ok": ok == "true", "ecrans": int(lus), "base": int(base), "fichier": f, "at": int(at)}))
+PY
+  mv "$V/restauration.json.new" "$V/restauration.json"
+  echo "$(date '+%F %H:%M') · $([ "$OK" = true ] && echo réussie || echo RATÉE) · $(basename "$F") · $LUS écrans relus, $BASE dans la base" | tee -a "$V/restaurations.log"
+  if [ "$OK" != true ]; then
+    C=$(docker compose ps -q api 2>/dev/null | head -1)
+    TO=$( (grep -E '^VEILLE_TO=' .env || true) | tail -1 | cut -d= -f2- | tr -d '"'); TO=${TO:-OptiGoassist@gmail.com}
+    [ -n "$C" ] && timeout 90 docker exec -i -e VTO="$TO" -e VTEXT="La sauvegarde $(basename "$F") ne se relit pas bien : $LUS écrans relus, $BASE dans la base.
+
+À regarder sur le serveur : bash /opt/quai/deploy/db-backup.sh --check" "$C" python - <<'PY' >/dev/null 2>&1 || true
+import asyncio, os, sys
+sys.path.insert(0, "/app/backend")
+import server
+print(asyncio.run(server.send_mail(os.environ["VTO"], "OptiGo · la restauration d'essai a raté", os.environ["VTEXT"])))
+PY
+  fi
   exit 0
 fi
 

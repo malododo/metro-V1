@@ -43,7 +43,7 @@ jobs:
         run: node --experimental-strip-types scripts/test-mission.mjs
       - name: V14, point 1 — le classement de la recherche (calculs purs)
         working-directory: frontend
-        run: node --experimental-strip-types scripts/test-recherche.mjs
+        run: node --experimental-strip-types scripts/test-recherche.mjs && node --experimental-strip-types scripts/test-stations.mjs
       - name: Installer
         working-directory: frontend
         run: yarn install --ignore-scripts

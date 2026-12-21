@@ -56,6 +56,8 @@ cd /opt/quai
 bash deploy/web-copy.sh
 # V12 (1/12) : la veille du serveur (mémoire, temps de réponse, e-mail d'alerte) ; elle mesure toutes les 10 minutes
 bash deploy/veille.sh || true
+# V14 (STAB-04) : une fois par mois, la dernière sauvegarde est relue dans une base d'essai (résultat daté)
+bash deploy/db-backup.sh --mensuel </dev/null || true
 # V12 (6/12) : les tâches à faire UNE seule fois (deploy/once/*.sh), lancées ici en root, chacune une fois pour toutes
 # (même si elle échoue : elle dit pourquoi, on en écrit une autre). Le journal, sans aucun secret (les adresses de base
 # sont masquées), est lisible dans /opt/quai-once, y compris par le runner de GitHub qui le relève.

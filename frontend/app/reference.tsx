@@ -10,6 +10,7 @@ import { PhoneCard } from "@/src/components/PhoneShortcuts";
 import { TrainCars } from "@/src/components/ShakeTrain";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PrimaryButton, Segmented } from "@/src/components/ui";
+import { internalOnly } from "@/src/internal";
 import { ColorScheme, fonts, ForceScheme, makeStyles, radii } from "@/src/theme";
 
 const LINES = [
@@ -65,7 +66,9 @@ function Sample() {
   );
 }
 
-export default function Reference() {
+export default internalOnly(Reference);
+
+function Reference() {
   const s = useStyles();
   return (
     <SubPage title="Composants" back="À propos" testID="reference" lead="Les morceaux communs de l’appli, en clair puis en sombre." action={{ label: "L’action principale", icon: "play", onPress: () => undefined }}>

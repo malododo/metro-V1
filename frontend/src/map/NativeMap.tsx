@@ -13,6 +13,7 @@ import type { LatLon, Region, VectorMapHandle, VectorMapProps } from "@/src/map/
 import { EMPTY, MapEngine, SourceId } from "@/src/map/engine";
 import { styleMessage } from "@/src/map/page";
 import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
+import { ringProps } from "@/src/map/stationKind";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
@@ -34,7 +35,7 @@ if (Platform.OS !== "web") {
 export const nativeMapAvailable = !!(ML && ML.Map && ML.Camera && ML.GeoJSONSource && ML.Layer);
 
 // les sources que l'appli remplit (les autres viennent du style : fond, satellite, images de secours)
-const APP_SOURCES = ["qh-net", "qh-netx", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
+const APP_SOURCES = ["qh-net", "qh-netx", "qh-netbus", "qh-shape", "qh-bus", "qh-pole", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
 // V12 (point 2) : rien n'est rechargé pendant le geste ni juste après : on attend que la carte soit immobile 0,3 s
 const IDLE_MS = 300;
 // V12 (point 2) : un élan comme Google Maps (réglages du moteur, voir modules/app-icon : tuneMaps) — le lancé glisse
@@ -67,8 +68,8 @@ const LITE_OFF = ["landcover-wood", "landcover-grass", "landcover-other", "park-
 const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
 type AppSource = (typeof APP_SOURCES)[number];
-const TAP = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x", "qh-bus", "qh-bus-cluster"];
-const ST_LAYERS = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x"];
+const ST_LAYERS = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x", "qh-hub-i", "qh-st-i", "qh-hub-i-x", "qh-st-i-x"];
+const TAP = [...ST_LAYERS, "qh-bus", "qh-bus-i", "qh-bus-cluster"];
 // les arbres ronds des parcs (Cartoon, Nuit douce) : les mêmes dessins que la page, faits d'avance (assets/map)
 const TREES: Record<string, number> = {
   "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E.png"),
@@ -82,6 +83,23 @@ const TREES: Record<string, number> = {
 const PIN_IMAGES = {
   "qh-pin-out": { source: require("../../assets/map/qh-pin-out.png"), sdf: true },
   "qh-pin-in": { source: require("../../assets/map/qh-pin-in.png"), sdf: true },
+};
+
+// V14 (UX-31) : les icônes des stations, des bus et des pôles (dessin : src/map/iconArt.ts) ; l'anneau d'un pôle est une
+// silhouette « SDF », que la carte teinte à la couleur de chaque ligne
+const STATION_IMAGES = {
+  "qh-i-metro": require("../../assets/map/qh-i-metro.png"),
+  "qh-i-rer": require("../../assets/map/qh-i-rer.png"),
+  "qh-i-tram": require("../../assets/map/qh-i-tram.png"),
+  "qh-i-train": require("../../assets/map/qh-i-train.png"),
+  "qh-i-bus": require("../../assets/map/qh-i-bus.png"),
+  "qh-i-pole": require("../../assets/map/qh-i-pole.png"),
+  "qh-i-ring-1": { source: require("../../assets/map/qh-i-ring-1.png"), sdf: true },
+  "qh-i-ring-2": { source: require("../../assets/map/qh-i-ring-2.png"), sdf: true },
+  "qh-i-ring-3": { source: require("../../assets/map/qh-i-ring-3.png"), sdf: true },
+  "qh-i-ring-4": { source: require("../../assets/map/qh-i-ring-4.png"), sdf: true },
+  "qh-i-ring-5": { source: require("../../assets/map/qh-i-ring-5.png"), sdf: true },
+  "qh-i-ring-6": { source: require("../../assets/map/qh-i-ring-6.png"), sdf: true },
 };
 
 const metersPerPx = (lat: number, z: number) => (40075016 * Math.cos((lat * Math.PI) / 180)) / (512 * Math.pow(2, z));
@@ -142,7 +160,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const closeRef = useRef(close);
   closeRef.current = close;
   const [raster, setRaster] = useState(false);
-  const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netx": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
+  const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netx": EMPTY, "qh-pole": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
 
   // ------------------------------------------------------------ le style : le même que la page, partagé en deux
   const msg = useMemo(() => styleMessage({ look: p.look, dark: p.dark, lang: p.lang, satHere: p.satHere }), [p.look, p.dark, p.lang, p.satHere]);
@@ -275,8 +293,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const selAt = sel ? (snap?.key === selKey ? snap.at : [sel.lon, sel.lat]) : null;
   const selFc = useMemo(
-    () => (sel && selAt ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: selAt }, properties: { color: sel.color || acc } }] } : EMPTY),
-    [selAt?.[0], selAt?.[1], sel?.color, acc], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (sel && selAt ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: selAt }, properties: { color: sel.color || acc, ...(sel.icon ? { icon: sel.icon, ...ringProps(sel.ring ?? []) } : {}) } }] } : EMPTY),
+    [selAt?.[0], selAt?.[1], sel?.color, sel?.icon, (sel?.ring ?? []).join(","), acc], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hl = sel?.hl && sel.hl.length ? sel.hl : null;
   const pinFc = useMemo(
@@ -347,7 +365,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       if (paint["circle-translate"]) paint["circle-translate"] = [0, dy];
       return { layout: { ...(l.layout || {}), visibility: deep ? "visible" : "none" }, paint };
     }
-    if (deep && (id === "qh-line" || id === "qh-line-case" || id === "qh-st" || id === "qh-hub")) return { layout: { ...(l.layout || {}), visibility: "none" }, paint: l.paint || {} };
+    if (deep && (id === "qh-line" || id === "qh-line-case" || id === "qh-st" || id === "qh-hub" || id === "qh-st-i" || id === "qh-hub-i" || id.startsWith("qh-ring"))) return { layout: { ...(l.layout || {}), visibility: "none" }, paint: l.paint || {} };
     return { layout: l.layout, paint: lineOpacity(id, l.paint || {}) };
   };
 
@@ -540,6 +558,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       ? { ...paint, "line-opacity": ["case", ["==", ["get", "id"], iso], 1, id === "qh-line" ? 0.16 : 0] }
       : iso && (id === "qh-st" || id === "qh-hub")
         ? { ...paint, "circle-opacity": ["case", ["in", iso, ["get", "lines"]], 1, 0.22], "circle-stroke-opacity": ["case", ["in", iso, ["get", "lines"]], 1, 0.22] }
+        : iso && (id === "qh-st-i" || id === "qh-hub-i" || id.startsWith("qh-ring"))
+          ? { ...paint, "icon-opacity": ["case", ["in", iso, ["get", "lines"]], 1, 0.22] }
         : (id === "qh-line" || id === "qh-line-case") && hl
       ? { ...paint, "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, ["case", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", hl]], 1, 0.22]] }
       : paint;
@@ -620,7 +640,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         }}
       >
         <Camera ref={cam} initialViewState={{ center: [p.initial.lon, p.initial.lat], zoom: p.initialZoom - 1 }} minZoom={2} maxZoom={19} />
-        <Images images={{ ...TREES, ...PIN_IMAGES } as any} />
+        <Images images={{ ...TREES, ...PIN_IMAGES, ...STATION_IMAGES } as any} />
         {(noApp ? [] : APP_SOURCES).map((id) => {
           const vec = id === "qh-net" && tiles != null;
           const kids = appLayers

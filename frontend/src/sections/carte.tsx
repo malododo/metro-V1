@@ -129,15 +129,18 @@ export default function MapSettings() {
       ) : null}
       {!native || !home ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{t(!native ? "Sur le téléphone seulement." : "Choisissez d’abord votre domicile.")}</Text> : null}
       {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
-      <Group>
-        <Row
-          testID="map-offline-clear"
-          label="Supprimer la carte hors ligne"
-          danger
-          chevron={false}
-          onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}
-        />
-      </Group>
+      {/* V14 (UX-04, maquette 3) : « Supprimer » seulement s'il y a une carte à supprimer */}
+      {(s.bytes ?? 0) > 0 || s.at || prog ? (
+        <Group>
+          <Row
+            testID="map-offline-clear"
+            label="Supprimer la carte hors ligne"
+            danger
+            chevron={false}
+            onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}
+          />
+        </Group>
+      ) : null}
       {native && loaded && html && !nat ? (
         <View style={{ width: 1, height: 1, opacity: 0, position: "absolute" }} pointerEvents="none">
           <WebView

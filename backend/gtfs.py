@@ -15,7 +15,11 @@ from __future__ import annotations
 import csv
 import io
 import math
+import os
+import pickle
 import re
+import sqlite3
+import sys
 import unicodedata
 import zipfile
 from array import array
@@ -147,6 +151,12 @@ class Gtfs:
     def __init__(self, data, keep: Optional[Iterable[str]] = None, remap: Optional[dict] = None):
         z = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data)
         self.keep: Optional[set[str]] = None if keep is None else set(keep)
+        self._read_places(z, remap)
+        kept = None if self.keep is None else self._kept(self.keep)
+        self._read_times(z, kept)
+
+    def _read_places(self, z: zipfile.ZipFile, remap: Optional[dict]) -> None:
+        """Les lignes et les stations (quais regroupés), sans les horaires."""
         # lignes
         self.routes: dict[str, dict] = {}
         it = _rows(z, "routes.txt")
@@ -217,13 +227,18 @@ class Gtfs:
                     self.alias[k] = gr[0]
                 head["lat"] = sum(self.stops[c][1] for c in head["children"]) / len(head["children"])
                 head["lon"] = sum(self.stops[c][2] for c in head["children"]) / len(head["children"])
-        # gros réseau : seulement les quais des stations demandées (un premier passage sur les horaires)
-        kept: Optional[set[str]] = None
-        if self.keep is not None:
-            kept = set()
-            for k, st in self.stations.items():
-                if k in self.keep or any(c in self.keep for c in st["children"]) or any(self.alias.get(x) == k for x in self.keep):
-                    kept.update(st["children"])
+
+    def _kept(self, keep: Iterable[str], stations: Optional[dict] = None) -> set[str]:
+        """Gros réseau : seulement les quais des stations demandées (un premier passage sur les horaires)."""
+        want = set(keep)
+        want |= {self.alias[x] for x in want if x in self.alias}
+        kept: set[str] = set()
+        for k, st in (self.stations if stations is None else stations).items():
+            if k in want or any(c in want for c in st["children"]):
+                kept.update(st["children"])
+        return kept
+
+    def _read_times(self, z: zipfile.ZipFile, kept: Optional[set[str]]) -> None:
         heads = _has_headsigns(z)
         last_stop: dict[str, tuple[int, str]] = {}  # course → (heure, quai) du dernier arrêt, si les terminus manquent
         pre: Optional[list[tuple[str, int, str]]] = [] if kept is not None else None
@@ -307,27 +322,7 @@ class Gtfs:
             self.trip_num.append(num[:8])
             self.trip_orig.append(self.stops.get(origin_stop[g("trip_id")], ("",))[0] if g("trip_id") in origin_stop else "")
             self.trip_service.append(g("service_id"))
-        # calendrier
-        self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)
-        it = _rows(z, "calendar.txt")
-        head = next(it, [])
-        ix = {h: i for i, h in enumerate(head)}
-        days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-        for r in it:
-            try:
-                mask = "".join(r[ix[d]] for d in days)
-                self.calendar[r[ix["service_id"]]] = (mask, int(r[ix["start_date"]]), int(r[ix["end_date"]]))
-            except (KeyError, ValueError, IndexError):
-                continue
-        self.exceptions: dict[int, dict[str, int]] = defaultdict(dict)  # date → {service: 1 ajouté / 2 retiré}
-        it = _rows(z, "calendar_dates.txt")
-        head = next(it, [])
-        ix = {h: i for i, h in enumerate(head)}
-        for r in it:
-            try:
-                self.exceptions[int(r[ix["date"]])][r[ix["service_id"]]] = int(r[ix["exception_type"]])
-            except (KeyError, ValueError, IndexError):
-                continue
+        self._read_calendar(z)
         # horaires : pour chaque quai, (départ, course) triés par heure
         st_secs: dict[str, array] = defaultdict(lambda: array("i"))
         st_trip: dict[str, array] = defaultdict(lambda: array("i"))
@@ -381,6 +376,97 @@ class Gtfs:
         # stations sans aucun passage : inutiles
         self.stations = {k: v for k, v in self.stations.items() if any(c in self.st_secs for c in v["children"])}
         self._norm = {k: norm(v["name"]) for k, v in self.stations.items()}
+
+    def _read_calendar(self, z: zipfile.ZipFile) -> None:
+        # calendrier
+        self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)
+        it = _rows(z, "calendar.txt")
+        head = next(it, [])
+        ix = {h: i for i, h in enumerate(head)}
+        days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+        for r in it:
+            try:
+                mask = "".join(r[ix[d]] for d in days)
+                self.calendar[r[ix["service_id"]]] = (mask, int(r[ix["start_date"]]), int(r[ix["end_date"]]))
+            except (KeyError, ValueError, IndexError):
+                continue
+        self.exceptions: dict[int, dict[str, int]] = defaultdict(dict)  # date → {service: 1 ajouté / 2 retiré}
+        it = _rows(z, "calendar_dates.txt")
+        head = next(it, [])
+        ix = {h: i for i, h in enumerate(head)}
+        for r in it:
+            try:
+                self.exceptions[int(r[ix["date"]])][r[ix["service_id"]]] = int(r[ix["exception_type"]])
+            except (KeyError, ValueError, IndexError):
+                continue
+
+    # ------------------------------------------------------------------ V14 (PERF-03) : le fichier découpé (voir cut)
+    @classmethod
+    def from_cut(cls, path: str, keep: Iterable[str]) -> "Gtfs":
+        """Les stations de `keep`, lues dans le fichier découpé : le même objet que Gtfs(zip, keep), sans relire le zip."""
+        self = cls.__new__(cls)
+        self.keep = set()
+        db = _cut_open(path)
+        try:
+            base = pickle.loads(db.execute("SELECT v FROM meta WHERE k='base'").fetchone()[0])
+        finally:
+            db.close()
+        for k, v in base.items():
+            setattr(self, k, v)
+        self._cut = path
+        self._all = self.stations  # toutes les stations du fichier ; `stations` : celles dont les horaires sont lus
+        self.trip_ids, self.trip_index, self.trip_head, self.trip_num, self.trip_orig, self.trip_service = [], {}, [], [], [], []
+        self.trip_route, self.trip_dir = array("i"), array("b")
+        self._global: dict[int, int] = {}  # numéro de la course dans le fichier → ici
+        self.st_secs, self.st_trip, self.st_dwell, self.stop_routes = {}, {}, {}, {}
+        self.stations, self._norm, self._two_way = {}, {}, set()
+        self.add(keep)
+        return self
+
+    def add(self, keep: Iterable[str]) -> None:
+        """Les horaires de quelques stations de plus (quelques millièmes de seconde). Les tables sont remplacées d'un
+        coup : une réponse en cours continue de lire les anciennes."""
+        keep = set(keep)
+        quays = [q for q in self._kept(keep, self._all) if q not in self.st_secs]
+        db = _cut_open(self._cut)
+        try:
+            got = {}
+            for i in range(0, len(quays), 500):
+                part = quays[i:i + 500]
+                for q, *blobs in db.execute(f"SELECT q, secs, trips, dwell FROM st WHERE q IN ({','.join('?' * len(part))})", part):
+                    arr = []
+                    for b in blobs:
+                        x = array("i")
+                        x.frombytes(b)
+                        arr.append(x)
+                    got[q] = arr
+            new = sorted({g for v in got.values() for g in v[1]} - self._global.keys())
+            for i in range(0, len(new), 500):
+                part = new[i:i + 500]
+                for g, tid, rk, d, head, num, orig, service in db.execute(f"SELECT * FROM trip WHERE g IN ({','.join('?' * len(part))}) ORDER BY g", part):
+                    self._global[g] = self.trip_index[tid] = len(self.trip_ids)
+                    self.trip_ids.append(tid)
+                    self.trip_route.append(rk)
+                    self.trip_dir.append(d)
+                    self.trip_head.append(head)
+                    self.trip_num.append(num)
+                    self.trip_orig.append(orig)
+                    self.trip_service.append(service)
+        finally:
+            db.close()
+        at = self._global
+        self.st_trip = {**self.st_trip, **{q: array("i", (at[g] for g in v[1])) for q, v in got.items()}}
+        self.st_dwell = {**self.st_dwell, **{q: v[2] for q, v in got.items()}}
+        self.stop_routes = {**self.stop_routes, **{q: {self.trip_route[k] for k in self.st_trip[q]} for q in got}}
+        self.st_secs = {**self.st_secs, **{q: v[0] for q, v in got.items()}}
+        seen_dir: dict[int, set] = defaultdict(set)
+        for k, rk in enumerate(self.trip_route):
+            seen_dir[rk].add(self.trip_dir[k])
+        self._two_way = {rk for rk, ds in seen_dir.items() if len(ds) > 1}
+        self.stations = {k: v for k, v in self._all.items() if any(c in self.st_secs for c in v["children"])}
+        self._norm = {k: norm(v["name"]) for k, v in self.stations.items()}
+        self._words_cache = None
+        self.keep = self.keep | keep
 
     # ------------------------------------------------------------------ calendrier
     def active(self, day: date) -> set[str]:
@@ -816,3 +902,133 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
 # V12.0.6 : la recherche par mots de l'horaire complet, aussi pour l'index des stations (Île-de-France : réponse tout de
 # suite, sans attendre PRIM)
 StopIndex.search = Gtfs.search
+
+
+# ---------------------------------------------------------------- V14 (PERF-03) : le fichier d'un gros réseau, découpé
+# Avant : chaque nouvel arrêt demandé faisait relire tout le fichier (Nantes 25 s, Lyon 16 s, mesuré le 21/12). Une fois
+# par fichier (donc une fois par jour), ses horaires sont rangés par quai dans une petite base sur le disque ; un nouvel
+# arrêt ne lit que ses quais. Fait dans un processus à part (« python gtfs.py --cut zip sortie remap ») : la mémoire est
+# rendue ensuite, et le serveur répond pendant ce temps.
+CUT_VERSION = 1
+
+
+def _cut_open(path: str) -> sqlite3.Connection:
+    return sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+
+
+def cut_mark(zip_path: str, remap: Optional[dict]) -> str:
+    st = os.stat(zip_path)
+    return f"{CUT_VERSION}|{st.st_size}|{int(st.st_mtime)}|{sorted((remap or {}).items())}"
+
+
+def cut_ok(path: str, zip_path: str, remap: Optional[dict] = None) -> bool:
+    """Le découpage existe et vient bien de ce fichier."""
+    if not os.path.exists(path):
+        return False
+    try:
+        db = _cut_open(path)
+        try:
+            return db.execute("SELECT v FROM meta WHERE k='mark'").fetchone()[0] == cut_mark(zip_path, remap)
+        finally:
+            db.close()
+    except (sqlite3.Error, TypeError):
+        return False
+
+
+def cut(zip_path: str, out: str, remap: Optional[dict] = None) -> None:
+    """Range les horaires du fichier par quai (mêmes règles que Gtfs(zip, keep)) ; `out` n'apparaît qu'une fois complet."""
+    mark = cut_mark(zip_path, remap)
+    z = zipfile.ZipFile(zip_path)
+    g = Gtfs.__new__(Gtfs)
+    g._read_places(z, remap)
+    g._read_calendar(z)
+    heads = _has_headsigns(z)
+    route_ix = {rid: k for k, rid in enumerate(g.routes)}
+    # courses : numéro d'ordre dans trips.txt
+    trips: list[list] = []
+    index: dict[str, int] = {}
+    it = _rows(z, "trips.txt")
+    ix = {h: i for i, h in enumerate(next(it, []))}
+    for r in it:
+        f = lambda k, d="": r[ix[k]] if k in ix and ix[k] < len(r) else d  # noqa: E731
+        if f("route_id") not in route_ix:
+            continue
+        hs, num, d = tidy_name(f("trip_headsign")), f("trip_short_name"), f("direction_id", "0")
+        if NUMERIC_HEAD.fullmatch(hs or ""):
+            num, hs = num or hs, ""
+        index[f("trip_id")] = len(trips)
+        trips.append([f("trip_id"), route_ix[f("route_id")], int(d) if d in ("0", "1") else 0, hs, num[:8], "", sys.intern(f("service_id"))])
+    # horaires : par quai, dans l'ordre du fichier ; et par course, son premier et son dernier arrêt
+    quay_ix = {q: k for k, q in enumerate(g.stops)}
+    names = list(g.stops)
+    secs_of: dict[int, array] = defaultdict(lambda: array("i"))
+    trip_of: dict[int, array] = defaultdict(lambda: array("i"))
+    dwell_of: dict[int, array] = defaultdict(lambda: array("i"))
+    first_seq, first_at = array("q", [1 << 40]) * len(trips), array("i", [-1]) * len(trips)
+    last_sec, last_at = array("i", [-1]) * len(trips), array("i", [-1]) * len(trips)
+    it = _rows(z, "stop_times.txt")
+    ix = {h: i for i, h in enumerate(next(it, []))}
+    i_trip, i_dep, i_arr, i_stop, i_seq = (ix.get(k) for k in ("trip_id", "departure_time", "arrival_time", "stop_id", "stop_sequence"))
+    memo: dict[str, int] = {}  # « 08:12:00 » → secondes : les mêmes heures reviennent sans cesse
+
+    def at(t: str) -> int:
+        v = memo.get(t)
+        if v is None:
+            v = memo[t] = secs(t)
+        return v
+    for r in it:
+        try:
+            k = index.get(r[i_trip])
+            if k is None:
+                continue
+            q = quay_ix.get(r[i_stop], -1)
+            seq = int(r[i_seq]) if i_seq is not None and r[i_seq] else (0 if first_at[k] < 0 else 1 << 31)
+            if seq < first_seq[k]:
+                first_seq[k], first_at[k] = seq, q
+            dep, arr = r[i_dep], r[i_arr]
+            t = dep or arr
+            if not t:
+                continue
+            sec = at(t)
+            if sec >= last_sec[k]:
+                last_sec[k], last_at[k] = sec, q
+            if q < 0:
+                continue
+            dw = min(3600, max(0, sec - at(arr))) if dep and arr and dep != arr else 0
+            secs_of[q].append(sec)
+            trip_of[q].append(k)
+            dwell_of[q].append(dw)
+        except (IndexError, ValueError, TypeError):
+            continue
+    for k, tr in enumerate(trips):
+        if first_at[k] >= 0:
+            tr[5] = g.stops[names[first_at[k]]][0]
+        if not heads and not tr[3] and last_at[k] >= 0:
+            tr[3] = g.stops[names[last_at[k]]][0]
+    tmp = f"{out}.part"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    try:
+        db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; CREATE TABLE meta(k TEXT PRIMARY KEY, v);"
+                         "CREATE TABLE trip(g INTEGER PRIMARY KEY, id TEXT, r INT, d INT, head TEXT, num TEXT, orig TEXT, svc TEXT);"
+                         "CREATE TABLE st(q TEXT PRIMARY KEY, secs BLOB, trips BLOB, dwell BLOB) WITHOUT ROWID;")
+        db.executemany("INSERT INTO trip VALUES(?,?,?,?,?,?,?,?)", ((k, *tr) for k, tr in enumerate(trips)))
+        for q, a in secs_of.items():
+            tr, dw = trip_of[q], dwell_of[q]
+            order = sorted(range(len(a)), key=a.__getitem__)
+            db.execute("INSERT INTO st VALUES(?,?,?,?)", (names[q], *(array("i", (x[j] for j in order)).tobytes() for x in (a, tr, dw))))
+        quays = {names[q] for q in secs_of}
+        base = {"routes": g.routes, "route_list": list(g.routes), "alias": g.alias, "calendar": g.calendar, "exceptions": g.exceptions,
+                "stops": g.stops, "stations": {k: v for k, v in g.stations.items() if any(c in quays for c in v["children"])}}
+        db.execute("INSERT INTO meta VALUES('base', ?)", (pickle.dumps(base, protocol=5),))
+        db.execute("INSERT INTO meta VALUES('mark', ?)", (mark,))
+        db.commit()
+    finally:
+        db.close()
+    os.replace(tmp, out)
+
+
+if __name__ == "__main__" and len(sys.argv) >= 4 and sys.argv[1] == "--cut":
+    import json
+    cut(sys.argv[2], sys.argv[3], json.loads(sys.argv[4]) if len(sys.argv) > 4 else None)

@@ -74,6 +74,7 @@ jobs:
         working-directory: frontend
         env:
           EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
+          EXPO_PUBLIC_INTERNAL: "1"  # V14 (SEC-03) : les captures montrent aussi les pages internes
           NODE_OPTIONS: --max-old-space-size=1280
         run: |
           yarn install --ignore-scripts

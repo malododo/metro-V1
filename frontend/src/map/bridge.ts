@@ -17,7 +17,7 @@ export type LatLon = { lat: number; lon: number };
 export type Region = { center: LatLon; zoom: number; radiusM: number };
 /** Un arrêt connu de l'appli (/map/stops) : les arrêts de bus vont dans la couche regroupée, les stations complètent
  *  celles que le serveur envoie avec les tracés. */
-export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
+export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string; /** V14 (UX-31) : un pôle, les couleurs de son anneau */ ring?: string[]; idf?: boolean };
 /** Une station touchée sur la carte : ce que la carte sait d'elle (les lignes viennent du serveur avec les tracés). */
 export type TappedStop = { id: string; name: string; lat: number; lon: number; lines: Line[]; drawn?: LatLon };
 /** V10 : ce que la page de la carte a trouvé autour de la vue (voir onNear). */
@@ -56,7 +56,7 @@ export type VectorMapProps = {
   stops: VectorStop[];
   /** `hide` : la hauteur cachée par la fiche en bas ; la carte se décale si la station serait dessous */
   // name : pour poser le rond de la station choisie sur la station dessinée le long du tracé
-  selected: (LatLon & { color?: string; hide?: number; hl?: string[]; name?: string }) | null;
+  selected: (LatLon & { color?: string; hide?: number; hl?: string[]; name?: string; icon?: string; ring?: string[] }) | null;
   me: LatLon | null;
   pin: LatLon | null;
   pinColor?: string;
@@ -150,7 +150,7 @@ export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
   }, [ready, stopsJson]);
   const selJson = JSON.stringify(p.selected ?? null);
   useEffect(() => {
-    if (ready) sendRef.current(`{"type":"sel","p":${selJson},"color":${JSON.stringify(p.selected?.color ?? null)},"hide":${p.selected?.hide ?? 0},"hl":${JSON.stringify(p.selected?.hl ?? null)}}`);
+    if (ready) sendRef.current(`{"type":"sel","p":${selJson},"color":${JSON.stringify(p.selected?.color ?? null)},"hide":${p.selected?.hide ?? 0},"hl":${JSON.stringify(p.selected?.hl ?? null)},"icon":${JSON.stringify(p.selected?.icon ?? null)},"ring":${JSON.stringify(p.selected?.ring ?? [])}}`);
   }, [ready, selJson, p.selected?.color]);
   const meJson = JSON.stringify(p.me ?? null);
   useEffect(() => {

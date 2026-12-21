@@ -6,10 +6,10 @@
 //   - les Vélib' de près ; les arrêts de la région gardés sur le téléphone (« near ») ;
 //   - les rames en mouvement (Labo), qui glissent le long du tracé de leur ligne.
 // Rien ne se fait pendant un geste : tout attend la fin du mouvement (view).
+import { poleFeatures } from "@/src/map/stationKind";
 import { NET_LEVELS } from "@/src/map/mapHtml";
 import { diskGet, diskPut, diskDelete } from "@/src/map/diskCache";
 import {
-  busUnderStation,
   netExtras,
   netExtrasSig,
   netPoints,
@@ -31,7 +31,7 @@ import type { MovingTrain, NearStops, VectorStop } from "@/src/map/bridge";
 
 type Feat = { type: "Feature"; geometry: any; properties: any };
 type FC = { type: "FeatureCollection"; features: Feat[] };
-export type SourceId = "qh-net" | "qh-netx" | "qh-netbus" | "qh-bus" | "qh-velib" | "qh-mov";
+export type SourceId = "qh-net" | "qh-netx" | "qh-pole" | "qh-netbus" | "qh-bus" | "qh-velib" | "qh-mov";
 export const EMPTY: FC = { type: "FeatureCollection", features: [] };
 type View = { lat: number; lon: number; z: number; w: number; s: number; e: number; n: number; radius: number };
 type Level = keyof typeof NET_LEVELS;
@@ -190,6 +190,7 @@ export class MapEngine {
   refill() {
     this.wholeSig = "";
     this.extraSig = "";
+    this.poleSig = "";
     this.netSig = "";
     this.busSig = "";
     this.pushNet();
@@ -387,6 +388,7 @@ export class MapEngine {
     }
   }
   private extraSig = "";
+  private poleSig = "";
   /** 16/12 : vrai si le réseau de la vue est chargé (sinon shownKeys rend les autres réseaux gardés en mémoire) */
   private viewHasNet = false;
   /** V11 (fluidité) : les réseaux que la vue touche ; les autres restent en mémoire mais ne chargent pas la carte */
@@ -442,9 +444,15 @@ export class MapEngine {
         type: "FeatureCollection",
         features: extra.map((s) => {
           const heavy = (s.modes || "").split(",").filter((m) => m && m !== "bus");
-          return { type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { kind: "st", id: s.id, name: s.name, color: s.color, hub: s.hub ? 1 : 0, heavy: heavy.join(","), modes: s.modes, lines: "" } } as Feat;
+          return { type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { kind: "st", id: s.id, name: s.name, color: s.color, hub: s.hub ? 1 : 0, heavy: heavy.join(","), modes: s.modes, lines: "", idf: s.idf ? 1 : 0 } } as Feat;
         }),
       });
+    }
+    // V14 (UX-31, P3) : les anneaux des pôles, à la place de leurs stations
+    const ps = ws + "|" + xs;
+    if (ps !== this.poleSig) {
+      this.poleSig = ps;
+      this.emit("qh-pole", { type: "FeatureCollection", features: poleFeatures(wk.flatMap((k) => this.whole[k].data), extra) as any });
     }
     this.pushBusLines();
   }
@@ -566,7 +574,9 @@ export class MapEngine {
 
   // ------------------------------------------------------------ arrêts de bus de l'appli (couche regroupée)
   private pushBus() {
-    const list = this.appStops.filter((s) => !s.big && !busUnderStation(s, this.wholePts));
+    // V14 (UX-31, 21/12) : l'arrêt de bus du même nom qu'une station a de nouveau son point : une petite icône de bus, qui
+    // ne se confond plus avec la station (le 16/12, deux ronds pareils à Masséna)
+    const list = this.appStops.filter((s) => !s.big);
     const sig = list.map((s) => s.id).join(",");
     if (sig === this.busSig) return;
     this.busSig = sig;

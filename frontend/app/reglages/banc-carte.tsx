@@ -12,6 +12,7 @@ import { mapDiag, mapFrames } from "@/modules/app-icon";
 import { BACKEND, ensureDeviceId } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { getLang, t } from "@/src/i18n";
+import { internalOnly } from "@/src/internal";
 import type { MapBench, VectorMapHandle } from "@/src/map/bridge";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { NativeMap } from "@/src/map/NativeMap";
@@ -44,7 +45,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Result = { key: string; label: string; fps: number; med: number; p95: number; worst: number; slow: number; frames: number; js: number; hz: number; src: string };
 
-export default function BancCarte() {
+export default internalOnly(BancCarte);
+
+function BancCarte() {
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useTheme();
   const [look] = useMapLook();

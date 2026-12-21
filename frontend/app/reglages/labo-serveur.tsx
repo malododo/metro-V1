@@ -8,12 +8,16 @@ import { api } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
+import { internalOnly } from "@/src/internal";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type Etat = {
   memory: { used_mb: number | null; max_mb: number | null };
   veille: { times?: Record<string, number | null>; state?: string; checked_at?: number; to?: string; mem_max?: number; slow?: number; since?: number };
   cartes: { date: string | null; ready: number; total: number };
+  restauration?: { ok: boolean; ecrans: number; base: number; at: number } | null;
+  prim_pct?: Record<string, number>;
+  prim_alert_at?: number;
   uptime_h: number;
   live: boolean;
 };
@@ -22,7 +26,9 @@ const go = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1).replace(".", 
 const sec = (v: number | null | undefined) => (v == null ? t("pas de réponse") : `${v.toFixed(v < 1 ? 2 : 1).replace(".", ",")} s`);
 const hhmm = (ts?: number) => (ts ? new Date(ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "—");
 
-export default function LaboServeur() {
+export default internalOnly(LaboServeur);
+
+function LaboServeur() {
   const s = useStyles();
   const { colors } = useTheme();
   const q = useQuery({ queryKey: ["labo-serveur"], queryFn: () => api<Etat>("/labo/serveur", { timeout: 15000 }), refetchInterval: 30000 });
@@ -35,6 +41,7 @@ export default function LaboServeur() {
   const times = d?.veille.times ?? {};
   const slowest = Object.entries(times).reduce<[string, number | null] | null>((a, [k, v]) => (a == null || (v ?? 99) > (a[1] ?? 99) ? [k, v] : a), null);
   const NAMES: Record<string, string> = { etat: "État du serveur", autour: "Autour de moi", carte: "La carte", recherche: "La recherche" };
+  const PRIM: Record<string, string> = { passages: "Prochains passages", navitia: "Itinéraires et recherche", trafic: "Info trafic", global: "Rames en direct" };
   return (
     <SubPage title="État du serveur" back="Labo" testID="settings-labo-serveur">
       {q.isLoading ? <ActivityIndicator style={{ marginTop: 30 }} color={colors.muted} /> : null}
@@ -65,6 +72,22 @@ export default function LaboServeur() {
           <Group title="Cartes">
             <Row icon="map" tint={TINT.orange} label="Préparées par GitHub" value={d.cartes.date ? new Date(d.cartes.date.replace(" ", "T") + "Z").toLocaleDateString(undefined, { weekday: "long", hour: "2-digit", minute: "2-digit" }) : "—"} chevron={false} />
             <Row label="Villes" value={d.cartes.total ? `${d.cartes.ready} ${t("sur")} ${d.cartes.total}` : "—"} chevron={false} />
+          </Group>
+          {/* V14 (STAB-04, STAB-05) : le quota PRIM du jour et la dernière restauration d'essai */}
+          {d.prim_pct ? (
+            <Group title="Quota PRIM du jour" footer={`${t("Un e-mail part à")} ${d.prim_alert_at ?? 80} %. ${t("Quota épuisé : les horaires théoriques prennent le relais.")}`}>
+              {Object.entries(d.prim_pct).map(([k, v]) => (
+                <Row key={k} testID={`labo-serveur-prim-${k}`} label={PRIM[k] ?? k} value={`${String(v).replace(".", ",")} %`} chevron={false} />
+              ))}
+            </Group>
+          ) : null}
+          <Group title="Sauvegarde" footer={t("Chaque mois, la dernière sauvegarde est relue dans une base d’essai.")}>
+            <Row
+              testID="labo-serveur-restauration"
+              label="Restauration d’essai"
+              value={d.restauration ? `${t(d.restauration.ok ? "Réussie" : "Ratée")} · ${new Date(d.restauration.at * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long" })}` : t("Pas encore")}
+              chevron={false}
+            />
           </Group>
           <Group title="Alerte" footer={t("Un e-mail quand la mémoire ou une réponse dépasse son seuil deux mesures de suite, puis un second quand tout est revenu.")}>
             <Row icon="mail" tint={TINT.blue} label="Prévenir par e-mail" value={d.veille.to ?? "OptiGoassist@gmail.com"} chevron={false} />

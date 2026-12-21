@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
+import { internalOnly } from "@/src/internal";
 import { perfLog } from "@/src/perf";
 import { median, type PerfLog } from "@/src/perfLog";
 import { onQuiet, quietEntries } from "@/src/quiet";
@@ -19,7 +20,9 @@ const ago = (ts: number) => {
   return m < 1 ? "à l’instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
 };
 
-export default function Mesures() {
+export default internalOnly(Mesures);
+
+function Mesures() {
   const [perf, setPerf] = useState<PerfLog>({});
   const [quiet, setQuiet] = useState<QuietEntry[]>([]);
   const reload = useCallback(() => {

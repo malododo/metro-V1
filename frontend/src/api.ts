@@ -1370,8 +1370,9 @@ export async function reverseAddress(lat: number, lon: number): Promise<AddressR
 
 // ---------- carte (8.0) : les stations autour d'un point, avec leurs lignes
 export type MapStop = { id: string; name: string; lat: number; lon: number; distance_m: number; modes: TransitMode[]; lines: Line[] };
-export const fetchMapStops = (lat: number, lon: number, r: number) =>
-  api<{ stations: MapStop[] }>(`/map/stops?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&r=${Math.round(r)}`, { timeout: 20000 });
+// split (V14, UX-31) : la carte veut les arrêts de bus à part des stations ; les listes (Mes lieux) gardent un nom par lieu
+export const fetchMapStops = (lat: number, lon: number, r: number, split = false) =>
+  api<{ stations: MapStop[] }>(`/map/stops?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&r=${Math.round(r)}${split ? "&split=1" : ""}`, { timeout: 20000 });
 
 export function weatherIcon(code?: number | null) {
   if (code == null) return "sun" as const;

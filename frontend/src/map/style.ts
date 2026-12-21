@@ -1,3 +1,4 @@
+import { ICON_EXPR, POLE_EXPR } from "@/src/map/stationKind";
 // Le style maison de la carte (10.0) : « Plans » (terre ivoire, eau bleu clair, parcs vert sauge, routes blanches
 // hiérarchisées, bâtiments en 3D de près, noms nets à tous les zooms), « Transports » (fond effacé, lignes plus larges),
 // « Satellite » (photos de l'IGN, en France) et « Sombre ». Le niveau de détail (Simple, Normal, Tout) et les
@@ -183,6 +184,21 @@ const cased = (st: Stop[]): Stop[] => st.map(([z, w]): Stop => [z, r2((w as numb
 
 /** Le style complet. Mêmes couches, dans le même ordre, quel que soit le choix : seuls les couleurs, les filtres et les
  *  visibilités changent (la page n'a qu'à comparer). */
+// V14 (UX-31) : à partir de quel zoom (celui de la carte) les ronds deviennent des icônes, et leur taille
+const HUB_ICON_FROM = 12.6;
+const ST_ICON_FROM = 13.2;
+const BUS_ICON_FROM = 14.4;
+const ICON_SIZE = ["interpolate", ["linear"], ["zoom"], 12.6, 0.62, 14, 0.8, 15.5, 1];
+const SEL_SIZE = ["interpolate", ["linear"], ["zoom"], 11, 1, 15.5, 1.4];
+/** L'anneau d'un pôle : jusqu'à six morceaux, chacun teinté et tourné à sa place (n, c0 à c5 : src/map/stationKind.ts). */
+const ringLayers = (source: string, id: string, size: unknown, minzoom: number, layout: Record<string, unknown>): Layer[] =>
+  [0, 1, 2, 3, 4, 5].map((i) => ({
+    id: `${id}-${i}`, type: "symbol", source, minzoom, filter: ["has", `c${i}`],
+    layout: { "icon-image": ["concat", "qh-i-ring-", ["to-string", ["get", "n"]]], "icon-size": size, "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "icon-rotate": ["*", 360, ["/", i + 0.5, ["get", "n"]]], "icon-rotation-alignment": "viewport", ...layout },
+    paint: { "icon-color": ["get", `c${i}`] },
+  }));
+
 export function mapStyle(o: StyleOpts): MapStyle {
   const p = palette(o.type, o.dark);
   const K = (st: Stop[]): Stop[] => st.map(([z, w]): Stop => [z, r2((w as number) * p.roadW)]);
@@ -223,10 +239,18 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]], ...shown1];
   const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"], ...shown1];
   const busLines = lines.includes("bus");
+  const stIcon = (hub: 0 | 1): Layer => ({
+    id: hub ? "qh-hub-i" : "qh-st-i", type: "symbol", source: "qh-net", minzoom: hub ? HUB_ICON_FROM : ST_ICON_FROM,
+    filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy), ...stopsOnly],
+    layout: { "icon-image": ICON_EXPR, "icon-size": ICON_SIZE, "icon-allow-overlap": true, ...vis(heavy.length > 0) },
+    paint: {},
+  });
   const stName = (hub: 0 | 1, minzoom: number, size: unknown, offset: number): Layer => ({
     id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,
     filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy)],
-    layout: { "text-field": ["get", "name"], "text-font": B, "text-size": size, "text-anchor": "left", "text-offset": [offset, 0],
+    layout: { "text-field": ["get", "name"], "text-font": B, "text-size": size, "text-anchor": "left",
+      // V14 (UX-31) : le nom commence après l'icône ; celle d'un pôle est plus large
+      "text-offset": ["step", ["zoom"], ["literal", [offset, 0]], hub ? HUB_ICON_FROM : ST_ICON_FROM, ["case", POLE_EXPR, ["literal", [1.65, 0]], ["literal", [1.15, 0]]]],
       // V12.0.6 (fluidité) : plus de « symbol-sort-key » (une seule valeur par couche : il ne servait à rien, et il fait
       // saccader le zoom des couches très remplies — MapLibre, ticket 3223) ; les grandes stations passent avant par
       // l'ordre des couches
@@ -371,17 +395,25 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": 1.4, "circle-radius": ["step", ["get", "point_count"], 8, 10, 10, 30, 12] } },
     { id: "qh-bus-count", type: "symbol", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"],
       layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": B, "text-size": 10, "text-allow-overlap": true, ...vis(busOn && !o.stopsOf) }, paint: { "text-color": p.busLabel } },
-    { id: "qh-bus", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["!", ["has", "point_count"]], layout: vis(busOn && !o.stopsOf),
+    { id: "qh-bus", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, maxzoom: BUS_ICON_FROM, filter: ["!", ["has", "point_count"]], layout: vis(busOn && !o.stopsOf),
       paint: { "circle-radius": lin(13, 2.4, 15, 3.8, 17, 5.6), "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": lin(13, 1.1, 16, 1.8) } },
+    // V14 (UX-31, maquette I2) : de près, l'arrêt de bus est une petite icône de bus (trois quarts de celle du métro)
+    { id: "qh-bus-i", type: "symbol", source: "qh-bus", minzoom: BUS_ICON_FROM, filter: ["!", ["has", "point_count"]],
+      layout: { "icon-image": "qh-i-bus", "icon-size": lin(14.4, 0.6, 16, 0.75), "icon-allow-overlap": true, ...vis(busOn && !o.stopsOf) } },
     // ---------------------------------------------------------------- stations : rond blanc cerclé de la couleur de sa ligne ; les grandes correspondances en gros ronds blancs cerclés de noir
-    { id: "qh-st", type: "circle", source: "qh-net", minzoom: simple ? 12.4 : all ? 10.8 : 11.4,
+    { id: "qh-st", type: "circle", source: "qh-net", minzoom: simple ? 12.4 : all ? 10.8 : 11.4, maxzoom: ST_ICON_FROM,
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 0], anyMode("heavy", heavy), ...stopsOnly], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(11, 1.6, 12, 2.4, 14, 4, 17, 6), "circle-color": "#FFFFFF", "circle-stroke-color": ["get", "color"],
         "circle-stroke-width": lin(11, 1, 14, 1.8, 17, 2.6), "circle-opacity": lin(11, 0, 11.8, 1), "circle-stroke-opacity": lin(11, 0, 11.8, 1) } },
-    { id: "qh-hub", type: "circle", source: "qh-net", minzoom: 9,
+    { id: "qh-hub", type: "circle", source: "qh-net", minzoom: 9, maxzoom: HUB_ICON_FROM,
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy), ...stopsOnly], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(9, 3.4, 11, 4.4, 13, 5.6, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
         "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
+    // V14 (UX-31, maquettes M1 et P3) : de près, le rond laisse la place à l'icône de la station (M, R, T, train), et un
+    // pôle à son grand rond avec l'anneau aux couleurs de ses lignes (« qh-pole », rempli par l'appli)
+    stIcon(0),
+    stIcon(1),
+    ...ringLayers("qh-pole", "qh-ring", ICON_SIZE, HUB_ICON_FROM, vis(heavy.length > 0 && !o.stopsOf)),
     // ---------------------------------------------------------------- V11 suite (point 15) : les rames en direct
     // à plat : une gélule liserée de blanc, coupée en voitures, la cabine à l'avant ; de près ou en 3D : chaque voiture
     // en volume (côtés à la couleur de la ligne, bande de vitres sombre, toit plus clair), comme les immeubles
@@ -413,8 +445,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
     stName(0, simple ? 14.2 : all ? 12.4 : 13, lin(13, 10.5, 17, 13.5), 0.85),
     stName(1, simple ? 12 : 11.4, lin(11.4, 10.5, 14, 12.5, 17, 14.5), 0.95),
     { id: "qh-bus-name", type: "symbol", source: "qh-bus", minzoom: all ? 14.6 : 15.2, filter: ["!", ["has", "point_count"]],
-      layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.8, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn && !o.only) },
-      paint: { "text-color": p.busLabel, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
+      layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.95, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn && !o.only) },
+      paint: { "text-color": darkBase ? "#64B5FF" : "#0A62C9", "text-halo-color": p.halo, "text-halo-width": 1.6 } },
     // ---------------------------------------------------------------- villes, quartiers, pays (au-dessus de tout le reste) ; le fond de secours Esri porte ses propres noms
     { id: "esri-ref", type: "raster", source: "esri-ref", layout: vis(false), paint: { "raster-fade-duration": 120 } },
     { id: "place-minor", type: "symbol", source: "omt", "source-layer": "place", minzoom: 12, maxzoom: 16, filter: simple ? cls("suburb") : cls("suburb", "quarter", "neighbourhood"),
@@ -433,7 +465,11 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "place-country", type: "symbol", source: "omt", "source-layer": "place", maxzoom: 7, filter: cls("country"),
       layout: { "text-field": name, "text-font": B, "text-size": lin(1, 10, 6, 15), "text-max-width": 7 }, paint: { "text-color": p.label, "text-halo-color": p.halo, "text-halo-width": 1.6 } },
     // ---------------------------------------------------------------- la station choisie, puis les rames en mouvement (Labo)
-    { id: "qh-sel", type: "circle", source: "qh-sel",
+    // V14 (UX-31) : l'icône touchée grossit ; sans icône (carte en secours, lieu sans ligne), l'ancien rond
+    { id: "qh-sel-i", type: "symbol", source: "qh-sel", filter: ["has", "icon"],
+      layout: { "icon-image": ["get", "icon"], "icon-size": SEL_SIZE, "icon-allow-overlap": true, "icon-ignore-placement": true } },
+    ...ringLayers("qh-sel", "qh-sel-ring", SEL_SIZE, 0, {}),
+    { id: "qh-sel", type: "circle", source: "qh-sel", filter: ["!", ["has", "icon"]],
       paint: { "circle-radius": lin(10, 8, 15, 11, 18, 13), "circle-color": ["coalesce", ["get", "color"], "#0A84FF"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 4 } },
     { id: "qh-mov-halo", type: "circle", source: "qh-mov", paint: { "circle-radius": lin(10, 9, 16, 16), "circle-color": ["get", "color"], "circle-opacity": 0.22 } },
     { id: "qh-mov", type: "circle", source: "qh-mov",
@@ -441,7 +477,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
   ];
   // V11 (fluidité) : les grandes stations de l'appli absentes du réseau ont leur petite source (« qh-netx ») et les mêmes
   // couches : quand elles changent après un geste, le réseau entier (près de 1 Mo pour Paris) n'est plus renvoyé
-  for (const id of ["qh-st", "qh-hub", "qh-st-name", "qh-hub-name"]) {
+  for (const id of ["qh-st", "qh-hub", "qh-st-i", "qh-hub-i", "qh-st-name", "qh-hub-name"]) {
     const i = layers.findIndex((l) => l.id === id);
     if (i >= 0) layers.splice(i + 1, 0, { ...layers[i], id: `${id}-x`, source: "qh-netx" } as Layer);
   }
@@ -459,6 +495,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       "esri-ref": { type: "raster", tiles: [ESRI(esriDark, "Reference")], tileSize: 256, maxzoom: 16 },
       "qh-net": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
       "qh-netx": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
+      "qh-pole": { type: "geojson", data: EMPTY },
       "qh-netbus": { type: "geojson", data: EMPTY, tolerance: 0.4, buffer: 64 },
       "qh-shape": { type: "geojson", data: EMPTY },
       "qh-bus": { type: "geojson", data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 14 },
