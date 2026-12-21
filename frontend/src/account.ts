@@ -204,7 +204,7 @@ export type RestorePreview = {
 export type RestoreSource = { file: string } | { backup_id: string };
 
 // « Exporter dans un fichier » : le serveur prépare un lien de téléchargement (10 min) que le navigateur du téléphone
-// enregistre dans Téléchargements (« quaidheure-cuisine-2026-11-14.json »)
+// enregistre dans Téléchargements (« optigo-cuisine-2026-11-14.json »)
 export async function exportBackup(id: string, name: string) {
   const r = await api<{ url: string }>(`/devices/${id}/backup/link`, { method: "POST", body: JSON.stringify({ name }), headers: { "X-Pin": await getPin(id) } });
   const url = `${BACKEND}${r.url}`;

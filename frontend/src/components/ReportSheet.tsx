@@ -25,6 +25,7 @@ import { scrub } from "@/src/scrub";
 import { fonts, getThemePreference, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { VERSION } from "@/src/version";
+import { noteQuiet } from "@/src/quiet";
 
 export const SUPPORT_MAIL = "OptiGoassist@gmail.com"; // V10 : le contact, sans numéro de téléphone
 
@@ -133,7 +134,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
     try {
       await Share.share({ message: text, title: t("Signaler un souci") });
       if (withShot && shot && (await Sharing.isAvailableAsync())) await Sharing.shareAsync(shot, { mimeType: "image/jpeg", dialogTitle: t("La capture d’écran") });
-    } catch {}
+    } catch (err) { noteQuiet("ReportSheet:send", err); }
     setMsg("");
     onClose();
   };

@@ -12,7 +12,7 @@ import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
 import { setTileConfig } from "@/modules/app-icon";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 
 export const BACKEND = process.env.EXPO_PUBLIC_WEB_BASE_PATH === "/app" && typeof window !== "undefined"
   ? window.location.origin
@@ -858,7 +858,7 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
       try {
         const j = await res.json();
         detail = typeof j?.detail === "string" ? j.detail : "";
-      } catch {}
+      } catch (err) { noteQuiet("api:go", err); }
       // V10 : l'écran du code seulement si le serveur parle vraiment du code PIN (voir src/pinStatus.ts)
       const kind = pinKind(path, res.status, detail);
       if (kind) throw new PinError(kind === "locked");
@@ -1276,7 +1276,7 @@ export async function searchAddress(q: string, near?: { lat: number; lon: number
       }
     }
     if (r?.results?.length) return r.results;
-  } catch {}
+  } catch (err) { noteQuiet("api:searchAddress", err); }
   return searchAddressDirect(q, at);
 }
 // Les réponses brutes de Photon (pour le classement du serveur)
@@ -1323,7 +1323,7 @@ export async function reverseAddress(lat: number, lon: number): Promise<AddressR
     const res = await timeoutFetch(`https://data.geopf.fr/geocodage/reverse?lon=${lon}&lat=${lat}&limit=1`, 3500);
     const j = await res.json();
     if (j.features?.length) return { ...fromIgn(j.features[0]), lat, lon };
-  } catch {}
+  } catch (err) { noteQuiet("api:reverseAddress", err); }
   try {
     const res = await timeoutFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}&lang=fr`, 4000);
     const j = await res.json();
@@ -1331,7 +1331,7 @@ export async function reverseAddress(lat: number, lon: number): Promise<AddressR
       const { cc, ...a } = fromPhoton(j.features[0]);
       return { ...a, lat, lon };
     }
-  } catch {}
+  } catch (err) { noteQuiet("api:reverseAddress", err); }
   return { id: "me", street: "Ma position", label: "Ma position", city: "", lat, lon };
 }
 

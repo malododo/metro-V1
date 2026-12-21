@@ -21,6 +21,7 @@ const tables = () => {
   return big!;
 };
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko" | NewLang;
 // 10.0 : les dix langues ajoutées
@@ -282,10 +283,14 @@ export function phoneLocale(): string {
           ? nm.SettingsManager?.settings?.AppleLocale ?? nm.SettingsManager?.settings?.AppleLanguages?.[0]
           : (globalThis as any).navigator?.language;
     if (typeof sys === "string" && sys) return sys.replace("_", "-");
-  } catch {}
+  } catch (err) {
+  noteQuiet("i18n:langue", err);
+}
   try {
     return Intl.DateTimeFormat().resolvedOptions().locale;
-  } catch {}
+  } catch (err) {
+  noteQuiet("i18n:langue", err);
+}
   return "fr-FR";
 }
 export function langOf(locale: string): Lang {
@@ -332,7 +337,9 @@ try {
     ver++;
     subs.forEach((f) => f());
   });
-} catch {}
+} catch (err) {
+  noteQuiet("i18n:langue", err);
+}
 export function useLang() {
   useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),

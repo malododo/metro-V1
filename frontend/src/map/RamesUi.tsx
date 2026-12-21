@@ -19,6 +19,7 @@ import { t } from "@/src/i18n";
 import type { RamesView } from "@/src/map/bridge";
 import { Rame, RamesFeed, rameState } from "@/src/map/rames";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
+import { noteQuiet } from "@/src/quiet";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const hm = (sec: number) => {
@@ -45,7 +46,7 @@ export function useRames(onScreen: boolean, center: { lat: number; lon: number }
         const r2 = await fetch(`${BACKEND}/api/map/rames${q}`);
         const j = (await r2.json()) as RamesFeed;
         if (alive && j && Array.isArray(j.rames)) setFeed({ feed: j, skew: (j.now ?? Date.now() / 1000) - Date.now() / 1000 });
-      } catch {}
+      } catch (err) { noteQuiet("RamesUi:load", err); }
     };
     load();
     const id = setInterval(load, 20000);

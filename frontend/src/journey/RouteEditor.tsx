@@ -17,6 +17,7 @@ import { haptic } from "@/src/a11y";
 import { somePosition } from "@/src/position";
 import { MODE_ICON_OF, coordEnd, type End } from "@/src/journey/common";
 import { useStyles } from "@/src/journey/styles";
+import { noteQuiet } from "@/src/quiet";
 
 // Choisir le trajet (7.0), en plein écran : les deux champs, Départ et Arrivée, sont toujours là, l'un sous l'autre,
 // comme dans une appli de cartes. On écrit dans celui qu'on veut ; une fois l'un choisi, on passe tout seul à l'autre
@@ -87,8 +88,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
       const pos = await somePosition(5 * 60000); // V14 (MAP-06) : 10 s au plus
       if (!pos) return;
       pick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
-    } catch {
-    } finally {
+    } catch (err) { noteQuiet("RouteEditor:myPosition", err); } finally {
       setLocating(false);
     }
   };

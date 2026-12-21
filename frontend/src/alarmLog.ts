@@ -4,6 +4,7 @@
 // Rien n'y est envoyé ailleurs : ni mot de passe, ni code PIN, ni adresse.
 import { alarmJournal, NativeAlarmEvent } from "@/modules/app-icon";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export const ALARM_LOG_MAX = 60;
 const KEY = "alarm_log";
@@ -47,7 +48,7 @@ export function logAlarm(e: Omit<AlarmEvent, "t"> & { t?: number }): Promise<voi
     list.push({ ...e, t: e.t ?? Date.now() });
     try {
       await storage.setItem(KEY, JSON.stringify(list.slice(-ALARM_LOG_MAX)));
-    } catch {}
+    } catch (err) { noteQuiet("alarmLog:logAlarm", err); }
   });
 }
 
@@ -79,7 +80,7 @@ export function setAlarmStatus(patch: Partial<AlarmStatus>): Promise<void> {
     const cur = await alarmStatus();
     try {
       await storage.setItem(STATUS, JSON.stringify({ ...cur, ...patch }));
-    } catch {}
+    } catch (err) { noteQuiet("alarmLog:setAlarmStatus", err); }
   });
 }
 

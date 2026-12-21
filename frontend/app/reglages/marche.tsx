@@ -18,6 +18,7 @@ import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
+import { noteQuiet } from "@/src/quiet";
 
 const KEY = "walk_measure_start";
 const TARGET = "walk_measure_target";
@@ -52,7 +53,7 @@ export default function WalkTimes() {
     storage.getItem(MEASURED, "{}").then((v) => {
       try {
         setMeasured(JSON.parse(String(v)) || {});
-      } catch {}
+      } catch (err) { noteQuiet("marche:useEffect", err); }
     });
   }, []);
   useEffect(() => {

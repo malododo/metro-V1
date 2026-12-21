@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type PhoneBlock = "journey" | "lines" | "around" | "shortcuts";
 export const PHONE_BLOCKS: { key: PhoneBlock; label: string; icon: string; tint: string }[] = [
@@ -58,7 +59,7 @@ export function usePhoneHome(): [PhoneHome, (p: PhoneHome) => void] {
           let p = DEFAULT_PHONE_HOME;
           try {
             if (raw) p = normalizePhoneHome(JSON.parse(String(raw)));
-          } catch {}
+          } catch (err) { noteQuiet("phoneHome:useEffect", err); }
           mem = p;
           subs.forEach((f) => f(p));
         })

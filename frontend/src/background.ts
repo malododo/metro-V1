@@ -17,7 +17,7 @@ import { syncPhoneAlarm } from "@/src/phoneAlarm";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 import { refreshWidget } from "@/src/widget";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 
 const TASK = "quai-dheure-sync";
 
@@ -64,7 +64,7 @@ async function morningTraffic(dev: Device | null, view: DashboardView | null) {
   try {
     const s = JSON.parse(String(await storage.getItem("traffic_notified", "{}")));
     if (s.day === today) seen = s;
-  } catch {}
+  } catch (err) { noteQuiet("background:morningTraffic", err); }
   const fresh = (view.alerts ?? []).filter((x) => !x.upcoming && !seen.ids.includes(x.id));
   if (!fresh.length) return;
   const x = fresh[0];
@@ -97,7 +97,7 @@ async function eveningTraffic(view: DashboardView | null) {
   try {
     const s = JSON.parse(String(await storage.getItem("eve_notified", "{}")));
     if (s.day === today) seen = s;
-  } catch {}
+  } catch (err) { noteQuiet("background:eveningTraffic", err); }
   const soon = (view.alerts ?? []).filter((x) => x.upcoming && startsTomorrow(x.begins) && !seen.ids.includes(x.id));
   if (!soon.length) return;
   const x = soon[0];
@@ -135,7 +135,7 @@ async function tripWatch() {
   let w: { from?: { id: string; name: string }; to?: { id: string; name: string }; dep_ts: number; lines: string[]; dest: string; sent?: boolean } | null = null;
   try {
     w = JSON.parse(String(await storage.getItem("trip_watch_v1", "null")));
-  } catch {}
+  } catch (err) { noteQuiet("background:tripWatch", err); }
   if (!w || !w.from || !w.to) return;
   const now = Date.now() / 1000;
   if (now > w.dep_ts + 120) return storage.removeItem("trip_watch_v1");
@@ -202,7 +202,7 @@ if (Platform.OS !== "web") {
         return BackgroundTask.BackgroundTaskResult.Failed;
       }
     });
-  } catch {}
+  } catch (err) { noteQuiet("background:syncAll", err); }
 }
 
 export async function registerBackground() {
@@ -211,5 +211,5 @@ export async function registerBackground() {
     const status = await BackgroundTask.getStatusAsync();
     if (status !== BackgroundTask.BackgroundTaskStatus.Available) return;
     if (!(await TaskManager.isTaskRegisteredAsync(TASK))) await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 15 });
-  } catch {}
+  } catch (err) { noteQuiet("background:registerBackground", err); }
 }

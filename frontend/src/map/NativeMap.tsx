@@ -22,6 +22,7 @@ import { noteMapFrame } from "@/src/map/perf";
 import { mapBackend, mapFrames, setGlide } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
+import { noteQuiet } from "@/src/quiet";
 
 // le moteur natif n'est dans l'APK qu'à partir de la V11 : sans lui, l'appli garde la carte web
 let ML: any = null;
@@ -282,7 +283,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           }
         }
         if (on && best) setSnap({ key: selKey, at: best });
-      } catch {}
+      } catch (err) { noteQuiet("NativeMap:nm", err); }
     };
     find();
     const t2 = setTimeout(find, 500); // après le mouvement de la carte vers la station
@@ -498,7 +499,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           cb.current.onRamePress(String(id));
           return;
         }
-      } catch {}
+      } catch (err) { noteQuiet("NativeMap:onPress", err); }
     }
     // V11 (C07) : de loin, une grande station se touche facilement (zone de toucher plus grande)
     const r = z < 11 ? 22 : 14;
@@ -529,14 +530,14 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         try {
           const zz = await busRef.current?.getClusterExpansionZoom(pr.cluster_id);
           if (zz != null) cam.current?.easeTo({ center: best.geometry.coordinates, zoom: zz + 0.3, duration: 400 });
-        } catch {}
+        } catch (err) { noteQuiet("NativeMap:onPress", err); }
         return;
       }
       if (pr.id) {
         let lines: any[] = [];
         try {
           lines = pr.lines ? (typeof pr.lines === "string" ? JSON.parse(pr.lines) : pr.lines) : [];
-        } catch {}
+        } catch (err) { noteQuiet("NativeMap:onPress", err); }
         const c2 = best.geometry.coordinates;
         // V11 (D25) : la station est dessinée sur ses tracés ; on garde sa vraie position pour la suite
         cb.current.onStopPress?.(pr.id, { id: pr.id, name: pr.name, lat: pr.lat0 != null ? pr.lat0 : c2[1], lon: pr.lon0 != null ? pr.lon0 : c2[0], lines, drawn: { lat: c2[1], lon: c2[0] } });

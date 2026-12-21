@@ -190,8 +190,8 @@ def test_restore_without_the_imported_sound():
 
 
 def test_backup_filename_and_link_token():
-    assert S.backup_filename("Cuisine d'été", "ABC123", "2026-11-14") == "quaidheure-cuisine-d-ete-2026-11-14.json"
-    assert S.backup_filename("", "ABC123", "2026-11-14") == "quaidheure-abc123-2026-11-14.json"
+    assert S.backup_filename("Cuisine d'été", "ABC123", "2026-11-14") == "optigo-cuisine-d-ete-2026-11-14.json"
+    assert S.backup_filename("", "ABC123", "2026-11-14") == "optigo-abc123-2026-11-14.json"
     S._SECRET["v"] = S._SECRET["v"] or b"k" * 32
     tok = S.backup_token("ABC123", "Cuisine")
     assert S.read_backup_token(tok)["d"] == "ABC123"

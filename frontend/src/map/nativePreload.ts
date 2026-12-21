@@ -8,6 +8,7 @@ import { mapStyle } from "@/src/map/style";
 import { stopsUrl } from "@/src/map/rules";
 import { onWifi } from "@/modules/app-icon";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 let ML: any = null;
 try {
@@ -68,18 +69,18 @@ export function nativePreload(o: { api: string; lat: number; lon: number; wifiOn
         const d = JSON.parse(t);
         if (!d.loading) diskPut(nu, t);
         if ((o.zone ?? "region") === "region" && Array.isArray(d.bbox) && d.bbox.length === 4) box = d.bbox;
-      } catch {}
+      } catch (err) { noteQuiet("nativePreload:start", err); }
       try {
         const su = stopsUrl(o.api, o.lat, o.lon);
         const t = await (await fetch(su)).text();
         diskPut(su, t);
-      } catch {}
+      } catch (err) { noteQuiet("nativePreload:start", err); }
       if (stop) throw new Error("arrêté");
       // les fonds de carte : un paquet pour la région (6 → 13), un pour le quartier (14)
       try {
         await OM.deletePack?.(PACK);
         await OM.deletePack?.(PACK + "-14");
-      } catch {}
+      } catch (err) { noteQuiet("nativePreload:start", err); }
       const style = JSON.stringify(mapStyle({ type: "plans", detail: "normal", show: { metro: true, rer: true, tram: true, bus: true, velib: false }, dark: false, lang: "fr" }));
       const pad = 0.04;
       const region: [number, number, number, number] = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
@@ -145,7 +146,7 @@ export async function autoCityMap(spots: { lat: number; lon: number }[]) {
   try {
     try {
       await OM.setMaximumAmbientCacheSize?.(250 * 1048576);
-    } catch {}
+    } catch (err) { noteQuiet("nativePreload:autoCityMap", err); }
     // le Domicile d'abord (20 km), puis les lieux à plus de 15 km de lui (10 km chacun, trois au plus)
     const home = spots[0];
     const far = spots.slice(1).filter((p) => Math.hypot((p.lat - home.lat) * 111, (p.lon - home.lon) * 111 * Math.cos((home.lat * Math.PI) / 180)) > 15).slice(0, 3);
@@ -154,7 +155,7 @@ export async function autoCityMap(spots: { lat: number; lon: number }[]) {
     let saved: { at?: number; sig?: string } = {};
     try {
       saved = JSON.parse(String((await storage.getItem(AUTO_KEY, "")) || "{}"));
-    } catch {}
+    } catch (err) { noteQuiet("nativePreload:autoCityMap", err); }
     if (saved.sig === sig && saved.at && Date.now() - saved.at < MONTH) return;
     if (!onWifi()) return; // jamais sur les données mobiles : on réessaiera au prochain lancement
     const full: any = mapStyle({ type: "plans", detail: "normal", show: { metro: true, rer: true, tram: true, bus: true, velib: false }, dark: false, lang: "fr" });
@@ -162,7 +163,7 @@ export async function autoCityMap(spots: { lat: number; lon: number }[]) {
     for (let i = 0; i < 4; i++) {
       try {
         await OM.deletePack?.(`${AUTO}-${i}`);
-      } catch {}
+      } catch (err) { noteQuiet("nativePreload:autoCityMap", err); }
     }
     let ok = true;
     for (let i = 0; i < zones.length; i++) {
@@ -186,8 +187,7 @@ export async function autoCityMap(spots: { lat: number; lon: number }[]) {
       ok = ok && done;
     }
     if (ok) await storage.setItem(AUTO_KEY, JSON.stringify({ at: Date.now(), sig }));
-  } catch {
-  } finally {
+  } catch (err) { noteQuiet("nativePreload:autoCityMap", err); } finally {
     autoBusy = false;
   }
 }

@@ -49,7 +49,7 @@ import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
 import { somePosition } from "@/src/position";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 import { useStyles } from "@/src/journey/styles";
 import { AVOIDS, FAVS, PROFILES, RECENT, cardOf, coordEnd, endOfHit, frameOf, friseKey, hhmm, lineFeatures, llOf, lookOf, mineOf, pad, placeEnd, sameDay, shapeOf, type CardPlace, type End, type When } from "@/src/journey/common";
 import { InlineTime, PLAN_KEY, PREPS, TimeSheet, WakePlan, WarnSheet } from "@/src/journey/sheets";
@@ -134,7 +134,7 @@ export default function JourneyPage() {
       storage.getItem(k, "[]").then((x) => {
         try {
           set(JSON.parse(String(x)));
-        } catch {}
+        } catch (err) { noteQuiet("itineraire:useEffect", err); }
       });
   }, []);
   // ouvert depuis l'accueil (« Où allez-vous ? », un lieu) : on part d'ici, là où est le téléphone
@@ -286,7 +286,7 @@ export default function JourneyPage() {
     storage.getItem("usual_routes_v1", "{}").then((x) => {
       try {
         setUsual(JSON.parse(String(x)) || {});
-      } catch {}
+      } catch (err) { noteQuiet("itineraire:useEffect", err); }
     });
   }, []);
   const rememberUsual = (j: Journey) => {
@@ -448,8 +448,7 @@ export default function JourneyPage() {
       const pos = await somePosition(5 * 60000); // V14 (MAP-06) : 10 s au plus
       if (!pos) return;
       pick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
-    } catch {
-    } finally {
+    } catch (err) { noteQuiet("itineraire:myPosition", err); } finally {
       setLocating(false);
     }
   };
@@ -482,7 +481,7 @@ export default function JourneyPage() {
       try {
         const v = JSON.parse(String(x));
         if (PREPS.includes(v.prep)) setPrepState(v.prep);
-      } catch {}
+      } catch (err) { noteQuiet("itineraire:useEffect", err); }
     });
   }, []);
   const setPrep = (n: number) => {

@@ -155,7 +155,7 @@ def signature_header(body: str, key_pem: bytes) -> str:
 
 def multipart(parts: list[tuple[str, str, Optional[str]]]) -> tuple[bytes, str]:
     """Une réponse multipart/mixed : (nom de la partie, JSON, signature ou None)."""
-    boundary = "quaidheure-" + uuid.uuid4().hex
+    boundary = "optigo-" + uuid.uuid4().hex
     out = []
     for name, body, sig in parts:
         head = [f"--{boundary}", f'content-disposition: form-data; name="{name}"', "content-type: application/json; charset=utf-8"]

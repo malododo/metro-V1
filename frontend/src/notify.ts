@@ -7,6 +7,7 @@ import * as Notifications from "expo-notifications";
 
 import { accentHex, ACCENTS, Accent } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 /** V11 (Q04) : la couleur des notifications (petite icône, nom de l'appli) suit la couleur choisie dans l'appli (ou
  *  celle de l'icône), lue dans les réglages gardés : juste aussi quand l'appli n'est pas ouverte (tâche de fond). */
@@ -115,13 +116,13 @@ export async function notifyNow(title: string, body: string, channel: Channel, d
         content: { title, body, color: await notifColor(), data: data ?? {} },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: quietEnd(new Date(), prefs), channelId: channel },
       });
-    } catch {}
+    } catch (err) { noteQuiet("notify:notifyNow", err); }
     return;
   }
   try {
     await setupNotifications();
     await Notifications.scheduleNotificationAsync({ content: { title, body, color: await notifColor(), data: data ?? {} }, trigger: { channelId: channel } as any });
-  } catch {}
+  } catch (err) { noteQuiet("notify:notifyNow", err); }
 }
 
 // Réglages des notifications, gardés sur ce téléphone

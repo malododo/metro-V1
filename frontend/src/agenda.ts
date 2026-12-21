@@ -12,6 +12,7 @@ import { AgendaEvent, api, Device, ensureDeviceId, fetchJourney, homeAddress, se
 import { loadNotifPrefs, Planned, replaceScheduled } from "@/src/notify";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type PhoneCalendar = { id: string; title: string; color: string; source: string };
 export type PhoneEvent = { id: string; title: string; start: number; end: number; allDay: boolean; calendarId: string; location?: string; color?: string };
@@ -192,7 +193,7 @@ export async function plannedRdvLeave(events: PhoneEvent[], now = Date.now()): P
   try {
     const raw = await storage.getItem(RDV_CACHE, "");
     cache = raw ? JSON.parse(String(raw)) : {};
-  } catch {}
+  } catch (err) { noteQuiet("agenda:plannedRdvLeave", err); }
   for (const e of events) {
     if (e.allDay || !e.location || e.start <= now || e.start > now + 24 * HOUR) continue;
     const trip = await rdvTrip(e, now, cache);
@@ -254,7 +255,7 @@ export async function syncAgenda(force = false): Promise<PhoneEvent[]> {
       await api(`/devices/${id}`, { method: "PUT", body: JSON.stringify({ agenda: body }) });
       await storage.setItem("agenda_pushed", key);
       await storage.setItem("agenda_pushed_at", Date.now());
-    } catch {}
+    } catch (err) { noteQuiet("agenda:syncAgenda", err); }
   }
   return events;
 }

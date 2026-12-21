@@ -28,6 +28,7 @@ import { stopRows } from "@/src/components/StopsCard";
 import { startDraft, startExtraDraft } from "@/src/draft";
 import { recountView } from "@/src/recount";
 import { refreshWidget } from "@/src/widget";
+import { quiet } from "@/src/quiet";
 
 export function useMetro() {
   const router = useRouter();
@@ -166,7 +167,7 @@ export function useMetro() {
       return;
     }
     qc.setQueryData(["device"], { ...device, active_profile: k });
-    await queueDevice({ active_profile: k }).catch(() => {});
+    await queueDevice({ active_profile: k }).catch(quiet("useMetro:setProfile"));
   };
   const refresh = () => Promise.all([dash.refetch(), qc.invalidateQueries({ queryKey: ["device"] })]);
 

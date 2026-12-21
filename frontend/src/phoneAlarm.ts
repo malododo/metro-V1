@@ -23,6 +23,7 @@ import { logAlarm, setAlarmStatus, AlarmEventSource, alarmStatus } from "@/src/a
 import { Alarm, api, ApiError, cacheDevice, Device, ensureDeviceId, PinError, queueDevice } from "@/src/api";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export const PHONE_ALARM_ID = "telephone";
 export const followAvailable = phoneAlarmsAvailable;
@@ -79,7 +80,7 @@ export async function alarmRules(): Promise<AlarmRules> {
   try {
     const r = JSON.parse(String(await storage.getItem("alarm_rules", "")));
     if (r && typeof r.from === "number" && typeof r.to === "number") return { from: r.from, to: r.to, ignore: Array.isArray(r.ignore) ? r.ignore : [] };
-  } catch {}
+  } catch (err) { noteQuiet("phoneAlarm:alarmRules", err); }
   return DEFAULT_RULES;
 }
 export async function saveAlarmRules(r: AlarmRules) {

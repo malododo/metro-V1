@@ -42,3 +42,19 @@ def test_etoile_jamais(monkeypatch):
 def test_le_serveur_l_utilise():
     m = [x for x in S.app.user_middleware if x.cls is CORSMiddleware]
     assert len(m) == 1 and m[0].kwargs["allow_origins"] == S.allowed_origins()
+
+
+class Req:
+    def __init__(self, url, host):
+        from starlette.datastructures import URL
+        self.url, self.headers = URL(url), {"host": host, "x-forwarded-proto": "https"}
+
+
+def test_adresse_jamais_prise_dans_la_demande(monkeypatch):
+    """SEC-01 : un « Host » inventé ne se retrouve pas dans les liens de partage ni les retours de Google."""
+    monkeypatch.delenv("PUBLIC_URL", raising=False)
+    assert S.public_url(Req("http://piege.example/api/x", "piege.example")) == "https://optigoing.fr"
+    assert S.public_url(Req("http://localhost:8001/api/x", "localhost:8001")) == "http://localhost:8001"
+    assert S.public_url(None) == "https://optigoing.fr"
+    monkeypatch.setenv("PUBLIC_URL", "https://optigoing.fr/")
+    assert S.public_url(None) == "https://optigoing.fr"

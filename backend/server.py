@@ -2003,7 +2003,7 @@ async def gtfs_pin_warm():
 
 _GTFS_LOCKS: dict[str, asyncio.Lock] = {}
 _GTFS_WANT: dict[str, set] = {}
-UA = {"User-Agent": "QuaiDheure/5.0 (github.com/malododo/metro-V1)"}
+UA = {"User-Agent": "OptiGo/14 (+https://optigoing.fr)"}
 GTFS_DIR = Path(os.environ.get("GTFS_CACHE_DIR") or "/tmp/quai_gtfs")
 
 
@@ -2302,28 +2302,60 @@ async def rt_probe_load():
 GRANDLYON_URL = "https://data.grandlyon.com/fr/datapusher/ws/rdata/tcl_sytral.tclpassagearret/all.json"
 
 
+# V14 (PERF-03, 22/12) : ce flux donne toute la ville d'un coup (plusieurs Mo). Chaque fiche ouverte plus d'une minute après
+# la précédente le retéléchargeait en entier, une fois par ligne et en même temps : 2 à 3,6 s à Lyon. Maintenant : un seul
+# téléchargement à la fois ; une lecture de moins de 5 min sert tout de suite pendant qu'elle se refait derrière ; la toute
+# première fois, 0,4 s d'attente au plus (les horaires prévus d'abord, le direct à la demande suivante de l'appli).
+_GRANDLYON: dict = {"at": 0.0, "feed": {}, "task": None}
+GRANDLYON_TTL, GRANDLYON_STALE, GRANDLYON_WAIT = 60, 300, 0.4
+
+
+def _grandlyon_index(raw: bytes) -> dict:
+    idx: dict[str, list] = {}
+    for v in json.loads(raw).get("values") or []:
+        idx.setdefault(str(v.get("id")), []).append(v)
+    return idx
+
+
+async def _grandlyon_read() -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=25, auth=(os.environ["GRANDLYON_LOGIN"], os.environ["GRANDLYON_PASSWORD"]), headers=UA) as c:
+            r = await c.get(GRANDLYON_URL, params={"maxfeatures": -1})
+        r.raise_for_status()
+        feed = await asyncio.to_thread(_grandlyon_index, r.content)  # la lecture ne bloque plus les autres demandes
+        _GRANDLYON.update(at=time.time(), feed=feed)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Grand Lyon temps réel : %s", e)
+        # en panne : on réessaie dans une minute, l'ancienne lecture sert encore (moins de 5 min)
+        _GRANDLYON["retry"] = time.time() + GRANDLYON_TTL
+    return _GRANDLYON["feed"]
+
+
 async def grandlyon_feed() -> Optional[dict]:
     """Lyon (TCL) : prochains passages en temps réel de tout le réseau, relus chaque minute au plus. Compte gratuit
     data.grandlyon.com (GRANDLYON_LOGIN / GRANDLYON_PASSWORD) ; sans lui, None (horaires prévus)."""
-    login, pw = os.environ.get("GRANDLYON_LOGIN"), os.environ.get("GRANDLYON_PASSWORD")
-    if not login or not pw:
+    if not os.environ.get("GRANDLYON_LOGIN") or not os.environ.get("GRANDLYON_PASSWORD"):
         return None
-    key = "grandlyon:passages"
-    if (c := cache_get(key)) is not None:
-        return c
+    age = time.time() - _GRANDLYON["at"]
+    if age < GRANDLYON_TTL:
+        return _GRANDLYON["feed"]
+    task = _GRANDLYON["task"]
+    if (task is None or task.done()) and time.time() >= _GRANDLYON.get("retry", 0):
+        task = _GRANDLYON["task"] = asyncio.ensure_future(_grandlyon_read())
+    if age < GRANDLYON_STALE:
+        return _GRANDLYON["feed"]
+    if task is None or task.done():
+        return None
     try:
-        async with httpx.AsyncClient(timeout=25, auth=(login, pw), headers=UA) as c:
-            r = await c.get(GRANDLYON_URL, params={"maxfeatures": -1})
-        r.raise_for_status()
-        idx: dict[str, list] = {}
-        for v in r.json().get("values") or []:
-            idx.setdefault(str(v.get("id")), []).append(v)
-        feed = idx
-    except Exception as e:  # noqa: BLE001
-        logger.warning("Grand Lyon temps réel : %s", e)
-        feed = cache_get(key, stale=True) or {}
-    cache_set(key, feed, 60)
-    return feed
+        return await asyncio.wait_for(asyncio.shield(task), GRANDLYON_WAIT)
+    except asyncio.TimeoutError:
+        return None
+
+
+def grandlyon_pending() -> bool:
+    """Le direct de Lyon est en route et rien d'assez récent ne le remplace."""
+    t = _GRANDLYON["task"]
+    return t is not None and not t.done() and time.time() - _GRANDLYON["at"] >= GRANDLYON_STALE
 
 
 async def grandlyon_live(g, sid: str, rid: str) -> Optional[List[dict]]:
@@ -2486,8 +2518,12 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         net, sid, rid = gtfs_ids(station_id, line_id)
         g = await gtfs_net(net, wait=0, need={sid})  # pendant le chargement : pas d'attente (l'écran réessaie dans 1 min)
         deps = g.departures(sid, rid, datetime.now(PARIS), await gtfs_rt(net))
-        if NETWORKS[net].get("live") == "grandlyon" and (live := await grandlyon_live(g, sid, rid)):
-            deps = live
+        keep = 30
+        if NETWORKS[net].get("live") == "grandlyon":
+            if live := await grandlyon_live(g, sid, rid):
+                deps = live
+            elif grandlyon_pending():
+                keep = 3  # le direct arrive : les horaires prévus ne se gardent pas 30 s
         elif NETWORKS[net].get("siri"):  # 10.0 : SIRI (Marseille, Aix, Strasbourg…), horaires prévus au-delà
             try:
                 live = await realtime.siri_departures(net, NETWORKS[net], g.station(sid), g.routes.get(rid),
@@ -2500,7 +2536,7 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         await rt_served(net, deps)
         # 10.0 : « realtime » dit si la minute vient du temps réel ou des horaires prévus
         deps = [{"time": d["time"], "destination": d["destination"], "realtime": bool(d.get("realtime"))} for d in deps]
-        cache_set(key, deps, 30)
+        cache_set(key, deps, keep)
         return deps
     kind, cov, sid = _parse_station(station_id)
     deps: List[dict] = []
@@ -3039,7 +3075,7 @@ async def met_norway(lat: float, lon: float) -> Optional[dict]:
     async with httpx.AsyncClient(timeout=10) as hc:
         r = await hc.get("https://api.met.no/weatherapi/locationforecast/2.0/compact",
                          params={"lat": round(lat, 3), "lon": round(lon, 3)},
-                         headers={"User-Agent": "QuaiDheure/3.5 github.com/malododo/metro-V1"})
+                         headers={"User-Agent": "OptiGo/14 (+https://optigoing.fr)"})
     r.raise_for_status()
     ts = r.json()["properties"]["timeseries"]
     tz = PARIS
@@ -4070,7 +4106,7 @@ async def geo_search(q: str = Query(min_length=2, max_length=120), lat: Optional
 def _geo_client():
     global _GEO_CLIENT
     if _GEO_CLIENT is None:
-        _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "QuaiDHeure/9.0 (+https://optigoing.fr)"}, follow_redirects=True)
+        _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "OptiGo/14 (+https://optigoing.fr)"}, follow_redirects=True)
     return _GEO_CLIENT
 
 
@@ -5196,6 +5232,8 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
             except ValueError:
                 continue
             need.setdefault(n, set()).add(sid)
+    if "lyon" in need:
+        asyncio.create_task(grandlyon_feed())  # le direct de Lyon déjà lu quand on touche une station
     for n, ids in need.items():
         if n not in NETWORKS:
             continue
@@ -5294,6 +5332,8 @@ async def stop_next(station: Station, split: int = 0):
     want_alerts = prim_key() is not None and bool(idf_lines)
     out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(st, ln) for st, ln in pairs]), lines_alerts(idf_lines) if want_alerts else no_alerts())
     out = merge_same_code(list(out_t))
+    if "lyon" in by_net and grandlyon_pending():
+        partial = True  # les horaires prévus tout de suite ; l'appli redemande et trouve le direct
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
     traffic = None
@@ -8678,12 +8718,13 @@ def google_ready() -> bool:
 
 
 def public_url(request: Optional[Request]) -> str:
+    """L'adresse du serveur dans les liens qu'il donne (partage, Google, mises à jour). V14 (SEC-01) : jamais lue dans la
+    demande elle-même (« Host » s'invente) : PUBLIC_URL, sinon optigoing.fr. Seuls les essais en local gardent la leur."""
     env = os.environ.get("PUBLIC_URL", "").rstrip("/")
     if env:
         return env
-    if request is not None:
-        proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-        return f"{proto}://{request.headers.get('host') or request.url.netloc}"
+    if request is not None and (request.url.hostname or "") in ("localhost", "127.0.0.1", "testserver"):
+        return f"{request.url.scheme}://{request.url.netloc}"
     return "https://optigoing.fr"
 
 
@@ -9740,7 +9781,7 @@ def smtp_settings() -> dict:
 
 def smtp_from() -> str:
     user = _env("SMTP_USER")
-    return _env("MAIL_FROM") or (f"OptiGo <{user}>" if "@" in user else "OptiGo <noreply@quaidheure.app>")
+    return _env("MAIL_FROM") or (f"OptiGo <{user}>" if "@" in user else "OptiGo <noreply@optigoing.fr>")
 
 
 def resend_settings() -> dict:
@@ -10641,7 +10682,7 @@ def read_backup_token(tok: str) -> Optional[dict]:
 def backup_filename(name: str, code: str, day: str) -> str:
     slug = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")[:30]
-    return f"quaidheure-{slug or code.lower()}-{day}.json"
+    return f"optigo-{slug or code.lower()}-{day}.json"
 
 
 class BackupLinkIn(BaseModel):

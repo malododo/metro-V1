@@ -13,6 +13,7 @@ import { nextMeeting } from "./meeting";
 import { loadPrefs, loadRecipes, recipeFor, weatherSpots } from "./prefs";
 import { epochOf, hm, representation, spotKey, WidgetData, WidgetLine, WidgetStop, WIDGETS } from "./QuaiWidget";
 import { spotWeather, type SpotWeather } from "./weather";
+import { noteQuiet } from "@/src/quiet";
 
 export { epochOf } from "./QuaiWidget";
 const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
@@ -115,7 +116,7 @@ export async function lastWidgetData(): Promise<WidgetData> {
   try {
     const raw = await storage.getItem("widget_data", "");
     if (raw) return JSON.parse(String(raw)) as WidgetData;
-  } catch {}
+  } catch (err) { noteQuiet("index:lastWidgetData", err); }
   return widgetData(null);
 }
 

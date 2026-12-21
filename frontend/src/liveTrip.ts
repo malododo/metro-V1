@@ -19,6 +19,7 @@ import { liveStep } from "@/src/liveStep";
 import { notifColor, notifyNow, setupNotifications } from "@/src/notify";
 import { loadTrip, onTrip, startTrip } from "@/src/trip";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 const LIVE_TASK = "qh-live-trip";
 const DEPART_TASK = "qh-auto-depart";
@@ -77,14 +78,14 @@ export async function startLive() {
         foregroundService: { notificationTitle: t("Trajet en direct"), notificationBody: t("OptiGo suit votre trajet jusqu’à l’arrivée."), notificationColor: await notifColor(), killServiceOnDestroy: false },
       });
     await showStep(true);
-  } catch {}
+  } catch (err) { noteQuiet("liveTrip:startLive", err); }
 }
 
 export async function stopLive(dismiss = true) {
   if (Platform.OS === "web") return;
   try {
     if (await Location.hasStartedLocationUpdatesAsync(LIVE_TASK)) await Location.stopLocationUpdatesAsync(LIVE_TASK);
-  } catch {}
+  } catch (err) { noteQuiet("liveTrip:stopLive", err); }
   await storage.removeItem(LAST_KEY).catch(() => undefined);
   if (dismiss) await Notifications.dismissNotificationAsync(LIVE_ID).catch(() => undefined);
 }
@@ -111,7 +112,7 @@ async function pickFromHome(home: { lat: number; lon: number }): Promise<[End, E
         return (c && meters(c, home) < 300) || a.icon === "house";
       });
       if (hit) return hit;
-    } catch {}
+    } catch (err) { noteQuiet("liveTrip:pickFromHome", err); }
   }
   return null;
 }
@@ -151,7 +152,7 @@ export async function syncAutoDepart(device?: Device | null) {
     }
     await storage.setItem("auto_depart_home", JSON.stringify({ lat: place!.address.lat, lon: place!.address.lon }));
     await Location.startGeofencingAsync(DEPART_TASK, [{ identifier: "home", latitude: place!.address.lat, longitude: place!.address.lon, radius: 150, notifyOnEnter: false, notifyOnExit: true }]);
-  } catch {}
+  } catch (err) { noteQuiet("liveTrip:syncAutoDepart", err); }
 }
 
 // ---------------------------------------------------------------- les tâches (définies au chargement de l'appli)
@@ -169,7 +170,7 @@ if (Platform.OS !== "web") {
       if (eventType !== Location.GeofencingEventType.Exit || !region) return;
       await onLeaveHome({ lat: region.latitude, lon: region.longitude });
     });
-  } catch {}
+  } catch (err) { noteQuiet("liveTrip:syncAutoDepart", err); }
   // un trajet commence ou s'arrête : le trajet en direct suit (s'il est allumé dans le Labo)
   onTrip((x) => {
     if (x && laboOn("live_trip")) startLive();

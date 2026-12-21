@@ -3,6 +3,7 @@
 // (le dernier déclaré passe en premier) ; le garde de l'appli (app/_layout.tsx) les consulte avant tout le reste.
 // Sans cela, le geste de retour sur la carte avec une fiche ouverte faisait sortir de la carte d'un coup.
 import { useEffect, useRef } from "react";
+import { noteQuiet } from "@/src/quiet";
 
 type Fn = () => boolean;
 const stack: { fn: { current: Fn } }[] = [];
@@ -12,7 +13,7 @@ export function backInside(): boolean {
   for (let i = stack.length - 1; i >= 0; i--) {
     try {
       if (stack[i].fn.current()) return true;
-    } catch {}
+    } catch (err) { noteQuiet("backStack:backInside", err); }
   }
   return false;
 }

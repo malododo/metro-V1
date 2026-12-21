@@ -6,6 +6,7 @@ import type { Query } from "@tanstack/react-query";
 
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 const KEY = "offline_cache_v1";
 const MAX_BYTES = 1_000_000;
@@ -70,7 +71,7 @@ function save() {
       out.push(s);
     }
     storage.setItem(KEY, `[${out.join(",")}]`).catch(() => undefined);
-  } catch {}
+  } catch (err) { noteQuiet("offlineCache:save", err); }
 }
 
 let started = false;
@@ -91,7 +92,7 @@ export async function startOfflineCache() {
       const h = queryClient.getQueryCache().find({ queryKey: e.k, exact: true })?.queryHash;
       if (h) restoredAt.set(h, e.at);
     }
-  } catch {}
+  } catch (err) { noteQuiet("offlineCache:startOfflineCache", err); }
   queryClient.getQueryCache().subscribe((ev) => {
     if (ev.type !== "updated" || (ev as any).action?.type !== "success" || !kept(ev.query)) return;
     if (timer) clearTimeout(timer);

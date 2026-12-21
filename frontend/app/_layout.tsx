@@ -36,12 +36,12 @@ import { loadBeta } from "@/src/beta";
 import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 
 // Disable logbox errors etc so that users can see the app
 // and agent works as expected.
 LogBox.ignoreAllLogs(true);
-SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.preventAutoHideAsync().catch(quiet("_layout:splash"));
 // V10 : les plantages sont gardés puis envoyés au serveur, sans rien de personnel (src/crash.ts)
 installCrashHandlers();
 
@@ -211,7 +211,7 @@ function useForegroundSync() {
         const url = r.notification.request.content.data?.url;
         if (typeof url === "string" && url.startsWith("/")) router.push(url as any);
       });
-    } catch {}
+    } catch (err) { noteQuiet("_layout:useEffect", err); }
     return () => {
       clearTimeout(t);
       clearTimeout(crashes);
@@ -252,7 +252,7 @@ export default function RootLayout() {
 
   const ready = (fontsLoaded || !!fontError) && prefLoaded;
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (ready) SplashScreen.hideAsync().catch(quiet("_layout:splash"));
   }, [ready]);
 
   if (!ready) return null;

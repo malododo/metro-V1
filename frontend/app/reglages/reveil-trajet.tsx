@@ -16,6 +16,7 @@ import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { noteQuiet } from "@/src/quiet";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const PREPS = [15, 20, 30, 45, 60, 75, 90];
@@ -87,7 +88,7 @@ export default function TripAlarmPage() {
         const [h, mm] = r.plan.ring_hm.split(":").map(Number);
         time = `${pad(h)}:${pad(mm)}`;
       }
-    } catch {}
+    } catch (err) { noteQuiet("reveil-trajet:save", err); }
     m.saveAlarms(m.alarms.map((a) => (a.id === alarm.id ? { ...draft, time } : a)));
     setBusy(false);
   };

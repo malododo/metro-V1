@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type MapOpen = "me" | "last" | "home";
 export type MapDark = "auto" | "on" | "off";
@@ -36,7 +37,7 @@ export async function loadMapPrefs(): Promise<MapPrefs> {
   if (loaded) return cur;
   try {
     cur = parseMapPrefs(await storage.getItem(KEY, ""));
-  } catch {}
+  } catch (err) { noteQuiet("mapPrefs:loadMapPrefs", err); }
   loaded = true;
   subs.forEach((f) => f(cur));
   return cur;

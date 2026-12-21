@@ -8,6 +8,7 @@ import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
+import { noteQuiet } from "@/src/quiet";
 
 export async function resetTips() {
   await storage.setItem("tips_seen", "[]");
@@ -32,7 +33,7 @@ export function Tip({ id, icon = "lightbulb", text, testID }: { id: string; icon
     try {
       const seen: string[] = JSON.parse(String((await storage.getItem("tips_seen", "[]")) || "[]"));
       await storage.setItem("tips_seen", JSON.stringify([...seen, id].slice(-60)));
-    } catch {}
+    } catch (err) { noteQuiet("Tip:close", err); }
   };
   return (
     <View style={[s.tip, { backgroundColor: colors.brandHalo }]} testID={testID ?? `tip-${id}`}>

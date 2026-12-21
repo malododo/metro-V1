@@ -37,7 +37,7 @@ from gtfs import PARIS, haversine_m, id_core, norm, parse_trip_updates
 
 logger = logging.getLogger("realtime")
 
-UA = {"User-Agent": "QuaiDheure/10.0 (github.com/malododo/metro-V1)"}
+UA = {"User-Agent": "OptiGo/14 (+https://optigoing.fr)"}
 RT_TTL = 30            # secondes : un flux GTFS-RT est relu au plus toutes les 30 s
 RT_STALE = 300         # la dernière réponse sert encore 5 min si le flux tombe
 SIRI_TTL = 45          # passages SIRI d'un arrêt gardés 45 s
@@ -431,7 +431,7 @@ def siri_merge(live: list[dict], scheduled: list[dict]) -> list[dict]:
 def soap_envelope(service: str, requestor: str, ref: Optional[str] = None, now: Optional[datetime] = None) -> str:
     """Requête SIRI 2.0 (profil France) : « GetStopMonitoring » (avec MonitoringRef) ou « StopPointsDiscovery »."""
     ts = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    mid = f"QuaiDheure::Message::{uuid.uuid4()}:LOC"
+    mid = f"OptiGo::Message::{uuid.uuid4()}:LOC"
     req = f"<siri:RequestorRef>{requestor}</siri:RequestorRef>"
     if service == "StopPointsDiscovery":
         body = (f'<sw:StopPointsDiscovery xmlns:sw="http://wsdl.siri.org.uk" xmlns:siri="http://www.siri.org.uk/siri">'

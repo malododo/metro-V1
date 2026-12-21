@@ -61,7 +61,7 @@ import { sortByNext, daysUntil, tileWhen } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
 import { haptic, textScale } from "@/src/a11y";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 import { markHomeReady, scrollFps, watchMemory } from "@/src/perf";
 import { useStyles } from "@/src/home/styles";
 import { Appear, MiniPicture, OfflineLine, ShortcutTile, StatusFade, SyncLine, lastMetroTime, mixHex } from "@/src/home/parts";
@@ -94,7 +94,7 @@ export default function Dashboard() {
       try {
         (router as any).prefetch?.("/settings");
         (router as any).prefetch?.("/horaires");
-      } catch {}
+      } catch (err) { noteQuiet("dashboard:useEffect", err); }
     }, 4000);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -338,7 +338,7 @@ export default function Dashboard() {
       storage.getItem("journey_favs_v1", "[]").then((x) => {
         try {
           setFavTrips(JSON.parse(String(x)).slice(0, 6));
-        } catch {}
+        } catch (err) { noteQuiet("dashboard:useFocusEffect", err); }
       });
     }, []),
   );

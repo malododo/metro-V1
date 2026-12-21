@@ -17,7 +17,7 @@ import { ridesOf, scheduleLeave, scheduleWake } from "@/src/trip";
 import { useMetro } from "@/src/useMetro";
 import { storage } from "@/src/utils/storage";
 import { haptic } from "@/src/a11y";
-import { quiet } from "@/src/quiet";
+import { quiet, noteQuiet } from "@/src/quiet";
 import { useStyles } from "@/src/journey/styles";
 import { hhmm, pad, sameDay, type End, type When } from "@/src/journey/common";
 
@@ -80,7 +80,7 @@ export function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest
         const v = JSON.parse(String(x));
         if (PREPS.includes(v.prep)) setPrep(v.prep);
         if (MARGINS.includes(v.margin)) setMargin(v.margin);
-      } catch {}
+      } catch (err) { noteQuiet("sheets:useEffect", err); }
     });
   }, []);
   if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
@@ -166,7 +166,7 @@ export function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Jou
         if (typeof v.change === "boolean") setChange(v.change);
         if (v.how) setHow(v.how);
         if (typeof v.obj === "boolean") setObj(v.obj);
-      } catch {}
+      } catch (err) { noteQuiet("sheets:useEffect", err); }
     });
   }, []);
   if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;

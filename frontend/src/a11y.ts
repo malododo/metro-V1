@@ -12,6 +12,7 @@ import { AccessibilityInfo } from "react-native";
 import { t } from "@/src/i18n";
 import { setHighContrast } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type A11yPrefs = {
   bigText: boolean; // gros texte dans l'appli (en plus de la taille choisie dans le téléphone)
@@ -152,7 +153,7 @@ export function haptic(kind: "light" | "medium" | "heavy" | "select" | "success"
       Haptics.impactAsync(kind === "heavy" ? Haptics.ImpactFeedbackStyle.Heavy : kind === "medium" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(
         () => undefined,
       );
-  } catch {}
+  } catch (err) { noteQuiet("a11y:haptic", err); }
 }
 
 /** Le départ dit en une phrase, pour le lecteur d'écran : « Ligne 12, vers Mairie d'Issy, Abbesses, dans 4 minutes ». */

@@ -28,6 +28,7 @@ import {
   STOPS_ZOOM,
 } from "@/src/map/rules";
 import type { MovingTrain, NearStops, VectorStop } from "@/src/map/bridge";
+import { noteQuiet } from "@/src/quiet";
 
 type Feat = { type: "Feature"; geometry: any; properties: any };
 type FC = { type: "FeatureCollection"; features: Feat[] };
@@ -114,7 +115,7 @@ export class MapEngine {
     diskGet("qh-net-stamps").then((t) => {
       try {
         if (t && !this.stampsMem) this.stampsMem = JSON.parse(t);
-      } catch {}
+      } catch (err) { noteQuiet("engine:warm", err); }
     });
     this.loadIndex();
     this.wholeNet({ lat, lon });
@@ -238,7 +239,7 @@ export class MapEngine {
       try {
         const d = t ? JSON.parse(t) : null;
         if (Array.isArray(d?.networks) && d.networks.length) this.index = d.networks;
-      } catch {}
+      } catch (err) { noteQuiet("engine:take", err); }
     };
     take(await diskGet(u));
     if (this.index) this.refresh();
@@ -246,7 +247,7 @@ export class MapEngine {
       const t = await (await fetch(u)).text();
       take(t);
       if (this.index) diskPut(u, t);
-    } catch {}
+    } catch (err) { noteQuiet("engine:take", err); }
     this.indexBusy = false;
     if (this.index) this.refresh();
   }
@@ -304,7 +305,7 @@ export class MapEngine {
           this.pushNet();
         }
         fresh = Date.now() - (this.stamps()[nu] ?? 0) < 12 * 3600000;
-      } catch {}
+      } catch (err) { noteQuiet("engine:take", err); }
     }
     if (fresh) {
       delete this.busyUrls[nu];
@@ -383,7 +384,7 @@ export class MapEngine {
           diskPut(nu, text);
           this.stamp(nu);
         }
-      } catch {}
+      } catch (err) { noteQuiet("engine:prefetch", err); }
       await new Promise((r) => setTimeout(r, 700));
     }
   }

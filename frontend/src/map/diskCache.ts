@@ -1,3 +1,4 @@
+import { noteQuiet } from "@/src/quiet";
 // V11 (Q06) : la réserve de la carte native sur le téléphone (ce que la page de carte gardait dans son Cache Storage) :
 // le réseau entier du lieu, les fichiers d'arrêts de la région et leur index. Des fichiers dans le cache de l'appli ;
 // en cas de souci (module absent, disque plein), on fait simplement sans réserve.
@@ -45,5 +46,5 @@ export function diskDelete(key: string) {
   try {
     const f = file(key);
     if (f?.exists) f.delete();
-  } catch {}
+  } catch (err) { noteQuiet("diskCache:diskDelete", err); }
 }

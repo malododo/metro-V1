@@ -17,6 +17,7 @@ import { nativeMapAvailable } from "@/src/map/NativeMap";
 import { nativePreload, OfflineZone } from "@/src/map/nativePreload";
 import { fonts, useTheme, fs, radii } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 const KEY = "map_offline";
 type Saved = { on: boolean; wifi: boolean; zone?: OfflineZone; at?: number; bytes?: number; items?: number };
@@ -37,7 +38,7 @@ export default function MapSettings() {
     storage.getItem(KEY, "").then((raw) => {
       try {
         if (raw) setS({ ...s, ...JSON.parse(raw) });
-      } catch {}
+      } catch (err) { noteQuiet("carte:useEffect", err); }
       setLoaded(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

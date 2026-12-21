@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import type { Line } from "@/src/api";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 export type MyStation = { id: string; name: string; lat?: number; lon?: number; lines: Line[] };
 
@@ -41,7 +42,7 @@ function load() {
       let v: MyStation[] = [];
       try {
         if (raw) v = clean(JSON.parse(String(raw)));
-      } catch {}
+      } catch (err) { noteQuiet("myStations:load", err); }
       mem ??= v;
       subs.forEach((f) => f(mem!));
       return mem;

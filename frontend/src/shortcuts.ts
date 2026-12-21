@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import type { LaboFlags, LaboId } from "@/src/labo";
 import { storage } from "@/src/utils/storage";
+import { noteQuiet } from "@/src/quiet";
 
 // V11 suite, point 6 : Mes transports ne garde que les trajets ; Message, Mode nuit et Réveil sont sur Mon écran, et le
 // mode tableau a été supprimé (D01). Nouveau : Dernier métro.
@@ -63,7 +64,7 @@ export function useShortcuts(): [ShortcutKey[], (k: ShortcutKey[]) => void] {
           let v = DEFAULT_SHORTCUTS;
           try {
             if (raw) v = normalizeShortcuts(JSON.parse(String(raw)));
-          } catch {}
+          } catch (err) { noteQuiet("shortcuts:useEffect", err); }
           mem = v;
           subs.forEach((f) => f(v));
         })
@@ -99,7 +100,7 @@ export function useStoredList(key: string, def: string[]): [string[], (v: string
               const p = JSON.parse(String(raw));
               if (Array.isArray(p)) x = p.filter((k) => typeof k === "string");
             }
-          } catch {}
+          } catch (err) { noteQuiet("shortcuts:useEffect", err); }
           lists[key] = x;
           subs.forEach((f) => f(x));
         })

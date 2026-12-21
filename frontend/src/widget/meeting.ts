@@ -6,6 +6,7 @@ import { agendaLinked, upcomingEvents } from "@/src/agenda";
 import { Device, fetchJourney, homeAddress, searchAddress } from "@/src/api";
 import { storage } from "@/src/utils/storage";
 import type { WidgetLine } from "./QuaiWidget";
+import { noteQuiet } from "@/src/quiet";
 
 export type WidgetMeeting = { at: number; title: string; leaveAt: number | null; line: WidgetLine | null };
 type Cached = { key: string; leaveAt: number | null; line: WidgetLine | null; at: number };
@@ -53,7 +54,7 @@ export async function nextMeeting(now = Date.now()): Promise<WidgetMeeting | nul
   try {
     const raw = await storage.getItem(CACHE, "");
     c = raw ? (JSON.parse(String(raw)) as Cached) : null;
-  } catch {}
+  } catch (err) { noteQuiet("meeting:nextMeeting", err); }
   if (!c || c.key !== key || now - c.at > AGAIN) {
     const got = await leaveFor(e.location, e.start).catch(() => ({ leaveAt: null, line: null }));
     // en cas d'échec, on garde l'ancien calcul de ce même rendez-vous plutôt que rien
