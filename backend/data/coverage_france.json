@@ -19,9 +19,9 @@
    "name": "Auvergne-Rhône-Alpes",
    "communes": 4025,
    "population": 8205557,
-   "served": 3493,
-   "served_pop": 8022608,
-   "live_pop": 5607873,
+   "served": 3487,
+   "served_pop": 8019411,
+   "live_pop": 5606651,
    "missing": [
     {
      "code": "74293",
@@ -61,8 +61,8 @@
    ],
    "schedules": 98,
    "live": 68,
-   "networks": 50,
-   "live_networks": 15
+   "networks": 53,
+   "live_networks": 17
   },
   {
    "code": "75",
@@ -71,7 +71,7 @@
    "population": 6150451,
    "served": 2356,
    "served_pop": 5375787,
-   "live_pop": 3435388,
+   "live_pop": 3435127,
    "missing": [
     {
      "code": "40243",
@@ -159,9 +159,9 @@
    "name": "Hauts-de-France",
    "communes": 3782,
    "population": 5992194,
-   "served": 2824,
-   "served_pop": 5463813,
-   "live_pop": 4349470,
+   "served": 2823,
+   "served_pop": 5463696,
+   "live_pop": 4349353,
    "missing": [
     {
      "code": "60346",
@@ -276,7 +276,7 @@
    "population": 5563378,
    "served": 4290,
    "served_pop": 5329301,
-   "live_pop": 3790896,
+   "live_pop": 3793271,
    "missing": [
     {
      "code": "51380",
@@ -319,9 +319,9 @@
    "name": "Provence-Alpes-Côte d'Azur",
    "communes": 946,
    "population": 5218960,
-   "served": 767,
-   "served_pop": 5151511,
-   "live_pop": 4730218,
+   "served": 766,
+   "served_pop": 5149844,
+   "live_pop": 4735975,
    "missing": [
     {
      "code": "06095",
@@ -352,7 +352,7 @@
    "schedules": 99,
    "live": 91,
    "networks": 39,
-   "live_networks": 22
+   "live_networks": 23
   },
   {
    "code": "52",
@@ -466,17 +466,17 @@
    ],
    "schedules": 92,
    "live": 92,
-   "networks": 19,
-   "live_networks": 19
+   "networks": 21,
+   "live_networks": 21
   },
   {
    "code": "53",
    "name": "Bretagne",
    "communes": 1202,
    "population": 3449370,
-   "served": 861,
-   "served_pop": 3139614,
-   "live_pop": 2807161,
+   "served": 869,
+   "served_pop": 3147250,
+   "live_pop": 2826335,
    "missing": [
     {
      "code": "56119",
@@ -580,9 +580,9 @@
     }
    ],
    "schedules": 91,
-   "live": 81,
-   "networks": 33,
-   "live_networks": 19
+   "live": 82,
+   "networks": 34,
+   "live_networks": 20
   },
   {
    "code": "28",
@@ -689,8 +689,8 @@
    "name": "Bourgogne-Franche-Comté",
    "communes": 3685,
    "population": 2802670,
-   "served": 2002,
-   "served_pop": 2330074,
+   "served": 2003,
+   "served_pop": 2331834,
    "live_pop": 1461506,
    "missing": [
     {
@@ -1053,11 +1053,11 @@
   "schedules": 93,
   "live": 79,
   "communes": 34875,
-  "served": 24208,
-  "networks": 324,
-  "live_networks": 158
+  "served": 24209,
+  "networks": 330,
+  "live_networks": 164
  },
  "near_km": 2.5,
- "built": "2026-12-14",
+ "built": "2026-12-21",
  "source": "transport.data.gouv.fr (horaires GTFS et flux GTFS-RT), INSEE via geo.api.gouv.fr (communes, population)"
 }

@@ -1,6 +1,6 @@
 {
- "datasets": 503,
- "files": 432,
+ "datasets": 505,
+ "files": 434,
  "skipped": [
   {
    "id": "5d307087634f4152aca84a8b",
@@ -840,7 +840,7 @@
    "label": null,
    "aom": null,
    "why": "scolaire-ou-evenement",
-   "page": "https://transport.data.gouv.fr/datasets/tiva-scolaire-secondaires-intravire-intercom-de-la-vire-au-noireau-2025-2026"
+   "page": "https://transport.data.gouv.fr/datasets/tiva-scolaire-secondaires-intravire-intercom-de-la-vire-au-noireau-2026-2027-1"
   },
   {
    "id": "65a7f8a1a8c1f93f2f87dea9",
@@ -1015,23 +1015,6 @@
    ]
   },
   {
-   "id": "661d3e51b528171284b515f7",
-   "title": "Réseau urbain Navette Saint-Tropez",
-   "label": null,
-   "aom": null,
-   "gap": "cle",
-   "page": "https://transport.data.gouv.fr/datasets/golfe-de-saint-tropez-donnees-mobilite-tc-navette-reguliere-saint-tropez",
-   "rt": [
-    {
-     "format": "gtfs-rt",
-     "url": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt",
-     "features": [
-      "service_alerts"
-     ]
-    }
-   ]
-  },
-  {
    "id": "675465e5cb8ed4046fb125de",
    "title": "Réseau urbain Pybus",
    "label": null,
@@ -1042,23 +1025,6 @@
     {
      "format": "gtfs-rt",
      "url": "https://pysae.com/api/v2/groups/noirmoutiers/gtfs-rt",
-     "features": [
-      "service_alerts"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "6a2a7cadaac4378abecb3028",
-   "title": "Réseau urbain U Vagabondu",
-   "label": null,
-   "aom": null,
-   "gap": "cle",
-   "page": "https://transport.data.gouv.fr/datasets/u-vagabondu",
-   "rt": [
-    {
-     "format": "gtfs-rt",
-     "url": "https://zenbus.net/gtfs/rt/poll.proto?dataset=speluncaliamone",
      "features": [
       "service_alerts"
      ]
@@ -1126,15 +1092,6 @@
    "aom": "Nantes Métropole",
    "gap": "rien",
    "page": "https://transport.data.gouv.fr/datasets/horaires-des-bacs-de-loire-en-loire-atlantique-gtfs",
-   "rt": []
-  },
-  {
-   "id": "6b1ad1478484bd8ab106716f",
-   "title": "CDG Express",
-   "label": null,
-   "aom": null,
-   "gap": "rien",
-   "page": "https://transport.data.gouv.fr/datasets/gtfs-cdg-express-donnees-non-encore-definitives",
    "rt": []
   },
   {
@@ -1234,6 +1191,15 @@
    "aom": null,
    "gap": "rien",
    "page": "https://transport.data.gouv.fr/datasets/navespace",
+   "rt": []
+  },
+  {
+   "id": "6b226c4da18bc2c3adfcf5c6",
+   "title": "Navettes Pornic",
+   "label": null,
+   "aom": null,
+   "gap": "rien",
+   "page": "https://transport.data.gouv.fr/datasets/gtfs-4",
    "rt": []
   },
   {
@@ -1975,21 +1941,21 @@
    "rt": []
   },
   {
-   "id": "5ad0207bb595085722c04a3c",
-   "title": "Réseau urbain Cara'bus",
-   "label": "carabus",
-   "aom": "CA Royan Atlantique",
-   "gap": "rien",
-   "page": "https://transport.data.gouv.fr/datasets/donnees-gtfs-du-reseau-de-transport-public-cara-bus",
-   "rt": []
-  },
-  {
    "id": "632a56a64561af3796eacfa5",
    "title": "Réseau urbain Cara'bus",
    "label": "carabus",
    "aom": "CA Royan Atlantique",
    "gap": "rien",
    "page": "https://transport.data.gouv.fr/datasets/arrets-horaires-et-parcours-theoriques-des-reseaux-naq-car-nva-m-1",
+   "rt": []
+  },
+  {
+   "id": "5ad0207bb595085722c04a3c",
+   "title": "Réseau urbain Cara'bus",
+   "label": "carabus",
+   "aom": "CA Royan Atlantique",
+   "gap": "rien",
+   "page": "https://transport.data.gouv.fr/datasets/donnees-gtfs-du-reseau-de-transport-public-cara-bus",
    "rt": []
   },
   {
@@ -3187,7 +3153,7 @@
    "rt": [
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/lines-discovery",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/estimated-timetable",
      "features": null
     },
     {
@@ -3197,17 +3163,17 @@
     },
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring",
-     "features": null
-    },
-    {
-     "format": "SIRI Lite",
      "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery",
      "features": null
     },
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/estimated-timetable",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring",
+     "features": null
+    },
+    {
+     "format": "SIRI Lite",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/lines-discovery",
      "features": null
     }
    ]
@@ -3312,17 +3278,17 @@
    "rt": [
     {
      "format": "SIRI Lite",
-     "url": "https://data.grandlyon.com/siri-lite/2.0/vehicle-monitoring.json",
-     "features": null
-    },
-    {
-     "format": "SIRI Lite",
      "url": "https://data.grandlyon.com/siri-lite/2.0/situation-exchange.json",
      "features": null
     },
     {
      "format": "SIRI Lite",
      "url": "https://data.grandlyon.com/siri-lite/2.0/estimated-timetables.json",
+     "features": null
+    },
+    {
+     "format": "SIRI Lite",
+     "url": "https://data.grandlyon.com/siri-lite/2.0/vehicle-monitoring.json",
      "features": null
     }
    ]
@@ -3426,125 +3392,8 @@
    "page": "https://transport.data.gouv.fr/datasets/reseaux-de-transports-en-commun-de-la-metropole-daix-marseille-provence-et-des-bouches-du-rhone",
    "rt": [
     {
-     "format": "gtfs-rt",
-     "url": "https://api-mobilite.rbgl.fr/api/v1/mamp/getServiceAlerts",
-     "features": [
-      "service_alerts"
-     ]
-    },
-    {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_REG_GAR",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_SUMA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/KPA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_SUMIAN",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/MRC_SUMA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/AER_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTB_AZU",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/BDE_URB",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_AZU",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_KEOLIS",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CIG_RTMEM",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/LIB_URB",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_RTMOM",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_SAP",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_RDT13",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/MRC_AZU",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/AER_RDT13",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/COL_SUMIAN",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTB_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/AUB_TPE",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_KEOLIS",
      "features": null
     },
     {
@@ -3554,7 +3403,32 @@
     },
     {
      "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/AER_RDT13",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_SAP",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/AUB_TPE",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
      "url": "https://siri.lametropolemobilite.fr/CTB_RDT13",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_SUMA",
      "features": null
     },
     {
@@ -3564,7 +3438,39 @@
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CIO_RTMEM",
+     "url": "https://siri.lametropolemobilite.fr/KPA",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_REG_GAR",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/LIB_URB",
+     "features": null
+    },
+    {
+     "format": "gtfs-rt",
+     "url": "https://api-mobilite.rbgl.fr/api/v1/mamp/getServiceAlerts",
+     "features": [
+      "service_alerts"
+     ]
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_AZU",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/MRC_AZU",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/COL_SUMIAN",
      "features": null
     },
     {
@@ -3574,12 +3480,72 @@
     },
     {
      "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CIG_RTMEM",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_RDT13",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/ULY_RTMOM",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/BDE_URB",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/AER_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/MRC_SUMA",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/ULY_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/ULY_KEOLIS",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTB_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CIO_RTMEM",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_SUMIAN",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
      "url": "https://siri.lametropolemobilite.fr/CTZ_SUMA",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_KEOLIS",
+     "url": "https://siri.lametropolemobilite.fr/CTB_AZU",
      "features": null
     }
    ]
@@ -3602,8 +3568,7 @@
   "BreizhGo",
   "CABUS",
   "CALIBUS",
-  "CDG Express",
-  "CHAMONIX MOBILITE",
+  "CDG Express - données non définitives",
   "COLIBRI",
   "Cars Auvergne-Rhône-Alpes",
   "Cars Auvergne-Rhône-Alpes",
@@ -3705,13 +3670,11 @@
   "Réseau urbain DIGO",
   "Réseau urbain Illygo",
   "Réseau urbain Riv'Connect",
-  "Réseau urbain SMTUT",
   "Réseau urbain T'Bus",
   "Réseau urbain de la CC Jalle Eau Bourde",
   "Réseau urbain de la CC Montesquieu",
   "Réseau urbain et TAD zonal Libellule",
   "Réseau urbain hivernal Cavalaire",
-  "Réso",
   "SITACBUS",
   "SNgo!",
   "STAR Roanne",
@@ -3787,7 +3750,6 @@
   "TAO le Réseau de l'AgglO",
   "TCL Lyon",
   "Transagglo",
-  "Transport à la demande FLEXI'TUS",
-  "Valmobus"
+  "Transport à la demande FLEXI'TUS"
  ]
 }
