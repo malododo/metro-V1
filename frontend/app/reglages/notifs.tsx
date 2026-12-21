@@ -1,7 +1,7 @@
 // Réglages de l'écran › Messages du téléphone (V11, D15 : autrefois « Du téléphone » ; V10) : la musique en cours et les mails, sur l'écran.
 // L'appli ne lit plus les notifications du téléphone : Google Play Protect bloque l'installation (hors Play Store) des
 // applis qui le demandent. Le serveur lit donc lui-même Spotify, Last.fm (Deezer, Apple Music…) et Gmail.
-// /reglages/messages, /mails et /musique mènent ici.
+// Messages, Mails et Musique sont ici.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -14,7 +14,7 @@ import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped }
 import { Text, TextInput } from "@/src/components/TText";
 import { linkGoogle, unlinkGmail, useGoogle, useGoogleRefresh } from "@/src/googleTasks";
 import { useHomeCase } from "@/src/notifLink";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 const DURATIONS: MenuOption<30 | 60 | 120 | 240>[] = [
   { value: 30, label: "30 secondes" },
@@ -203,7 +203,7 @@ export default function Notifs() {
 
 const useStyles = makeStyles((c) => ({
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  input: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  go: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  goText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onBrandPrimary },
+  input: { flex: 1, minHeight: 40, borderRadius: radii.chip, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  go: { height: 40, paddingHorizontal: 14, borderRadius: radii.chip, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  goText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onBrandPrimary },
 }));

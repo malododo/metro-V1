@@ -61,7 +61,6 @@ export function homeAddress(d?: { places?: Place[]; profiles?: Record<string, { 
   return p?.address ?? d.profiles?.[d.active_profile ?? "home"]?.address ?? d.profiles?.home?.address ?? null;
 }
 export const MAX_PLACES = 8;
-export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbell", "heart", "users", "building-2", "tent", "star", "map-pin", "baby"] as const;
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
@@ -111,8 +110,6 @@ export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
   poster: ["normal", "gras"],
   stack: ["normal", "gras"], // V14 (maquette Empilé : « Épaisseur »)
 };
-export const FACE_SEP: ClockStyle[] = ["digital", "classic", "dots", "sun", "alarm"];
-export const FACE_DATE: ClockStyle[] = ["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"];
 /** Les options en vigueur pour un cadran : les siennes, sinon celles de tous les cadrans (comme drawClockScreen de l'objet). */
 export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep; bg: FaceBg; bulbs: FaceBulbs; x: number[]; date_long: boolean } {
   const all = { ...DEFAULT_CLOCK_OPTIONS, ...(o ?? {}) };
@@ -344,8 +341,6 @@ export type Profile = {
   place_id?: string | null;
 };
 export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo" | "mail" | "chores" | "messages";
-// Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
-export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
 export type Alert = {
   id: string;
@@ -407,21 +402,6 @@ const SIZE_NAMES: Record<string, string> = {
 export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [1, 2, 3, 4].flatMap((h) =>
   [1, 2, 3, 4].map((w) => ({ w, h, label: SIZE_NAMES[`${w}x${h}`] })),
 ).sort((a, b) => a.w * a.h - b.w * b.h || a.h - b.h);
-
-// Dispositions prêtes sur la grille 2 × 4 : [x, y, largeur, hauteur] par case, de haut en bas
-export type LayoutTemplate = { id: string; label: string; slots: [number, number, number, number][] };
-export const LAYOUTS: LayoutTemplate[] = [
-  { id: "big_two", label: "Grand + 2 infos", slots: [[0, 0, 4, 3], [0, 3, 2, 1], [2, 3, 2, 1]] },
-  { id: "big_strip", label: "Grand + bandeau", slots: [[0, 0, 4, 3], [0, 3, 4, 1]] },
-  { id: "one", label: "Plein écran", slots: [[0, 0, 4, 4]] },
-  { id: "halves", label: "Deux moitiés", slots: [[0, 0, 4, 2], [0, 2, 4, 2]] },
-  { id: "top_two", label: "Grand + 2 cases", slots: [[0, 0, 4, 2], [0, 2, 2, 2], [2, 2, 2, 2]] },
-  { id: "columns", label: "Deux colonnes", slots: [[0, 0, 2, 4], [2, 0, 2, 4]] },
-  { id: "columns_strip", label: "Colonnes + bandeau", slots: [[0, 0, 2, 3], [2, 0, 2, 3], [0, 3, 4, 1]] },
-  { id: "four", label: "Quatre cases", slots: [[0, 0, 2, 2], [2, 0, 2, 2], [0, 2, 2, 2], [2, 2, 2, 2]] },
-  { id: "mosaic", label: "Mosaïque", slots: [[0, 0, 3, 2], [3, 0, 1, 1], [3, 1, 1, 1], [0, 2, 2, 2], [2, 2, 2, 2]] },
-  { id: "side", label: "Grand + colonne", slots: [[0, 0, 3, 4], [3, 0, 1, 2], [3, 2, 1, 2]] },
-];
 // Modèles d'écran complets : une disposition et son contenu, en un geste (page « Sur mesure »)
 export type ScreenPreset = { id: string; label: string; icon: string; tint: string; widgets: () => Widget[] };
 // Modèles dessinés en demi-écrans (x et largeur sur 2 colonnes), convertis pour la grille 4 × 4
@@ -489,13 +469,6 @@ export const HOME_PRESETS: ScreenPreset[] = [
   { id: "courses", label: "Courses", icon: "shopping-basket", tint: "#AF52DE",
     widgets: () => [Q("todo", 0, 0, 2, 4, { items: [] }), Q("chores", 2, 0, 2, 2, { items: [] }), Q("agenda", 2, 2, 2, 2)] },
 ];
-
-export function templateOf(ws: Widget[] | null | undefined): LayoutTemplate | null {
-  if (!ws) return LAYOUTS[0];
-  const key = (r: number[]) => r.join(",");
-  const have = ws.map((w) => key([w.x, w.y, w.w, w.h])).sort().join("|");
-  return LAYOUTS.find((t) => t.slots.map(key).sort().join("|") === have) ?? null;
-}
 
 // Le format de chaque case (bandeau, petite, large, haute, grande) est calculé par EinkCanvas.fmtOf, comme sur l'objet.
 
@@ -700,8 +673,6 @@ export type Birthday = { id: string; name: string; day: number; month: number; y
 export type MailItem = { key: string; sender: string; subject: string; app: string; at: number };
 // Une conversation non lue (WhatsApp, Messages, Telegram…) : qui, le dernier message, combien
 export type MessageItem = { key: string; who: string; sender: string; text: string; app: string; count: number; at: number };
-// Une tâche de la maison : son nom et ses jours (0 = lundi)
-export type Chore = { t: string; days: number[] };
 export type AgendaEvent = { title: string; start: number; end?: number | null; all_day: boolean };
 export type AgendaItem = { time: string; day: string; title: string; label: string };
 export type ClockView = { epoch: number; utc_offset: number; time: string; date: string; city: string; timezone: string };
@@ -808,10 +779,6 @@ export async function setPin(id: string, pin: string) {
 export async function syncTile() {
   const id = await ensureDeviceId();
   setTileConfig(BASE, id, await getPin(id));
-}
-export async function sendNowPlaying(title: string, artist: string, app: string) {
-  const id = await ensureDeviceId();
-  return api(`/devices/${id}/now_playing`, { method: "PUT", body: JSON.stringify({ title, artist, app }) });
 }
 export function isPinError(e: unknown): e is PinError {
   return e instanceof PinError || (e as any)?.message === "PIN_REQUIRED" || (e as any)?.message === "PIN_LOCKED";
@@ -1198,7 +1165,7 @@ export async function forgetEverything() {
 // reconnectant, tout revient du serveur. Avant, un autre compte connecté ensuite reprenait les écrans du précédent.
 export const APP_KEYS_KEPT = [
   "lang_pref", "font_pref", "accent_pref", "accent_icons", "a11y_prefs", "app_icon", "tutorial_seen", "tips_seen",
-  "install_hint_closed", "updates_auto", "updates_checked_at", "map_look", "map_prefs_v1", "map_offline", "labo_flags",
+  "install_hint_closed", "updates_auto", "updates_checked_at", "map_look", "map_prefs_v1", "map_offline", "map_offline_offer", "labo_flags",
   "admin_view", "beta_admin_key", "beta_token", "news_seen", "seen_alerts_v2", "notif_prefs", "home_page",
   "phone_shortcuts_v1", "phone_home_v1", "board_opts_v1", "glide_params", "journey_margin", "trip_warn_prefs_v1",
   "home_bg_v1", // V14 : Réglages › Apparence › Fond de l'accueil (le plan lui-même, « home_plan_v1 », part avec le compte)
@@ -1384,7 +1351,6 @@ export function weatherIcon(code?: number | null) {
   if (code >= 95) return "cloud-lightning" as const;
   return "cloud-rain" as const;
 }
-
 
 // ---------- partage avec la famille : plusieurs téléphones règlent le même objet
 export async function joinDevice(code: string, name: string, pin = ""): Promise<Device> {
@@ -1616,7 +1582,6 @@ export async function removeMember(name: string) {
 export function alertLabels(a: Alert) {
   return a.line_labels?.length ? a.line_labels.join(", ") : a.line_codes?.length ? `M${a.line_codes.join(", M")}` : "";
 }
-
 
 // ---------------------------------------------------------------- 4.0 : lieux et lignes de l'écran, sans rien perdre
 // Chaque changement est une petite demande qui peut être renvoyée sans danger (le serveur la reconnaît). Elle part tout
@@ -1946,10 +1911,6 @@ export const fetchDirections = (stationId: string, lineId: string, lat?: number,
     `/stations/directions?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`,
     { timeout: 30000 },
   );
-export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolean; app?: string; skipped?: number | null }) => {
-  const id = await ensureDeviceId();
-  return api<{ ok: boolean; follow: boolean; phone_alarm: Device["phone_alarm"]; alarms: Alarm[] }>(`/devices/${id}/phone_alarm`, { method: "POST", body: JSON.stringify(body) });
-};
 
 // Séparation des cases (écrans Sur mesure ; l'écran Maison a la sienne, dans son éditeur)
 // 8.0 : quatre façons de plus — relief (une ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré

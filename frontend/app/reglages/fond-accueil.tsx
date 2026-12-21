@@ -15,7 +15,7 @@ import { Segmented } from "@/src/components/ui";
 import { planPaths, setHomeBg, useHomeBg, useHomePlan } from "@/src/homeBg";
 import { t, useLang } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 export default function HomeBackground() {
   const s = useStyles();
@@ -46,8 +46,8 @@ export default function HomeBackground() {
           id="qh-band-preview"
           width={W}
           height={H + 60}
-          top={mixHex(colors.brandPrimary, "#FFFFFF", 0.2)}
-          bottom={mixHex(colors.brandPrimary, "#000000", 0.1)}
+          top={mixHex(colors.brandPrimary, ink.white, 0.2)}
+          bottom={mixHex(colors.brandPrimary, ink.black, 0.1)}
           glow={{ cx: W - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }}
           plan={draw}
         />
@@ -115,12 +115,12 @@ function mixHex(a: string, b: string, k: number): string {
 }
 
 const useStyles = makeStyles((c) => ({
-  preview: { alignSelf: "center", marginTop: 14, borderRadius: 22, overflow: "hidden", paddingHorizontal: 16, paddingTop: 22 },
-  pTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5 },
-  pSub: { fontFamily: fonts.bold, fontSize: 22, marginTop: 18, letterSpacing: -0.3 },
-  pSearch: { marginTop: 14, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 14 },
-  pSearchText: { fontFamily: fonts.regular, fontSize: 16, color: "#8E8E93" },
-  head: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 24, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  preview: { alignSelf: "center", marginTop: 14, borderRadius: radii.card, overflow: "hidden", paddingHorizontal: 16, paddingTop: 22 },
+  pTitle: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.5 },
+  pSub: { fontFamily: fonts.bold, fontSize: fs.title, marginTop: 18, letterSpacing: -0.3 },
+  pSearch: { marginTop: 14, height: 44, borderRadius: radii.round, backgroundColor: ink.white, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 14 },
+  pSearchText: { fontFamily: fonts.regular, fontSize: fs.body, color: ink.gray },
+  head: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 24, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   cityRow: { flexDirection: "row", alignItems: "center", minHeight: 50, paddingHorizontal: 16, gap: 10 },
-  cityText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  cityText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
 }));

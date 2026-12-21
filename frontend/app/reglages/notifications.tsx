@@ -19,7 +19,7 @@ import { Text } from "@/src/components/TText";
 import { useLabo } from "@/src/labo";
 import { t } from "@/src/i18n";
 import { askNotifications, DEFAULT_NOTIF, NOTIF_PRESET_LABEL, NOTIF_PRESETS, NotifPrefs, NotifPreset, notificationsAllowed, notifPreset, notifyNow } from "@/src/notify";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
 
@@ -45,7 +45,7 @@ export default function NotificationSettings() {
   const [learn, setLearn] = useState(false);
   const router = useRouter();
   const [labo] = useLabo();
-  const green = scheme === "dark" ? "#30D158" : "#1F9D47";
+  const green = scheme === "dark" ? ink.greenNight : ink.greenText;
   useEffect(() => {
     notificationsAllowed().then(setAllowed);
   }, []);
@@ -205,19 +205,19 @@ export default function NotificationSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   allowed: { flexDirection: "row", alignItems: "center", gap: 6 },
-  allowedText: { fontFamily: fonts.regular, fontSize: 17 },
+  allowedText: { fontFamily: fonts.regular, fontSize: fs.body },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingHorizontal: 16, paddingTop: 10 },
-  link: { fontFamily: fonts.regular, fontSize: 15 },
-  linkDot: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  learnTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  learnText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
-  presets: { marginTop: 0, borderRadius: 14, padding: 3, flexDirection: "row" },
-  preset: { flex: 1, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  presetText: { fontFamily: fonts.medium, fontSize: 16 },
-  presetNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  phrase: { paddingLeft: 57, paddingRight: 16, paddingBottom: 12, marginTop: -6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  test: { marginTop: 24, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  testText: { fontFamily: fonts.semibold, fontSize: 16 },
+  link: { fontFamily: fonts.regular, fontSize: fs.text },
+  linkDot: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  learnTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  learnText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted },
+  presets: { marginTop: 0, borderRadius: radii.tile, padding: 3, flexDirection: "row" },
+  preset: { flex: 1, height: 36, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  presetText: { fontFamily: fonts.medium, fontSize: fs.body },
+  presetNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  phrase: { paddingLeft: 57, paddingRight: 16, paddingBottom: 12, marginTop: -6, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  test: { marginTop: 24, height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  testText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

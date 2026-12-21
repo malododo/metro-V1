@@ -9,7 +9,7 @@ import { haversine } from "@/src/geo";
 import { PACE_LABEL, Pace, updateDevice, useDevice, walkMinutes } from "@/src/api";
 import { PressableScale, PrimaryButton, Segmented, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export default function WalkingStep() {
   const s = useStyles();
@@ -175,26 +175,26 @@ const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
   duration: { alignItems: "center", gap: 8 },
   big: { fontFamily: fonts.semibold, fontSize: 80, lineHeight: 88, letterSpacing: -4, color: c.onSurface, textAlign: "center" },
-  status: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  status: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   stepper: { flexDirection: "row", gap: 40, height: 56, alignItems: "center" },
-  stepBtn: { width: 56, height: 48, borderRadius: 20, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
-  value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  stepBtn: { width: 56, height: 48, borderRadius: radii.card, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  label: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  value: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   marginRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   slider: { height: 48, justifyContent: "center" },
-  track: { position: "absolute", left: 0, right: 0, height: 4, borderRadius: 100, backgroundColor: c.border },
-  fill: { position: "absolute", left: 0, height: 4, borderRadius: 100, backgroundColor: c.brandPrimary },
+  track: { position: "absolute", left: 0, right: 0, height: 4, borderRadius: radii.round, backgroundColor: c.border },
+  fill: { position: "absolute", left: 0, height: 4, borderRadius: radii.round, backgroundColor: c.brandPrimary },
   knob: {
     position: "absolute",
     top: 10,
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radii.round,
     backgroundColor: c.sliderThumb,
     borderWidth: 2,
     borderColor: c.brandPrimary,
   },
-  range: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  guidance: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: c.onSurface },
-  error: { fontFamily: fonts.regular, fontSize: 14, color: c.error, textAlign: "center" },
+  range: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  guidance: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 26, color: c.onSurface },
+  error: { fontFamily: fonts.regular, fontSize: fs.text, color: c.error, textAlign: "center" },
 }));

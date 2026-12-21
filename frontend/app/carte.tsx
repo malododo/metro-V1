@@ -15,32 +15,29 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { type Hit, type Mine, mergeHits } from "@/src/placeSearch";
 import { SearchResults } from "@/src/components/SearchResults";
-import { ActivityIndicator, Animated, Easing, Keyboard, Linking, PanResponder, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Keyboard, Linking, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, api, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { useQuery } from "@tanstack/react-query";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
-import type { MovingTrain, NearStops } from "@/src/map/bridge";
+import type { NearStops } from "@/src/map/bridge";
 import { useMetro } from "@/src/useMetro";
 import { StationSheet } from "@/src/components/StationSheet";
 import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
-import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
+import { LineBadge, PressableScale } from "@/src/components/ui";
 import { StopActions, StopBody, StopHead } from "@/src/map/StopCard";
+import { useOfflineOffer } from "@/src/map/offlineOffer";
 import { ringColors, stationKind } from "@/src/map/stationKind";
 import { beside } from "@/src/map/cardRows";
 import { trainLine, useGareBoard } from "@/src/trains";
-import { Sheet } from "@/src/components/Sheet";
 import { lucideOf, PLACE_TINT } from "@/src/places";
-import { askNotifications, replaceScheduled } from "@/src/notify";
 import { getLang, t } from "@/src/i18n";
 import { satelliteHere, velibHere } from "@/src/map/style";
 import { DeepSheet, LineSheet, liveState, PanelBody, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
 import type { Rame } from "@/src/map/rames";
-import { FpsMeter } from "@/src/map/FpsMeter";
 import { FollowBar, lineKey, MapLine } from "@/src/map/LinesUi";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { useMapPrefs } from "@/src/map/mapPrefs";
@@ -51,12 +48,15 @@ import { useNetDown } from "@/src/netState";
 import { lineRank } from "@/src/trainGroup";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, useTheme, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
 import { usePlaceTimes } from "@/src/placeTimes";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 import { quiet } from "@/src/quiet";
+import { useStyles } from "@/src/map/carteStyles";
+import { useMovingTrains } from "@/src/map/movingTrains";
+import { MeDot, MiniBadge, PassageWarn, Pin, StopDot, useDragToClose, useSheetDrag } from "@/src/map/carteParts";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
@@ -68,45 +68,6 @@ const isHub = (lines: Line[]) => new Set((lines ?? []).filter((l) => HEAVY.inclu
 const km = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 type Sel = { kind: "stop"; stop: MapStop; at?: LatLon } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
-
-// 10.0 (Labo, « Rame en mouvement ») : la prochaine rame de chaque ligne suivie, posée sur le tracé en amont de sa
-// station, à la distance que la rame parcourt en ce qu'il reste de minutes (vitesse moyenne du mode, arrêts compris) ;
-// elle glisse toutes les 5 secondes, jusqu'à la station. C'est une estimation : le temps réel donne l'heure de passage,
-// pas la position des rames.
-const SPEED_M_PER_MIN: Record<string, number> = { metro: 450, rer: 750, train: 900, transilien: 800, tram: 300, bus: 250 };
-function useMovingTrains(device: Device | undefined, visible = true): MovingTrain[] | undefined {
-  const [labo] = useLabo();
-  const m = useMetro();
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!labo.moving_train || !visible) return; // carte cachée (V11, Q06) : elle ne travaille pas
-    const id = setInterval(() => setNow(Date.now()), 5000);
-    return () => clearInterval(id);
-  }, [labo.moving_train, visible]);
-  const lines = new Map(screenLines(device).map((l) => [l.id, l]));
-  const at = (m.v?.clock?.epoch ?? now / 1000) * 1000; // l'heure à laquelle les minutes ont été calculées
-  const out: MovingTrain[] = [];
-  for (const e of labo.moving_train ? (m.v?.transit ?? []) : []) {
-    const l = lines.get(e.id);
-    if (!l || e.state !== "ok" || e.minutes == null || e.visible === false || !l.station.lat) continue;
-    const left = Math.max(0, e.minutes - (now - at) / 60000);
-    if (left > 20) continue; // trop loin pour être utile sur la carte
-    out.push({
-      id: e.id,
-      line: l.line.id,
-      color: l.line.color || "#0A84FF",
-      label: l.line.code,
-      st: { lat: l.station.lat, lon: l.station.lon },
-      back: left * (SPEED_M_PER_MIN[l.line.mode ?? "metro"] ?? 400),
-      dest: e.destination || l.direction || "",
-      ms: 4800,
-    });
-  }
-  const key = JSON.stringify(out);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => out, [key]); // le même envoi tant que rien ne bouge (pas à chaque rendu de la carte)
-  return labo.moving_train ? list : undefined;
-}
 
 // V11 (M03) : en revenant sur la carte, la même position et le même zoom qu'en la quittant (tant que l'appli est ouverte)
 let lastView: { center: LatLon; zoom: number } | null = null;
@@ -195,6 +156,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     const id = setTimeout(() => (setToast(null), setToastAct(null)), act ? 6000 : 3500);
     return () => clearTimeout(id);
   }, [toast, act]);
+  // V14 (MAP-07) : au premier usage, « Garder Nantes hors ligne ? », une seule fois
+  useOfflineOffer(homeAddress(device), onScreen && !pick && !sel && !q && !searching && !panel && !followed, setToast);
   const [warnRow, setWarnRow] = useState<{ line: Line; destination: string; minutes: number[]; station: string; walk: number } | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
@@ -1071,7 +1034,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           ) : null}
           {vector && !pick ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
           <Pressable onPress={pressLocate} style={[s.sideBtn, s.sideBottom, locMode === 1 && { backgroundColor: colors.brandHalo }, locMode === 2 && { backgroundColor: colors.brandPrimary }]} testID="map-locate" accessibilityRole="button" accessibilityLabel={t(locMode === 2 ? "Revenir au nord" : locMode === 1 ? "Suivre ma direction" : "Ma position")}>
-            <Lucide name={locMode === 2 ? "compass" : "navigation"} size={19} color={locMode === 2 ? "#FFFFFF" : colors.brandPrimary} />
+            <Lucide name={locMode === 2 ? "compass" : "navigation"} size={19} color={locMode === 2 ? ink.white : colors.brandPrimary} />
           </Pressable>
         </View>
       ) : null}
@@ -1147,7 +1110,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               {places.map((p) => (
                 <Pressable key={p.id} onPress={() => (haptic("select"), goTo(p.name, p.address.lat, p.address.lon, p.icon || "map-pin"))} style={[s.chip, { backgroundColor: colors.surface }]} testID={`map-place-${p.id}`}>
                   <View style={[s.chipIcon, { backgroundColor: (PLACE_TINT as any)[p.icon] ?? colors.brandPrimary }]}>
-                    <Lucide name={lucideOf(p.icon) as any} size={14} color="#FFFFFF" />
+                    <Lucide name={lucideOf(p.icon) as any} size={14} color={ink.white} />
                   </View>
                   <Text style={s.chipText} numberOfLines={1}>{p.name}</Text>
                   {placeTimes[p.id] ? <Text style={s.chipTime}>{`${placeTimes[p.id]} min`}</Text> : null}
@@ -1162,7 +1125,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 <View style={{ gap: 10 }}>
                   <View style={[s.group, s.nearCard, { backgroundColor: colors.surface }]}>
                     <View style={[s.meIcon, { backgroundColor: colors.brandPrimary }]}>
-                      <Lucide name="navigation" size={19} color="#FFFFFF" />
+                      <Lucide name="navigation" size={19} color={ink.white} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.resTitle}>{t("Où êtes-vous ?")}</Text>
@@ -1353,281 +1316,3 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     </View>
   );
 }
-
-// V13 · 6 « Prévenir avant le passage » : on choisit le métro (le bon, avec la marche, est coché d'office), puis quand
-// être prévenu ; une seule notification, posée sur le téléphone
-type WarnRow = { line: Line; destination: string; minutes: number[]; station: string; walk: number };
-function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | null; defWhen: "leave" | "five" | "pass"; onClose: () => void; onDone: (msg: string) => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const [pick, setPick] = useState(0);
-  const [when, setWhen] = useState<"leave" | "five" | "pass">("leave");
-  const [base, setBase] = useState(Date.now());
-  const times = (row?.minutes ?? []).slice(0, 3);
-  useEffect(() => {
-    if (!row) return;
-    setBase(Date.now());
-    const i = row.minutes.slice(0, 3).findIndex((m) => m >= row.walk);
-    setPick(i < 0 ? 0 : i);
-    setWhen(defWhen === "leave" && row.walk <= 0 ? "five" : defWhen);
-  }, [row]);
-  if (!row) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
-  const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  const passAt = (m: number) => new Date(base + m * 60000);
-  const m = times[pick] ?? times[0] ?? 0;
-  const lead = when === "leave" ? row.walk : when === "five" ? 5 : 0;
-  const at = new Date(base + Math.max(0, m - lead) * 60000);
-  const tooLate = at.getTime() <= Date.now() + 30000;
-  const go = async () => {
-    const ok = await askNotifications();
-    if (!ok) return onDone(t("Notifications coupées : autorisez-les dans les réglages du téléphone."));
-    if (tooLate) return onDone(t("C’est déjà l’heure : partez maintenant !"));
-    const body = `${t(MODE_LABEL[(row.line.mode ?? "metro") as TransitMode])} ${row.line.code} · ${row.station} → ${row.destination} · ${t(`passe à ${hm(passAt(m))}`)}`;
-    await replaceScheduled("passage-", [{ id: "passage-1", title: when === "leave" ? t("C’est l’heure de partir") : when === "five" ? t("Votre métro passe dans 5 min") : t("Votre métro arrive"), body, date: at, channel: "traffic", data: { url: "/carte" } }]);
-    haptic("success");
-    onDone(t(`On vous prévient à ${hm(at)}.`));
-  };
-  return (
-    <Sheet visible={!!row} title={t("Prévenir avant le passage")} onClose={onClose} testID="map-warn-sheet">
-      <View style={[s.subRow, { marginBottom: 8 }]}>
-        <MiniBadge line={row.line} />
-        <Text style={s.cardSub} numberOfLines={1}>{`${row.station} · ${t("vers")} ${row.destination}`}</Text>
-      </View>
-      <Text style={s.secHead}>{t("Quel passage ?")}</Text>
-      <View style={[s.group, { backgroundColor: colors.surface }]}>
-        {times.map((x, i) => (
-          <Pressable key={i} onPress={() => (haptic("select"), setPick(i))} style={[s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]} testID={`map-warn-${i}`}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.resTitle}>{hm(passAt(x))}</Text>
-              <Text style={s.resSub}>{x >= row.walk && row.walk > 0 && i === times.findIndex((y) => y >= row.walk) ? t(`dans ${x} min · le bon si vous partez dans ${Math.max(0, x - row.walk)} min`) : t(`dans ${x} min`)}</Text>
-            </View>
-            {i === pick ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
-          </Pressable>
-        ))}
-      </View>
-      <Text style={s.secHead}>{t("Me prévenir")}</Text>
-      <Segmented
-        options={[
-          { value: "leave", label: t("Quand partir") },
-          { value: "five", label: t("5 min avant") },
-          { value: "pass", label: t("Au passage") },
-        ]}
-        value={when}
-        onChange={(v) => setWhen(v as typeof when)}
-        testID="map-warn-when"
-      />
-      <Text style={[s.resSub, { marginTop: 8, paddingHorizontal: 4 }]}>
-        {when === "leave" ? (row.walk > 0 ? t(`Avec vos ${row.walk} min à pied, on vous prévient à ${hm(at)}.`) : t(`On vous prévient à ${hm(at)}.`)) : t(`On vous prévient à ${hm(at)}.`)}
-      </Text>
-      <PressableScale onPress={go} scaleTo={0.97} style={[s.cta, s.ctaIcon, { marginTop: 14, backgroundColor: colors.brandPrimary }]} testID="map-warn-go">
-        <Lucide name="bell" size={17} color={colors.onBrandPrimary} />
-        <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{tooLate ? t("Partez maintenant") : t(`Prévenir à ${hm(at)}`)}</Text>
-      </PressableScale>
-    </Sheet>
-  );
-}
-
-// V13 : une feuille qu'on tire au doigt, vers le haut (onUp : elle s'agrandit) comme vers le bas (onDown : elle se réduit,
-// ou se ferme si closeOnDown). Elle suit le doigt, puis revient en place ou part, sans rebond.
-function useSheetDrag(o: { onUp?: (dy: number) => void; onDown?: (dy: number) => void; closeOnDown: () => boolean; shown: string | null }) {
-  const y = useRef(new Animated.Value(0)).current;
-  const h = useRef(320);
-  const cb = useRef(o);
-  cb.current = o;
-  const panHandlers = useMemo(() => {
-    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
-    // le déplacement affiché : vers le haut, freiné (et borné)
-    const seen = (dy: number) => (dy > 0 ? dy : Math.max(-140, dy * (cb.current.onUp ? 0.45 : 0.12)));
-    return PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_e, g) => y.setValue(seen(g.dy)),
-      onPanResponderRelease: (_e, g) => {
-        const up = g.dy < -40 || (g.vy < -0.7 && g.dy < -12);
-        const down = g.dy > Math.min(120, h.current / 3) || (g.vy > 0.8 && g.dy > 20);
-        if (up && cb.current.onUp) {
-          haptic("select");
-          cb.current.onUp(seen(g.dy));
-          back();
-        } else if (down && cb.current.onDown) {
-          if (cb.current.closeOnDown()) {
-            move(y, { toValue: h.current + 60, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start(() => cb.current.onDown?.(g.dy));
-          } else {
-            haptic("select");
-            cb.current.onDown(seen(g.dy));
-            back();
-          }
-        } else back();
-      },
-      onPanResponderTerminate: back,
-    }).panHandlers;
-  }, [y]);
-  useEffect(() => {
-    if (o.shown) y.setValue(0);
-  }, [o.shown, y]);
-  return { y, panHandlers, onLayout: (e: any) => (h.current = e.nativeEvent.layout.height) };
-}
-
-// V12 suite : une fiche du bas qu'on tire vers le bas (par la barre ou n'importe où) suit le doigt ; au-delà d'un tiers de
-// sa hauteur, ou d'un geste vif, elle se ferme, sinon elle revient en douceur
-function useDragToClose(onClose: () => void, shown: string | null) {
-  const y = useRef(new Animated.Value(0)).current;
-  const h = useRef(320);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const panHandlers = useMemo(() => {
-    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
-    return PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-      onMoveShouldSetPanResponderCapture: (_e, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_e, g) => y.setValue(g.dy > 0 ? g.dy : g.dy / 8),
-      onPanResponderRelease: (_e, g) => {
-        if (g.dy > h.current / 3 || (g.vy > 0.9 && g.dy > 20)) {
-          move(y, { toValue: h.current + 60, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start(() => close.current());
-        } else back();
-      },
-      onPanResponderTerminate: back,
-    }).panHandlers;
-  }, [y]);
-  useEffect(() => {
-    if (shown) y.setValue(0);
-  }, [shown, y]);
-  return { y, panHandlers, onLayout: (e: any) => (h.current = e.nativeEvent.layout.height) };
-}
-
-// ------------------------------------------------------------ dessins des repères
-function StopDot({ big, color, on, name, showName, dark }: { big: boolean; color: string; on: boolean; name: string; showName: boolean; dark: boolean }) {
-  const size = on ? 22 : big ? 15 : 10;
-  return (
-    <View style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}>
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: big || on ? color : "#FFFFFF",
-          borderWidth: big || on ? (on ? 4 : 2.5) : 2,
-          borderColor: big || on ? "#FFFFFF" : "#7A7A80",
-          shadowColor: "#000",
-          shadowOpacity: 0.25,
-          shadowRadius: 3,
-          shadowOffset: { width: 0, height: 1 },
-          elevation: 3,
-        }}
-      />
-      {showName ? (
-        <Text
-          numberOfLines={1}
-          style={{
-            position: "absolute",
-            left: 24,
-            top: 7,
-            width: 150,
-            fontFamily: fonts.semibold,
-            fontSize: on ? 13 : 11.5,
-            color: dark ? "#FFFFFF" : "#1C1C1E",
-            textShadowColor: dark ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.95)",
-            textShadowRadius: 3,
-          }}
-        >
-          {name}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function MeDot() {
-  const acc = useTheme().colors.brandPrimary; // V11 (Q04) : la couleur de l'appli
-  return (
-    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: acc + "2E", alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: acc, borderWidth: 2.5, borderColor: "#FFFFFF" }} />
-    </View>
-  );
-}
-
-function Pin({ color }: { color: string }) {
-  return (
-    <View style={{ alignItems: "center" }}>
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: color, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 4, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#FFFFFF" }} />
-      </View>
-      <View style={{ width: 3, height: 12, backgroundColor: color, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
-    </View>
-  );
-}
-
-function MiniBadge({ line }: { line: Line }) {
-  return (
-    <View style={{ minWidth: 20, height: 18, paddingHorizontal: 4, borderRadius: line.mode === "metro" ? 9 : line.mode === "bus" ? 3 : 5, backgroundColor: line.color || "#888", alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 10.5, color: line.text_color || "#FFF" }} numberOfLines={1}>
-        {line.code}
-      </Text>
-    </View>
-  );
-}
-
-const useStyles = makeStyles((c) => ({
-  page: { flex: 1 },
-  top: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
-  bar: { height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
-  barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  panel: { borderRadius: 25, paddingTop: 4, paddingBottom: 14, elevation: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 6 } },
-  search: { marginTop: 6, marginHorizontal: 14, height: 44, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
-  side3d: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: -0.2 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },
-  results: { borderRadius: 20, paddingVertical: 6, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
-  res: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
-  resIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  resTitle: { fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
-  resSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  resLines: { flexDirection: "row", gap: 4, marginTop: 3, flexWrap: "wrap" },
-  empty: { padding: 16, fontFamily: fonts.regular, fontSize: 14, color: c.muted, textAlign: "center" },
-  side: { position: "absolute", right: 12, width: 46, borderRadius: 14, elevation: 5, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  sideBtn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
-  sideTop: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  sideBottom: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
-  sideDot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF" },
-  sideSep: { height: StyleSheet.hairlineWidth, marginHorizontal: 9 },
-  hint: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  hintText: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },
-  card: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
-  cardTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
-  cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
-  offline: { position: "absolute", left: 66, right: 70, height: 44, borderRadius: 22, backgroundColor: "#FFF4D6", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  offlineText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: "#8A5A00" },
-  glass: { position: "absolute", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  rest: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 4, elevation: 10, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
-  pickTitle: { fontFamily: fonts.bold, fontSize: 19, color: c.onSurface },
-  pickCancel: { fontFamily: fonts.regular, fontSize: 17 },
-  restSearch: { height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, marginTop: 4 },
-  restSearchText: { fontFamily: fonts.regular, fontSize: 17, flex: 1 },
-  chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, borderRadius: 19, paddingLeft: 5, paddingRight: 13 },
-  chipIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  chipText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, maxWidth: 140 },
-  chipTime: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  secHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 4, marginTop: 16, marginBottom: 7 },
-  group: { borderRadius: 14, overflow: "hidden" },
-  nearCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  nearMin: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"] },
-  nearUnit: { fontFamily: fonts.semibold, fontSize: 14 },
-  meIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  fullSheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, elevation: 14, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: -2 } },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  cancel: { fontFamily: fonts.regular, fontSize: 17 },
-  panelBody: { borderRadius: 14, marginTop: 14, paddingVertical: 4 },
-  subRow: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "nowrap" },
-  ctaIcon: { flexDirection: "row", gap: 8 },
-  cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  grab: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: -10, marginBottom: 2 },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  ctaText: { fontFamily: fonts.semibold, fontSize: 16.5 },
-  fromRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
-  fromChip: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 15 },
-  fromText: { fontFamily: fonts.medium, fontSize: 13, maxWidth: 120 },
-  nearRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
-  nearName: { flex: 1, fontFamily: fonts.medium, fontSize: 14.5, color: c.onSurface },
-}));

@@ -16,7 +16,7 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { families, ringColors, stationKind, type StationKind } from "@/src/map/stationKind";
 import { type BlockKey, cardBlocks, type Dep, lineCodes } from "@/src/map/cardRows";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { addMinutes, GareRow, trainLine } from "@/src/trains";
 
 export type CardDep = Dep<Line>;
@@ -25,7 +25,7 @@ const WALK = ["m7 21 3-6 2 2v5", "m16 21-2-6-3-3 1-4 3 3h3", "m7 11 1-3 4-1"];
 function useTones() {
   const { scheme } = useTheme();
   const dark = scheme === "dark";
-  return { box: dark ? "#2C2C2E" : "#F2F2F7", btn: dark ? "#353537" : "#EDEDF0", sep: dark ? "#3E3E41" : "#E0E0E5", green: dark ? "#30D158" : "#1E8A3E", halo: dark ? "rgba(48,209,88,0.18)" : "#E3F4E7", orange: dark ? "#FF9F0A" : "#C2410C", orangeHalo: dark ? "rgba(255,159,10,0.18)" : "#FDEBDD" };
+  return { box: dark ? ink.nightCard : ink.paleGray, btn: dark ? "#353537" : "#EDEDF0", sep: dark ? "#3E3E41" : "#E0E0E5", green: dark ? ink.greenNight : "#1E8A3E", halo: dark ? "rgba(48,209,88,0.18)" : "#E3F4E7", orange: dark ? ink.orangeNight : ink.orangeText, orangeHalo: dark ? "rgba(255,159,10,0.18)" : "#FDEBDD" };
 }
 
 /** La pastille d'une ligne : ronde (métro, tram), carrée arrondie (RER, train), rectangle (bus). */
@@ -33,8 +33,8 @@ function RowBadge({ line, size = 26 }: { line: Line; size?: number }) {
   const m = line.mode ?? "metro";
   const wide = m === "bus" || line.code.length > 2;
   return (
-    <View style={{ minWidth: wide ? Math.max(size, m === "bus" ? size * 1.6 : size * 1.3) : size, height: size, paddingHorizontal: wide ? 5 : 0, borderRadius: m === "metro" || (m === "tram" && !wide) ? size / 2 : m === "bus" ? 3 : size * 0.24, backgroundColor: line.color || "#8E8E93", alignItems: "center", justifyContent: "center" }}>
-      <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: size * (wide && m !== "bus" ? 0.48 : 0.53), lineHeight: size * 0.75, includeFontPadding: false, color: line.text_color || "#FFFFFF" }}>
+    <View style={{ minWidth: wide ? Math.max(size, m === "bus" ? size * 1.6 : size * 1.3) : size, height: size, paddingHorizontal: wide ? 5 : 0, borderRadius: m === "metro" || (m === "tram" && !wide) ? size / 2 : m === "bus" ? 3 : size * 0.24, backgroundColor: line.color || ink.gray, alignItems: "center", justifyContent: "center" }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: size * (wide && m !== "bus" ? 0.48 : 0.53), lineHeight: size * 0.75, includeFontPadding: false, color: line.text_color || ink.white }}>
         {line.code}
       </Text>
     </View>
@@ -289,39 +289,39 @@ export function StopBody(p: {
 const useStyles = makeStyles((c) => ({
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  title: { flex: 1, fontFamily: fonts.bold, fontSize: 27, lineHeight: 34, letterSpacing: -0.3, color: c.onSurface },
+  title: { flex: 1, fontFamily: fonts.bold, fontSize: fs.large, lineHeight: 34, letterSpacing: -0.3, color: c.onSurface },
   subRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4, minHeight: 20 },
-  sub: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  close: { width: 31, height: 31, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  sub: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  close: { width: 31, height: 31, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   acts: { flexDirection: "row", gap: 8, marginTop: 14 },
-  act: { flex: 1, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
-  actText: { fontFamily: fonts.semibold, fontSize: 12.5 },
+  act: { flex: 1, height: 60, borderRadius: radii.card, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
+  actText: { fontFamily: fonts.semibold, fontSize: fs.small },
   sec: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginTop: 20, marginBottom: 7 },
-  secTitle: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface },
-  secRight: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  box: { borderRadius: 22, overflow: "hidden" },
+  secTitle: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface },
+  secRight: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  box: { borderRadius: radii.card, overflow: "hidden" },
   sys: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
-  sysText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted },
+  sysText: { fontFamily: fonts.semibold, fontSize: fs.small, color: c.muted },
   dep: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, paddingVertical: 8 },
   // dans une colonne, « flex: 1 » donnerait une hauteur nulle au nom de la destination
   destCol: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
-  dest: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
+  dest: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   times: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
-  min: { fontFamily: fonts.semibold, fontSize: 16, fontVariant: ["tabular-nums"] },
-  then: { fontFamily: fonts.medium, fontSize: 16, color: c.muted },
-  hour: { width: 50, fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  min: { fontFamily: fonts.semibold, fontSize: fs.body, fontVariant: ["tabular-nums"] },
+  then: { fontFamily: fonts.medium, fontSize: fs.body, color: c.muted },
+  hour: { width: 50, fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"] },
   struck: { textDecorationLine: "line-through" },
   state: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
-  stateText: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 13 },
+  stateText: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: fs.small },
   kind: { borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3 },
-  kindText: { fontFamily: fonts.bold, fontSize: 11, color: c.onSurface },
+  kindText: { fontFamily: fonts.bold, fontSize: fs.micro, color: c.onSurface },
   voie: { minWidth: 26, height: 23, paddingHorizontal: 6, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  voieText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface },
+  voieText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
   more: { paddingHorizontal: 14, paddingVertical: 12 },
-  moreText: { fontFamily: fonts.medium, fontSize: 15.5 },
+  moreText: { fontFamily: fonts.medium, fontSize: fs.text },
   near: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-  nearName: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
-  nearSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  dot: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  nearName: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  nearSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  dot: { width: 26, height: 26, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   wait: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 20 },
 }));

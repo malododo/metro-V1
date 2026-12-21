@@ -15,7 +15,6 @@ import { epochOf, hm, representation, spotKey, WidgetData, WidgetLine, WidgetSto
 import { spotWeather, type SpotWeather } from "./weather";
 
 export { epochOf } from "./QuaiWidget";
-export const WIDGET_NAME = "QuaiDheure";
 const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 

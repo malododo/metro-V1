@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring, SPRING } from "@/src/motion";
 import { strip } from "@/src/components/HomeSwipe";
@@ -115,7 +115,7 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
             return (
               <Animated.View key={tb.key} style={{ width: W, flex: 1, overflow: "hidden" }} testID={`home-page-${tb.key}`}>
                 {seen.has(i) ? render(i) : null}
-                <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000", opacity: shade }} />
+                <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: ink.black, opacity: shade }} />
               </Animated.View>
             );
           })}
@@ -173,13 +173,13 @@ const useStyles = makeStyles((c) => ({
   bar: {
     flexDirection: "row",
     padding: 4,
-    borderRadius: 30,
-    shadowColor: "#000",
+    borderRadius: radii.card,
+    shadowColor: ink.black,
     shadowOpacity: 0.14,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
-  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: 26 },
+  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: radii.card },
   tab: { height: 46, alignItems: "center", justifyContent: "center" },
 }));

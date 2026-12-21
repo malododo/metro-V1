@@ -9,8 +9,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { api } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { internalOnly } from "@/src/internal";
-import { perfLog } from "@/src/perf";
-import { median, type PerfLog } from "@/src/perfLog";
+import { memLog, perfLog } from "@/src/perf";
+import { median, memDrift, type PerfLog } from "@/src/perfLog";
 import { onQuiet, quietEntries } from "@/src/quiet";
 import type { QuietEntry } from "@/src/quietLog";
 
@@ -33,6 +33,7 @@ function Mesures() {
   useEffect(() => onQuiet(reload), [reload]);
   const srv = useQuery({ queryKey: ["labo-serveur"], queryFn: () => api<{ errors?: { where: string; n: number }[]; uptime_h?: number }>("/labo/serveur", { timeout: 15000 }), refetchInterval: 30000 });
   const fps = median(perf.fps);
+  const mem = memDrift(memLog());
   const n = (k: keyof PerfLog) => perf[k]?.length ?? 0;
   const sorted = [...quiet].sort((a, b) => b.n - a.n);
   return (
@@ -41,6 +42,8 @@ function Mesures() {
         <Row testID="mesure-accueil" icon="house" tint={TINT.blue} label="Premier contenu de l’accueil" sub={`${n("home")} mesure${n("home") > 1 ? "s" : ""}, depuis l’ouverture de l’appli`} value={secs(median(perf.home))} chevron={false} />
         <Row testID="mesure-carte" icon="map" tint={TINT.green} label="Affichage de la carte" sub={`${n("map")} mesure${n("map") > 1 ? "s" : ""}`} value={secs(median(perf.map))} chevron={false} />
         <Row testID="mesure-fps" icon="gauge" tint={TINT.pink} label="Images par seconde en glissant" sub={`${n("fps")} glissement${n("fps") > 1 ? "s" : ""} de l’accueil`} value={fps == null ? "—" : `${Math.round(fps)}`} chevron={false} />
+        {/* V14 (STAB-02) : laisser l'accueil ouvert 2 h, puis lire ici */}
+        <Row testID="mesure-memoire" icon="memory-stick" tint={TINT.purple} label="Mémoire, accueil ouvert" sub={mem ? `${Math.round(mem.from)} Mo au début, il y a ${mem.min < 120 ? `${mem.min} min` : `${Math.floor(mem.min / 60)} h`}` : "Au bout de 30 min d’accueil ouvert"} value={mem ? `${Math.round(mem.to)} Mo` : "—"} chevron={false} />
       </Group>
 
       <Group title="Erreurs de l’appli" footer="Les erreurs sans effet visible (réseau coupé, réponse en retard…), comptées par endroit. Elles partent avec le journal des plantages.">

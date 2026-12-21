@@ -4,7 +4,7 @@ import { SHEET_APRON, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs } from "@/src/theme";
 
 export function OptionSheet<T extends string>({
   visible,
@@ -67,11 +67,11 @@ export function OptionSheet<T extends string>({
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
-  title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.6, color: c.onSurface },
   card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   row: { minHeight: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
-  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  label: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
 }));

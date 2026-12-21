@@ -2,7 +2,6 @@
 // lignes avec la pastille « BÊTA », recevoir ou non les bêtas, la version installée, un avis, les nouveautés de la bêta,
 // et revenir à la version normale. L'organisateur (Malo) y trouve aussi « Mes testeurs ».
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -19,7 +18,8 @@ import { ReportSheet } from "@/src/components/ReportSheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { PrimaryButton, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
+import { VERSION } from "@/src/version";
 
 export default function Beta() {
   const s = useStyles();
@@ -35,7 +35,7 @@ export default function Beta() {
   const [err, setErr] = useState<string | null>(null);
   const [report, setReport] = useState(false);
   const [news, setNews] = useState(false);
-  const version = Constants.expoConfig?.version ?? "";
+  const version = VERSION;
   const member = !!token;
 
   const join = async () => {
@@ -133,12 +133,12 @@ export default function Beta() {
 }
 
 const useStyles = makeStyles((c) => ({
-  leaveCard: { marginTop: 30, borderRadius: 22, minHeight: 50, alignItems: "center", justifyContent: "center" },
-  leaveText: { fontFamily: fonts.regular, fontSize: 17 },
-  lead: { marginTop: 8, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  leaveCard: { marginTop: 30, borderRadius: radii.card, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  leaveText: { fontFamily: fonts.regular, fontSize: fs.body },
+  lead: { marginTop: 8, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
   field: { minHeight: 52, paddingHorizontal: 16, justifyContent: "center" },
-  code: { fontFamily: fonts.semibold, fontSize: 22, letterSpacing: 4, textAlign: "center", color: c.onSurface, paddingVertical: 10 },
-  name: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 12 },
-  err: { marginTop: 10, marginHorizontal: 16, fontFamily: fonts.regular, fontSize: 14 },
-  note: { paddingHorizontal: 16, paddingVertical: 6, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
+  code: { fontFamily: fonts.semibold, fontSize: fs.title, letterSpacing: 4, textAlign: "center", color: c.onSurface, paddingVertical: 10 },
+  name: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 12 },
+  err: { marginTop: 10, marginHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.text },
+  note: { paddingHorizontal: 16, paddingVertical: 6, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
 }));

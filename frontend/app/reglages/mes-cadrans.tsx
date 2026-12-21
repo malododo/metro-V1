@@ -14,7 +14,7 @@ import { Group, MenuRow, SubPage, TINT, useGrouped } from "@/src/components/IosL
 import { SET_TINT } from "@/src/clockSettings";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
@@ -93,15 +93,15 @@ export default function MyFaces() {
 }
 
 const useStyles = makeStyles((c) => ({
-  ok: { fontFamily: fonts.semibold, fontSize: 17 },
-  card: { borderRadius: 22, overflow: "hidden" },
+  ok: { fontFamily: fonts.semibold, fontSize: fs.body },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 6, paddingVertical: 10 },
-  minus: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  minusBar: { width: 10, height: 2.5, borderRadius: 2, backgroundColor: "#FFFFFF" },
-  label: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  minus: { width: 22, height: 22, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  minusBar: { width: 10, height: 2.5, borderRadius: radii.round, backgroundColor: ink.white },
+  label: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   sep: { height: 1, marginLeft: 136 },
   addRow: { marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  plus: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  addText: { fontFamily: fonts.regular, fontSize: 17 },
-  foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  plus: { width: 22, height: 22, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  addText: { fontFamily: fonts.regular, fontSize: fs.body },
+  foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

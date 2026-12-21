@@ -14,7 +14,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useLabo } from "@/src/labo";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export type ScreenLine = {
@@ -97,7 +97,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
       <View style={s.body}>
       {/* la bande des directions : un toucher pour changer de sens (maquette : collée sous le nom, 14 points) */}
       {groups.length >= 2 ? (
-        <View style={[s.seg, { backgroundColor: scheme === "dark" ? "#2C2C2E" : "#E1E1E6" }]} testID="line-directions">
+        <View style={[s.seg, { backgroundColor: scheme === "dark" ? ink.nightCard : "#E1E1E6" }]} testID="line-directions">
           {groups.map((gr) => {
             const on = !line.both && !!line.direction && (gr.names.includes(line.direction) || gr.name === line.direction);
             return (
@@ -189,7 +189,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
 function Card({ bg, children }: { bg: string; children: React.ReactNode }) {
   const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={{ backgroundColor: bg, borderRadius: 22, overflow: "hidden" }}>
+    <View style={{ backgroundColor: bg, borderRadius: radii.card, overflow: "hidden" }}>
       {items.map((c, i) => (
         <React.Fragment key={i}>
           {i ? <Separator /> : null}
@@ -207,25 +207,25 @@ const useStyles = makeStyles((c) => ({
   // groupe 22 au-dessus et 7 au-dessous, 3 passages (le premier 26, les autres 20), cartes séparées de 18
   head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 0, minHeight: 44 },
   bigBadge: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  station: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.3, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  close: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  station: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.3, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  close: { width: 30, height: 30, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   body: { marginTop: -14 }, // V12.0.3 : plus de marge négative (la liste coupait les coins des cartes sur les côtés)
-  seg: { flexDirection: "row", borderRadius: 999, padding: 3, marginTop: 14 },
-  segItem: { flex: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center" },
-  segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  segText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  seg: { flexDirection: "row", borderRadius: radii.round, padding: 3, marginTop: 14 },
+  segItem: { flex: 1, borderRadius: radii.round, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center" },
+  segOn: { shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  segText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   segTextOn: { fontFamily: fonts.semibold },
-  gh: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 7 },
-  card: { borderRadius: 22, overflow: "hidden" },
+  gh: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 7 },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   times: { flexDirection: "row", paddingVertical: 14, paddingHorizontal: 6, alignItems: "flex-end" },
   time: { flex: 1, alignItems: "center" },
-  timeMin: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4, color: c.onSurface },
-  timeFirst: { fontSize: 26 },
-  timeUnit: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: 0 },
-  timeClock: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, marginTop: 1 },
-  noTimes: { flex: 1, textAlign: "center", fontFamily: fonts.regular, fontSize: 15, color: c.muted, paddingVertical: 4 },
-  remove: { borderRadius: 22, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 18 },
-  removeText: { fontFamily: fonts.regular, fontSize: 17 },
-  noteText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted, paddingHorizontal: 20, paddingTop: 7 },
+  timeMin: { fontFamily: fonts.bold, fontSize: fs.heading, letterSpacing: -0.4, color: c.onSurface },
+  timeFirst: { fontSize: fs.large },
+  timeUnit: { fontFamily: fonts.semibold, fontSize: fs.small, letterSpacing: 0 },
+  timeClock: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  noTimes: { flex: 1, textAlign: "center", fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, paddingVertical: 4 },
+  remove: { borderRadius: radii.card, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 18 },
+  removeText: { fontFamily: fonts.regular, fontSize: fs.body },
+  noteText: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted, paddingHorizontal: 20, paddingTop: 7 },
 }));

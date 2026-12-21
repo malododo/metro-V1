@@ -13,9 +13,9 @@ export default function Privacy() {
           sont dans L'objet et dans Famille et partage (plus de doublon) */}
       <Group title="Envoyé à l’écran">
         <Row icon="calendar-days" tint={TINT.pink} label="Agenda" value={device?.agenda_on_screen ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda")} />
-        <Row icon="mail" tint={TINT.blue} label="Mails" value={device?.mail_on ? "Oui" : "Non"} onPress={() => router.push("/reglages/mails")} />
-        <Row icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => router.push("/reglages/musique")} />
-        <Row icon="image" tint={TINT.teal} label="Photo et dessin" onPress={() => router.push("/reglages/photo")} />
+        <Row icon="mail" tint={TINT.blue} label="Mails" value={device?.mail_on ? "Oui" : "Non"} onPress={() => router.push("/reglages/notifs")} />
+        <Row icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => router.push("/reglages/notifs")} />
+        <Row icon="image" tint={TINT.teal} label="Photo et dessin" onPress={() => router.push("/reglages/envoyer?tab=photo")} />
       </Group>
       <Group title="Utilisé pour calculer">
         <Row icon="map-pin" tint={TINT.red} label="Vos lieux" value="Marche, météo" chevron={false} />

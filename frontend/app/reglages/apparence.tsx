@@ -11,7 +11,7 @@ import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/componen
 import { IconRow } from "@/src/components/AppRows";
 import { useHomeBg } from "@/src/homeBg";
 import { getLangPref, LANG_LABEL, langOf, phoneLocale, t, useLang } from "@/src/i18n";
-import { ACCENTS, fonts, makeStyles, setThemePreference, useAppearance, useTheme } from "@/src/theme";
+import { ACCENTS, fonts, makeStyles, setThemePreference, useAppearance, useTheme, fs, radii } from "@/src/theme";
 
 const BLUE = "#0A84FF";
 
@@ -96,16 +96,16 @@ function ThemeTile({ dark, on, onPress }: { dark: boolean; on: boolean; onPress:
 const useStyles = makeStyles((c) => ({
   tiles: { flexDirection: "row", justifyContent: "center", gap: 22, paddingTop: 22, paddingBottom: 18 },
   tileCell: { alignItems: "center" },
-  ringOut: { borderRadius: 30, borderWidth: 2.5, padding: 0 },
-  ringIn: { borderRadius: 27.5, borderWidth: 3.5 },
+  ringOut: { borderRadius: radii.round, borderWidth: 2.5, padding: 0 },
+  ringIn: { borderRadius: radii.card, borderWidth: 3.5 },
   // la même marge des quatre côtés (12) ; les deux cadres remplissent la vignette, leurs coins suivent les siens (24 − 12)
-  tile: { width: 140, height: 126, borderRadius: 24, padding: 12, gap: 8 },
-  mini: { flex: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", gap: 7 },
+  tile: { width: 140, height: 126, borderRadius: radii.card, padding: 12, gap: 8 },
+  mini: { flex: 1, borderRadius: radii.chip, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", gap: 7 },
   miniLight: { shadowColor: "#000028", shadowOpacity: 0.18, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   miniDark: { borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.12)" },
-  miniBadge: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  miniCode: { color: "#FFFFFF", fontFamily: fonts.bold, fontSize: 10 },
-  miniBar: { height: 4, borderRadius: 2 },
-  miniMin: { fontFamily: fonts.bold, fontSize: 14 },
-  tileLabel: { fontFamily: fonts.regular, fontSize: 15, marginTop: 12, color: c.onSurface },
+  miniBadge: { width: 18, height: 18, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  miniCode: { color: "#FFFFFF", fontFamily: fonts.bold, fontSize: fs.micro },
+  miniBar: { height: 4, borderRadius: radii.round },
+  miniMin: { fontFamily: fonts.bold, fontSize: fs.text },
+  tileLabel: { fontFamily: fonts.regular, fontSize: fs.text, marginTop: 12, color: c.onSurface },
 }));

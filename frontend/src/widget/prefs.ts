@@ -86,12 +86,6 @@ export async function recipeFor(widgetId: number, adopt = false): Promise<Widget
   return s.list.find((x) => x.id === id) ?? null;
 }
 
-/** Montrer une autre phrase sur un widget déjà posé (page Widgets). */
-export async function assignRecipe(widgetId: number, recipeId: string) {
-  const s = await loadRecipes();
-  await saveRecipes({ ...s, byWidget: { ...s.byWidget, [String(widgetId)]: recipeId } });
-}
-
 export async function forgetWidget(widgetId: number) {
   const s = await loadRecipes();
   if (!(String(widgetId) in s.byWidget)) return;

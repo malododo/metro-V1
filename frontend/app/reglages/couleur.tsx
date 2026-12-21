@@ -9,7 +9,7 @@ import { Toggle } from "@/src/components/ui";
 import { t, useLang } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 import { useGold } from "@/src/secrets";
-import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, useAppearance, useTheme } from "@/src/theme";
+import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, useAppearance, useTheme, fs, radii, ink } from "@/src/theme";
 
 export default function ColorPage() {
   const s = useStyles();
@@ -56,7 +56,7 @@ export default function ColorPage() {
               <Pressable key={a} testID={`accent-${a}`} accessibilityLabel={t(ACCENTS[a].label)} accessibilityState={{ selected: on }} onPress={() => setAccent(a)} style={s.cell} hitSlop={4}>
                 <View style={[s.ring, { borderColor: on ? hex : "transparent" }]}>
                   <View style={[s.swatch, mine ? { borderWidth: 2.5, borderColor: hex } : { backgroundColor: hex }]}>
-                    {on && !mine ? <Lucide name="check" size={16} color={a === "graphite" && scheme === "dark" ? "#111111" : "#FFFFFF"} /> : null}
+                    {on && !mine ? <Lucide name="check" size={16} color={a === "graphite" && scheme === "dark" ? "#111111" : ink.white} /> : null}
                     {mine ? <Text style={[s.mine, { color: hex }]} numberOfLines={1}>{m.profile?.line?.code ?? "•"}</Text> : null}
                   </View>
                 </View>
@@ -75,20 +75,20 @@ export default function ColorPage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  preview: { marginTop: 6, borderRadius: 22, padding: 14, gap: 12 },
-  leave: { borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
-  leaveTitle: { fontFamily: fonts.semibold, fontSize: 17 },
-  leaveSub: { fontFamily: fonts.regular, fontSize: 13, opacity: 0.85 },
-  leaveBtn: { borderRadius: 999, paddingHorizontal: 12, height: 30, justifyContent: "center" },
-  leaveBtnText: { fontFamily: fonts.semibold, fontSize: 14 },
+  preview: { marginTop: 6, borderRadius: radii.card, padding: 14, gap: 12 },
+  leave: { borderRadius: radii.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  leaveTitle: { fontFamily: fonts.semibold, fontSize: fs.body },
+  leaveSub: { fontFamily: fonts.regular, fontSize: fs.small, opacity: 0.85 },
+  leaveBtn: { borderRadius: radii.round, paddingHorizontal: 12, height: 30, justifyContent: "center" },
+  leaveBtnText: { fontFamily: fonts.semibold, fontSize: fs.text },
   previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  chip: { borderRadius: 999, paddingHorizontal: 11, height: 28, justifyContent: "center" },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14 },
-  link: { flex: 1, fontFamily: fonts.semibold, fontSize: 16 },
+  chip: { borderRadius: radii.round, paddingHorizontal: 11, height: 28, justifyContent: "center" },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  link: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body },
   grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 6, paddingTop: 16, paddingBottom: 14, rowGap: 12 },
   cell: { width: "25%", alignItems: "center" },
-  ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  swatch: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  mine: { fontFamily: fonts.bold, fontSize: 14 },
-  name: { fontFamily: fonts.regular, fontSize: 12, color: "#8E8E93" },
+  ring: { width: 44, height: 44, borderRadius: radii.round, borderWidth: 2.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  swatch: { width: 34, height: 34, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  mine: { fontFamily: fonts.bold, fontSize: fs.text },
+  name: { fontFamily: fonts.regular, fontSize: fs.small, color: ink.gray },
 }));

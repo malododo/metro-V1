@@ -8,7 +8,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Extrapolation, interpolate, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, ink } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { SPRING as APP_SPRING } from "@/src/motion";
 import { HomeSwipeContext, stripHold } from "@/src/components/HomeSwipe";
@@ -187,7 +187,7 @@ function Pages({ x, W, tabs, seen, render }: { x: SharedValue<number>; W: number
 
 function Shade({ x, W, i }: { x: SharedValue<number>; W: number; i: number }) {
   const st = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [-(i + 1) * W, -i * W, -(i - 1) * W], [0.12, 0, 0.12], Extrapolation.CLAMP) }));
-  return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000" }, st]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: ink.black }, st]} />;
 }
 
 // un curseur par onglet, tous au même endroit : celui de la page affichée apparaît, les autres s'effacent
@@ -204,13 +204,13 @@ const useStyles = makeStyles((c) => ({
   bar: {
     flexDirection: "row",
     padding: 4,
-    borderRadius: 30,
-    shadowColor: "#000",
+    borderRadius: radii.card,
+    shadowColor: ink.black,
     shadowOpacity: 0.14,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
-  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: 26 },
+  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: radii.card },
   tab: { height: 46, alignItems: "center", justifyContent: "center" },
 }));

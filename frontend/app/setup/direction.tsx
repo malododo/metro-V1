@@ -9,7 +9,7 @@ import { addLine, DirectionGroup, fetchDirections, Line, MAX_EXTRAS, useDevice }
 import { t } from "@/src/i18n";
 import { LineBadge, PrimaryButton, SelectionCircle, SetupScaffold, Toggle } from "@/src/components/ui";
 import { draft } from "@/src/draft";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export default function DirectionStep() {
   const s = useStyles();
@@ -182,23 +182,23 @@ const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
   selectedStation: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
   lineRow: { flexDirection: "row", gap: 5 },
-  stationName: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  stationName: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   option: {
     minHeight: 112,
-    borderRadius: 20,
+    borderRadius: radii.card,
     borderWidth: 1.5,
     padding: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
-  terminus: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, color: c.onSurface },
-  partial: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
+  terminus: { fontFamily: fonts.semibold, fontSize: fs.body, lineHeight: 24, color: c.onSurface },
+  partial: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted },
   branches: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  branch: { paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: "center", maxWidth: 220 },
-  branchText: { fontFamily: fonts.medium, fontSize: 13 },
+  branch: { paddingHorizontal: 10, height: 28, borderRadius: radii.round, justifyContent: "center", maxWidth: 220 },
+  branchText: { fontFamily: fonts.medium, fontSize: fs.small },
   bothRow: { height: 56, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  bothLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  bothLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   empty: { paddingVertical: 24, alignItems: "center" },
-  emptyText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, textAlign: "center" },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, textAlign: "center" },
 }));

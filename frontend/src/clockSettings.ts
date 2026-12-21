@@ -2,7 +2,7 @@
 // régler, partagé par la page Horloge, « Réglages de ce cadran » (app/reglages/cadran.tsx) et « Réglages de la famille »
 // (app/reglages/famille.tsx). Aucun réglage nouveau : seulement ceux que l'objet dessine déjà, rangés autrement.
 // Une couleur par réglage, toujours la même partout où il revient (la règle de la maquette).
-import { CLOCK_STYLES, ClockFamily, ClockStyle, FACE_SEP, FACE_WEIGHTS, FaceBg, FaceBulbs, FaceSep, FaceWeight } from "@/src/api";
+import { CLOCK_STYLES, ClockFamily, ClockStyle, FaceBg, FaceBulbs, FaceSep, FaceWeight } from "@/src/api";
 
 const HAS = (styles: ClockStyle[]) => (st: ClockStyle) => styles.includes(st);
 // (V14 : les 6 nouveaux cadrans montrent aussi la date et la météo ; le réveil, ceux qui ont une ligne d'infos)
@@ -11,8 +11,6 @@ export const withWeather = HAS(["digital", "classic", "stack", "dots", "flip", "
 export const withAlarm = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "poster", "calendar", "ligne", "temps", "croises", "pourcent"]);
 /** V14 : « Prochain métro » en bas à droite (pas sur la grille de lettres ni sur les 1900, qui prennent tout l'écran) */
 export const withMetro = (st: ClockStyle) => st !== "grid" && !["nouveau", "cartouche", "muguet", "plaque", "indicateur"].includes(st);
-export const withSun = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "calendar", "alarm"]);
-export const withZero = HAS(["digital", "classic", "dots", "alarm"]);
 
 /** les couleurs des réglages (maquette : Épaisseur, Séparateur, Date, Météo, Couleurs… une couleur chacun) */
 export const SET_TINT = {
@@ -68,20 +66,6 @@ export const TICK_OPTIONS = [
   { value: "none" as const, label: "Aucune" },
 ];
 
-/** ce qu'un cadran règle pour lui seul (la page « Réglages de ce cadran ») */
-export function faceOwn(st: ClockStyle) {
-  return {
-    weight: !!FACE_WEIGHTS[st],
-    sep: FACE_SEP.includes(st),
-    bg: st === "plaque",
-    bulbs: st === "indicateur",
-    numerals: st === "analog",
-    ticks: st === "analog",
-    moon: st === "calendar",
-  };
-}
-export const faceOwnCount = (st: ClockStyle) => Object.values(faceOwn(st)).filter(Boolean).length;
-
 /** les cadrans d'une famille */
 export const familyStyles = (f: ClockFamily) => CLOCK_STYLES.filter((c) => c.family === f).map((c) => c.style);
 
@@ -98,8 +82,6 @@ export const focusNext: { style: ClockStyle | null } = { style: null };
 // allumé quand sa case vaut 1.
 export type FaceField = "weight" | "sep" | "bg" | "bulbs" | "numerals" | "ticks" | "moon" | "date";
 export type FaceSetting = { i: number; field?: FaceField; label: string; icon: string; tint: string; group: "Style" | "Affichage"; options?: string[]; off?: boolean };
-/** @deprecated nom d'avant (point 4) */
-export type V14Setting = FaceSetting;
 const F = (field: FaceField, label: string, icon: string, tint: string, group: "Style" | "Affichage" = "Style"): FaceSetting => ({ i: -1, field, label, icon, tint, group });
 export const FACE_SETTINGS: Partial<Record<ClockStyle, FaceSetting[]>> = {
   // --- Chiffres
@@ -284,4 +266,3 @@ export const FACE_SETTINGS: Partial<Record<ClockStyle, FaceSetting[]>> = {
     { i: 4, label: "Heure", icon: "hash", tint: "#636366", group: "Affichage" },
   ],
 };
-export const V14_SETTINGS = FACE_SETTINGS;

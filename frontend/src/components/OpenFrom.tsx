@@ -9,7 +9,7 @@ import Animated, { Easing, makeMutable, runOnJS, useAnimatedStyle, withTiming } 
 
 import { reduceMotionNow } from "@/src/a11y";
 import { DUR } from "@/src/motion";
-import { useTheme } from "@/src/theme";
+import { useTheme, radii } from "@/src/theme";
 
 type Rect = { x: number; y: number; w: number; h: number };
 let cur: { rect: Rect; open: boolean } | null = null;
@@ -67,7 +67,7 @@ export function OpenFromLayer() {
       top: ry.value * (1 - t),
       width: rw.value + (W - rw.value) * t,
       height: rh.value + (H - rh.value) * t,
-      borderRadius: 15 * (1 - t),
+      borderRadius: radii.tile * (1 - t),
       opacity: t < 0.15 ? t / 0.15 : 1,
     };
   });

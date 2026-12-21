@@ -17,10 +17,10 @@ import { useMapLook } from "@/src/map/LayersSheet";
 import { fold, Hit } from "@/src/placeSearch";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { haptic } from "@/src/a11y";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const MODE_ICON: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", train: "train-track", tram: "tram-front", bus: "bus" };
-const PLACE_RED = "#FF3B30";
+const PLACE_RED = ink.red;
 
 export const distText = (m: number) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`);
 
@@ -170,25 +170,25 @@ export function PlaceCard({ place, action, onClose, onConfirm }: {
 }
 
 const useStyles = makeStyles((c) => ({
-  list: { borderRadius: 22, overflow: "hidden" },
+  list: { borderRadius: radii.card, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth },
-  round: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  round: { width: 34, height: 34, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   bold: { fontFamily: fonts.bold },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  dist: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  lead: { marginTop: 18, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  dist: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  lead: { marginTop: 18, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, gap: 12 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100 },
-  name: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, marginTop: 4 },
-  where: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: -6 },
-  map: { height: 210, borderRadius: 22, overflow: "hidden" },
-  hint: { position: "absolute", top: 10, alignSelf: "center", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  hintText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  sheet: { borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 10, gap: 12 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round },
+  name: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface, marginTop: 4 },
+  where: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: -6 },
+  map: { height: 210, borderRadius: radii.card, overflow: "hidden" },
+  hint: { position: "absolute", top: 10, alignSelf: "center", borderRadius: radii.round, paddingHorizontal: 12, paddingVertical: 6 },
+  hintText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   move: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center", paddingVertical: 6, paddingHorizontal: 12 },
-  moveText: { fontFamily: fonts.medium, fontSize: 16 },
-  go: { height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  goText: { fontFamily: fonts.semibold, fontSize: 17 },
+  moveText: { fontFamily: fonts.medium, fontSize: fs.body },
+  go: { height: 52, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  goText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

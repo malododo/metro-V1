@@ -22,7 +22,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
 import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { guessPlaceIcon, PLACE_TINT } from "@/src/places";
 import { useMetro } from "@/src/useMetro";
 
@@ -170,7 +170,7 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
                 style={[s.kind, { backgroundColor: colors.surfaceTertiary, borderColor: on ? colors.brandPrimary : "transparent", opacity: off ? 0.4 : 1 }]}
               >
                 <View style={[s.kindIcon, { backgroundColor: PLACE_TINT[k.icon] ?? colors.brandPrimary }]}>
-                  <Lucide name={k.icon as any} size={18} color="#FFFFFF" />
+                  <Lucide name={k.icon as any} size={18} color={ink.white} />
                 </View>
                 <Text style={s.kindText} numberOfLines={1}>{t(k.name)}</Text>
               </Pressable>
@@ -201,26 +201,26 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  card: { borderRadius: 22, overflow: "hidden", marginTop: 14 },
-  plusBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  card: { borderRadius: radii.card, overflow: "hidden", marginTop: 14 },
+  plusBtn: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   empty: { padding: 22, alignItems: "center", gap: 10 },
-  emptyText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center" },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted, textAlign: "center" },
   // V12 (point 21, A · Affiné) : le lieu 54 points (au lieu de 70), carré de 30 ; la ligne 44 (au lieu de 51)
   place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 54, paddingVertical: 6 },
-  placeName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  placeSub: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  placeName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  placeSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   line: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
   badge: { width: 30, alignItems: "center" },
   lineBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingRight: 16 },
-  lineName: { flex: 1, fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
+  lineName: { flex: 1, fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   lineDir: { fontFamily: fonts.regular, color: c.muted },
-  min: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
-  minUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  min: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  minUnit: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   kinds: { flexDirection: "row", gap: 8 },
-  kind: { flex: 1, alignItems: "center", gap: 7, paddingVertical: 12, borderRadius: 16, borderWidth: 2 },
-  kindIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  kindText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
-  input: { height: 48, borderRadius: 14, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
-  footer: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  kind: { flex: 1, alignItems: "center", gap: 7, paddingVertical: 12, borderRadius: radii.card, borderWidth: 2 },
+  kindIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  kindText: { fontFamily: fonts.medium, fontSize: fs.small, color: c.onSurface },
+  input: { height: 48, borderRadius: radii.tile, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: fs.body },
+  footer: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

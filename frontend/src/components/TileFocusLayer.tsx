@@ -15,7 +15,7 @@ import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { closeTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 const MENU: { key: TileAction; label: string; icon: string; danger?: boolean }[] = [
   { key: "settings", label: "Régler", icon: "sliders-horizontal" },
@@ -157,7 +157,7 @@ export function TileFocusLayer() {
         <Animated.View style={[st.menu, { left: menuLeft, top: menuTop, width: MENU_W, backgroundColor: glass, borderColor: dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.9)" }, menuStyle]} testID="shortcut-menu">
           {menu.map((o) => {
             const off = o.key === "remove" && !api.canRemove;
-            const c = o.danger ? "#FF3B30" : colors.onSurface;
+            const c = o.danger ? ink.red : colors.onSurface;
             return (
               <Pressable
                 key={o.key}
@@ -186,7 +186,7 @@ export function TileFocusLayer() {
           <Animated.View collapsable={false} hitSlop={14} style={[st.arc, { left: 0, top: 0 }, arcStyle]} testID="tile-arc" accessibilityRole="adjustable" accessibilityLabel={t("Changer la taille")}>
             <Svg width={40} height={40} viewBox="0 0 40 40">
               <Path d="M34 10 A24 24 0 0 1 10 34" stroke="rgba(0,0,0,0.25)" strokeWidth={8} fill="none" strokeLinecap="round" />
-              <Path d="M34 10 A24 24 0 0 1 10 34" stroke="#FFFFFF" strokeWidth={5.5} fill="none" strokeLinecap="round" />
+              <Path d="M34 10 A24 24 0 0 1 10 34" stroke={ink.white} strokeWidth={5.5} fill="none" strokeLinecap="round" />
             </Svg>
           </Animated.View>
         </GestureDetector>
@@ -197,11 +197,11 @@ export function TileFocusLayer() {
 
 const st = StyleSheet.create({
   copy: { position: "absolute" },
-  menu: { position: "absolute", borderRadius: 24, borderWidth: 1, paddingVertical: 6, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
+  menu: { position: "absolute", borderRadius: radii.card, borderWidth: 1, paddingVertical: 6, overflow: "hidden", shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
   item: { height: 52, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 18 },
-  label: { fontFamily: fonts.medium, fontSize: 17 },
+  label: { fontFamily: fonts.medium, fontSize: fs.body },
   pillRow: { position: "absolute", width: 190, alignItems: "center" },
-  pill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#1C1C1E", borderRadius: 18, paddingHorizontal: 6, paddingVertical: 5, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
-  pillText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF", paddingHorizontal: 4 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ink.night, borderRadius: radii.round, paddingHorizontal: 6, paddingVertical: 5, shadowColor: ink.black, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white, paddingHorizontal: 4 },
   arc: { position: "absolute", width: 40, height: 40, zIndex: 30 },
 });

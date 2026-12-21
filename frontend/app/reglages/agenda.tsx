@@ -12,7 +12,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { useGoogle, useGoogleTasks } from "@/src/googleTasks";
 import { locale, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
 
@@ -72,8 +72,8 @@ export default function Agenda() {
           </>
         ) : (
           <>
-            <Lucide name="cake" size={30} color="#FFFFFF" />
-            <Text style={[s.bdayName, { fontSize: 22, marginTop: 8 }]}>{t("Les anniversaires")}</Text>
+            <Lucide name="cake" size={30} color={ink.white} />
+            <Text style={[s.bdayName, { fontSize: fs.title, marginTop: 8 }]}>{t("Les anniversaires")}</Text>
             <Text style={s.bdayDate}>{t("Le jour venu, l’écran le souhaite pour vous.")}</Text>
           </>
         )}
@@ -83,7 +83,7 @@ export default function Agenda() {
           </PressableScale>
           {list.length ? (
             <PressableScale testID="agenda-birthday-add" scaleTo={0.96} onPress={() => router.push("/reglages/anniversaires?add=1" as any)} style={s.bdayBtn}>
-              <Lucide name="plus" size={18} color="#FFFFFF" />
+              <Lucide name="plus" size={18} color={ink.white} />
             </PressableScale>
           ) : null}
         </View>
@@ -133,20 +133,20 @@ function daysUntilDate(ms: number) {
 
 const useStyles = makeStyles((c) => ({
   // la carte d'anniversaire : un peu moins haute que sur la maquette (demandé par Malo)
-  bday: { marginTop: 16, borderRadius: 26, padding: 18, overflow: "hidden" },
-  bdayGlow: { position: "absolute", top: -60, left: -40, width: 220, height: 220, borderRadius: 110, opacity: 0.55 },
-  bdayWhen: { fontFamily: fonts.semibold, fontSize: 12.5, letterSpacing: 0.4, color: "rgba(255,255,255,0.9)" },
-  bdayName: { marginTop: 4, fontFamily: fonts.bold, fontSize: 27, letterSpacing: -0.4, color: "#FFFFFF" },
-  bdayDate: { marginTop: 2, fontFamily: fonts.regular, fontSize: 15, color: "rgba(255,255,255,0.88)" },
+  bday: { marginTop: 16, borderRadius: radii.card, padding: 18, overflow: "hidden" },
+  bdayGlow: { position: "absolute", top: -60, left: -40, width: 220, height: 220, borderRadius: radii.round, opacity: 0.55 },
+  bdayWhen: { fontFamily: fonts.semibold, fontSize: fs.small, letterSpacing: 0.4, color: "rgba(255,255,255,0.9)" },
+  bdayName: { marginTop: 4, fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.4, color: ink.white },
+  bdayDate: { marginTop: 2, fontFamily: fonts.regular, fontSize: fs.text, color: "rgba(255,255,255,0.88)" },
   after: { flexDirection: "row", gap: 8, marginTop: 12 },
-  afterCell: { flex: 1, borderRadius: 14, paddingVertical: 7, paddingHorizontal: 6, alignItems: "center", backgroundColor: "rgba(255,255,255,0.2)" },
-  afterName: { fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF" },
-  afterDate: { fontFamily: fonts.regular, fontSize: 12.5, color: "rgba(255,255,255,0.88)" },
+  afterCell: { flex: 1, borderRadius: radii.tile, paddingVertical: 7, paddingHorizontal: 6, alignItems: "center", backgroundColor: "rgba(255,255,255,0.2)" },
+  afterName: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white },
+  afterDate: { fontFamily: fonts.regular, fontSize: fs.small, color: "rgba(255,255,255,0.88)" },
   bdayBtns: { flexDirection: "row", gap: 8, marginTop: 12 },
-  bdayBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.25)" },
-  bdayBtnText: { fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF" },
+  bdayBtn: { flex: 1, height: 38, borderRadius: radii.round, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.25)" },
+  bdayBtnText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white },
   minis: { flexDirection: "row", gap: 10, marginTop: 12 },
-  mini: { flex: 1, borderRadius: 20, padding: 14, gap: 4 },
-  miniTitle: { marginTop: 4, fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  miniSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  mini: { flex: 1, borderRadius: radii.card, padding: 14, gap: 4 },
+  miniTitle: { marginTop: 4, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  miniSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));

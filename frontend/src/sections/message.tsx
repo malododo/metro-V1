@@ -19,7 +19,7 @@ import { t } from "@/src/i18n";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const IDEAS = ["Bonne journée !", "Pense aux clés", "À ce soir", "Courage pour aujourd’hui", "Bon appétit", "Je t’aime", "Prends un parapluie", "Bisous"];
@@ -37,20 +37,20 @@ function ClearSheet({ visible, count, onClose, onClear }: { visible: boolean; co
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.32)", justifyContent: "flex-end", padding: 10, paddingBottom: 34 }} onPress={onClose} testID="recent-clear-sheet">
-        <View style={{ backgroundColor: card, borderRadius: 14, overflow: "hidden" }}>
+        <View style={{ backgroundColor: card, borderRadius: radii.tile, overflow: "hidden" }}>
           <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: "center" }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: colors.muted, textAlign: "center" }}>
               {count > 1 ? t(`Effacer les ${count} messages récents ?`) : t("Effacer le message récent ?")}
               {"\n"}
               {t("Ils seront aussi oubliés par le serveur.")}
             </Text>
           </View>
           <Pressable onPress={onClear} style={{ height: 57, alignItems: "center", justifyContent: "center" }} testID="recent-clear-confirm">
-            <Text style={{ fontFamily: fonts.regular, fontSize: 20, color: "#FF3B30" }}>{t("Tout effacer")}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: fs.heading, color: ink.red }}>{t("Tout effacer")}</Text>
           </Pressable>
         </View>
-        <Pressable onPress={onClose} style={{ marginTop: 8, height: 57, borderRadius: 14, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF", alignItems: "center", justifyContent: "center" }} testID="recent-clear-cancel">
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.brandPrimary }}>{t("Annuler")}</Text>
+        <Pressable onPress={onClose} style={{ marginTop: 8, height: 57, borderRadius: radii.tile, backgroundColor: scheme === "dark" ? ink.nightCard : ink.white, alignItems: "center", justifyContent: "center" }} testID="recent-clear-cancel">
+          <Text style={{ fontFamily: fonts.semibold, fontSize: fs.heading, color: colors.brandPrimary }}>{t("Annuler")}</Text>
         </Pressable>
       </Pressable>
     </Modal>
@@ -127,7 +127,7 @@ export default function MessageSettings() {
       </View>
       {msg?.text && !typed ? (
         <View style={s.onScreen} testID="message-active">
-          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <View style={[s.dot, { backgroundColor: ink.green }]} />
           <Text style={s.onScreenText} numberOfLines={1}>
             {msg.daily
               ? t("Message de chaque jour")
@@ -174,8 +174,8 @@ export default function MessageSettings() {
             accessibilityRole="switch"
             accessibilityState={{ checked: sign && !!name }}
           >
-            <Lucide name="pen-line" size={16} color={sign && name ? "#0A84FF" : colors.onSurface} />
-            <Text style={[s.optText, sign && name ? { color: "#0A84FF" } : null]}>{sign && name ? `${t("Signé")} « ${name} »` : t("Signer")}</Text>
+            <Lucide name="pen-line" size={16} color={sign && name ? ink.blue : colors.onSurface} />
+            <Text style={[s.optText, sign && name ? { color: ink.blue } : null]}>{sign && name ? `${t("Signé")} « ${name} »` : t("Signer")}</Text>
           </Pressable>
         </View>
         {noName && !name ? <Text style={s.noName}>{t("Votre prénom : Réglages › Famille")}</Text> : null}
@@ -186,7 +186,7 @@ export default function MessageSettings() {
         <Group title="Récents" action={{ label: "Tout effacer", onPress: () => setAskClear(true), testID: "recent-clear" }}>
           {history.map((h, i) => (
             <SwipeRow key={h} label="Supprimer" icon="trash-2" width={124} onRemove={() => forget(h)} testID={`recent-${i}`}>
-              <Row label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color="#0A84FF" />} />
+              <Row label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color={ink.blue} />} />
             </SwipeRow>
           ))}
         </Group>
@@ -281,20 +281,20 @@ const DURATIONS = [
 
 const useStyles = makeStyles((c) => ({
   onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
-  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: fs.text, color: c.error },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 14, gap: 12 },
   opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
-  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
-  noName: { marginTop: -4, marginHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  opt: { height: 34, borderRadius: radii.round, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
+  noName: { marginTop: -4, marginHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   compose: { padding: 12, gap: 10 },
-  input: { minHeight: 44, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 100, justifyContent: "center" },
-  chipText: { fontFamily: fonts.regular, fontSize: 14, color: c.onSurface },
+  input: { minHeight: 44, borderRadius: radii.chip, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: radii.round, justifyContent: "center" },
+  chipText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface },
   sendRow: { padding: 12 },
   days: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 },
-  day: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  dayText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface },
+  day: { width: 36, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
 }));

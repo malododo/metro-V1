@@ -22,8 +22,9 @@ import { LABO_FEATURES, laboOn } from "@/src/labo";
 import { loadNotifPrefs, notificationsAllowed, notifPreset } from "@/src/notify";
 import { alarmRules, followingPhone, lastPhoneSync, readPhoneAlarm } from "@/src/phoneAlarm";
 import { scrub } from "@/src/scrub";
-import { fonts, getThemePreference, makeStyles, useTheme } from "@/src/theme";
+import { fonts, getThemePreference, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { VERSION } from "@/src/version";
 
 export const SUPPORT_MAIL = "OptiGoassist@gmail.com"; // V10 : le contact, sans numéro de téléphone
 
@@ -45,7 +46,7 @@ export { scrub };
 
 // Le journal de l'appli : ce qu'il faut pour comprendre un souci, rien de personnel
 async function appJournal(dev: Device | null, view: DashboardView | null | undefined, st: ServerStatus | undefined, stErr: boolean): Promise<string[]> {
-  const version = Constants.expoConfig?.version ?? "?";
+  const version = VERSION;
   const built = (Constants.expoConfig?.extra as { buildDate?: string } | undefined)?.buildDate ?? "";
   const prefs = await loadNotifPrefs();
   const allowed = await notificationsAllowed();
@@ -138,7 +139,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
   };
   const mail = () => {
     const body = text.length > 1800 ? `${text.slice(0, 1800)}…` : text;
-    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${Constants.expoConfig?.version ?? ""} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
+    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${VERSION} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
     onClose();
   };
 
@@ -187,13 +188,13 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
 }
 
 const useStyles = makeStyles((c) => ({
-  input: { minHeight: 110, borderRadius: 14, padding: 14, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
-  note: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  input: { minHeight: 110, borderRadius: radii.tile, padding: 14, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22 },
+  note: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   previewBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 12 },
-  previewBtnText: { fontFamily: fonts.medium, fontSize: 16 },
-  preview: { borderRadius: 14, padding: 14, gap: 10 },
-  previewText: { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: 13, lineHeight: 18, color: c.onSurface },
-  shot: { width: 120, height: 240, borderRadius: 10, alignSelf: "center" },
+  previewBtnText: { fontFamily: fonts.medium, fontSize: fs.body },
+  preview: { borderRadius: radii.tile, padding: 14, gap: 10 },
+  previewText: { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: fs.small, lineHeight: 18, color: c.onSurface },
+  shot: { width: 120, height: 240, borderRadius: radii.chip, alignSelf: "center" },
   mailBtn: { alignItems: "center", paddingVertical: 12 },
-  mailText: { fontFamily: fonts.medium, fontSize: 16 },
+  mailText: { fontFamily: fonts.medium, fontSize: fs.body },
 }));

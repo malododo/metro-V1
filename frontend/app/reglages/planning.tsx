@@ -3,7 +3,7 @@
 // (« Transport 6:30 – 10:00 »), l'écran du reste du temps, la nuit (les heures calmes : l'écran se repose) et
 // « Ajouter un moment ». Le bouton de l'objet reste libre : après un appui, le programme reprend au changement suivant.
 // Ce qui était aussi dans « Veille et nuit » : le fond noir, le capteur de lumière, l'écran allumé et la pause sont
-// dans Réglages de l'écran › Écran ; l'absence (voyage) en bas de Mes lieux. /reglages/veille et /reglages/nuit mènent ici.
+// dans Réglages de l'écran › Écran ; l'absence (voyage) en bas de Mes lieux.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -17,7 +17,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { minuteChoices, slotDuration } from "@/src/slotTime";
 
@@ -254,7 +254,7 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
             style={({ pressed }) => [s.timeRow, pressed && { backgroundColor: colors.surfaceTertiary }]}
           >
             <View style={[s.timeIcon, { backgroundColor: TINT.blue }]}>
-              <Lucide name="sun" size={17} color="#FFFFFF" />
+              <Lucide name="sun" size={17} color={ink.white} />
             </View>
             <View style={s.timeLine}>
               <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t("Moment")}</Text>
@@ -284,7 +284,7 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
             <View key={k}>
               <Pressable onPress={() => setOpen(on ? null : k)} style={s.timeRow} testID={`slot-${k === "a" ? "start" : "end"}`} accessibilityRole="button">
                 <View style={[s.timeIcon, { backgroundColor: k === "a" ? TINT.orange : TINT.red }]}>
-                  <Lucide name="clock" size={17} color="#FFFFFF" />
+                  <Lucide name="clock" size={17} color={ink.white} />
                 </View>
                 <View style={[s.timeLine, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
                   <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t(k === "a" ? "Début" : "Fin")}</Text>
@@ -310,7 +310,7 @@ function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: 
             dit, et Valider attend une fin différente */}
         <View style={s.timeRow}>
           <View style={[s.timeIcon, { backgroundColor: TINT.purple }]}>
-            <Lucide name="clock" size={17} color="#FFFFFF" />
+            <Lucide name="clock" size={17} color={ink.white} />
           </View>
           <View style={[s.timeLine, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
             <Text style={[s.timeLabel, { color: colors.onSurface }]}>{t("Durée")}</Text>
@@ -345,30 +345,30 @@ const PRESETS: { label: string; start: string; end: string }[] = [
   { label: "Nuit", start: "23:00", end: "07:00" },
 ];
 const useStyles = makeStyles((c) => ({
-  dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
-  presets: { flexDirection: "row", gap: 8, padding: 8, borderRadius: 22 },
-  sheetTitle: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 22, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  times: { marginTop: 22, borderRadius: 22, overflow: "hidden" },
+  dialHint: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
+  presets: { flexDirection: "row", gap: 8, padding: 8, borderRadius: radii.card },
+  sheetTitle: { paddingHorizontal: 16, paddingBottom: 7, marginTop: 22, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  times: { marginTop: 22, borderRadius: radii.card, overflow: "hidden" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
   timeIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   timeLine: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 14, minHeight: 52, paddingVertical: 8 },
-  timeLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17 },
-  durValue: { flexShrink: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  timeLabel: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body },
+  durValue: { flexShrink: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   timePill: { borderRadius: 8, paddingHorizontal: 11, paddingVertical: 5 },
-  timeText: { fontFamily: fonts.semibold, fontSize: 17, fontVariant: ["tabular-nums"] },
-  colon: { fontFamily: fonts.bold, fontSize: 24 },
-  preset: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center", gap: 1 },
-  presetText: { fontFamily: fonts.semibold, fontSize: 14 },
-  presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
-  save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 26 },
-  saveText: { fontFamily: fonts.semibold, fontSize: 17 },
+  timeText: { fontFamily: fonts.semibold, fontSize: fs.body, fontVariant: ["tabular-nums"] },
+  colon: { fontFamily: fonts.bold, fontSize: fs.title },
+  preset: { flex: 1, borderRadius: radii.tile, paddingVertical: 9, alignItems: "center", gap: 1 },
+  presetText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  presetSub: { fontFamily: fonts.regular, fontSize: fs.micro, fontVariant: ["tabular-nums"] },
+  save: { height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginTop: 26 },
+  saveText: { fontFamily: fonts.semibold, fontSize: fs.body },
   remove: { alignItems: "center", paddingVertical: 14 },
-  removeText: { fontFamily: fonts.regular, fontSize: 16 },
+  removeText: { fontFamily: fonts.regular, fontSize: fs.body },
   dayBox: { marginTop: 14, gap: 8 },
-  bar: { height: 44, borderRadius: 12, overflow: "hidden", flexDirection: "row" },
+  bar: { height: 44, borderRadius: radii.chip, overflow: "hidden", flexDirection: "row" },
   seg: { alignItems: "center", justifyContent: "center" },
-  segText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF" },
+  segText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white },
   hours: { flexDirection: "row", justifyContent: "space-between" },
-  hour: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, fontVariant: ["tabular-nums"] },
-  note: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  hour: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, fontVariant: ["tabular-nums"] },
+  note: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));

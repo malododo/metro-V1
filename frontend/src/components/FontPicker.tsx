@@ -11,7 +11,7 @@ import { StepSlider } from "@/src/components/StepSlider";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { loadAppFont } from "@/src/appFonts";
-import { fonts, inkFamily, makeStyles, useTheme } from "@/src/theme";
+import { fonts, inkFamily, makeStyles, useTheme, fs } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
@@ -74,6 +74,6 @@ export function FontPicker({ onLight }: { onLight?: (text: string, y?: number) =
 
 const useStyles = makeStyles((c) => ({
   row: { minHeight: 50, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16 },
-  aa: { width: 34, fontSize: 21 },
-  name: { flex: 1, fontSize: 17, color: c.onSurface },
+  aa: { width: 34, fontSize: fs.heading },
+  name: { flex: 1, fontSize: fs.body, color: c.onSurface },
 }));

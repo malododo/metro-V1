@@ -16,7 +16,7 @@ const SIDES = { ecran: "app/mon-ecran.tsx", telephone: "app/settings.tsx" };
 const LABEL = { ecran: "Réglages de l’écran", telephone: "Réglages du téléphone" };
 const errors = [];
 
-// « /reglages/veille?from=ecran » → « /reglages/veille »
+// « /reglages/planning?from=ecran » → « /reglages/planning »
 const pageOf = (p) => p.split("?")[0].replace(/\/+$/, "") || "/";
 
 // Les liens d'un bout de code : router.push("…"), go("…"), to="…", chacun rattaché au testID qui le précède

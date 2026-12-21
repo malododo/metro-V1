@@ -10,7 +10,7 @@ import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { draft, startLineDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 const km = (m: number | null) => (m == null ? "" : m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`);
 
@@ -87,9 +87,9 @@ export function StationSheet({ station, place, onClose, onLine }: {
 
 
 const useStyles = makeStyles((c) => ({
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  none: { marginTop: 24, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },
-  modeHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  rowSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  none: { marginTop: 24, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted, textAlign: "center" },
+  modeHead: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   lineGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  lineCell: { minWidth: 54, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  lineCell: { minWidth: 54, height: 46, borderRadius: radii.chip, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
 }));

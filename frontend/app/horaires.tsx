@@ -19,7 +19,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
 import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { isGare, MyStation, useMyStations } from "@/src/myStations";
 import { sortLines, useStopNext } from "@/src/trains";
@@ -165,7 +165,7 @@ export default function Timetables() {
             style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 16 }, pressed && { opacity: 0.7 }]}
           >
             <View style={[s.resIcon, { backgroundColor: MODE_TINT.train }]}>
-              <Lucide name="train-front" size={17} color="#FFFFFF" />
+              <Lucide name="train-front" size={17} color={ink.white} />
             </View>
             <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Départs et arrivées des trains")}</Text>
             <Lucide name="chevron-right" size={18} color={colors.border} />
@@ -378,7 +378,7 @@ export default function Timetables() {
                         accessibilityHint={t("Appui long : retirer de la liste")}
                       >
                         <View style={[s.resIcon, { backgroundColor: MODE_TINT[top] }]}>
-                          <Lucide name={MODE_ICON[top] as any} size={17} color="#FFFFFF" />
+                          <Lucide name={MODE_ICON[top] as any} size={17} color={ink.white} />
                         </View>
                         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                           <Text style={s.rowName} numberOfLines={1}>{x.name}</Text>
@@ -650,7 +650,7 @@ function lineLabel(l: Line) {
   const m = l.mode ?? "metro";
   return m === "rer" ? `RER ${l.code}` : m === "bus" ? `${t("Bus")} ${l.code}` : m === "tram" ? `${t("Tram")} ${l.code}` : `${t("Ligne")} ${l.code}`;
 }
-const MODE_TINT: Record<TransitMode, string> = { rer: "#5856D6", train: "#5856D6", metro: "#0A84FF", tram: "#34C759", bus: "#8E8E93" };
+const MODE_TINT: Record<TransitMode, string> = { rer: ink.indigo, train: ink.indigo, metro: ink.blue, tram: ink.green, bus: ink.gray };
 const plain = (ch: string) => ch.normalize("NFD")[0].toLowerCase();
 function SearchRow({ x, q, onPress, added }: { x: SearchStation; q: string; onPress: () => void; added?: boolean }) {
   const s = useStyles();
@@ -668,7 +668,7 @@ function SearchRow({ x, q, onPress, added }: { x: SearchStation; q: string; onPr
   return (
     <Pressable testID={`timetable-result-${x.id}`} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
       <View style={[s.resIcon, { backgroundColor: MODE_TINT[top] }]}>
-        <Lucide name={MODE_ICON[top] as any} size={17} color="#FFFFFF" />
+        <Lucide name={MODE_ICON[top] as any} size={17} color={ink.white} />
       </View>
       <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
         <Text style={s.rowName} numberOfLines={1}>
@@ -697,62 +697,62 @@ function SearchRow({ x, q, onPress, added }: { x: SearchStation; q: string; onPr
 }
 
 const useStyles = makeStyles((c) => ({
-  search: { marginTop: 16, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  searchInput: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 0 },
+  search: { marginTop: 16, height: 44, borderRadius: radii.chip, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
+  searchInput: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 0 },
   resIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   addingBar: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10, paddingHorizontal: 4 },
-  link: { fontFamily: fonts.semibold, fontSize: 15.5 },
+  link: { fontFamily: fonts.semibold, fontSize: fs.text },
   mineBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 },
-  addIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  addIcon: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
-  traffic: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 19.5 },
+  traffic: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19.5 },
   lineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 56 },
-  lineName: { fontFamily: fonts.semibold, fontSize: 17.5, color: c.onSurface },
+  lineName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   dirRow: { flexDirection: "row", alignItems: "center", gap: 12, marginLeft: 16, paddingRight: 16, minHeight: 62, paddingVertical: 9, borderTopWidth: 0.5, borderTopColor: c.divider },
-  dirName: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
-  dirMin: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"] },
-  dirUnit: { fontFamily: fonts.semibold, fontSize: 14 },
-  lead: { marginTop: 14, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  dirName: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  dirMin: { fontFamily: fonts.bold, fontSize: fs.title, fontVariant: ["tabular-nums"] },
+  dirUnit: { fontFamily: fonts.semibold, fontSize: fs.text },
+  lead: { marginTop: 14, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
+  note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   head: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, paddingHorizontal: 4 },
-  dir: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  dir: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   dirs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  dirChip: { maxWidth: "100%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
-  dirChipText: { fontFamily: fonts.medium, fontSize: 14.5 },
+  dirChip: { maxWidth: "100%", borderRadius: radii.round, paddingHorizontal: 12, paddingVertical: 7 },
+  dirChipText: { fontFamily: fonts.medium, fontSize: fs.text },
   otherIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  card: { borderRadius: 22, overflow: "hidden" },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   sep: { height: 0.5, marginLeft: 64, backgroundColor: c.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },
-  rowName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  rowName: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   wait: { paddingVertical: 30, alignItems: "center", gap: 6 },
   hour: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 9 },
-  h: { width: 24, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: c.onSurface, textAlign: "right", fontVariant: ["tabular-nums"] },
-  mins: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  h: { width: 24, fontFamily: fonts.semibold, fontSize: fs.body, lineHeight: 22, color: c.onSurface, textAlign: "right", fontVariant: ["tabular-nums"] },
+  mins: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.onSurface, fontVariant: ["tabular-nums"] },
   next: { fontFamily: fonts.bold },
   firstLast: { marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, minHeight: 50 },
-  firstLastValue: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, fontVariant: ["tabular-nums"] },
-  show: { marginTop: 16, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  showText: { fontFamily: fonts.semibold, fontSize: 16 },
+  firstLastValue: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, fontVariant: ["tabular-nums"] },
+  show: { marginTop: 16, height: 52, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  showText: { fontFamily: fonts.semibold, fontSize: fs.body },
   firstLastRow: { flexDirection: "row", gap: 12, marginTop: 14 },
   bigCard: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
-  bigLabel: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  bigValue: { fontFamily: fonts.bold, fontSize: 28, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  groupHead: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  bigLabel: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  bigValue: { fontFamily: fonts.bold, fontSize: fs.large, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  groupHead: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   band: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 50, gap: 10 },
-  bandTime: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  bandFreq: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  bandTime: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  bandFreq: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
   freqLine: { marginTop: 14, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 50 },
-  freqText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  freqText: { flex: 1, fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
   trainNav: { flexDirection: "row", gap: 8, marginTop: 14 },
-  navChip: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18 },
-  navText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  navChip: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 12, borderRadius: radii.round },
+  navText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface, fontVariant: ["tabular-nums"] },
   stopCol: { width: 138, paddingTop: 10 },
   trainCol: { width: 64, paddingTop: 10 },
-  trainHead: { height: 22, paddingHorizontal: 10, fontFamily: fonts.semibold, fontSize: 12, color: c.muted, textTransform: "uppercase" },
+  trainHead: { height: 22, paddingHorizontal: 10, fontFamily: fonts.semibold, fontSize: fs.small, color: c.muted, textTransform: "uppercase" },
   cell: { height: 40, justifyContent: "center", paddingHorizontal: 12 },
-  stopName: { fontFamily: fonts.regular, fontSize: 14.5, color: c.onSurface },
-  trainTime: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  stopName: { fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface },
+  trainTime: { fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface, fontVariant: ["tabular-nums"] },
   dotSpace: { width: 8 },
 }));

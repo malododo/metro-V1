@@ -15,7 +15,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PrimaryButton, Segmented } from "@/src/components/ui";
 import { haversine } from "@/src/geo";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 export type FollowTarget = { station: Station; walk: number; far?: boolean };
@@ -128,8 +128,8 @@ export function FollowSheet({ target, place, followed, onClose, onAdded, addLabe
           <>
             <Text style={s.head}>{t("Pour y aller")}</Text>
             <View style={[s.card, s.row, { backgroundColor: g.card }]}>
-              <View style={[s.timeIcon, { backgroundColor: "#AF52DE" }]}>
-                <Lucide name={time < target.walk ? "bike" : "footprints"} size={16} color="#FFFFFF" />
+              <View style={[s.timeIcon, { backgroundColor: ink.purple }]}>
+                <Lucide name={time < target.walk ? "bike" : "footprints"} size={16} color={ink.white} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.rowText}>{`${time} min`}</Text>
@@ -214,21 +214,21 @@ export function StationSearchSheet({ visible, place, pace, onPick, onClose }: { 
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 10, marginBottom: 2, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  card: { borderRadius: 18, overflow: "hidden" },
+  head: { marginTop: 10, marginBottom: 2, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  card: { borderRadius: radii.tile, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 52, paddingVertical: 8 },
   sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },
-  rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  done: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  note: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  rowText: { flex: 1, fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  done: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  note: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   timeIcon: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  stepper: { flexDirection: "row", alignItems: "center", borderRadius: 9, height: 34 },
+  stepper: { flexDirection: "row", alignItems: "center", borderRadius: radii.chip, height: 34 },
   step: { width: 46, height: 34, alignItems: "center", justifyContent: "center" },
   stepSep: { width: 0.5, height: 18 },
-  search: { height: 46, borderRadius: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  search: { height: 46, borderRadius: radii.chip, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  walk: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  plus: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  walk: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  plus: { width: 28, height: 28, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
 }));

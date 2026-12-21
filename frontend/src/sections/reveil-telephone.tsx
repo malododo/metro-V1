@@ -17,7 +17,7 @@ import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { ALARM_HOURS, alarmRules, AlarmRules, followAvailable, followingPhone, lastPhoneSync, readPhoneAlarm, saveAlarmRules, setFollowingPhone, syncPhoneAlarm } from "@/src/phoneAlarm";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { STRICT_MAKERS } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
 
@@ -103,7 +103,7 @@ export default function PhoneAlarmSettings() {
       {!linked ? (
         <View style={[s.hero, { backgroundColor: g.card }]} testID="alarm-phone-hero">
           <View style={s.heroIcon}>
-            <Lucide name="alarm-clock" size={30} color="#FFFFFF" />
+            <Lucide name="alarm-clock" size={30} color={ink.white} />
           </View>
           <Text style={s.heroTitle}>{t("Le réveil du téléphone, sur l’objet")}</Text>
           <Text style={s.heroText}>{t("Reliez l’appli Horloge de ce téléphone : l’objet sonne en même temps, et suit tout seul vos changements.")}</Text>
@@ -121,7 +121,7 @@ export default function PhoneAlarmSettings() {
         <>
           <View style={[s.linked, { backgroundColor: g.card }]} testID="alarm-phone-linked">
             <View style={[s.smallIcon, { backgroundColor: TINT.orange }]}>
-              <Lucide name="alarm-clock" size={20} color="#FFFFFF" />
+              <Lucide name="alarm-clock" size={20} color={ink.white} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.linkedLabel}>{t("Horloge du téléphone")}</Text>
@@ -278,22 +278,22 @@ function Feature({ icon, title, text }: { icon: string; title: string; text: str
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 22, padding: 20, gap: 14, alignItems: "stretch" },
-  skipped: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: 16, padding: 14, marginTop: 10 },
-  skippedText: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted },
-  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, backgroundColor: TINT.orange, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
-  heroNote: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: c.muted, textAlign: "center" },
+  hero: { marginTop: 20, borderRadius: radii.card, padding: 20, gap: 14, alignItems: "stretch" },
+  skipped: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: radii.card, padding: 14, marginTop: 10 },
+  skippedText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 19, color: c.muted },
+  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: radii.tile, backgroundColor: TINT.orange, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  heroTitle: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center" },
+  heroNote: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted, textAlign: "center" },
   features: { gap: 14, paddingVertical: 6 },
   feature: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  featureText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  linked: { marginTop: 20, borderRadius: 22, padding: 16, flexDirection: "row", gap: 14, alignItems: "center" },
-  smallIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  linkedLabel: { fontFamily: fonts.medium, fontSize: 14, color: c.muted },
-  linkedTime: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  linkedWhen: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, letterSpacing: 0 },
+  featureTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  featureText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  linked: { marginTop: 20, borderRadius: radii.card, padding: 16, flexDirection: "row", gap: 14, alignItems: "center" },
+  smallIcon: { width: 44, height: 44, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  linkedLabel: { fontFamily: fonts.medium, fontSize: fs.text, color: c.muted },
+  linkedTime: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  linkedWhen: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, letterSpacing: 0 },
   syncRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  syncText: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  syncText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));

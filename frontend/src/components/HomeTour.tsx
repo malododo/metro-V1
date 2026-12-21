@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 // ce qu'on sait d'une vue posée à l'écran : son cadre, mesuré à la demande
@@ -101,7 +101,7 @@ export function HomeTour({ visible, onDone, onStep }: { visible: boolean; onDone
   const r = box ? (st.radius < 0 ? Math.min(box.w, box.h) / 2 : st.radius) : 0;
   const below = !box || box.y + box.h + 12 + bubbleH < win.height - 24;
   const top = box ? (below ? box.y + box.h + 12 : Math.max(insets.top + 12, box.y - 12 - bubbleH)) : win.height / 2 - bubbleH / 2;
-  const card = scheme === "dark" ? "#2C2C2E" : "#FFFFFF";
+  const card = scheme === "dark" ? ink.nightCard : ink.white;
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
       <View style={{ flex: 1 }} testID="home-tour">
@@ -162,19 +162,19 @@ const useStyles = makeStyles((c) => ({
   dim: { position: "absolute", backgroundColor: DIM },
   ring: { position: "absolute", borderWidth: 3 },
   pg: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 0 },
-  pgText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted },
+  pgText: { fontFamily: fonts.semibold, fontSize: fs.small, color: c.muted },
   right: { flexDirection: "row", alignItems: "center", gap: 18 },
-  bubble: { position: "absolute", left: 16, right: 16, borderRadius: 22, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, gap: 6, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  step: { fontFamily: fonts.semibold, fontSize: 15 },
-  title: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.onSurface },
-  text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  bubble: { position: "absolute", left: 16, right: 16, borderRadius: radii.card, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, gap: 6, shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  step: { fontFamily: fonts.semibold, fontSize: fs.text },
+  title: { fontFamily: fonts.semibold, fontSize: fs.heading, lineHeight: 25, color: c.onSurface },
+  text: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
   actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 },
   tip: { position: "absolute", width: 14, height: 14, transform: [{ rotate: "45deg" }], borderRadius: 2 },
   dots: { flexDirection: "row", gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  nextBtn: { height: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  skipTop: { position: "absolute", paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
-  skipTopText: { fontFamily: fonts.semibold, fontSize: 15, color: "#1C1C1E" },
-  skip: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
-  next: { fontFamily: fonts.semibold, fontSize: 17 },
+  dot: { width: 7, height: 7, borderRadius: radii.round },
+  nextBtn: { height: 40, paddingHorizontal: 18, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  skipTop: { position: "absolute", paddingHorizontal: 14, height: 34, borderRadius: radii.round, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
+  skipTopText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.night },
+  skip: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
+  next: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

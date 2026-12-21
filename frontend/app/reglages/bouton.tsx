@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Group, SubPage } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 
 const GESTURES = [
   { gesture: "Un appui", what: "Transport ⇄ Horloge" },
@@ -38,6 +38,6 @@ export default function DeviceButton() {
 
 const useStyles = makeStyles((c) => ({
   row: { minHeight: 50, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  gesture: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  what: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, flexShrink: 1, textAlign: "right" },
+  gesture: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  what: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, flexShrink: 1, textAlign: "right" },
 }));

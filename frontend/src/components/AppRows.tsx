@@ -1,7 +1,6 @@
 // Lignes « Appli » et « À propos » des réglages : l'icône, l'apparence et la version
 // (7 touchers : la ligne d'or).
 import Lucide from "@react-native-vector-icons/lucide";
-import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -12,8 +11,9 @@ import { getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, subscribeIcon
 import { t } from "@/src/i18n";
 import { easterFlap } from "@/src/api";
 import { unlockGold, useGold } from "@/src/secrets";
-import { fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useAppearance, useTheme, fs, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
+import { VERSION } from "@/src/version";
 
 // « Icône » : l'icône choisie, son dessin et sa couleur
 export function IconRow() {
@@ -62,7 +62,7 @@ export function VersionRow({ plain = false }: { plain?: boolean } = {}) {
   const [taps, setTaps] = useState(0);
   const [firstGold, setFirstGold] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const version = Constants.expoConfig?.version ?? "1.0";
+  const version = VERSION;
   const tap = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setTaps(0), 1500);
@@ -82,8 +82,8 @@ export function VersionRow({ plain = false }: { plain?: boolean } = {}) {
     <Pressable testID="row-version" onPress={tap} style={s.row}>
       {/* V12 : sans icône dans À propos (une sous-page, comme sur iOS) */}
       {plain ? null : (
-        <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : "#8E8E93" }]}>
-          <Lucide name={gold ? "sparkles" : "info"} size={17} color="#FFFFFF" />
+        <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : ink.gray }]}>
+          <Lucide name={gold ? "sparkles" : "info"} size={17} color={ink.white} />
         </View>
       )}
       <Text style={s.label}>Version</Text>
@@ -96,6 +96,6 @@ const useStyles = makeStyles((c) => ({
   row: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 29, height: 29 },
   tile: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  value: { flex: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  label: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  value: { flex: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
 }));

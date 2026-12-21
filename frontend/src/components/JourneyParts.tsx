@@ -11,14 +11,14 @@
 // Rien n'est inventé : sans relevés, pas de « Sûr » (« On apprend encore cette ligne »).
 import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
-import type { Journey, TripPlan } from "@/src/api";
+import type { Journey } from "@/src/api";
 import { haptic } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const hm = (ts: number) => {
   const d = new Date(ts * 1000);
@@ -69,7 +69,7 @@ export function SafeBadge({ j, testID }: { j: Journey; testID?: string }) {
   const sur = v === "sur";
   return (
     <View style={[s.badge, { backgroundColor: sur ? "#DFF6E4" : "#FFF1DC" }]} testID={testID}>
-      <Text style={[s.badgeText, { color: sur ? "#1E8E3E" : "#B26A00" }]}>{t(sur ? "Sûr" : "Juste")}</Text>
+      <Text style={[s.badgeText, { color: sur ? ink.greenText : ink.orangeText }]}>{t(sur ? "Sûr" : "Juste")}</Text>
     </View>
   );
 }
@@ -105,77 +105,6 @@ export function leaveIn(j: Journey, now = Date.now()): string {
   if (m <= 0) return t("Partez maintenant");
   if (m >= 60) return t(`Partez à ${hm(j.dep_ts)}`);
   return t(`Partez dans ${m} min`);
-}
-
-/** La marge en barres : le retard de chaque jour relevé (vert : moins de 3 min ; orange : 3 à 7 ; rouge : 8 et plus) */
-export function MarginBars({ series, testID }: { series: number[]; testID?: string }) {
-  const s = useStyles();
-  if (!series.length) return null;
-  const weeks = Math.max(1, Math.round(series.length / 5));
-  return (
-    <View testID={testID}>
-      <View style={s.bars}>
-        {series.map((v, i) => (
-          <View key={i} style={[s.bar, { height: 6 + Math.min(14, v) * 4.2, backgroundColor: v >= 8 ? "#FF3B30" : v >= 3 ? "#FF9500" : "#34C759" }]} />
-        ))}
-      </View>
-      <View style={s.barsLegend}>
-        <Text style={s.barsLegendText}>{t(weeks > 1 ? `il y a ${weeks} semaines` : "il y a une semaine")}</Text>
-        <Text style={s.barsLegendText}>{t("hier")}</Text>
-      </View>
-    </View>
-  );
-}
-
-export function AnswerCard({ j, deadline, onPress, bars, testID }: { j: Journey; deadline?: number | null; onPress: () => void; bars?: boolean; testID?: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const sl = safeLine(j, deadline);
-  const r = rides(j);
-  const direct = r.length <= 1;
-  const series = j.safe?.series ?? [];
-  const late = series.filter((x) => x > 5);
-  return (
-    <PressableScale onPress={() => (haptic("select"), onPress())} scaleTo={0.98} style={[s.card, { backgroundColor: colors.surface }]} testID={testID}>
-      <View style={s.row}>
-        <Text style={s.answerTitle} numberOfLines={1}>{deadline ? t(`Partez à ${hm(j.dep_ts)}`) : leaveIn(j)}</Text>
-        <View style={{ flex: 1 }} />
-        <SafeBadge j={j} testID={testID ? `${testID}-badge` : undefined} />
-      </View>
-      <LegChainSmall j={j} />
-      <Text style={s.sub}>{`${j.dep} → ${j.arr}${direct ? ` · ${t("direct")}` : ` · ${r.length - 1} ${t(r.length > 2 ? "changements" : "changement")}`}`}</Text>
-      <View style={[s.hair, { backgroundColor: colors.divider }]} />
-      {bars && j.safe?.margin && series.length ? (
-        <>
-          <Text style={s.marginTitle}>{t(`La marge : ${j.safe.margin} min`)}</Text>
-          <Text style={s.marginSub}>
-            {t(`La ${r[0]?.line.code ?? ""} vers ${new Date(j.dep_ts * 1000).getHours()} h, les ${series.length} derniers ${moments(j.dep_ts)} : ${late.length} fois plus de 5 min de retard, jamais plus de ${Math.ceil(Math.max(0, ...series))}.`)}
-          </Text>
-          <MarginBars series={series} testID={testID ? `${testID}-bars` : undefined} />
-        </>
-      ) : (
-        <Text style={[s.safeText, { color: sl.tone === "warn" ? "#B26A00" : sl.tone === "muted" ? colors.muted : colors.onSurface }]} testID={testID ? `${testID}-safe` : undefined}>
-          {sl.text}
-        </Text>
-      )}
-    </PressableScale>
-  );
-}
-
-export type Act = { icon: string; label: string; onPress: () => void; on?: boolean; testID: string };
-export function ActionRow({ acts }: { acts: Act[] }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={s.acts}>
-      {acts.map((a) => (
-        <Pressable key={a.testID} testID={a.testID} onPress={() => (haptic("select"), a.onPress())} style={[s.act, { backgroundColor: a.on ? colors.brandHalo : colors.surface }]} accessibilityRole="button" accessibilityLabel={t(a.label)}>
-          <Lucide name={a.icon as any} size={18} color={colors.brandPrimary} />
-          <Text style={[s.actText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(a.label)}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
 }
 
 /** La réponse d'abord (le premier « sûr », sinon le premier), puis les autres : sûrs, puis sans verdict, puis justes */
@@ -222,68 +151,38 @@ export function OtherCard({ j, title, deadline, onPress, testID }: { j: Journey;
       </View>
       <LegChainSmall j={j} />
       <Text style={s.sub}>{`${leaveIn(j)} · ${j.dep} → ${j.arr}`}</Text>
-      <Text style={[s.otherNote, { color: sl.tone === "warn" ? "#B26A00" : sl.tone === "muted" ? colors.muted : colors.onSurface }]}>{sl.text}</Text>
+      <Text style={[s.otherNote, { color: sl.tone === "warn" ? ink.orangeText : sl.tone === "muted" ? colors.muted : colors.onSurface }]}>{sl.text}</Text>
     </PressableScale>
-  );
-}
-
-/** A1 · « Ce qu'OptiGo propose » : le réveil et le départ calculés ensemble, et l'arrivée sûre */
-export function WakePlanCard({ plan, prep, testID }: { plan: TripPlan; prep: number; testID?: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={[s.card, { backgroundColor: colors.surface }]} testID={testID}>
-      <View style={s.planRow}>
-        <Text style={s.planLabel}>{t("Réveil")}</Text>
-        <Text style={s.planBig} testID={testID ? `${testID}-ring` : undefined}>{plan.ring_hm}</Text>
-      </View>
-      <View style={s.planRow}>
-        <Text style={s.planLabel}>{t("Départ")}</Text>
-        <Text style={s.planBig}>{plan.dep}</Text>
-        <View style={{ flex: 1 }} />
-        <Lucide name="footprints" size={15} color={colors.muted} />
-        {plan.lines.slice(0, 3).map((l, i) => (
-          <LineBadge key={i} line={{ id: `${i}`, code: l.code, color: l.color, text_color: l.text_color, mode: l.mode }} />
-        ))}
-      </View>
-      <Text style={s.planText}>
-        {plan.verdict === "sur"
-          ? t(`Arrivée ${plan.arr} d’ordinaire, avant ${plan.safe_by} 9 matins sur 10. Prêt en ${prep} min.`)
-          : plan.verdict === "juste"
-            ? t(`Arrivée ${plan.arr} : c’est juste certains matins. Prêt en ${prep} min.`)
-            : t(`Arrivée ${plan.arr}, avec ${Math.round((plan.safe_by_ts - plan.arr_ts) / 60)} min de marge le temps d’apprendre la ligne. Prêt en ${prep} min.`)}
-      </Text>
-    </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   row: { flexDirection: "row", alignItems: "center" },
-  badge: { borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
-  badgeText: { fontFamily: fonts.bold, fontSize: 13 },
+  badge: { borderRadius: radii.chip, paddingHorizontal: 9, paddingVertical: 3 },
+  badgeText: { fontFamily: fonts.bold, fontSize: fs.small },
   chain: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 8 },
   chainItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  chainText: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  chainSep: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  card: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 14 },
-  answerTitle: { fontFamily: fonts.bold, fontSize: 22, color: c.onSurface, letterSpacing: -0.3 },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 4 },
+  chainText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  chainSep: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  card: { borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 14 },
+  answerTitle: { fontFamily: fonts.bold, fontSize: fs.title, color: c.onSurface, letterSpacing: -0.3 },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 4 },
   hair: { height: 0.5, marginVertical: 11 },
-  safeText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 },
-  marginTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  marginSub: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 18, color: c.muted, marginTop: 2, marginBottom: 10 },
+  safeText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19 },
+  marginTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  marginSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted, marginTop: 2, marginBottom: 10 },
   bars: { flexDirection: "row", alignItems: "flex-end", gap: 5, height: 70 },
   bar: { width: 9, borderRadius: 3 },
   barsLegend: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
-  barsLegendText: { fontFamily: fonts.regular, fontSize: 11.5, color: c.muted },
+  barsLegendText: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
   acts: { flexDirection: "row", gap: 8, marginTop: 10 },
-  act: { flex: 1, borderRadius: 14, paddingTop: 10, paddingBottom: 8, alignItems: "center", gap: 4 },
-  actText: { fontFamily: fonts.semibold, fontSize: 12.5 },
-  other: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
-  otherTitle: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
-  otherNote: { fontFamily: fonts.regular, fontSize: 13.5, marginTop: 6, lineHeight: 18 },
+  act: { flex: 1, borderRadius: radii.tile, paddingTop: 10, paddingBottom: 8, alignItems: "center", gap: 4 },
+  actText: { fontFamily: fonts.semibold, fontSize: fs.small },
+  other: { borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
+  otherTitle: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  otherNote: { fontFamily: fonts.regular, fontSize: fs.small, marginTop: 6, lineHeight: 18 },
   planRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  planLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, width: 58 },
-  planBig: { fontFamily: fonts.bold, fontSize: 34, color: c.onSurface, letterSpacing: -0.5 },
-  planText: { fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 20, color: c.onSurface, marginTop: 8 },
+  planLabel: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, width: 58 },
+  planBig: { fontFamily: fonts.bold, fontSize: fs.hero, color: c.onSurface, letterSpacing: -0.5 },
+  planText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.onSurface, marginTop: 8 },
 }));

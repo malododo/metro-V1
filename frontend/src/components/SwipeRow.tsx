@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, ink } from "@/src/theme";
 
 const ACTION = 88;
 
@@ -20,7 +20,7 @@ export function SwipeRow({ children, onRemove, label = "Retirer", testID, icon, 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={[0, width]} decelerationRate="fast" bounces={false} disableIntervalMomentum>
         <View style={{ width: w || undefined }}>{children}</View>
         <Pressable testID={testID ? `${testID}-remove` : undefined} accessibilityRole="button" accessibilityLabel={t(label)} onPress={onRemove} style={[s.action, { width, backgroundColor: colors.error }, icon ? { flexDirection: "row", gap: 6 } : null]}>
-          {icon ? <Lucide name={icon as any} size={17} color="#FFFFFF" /> : null}
+          {icon ? <Lucide name={icon as any} size={17} color={ink.white} /> : null}
           <Text style={s.actionText}>{t(label)}</Text>
         </Pressable>
       </ScrollView>
@@ -30,5 +30,5 @@ export function SwipeRow({ children, onRemove, label = "Retirer", testID, icon, 
 
 const useStyles = makeStyles(() => ({
   action: { width: ACTION, alignItems: "center", justifyContent: "center" },
-  actionText: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
+  actionText: { fontFamily: fonts.semibold, fontSize: fs.body, color: ink.white },
 }));

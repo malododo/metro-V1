@@ -9,7 +9,7 @@ import { Embedded, Group, Row, useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, foot, testID, alt }: {
   icon: string;
@@ -38,7 +38,7 @@ export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, 
   return (
     <View style={[s.hero, { backgroundColor: g.card }]}>
       <View style={[s.heroIcon, { backgroundColor: tint }]}>
-        <Lucide name={icon as any} size={32} color="#FFFFFF" />
+        <Lucide name={icon as any} size={32} color={ink.white} />
       </View>
       <Text style={s.heroTitle}>{t(title)}</Text>
       <Text style={s.heroText}>{t(text)}</Text>
@@ -77,7 +77,7 @@ export function LinkSteps({ steps }: { steps: { label: string; sub?: string; don
         return (
           <View key={st.label} style={s.step}>
             <View style={[s.dot, { backgroundColor: st.done ? colors.success : now ? colors.brandPrimary : g.page }]}>
-              {st.done ? <Lucide name="check" size={14} color="#FFFFFF" /> : <Text style={[s.dotText, { color: now ? "#FFFFFF" : colors.muted }]}>{i + 1}</Text>}
+              {st.done ? <Lucide name="check" size={14} color={ink.white} /> : <Text style={[s.dotText, { color: now ? ink.white : colors.muted }]}>{i + 1}</Text>}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[s.stepLabel, !st.done && !now && { color: colors.muted }]}>{t(st.label)}</Text>
@@ -96,21 +96,21 @@ export function LinkSteps({ steps }: { steps: { label: string; sub?: string; don
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 16, padding: 20, gap: 14, alignItems: "stretch" },
-  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
-  heroAlt: { fontFamily: fonts.semibold, fontSize: 15.5, textAlign: "center", paddingVertical: 12 },
-  heroNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: c.muted, textAlign: "center" },
+  hero: { marginTop: 20, borderRadius: radii.card, padding: 20, gap: 14, alignItems: "stretch" },
+  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: radii.tile, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  heroTitle: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center" },
+  heroAlt: { fontFamily: fonts.semibold, fontSize: fs.text, textAlign: "center", paddingVertical: 12 },
+  heroNote: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted, textAlign: "center" },
   features: { gap: 14, paddingVertical: 6 },
   feature: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  featureText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  steps: { marginTop: 20, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 },
+  featureTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  featureText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  steps: { marginTop: 20, borderRadius: radii.tile, paddingHorizontal: 16, paddingVertical: 6 },
   step: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11 },
-  dot: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  dotText: { fontFamily: fonts.semibold, fontSize: 13 },
-  stepLabel: { fontFamily: fonts.semibold, fontSize: 15.5, color: c.onSurface },
-  stepSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  stepAction: { fontFamily: fonts.semibold, fontSize: 15 },
+  dot: { width: 26, height: 26, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  dotText: { fontFamily: fonts.semibold, fontSize: fs.small },
+  stepLabel: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  stepSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  stepAction: { fontFamily: fonts.semibold, fontSize: fs.text },
 }));

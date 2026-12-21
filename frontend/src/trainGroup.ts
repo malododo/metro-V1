@@ -20,8 +20,6 @@ export function trainGroup(l: L): TrainGroup | null {
   return idf && /^[A-Z]$/.test(code) ? "transilien" : "ter";
 }
 
-export const TRAIN_GROUP_LABEL: Record<TrainGroup, string> = { rer: "RER", transilien: "Transilien", ter: "TER", gl: "Grandes lignes" };
-
 const RANK: Record<string, number> = { metro: 0, rer: 1, transilien: 2, tram: 3, ter: 4, gl: 5, bus: 6 };
 
 /** Le rang d'une ligne dans la fiche : métro, RER, Transilien, tram, TER, grandes lignes, puis bus. */

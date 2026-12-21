@@ -17,7 +17,7 @@ import { SmallBadge } from "@/src/components/SmallBadge";
 import { Text } from "@/src/components/TText";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { addMinutes, Board, GareRow, sortLines, TrainFilter, trainLine, useGareBoard } from "@/src/trains";
 
 type StationParam = { id: string; name: string; lat?: number; lon?: number; lines?: Line[] };
@@ -53,8 +53,8 @@ export default function GarePage() {
   const [board, setBoard] = useState<Board>(b0 === "arrivees" ? "arrivees" : "departs");
   const [trains, setTrains] = useState<TrainFilter>("tous");
   const gb = useGareBoard(name ?? station?.name, { id: idParam, at: station, board, trains });
-  const green = scheme === "dark" ? "#30D158" : "#1F9D47";
-  const orange = scheme === "dark" ? "#FF9F0A" : "#C2410C";
+  const green = scheme === "dark" ? ink.greenNight : ink.greenText;
+  const orange = scheme === "dark" ? ink.orangeNight : ink.orangeText;
   const arr = board === "arrivees";
   const rows = gb.rows;
   const title = name ?? station?.name ?? t("Gare");
@@ -211,28 +211,28 @@ export default function GarePage() {
 const useStyles = makeStyles((c) => ({
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
   head: { flexDirection: "row", alignItems: "flex-end", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
-  headText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  card: { borderRadius: 22, overflow: "hidden" },
+  headText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   sep: { height: 1, marginLeft: 16, backgroundColor: c.divider },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 64, paddingVertical: 9 },
-  time: { width: TIME_W, fontFamily: fonts.bold, fontSize: 18, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  time: { width: TIME_W, fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"] },
   struck: { textDecorationLine: "line-through" },
-  dest: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  dest: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   subRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
-  kind: { fontFamily: fonts.medium, fontSize: 13.5, color: c.muted },
-  state: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14 },
+  kind: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
+  state: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.text },
   voie: { minWidth: 40, height: 28, paddingHorizontal: 7, borderRadius: 7, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  voieText: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
-  voieHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 15, color: c.muted, textAlign: "center" },
-  dash: { width: 12, height: 2, borderRadius: 1, opacity: 0.6 },
+  voieText: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  voieHint: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 16, color: c.muted, textAlign: "center" },
+  dash: { width: 12, height: 2, borderRadius: radii.round, opacity: 0.6 },
   wait: { paddingVertical: 30, alignItems: "center" },
   fail: { padding: 16, gap: 10 },
-  failText: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
+  failText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
   retry: { alignSelf: "flex-start" },
-  retryText: { fontFamily: fonts.semibold, fontSize: 16 },
-  foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  retryText: { fontFamily: fonts.semibold, fontSize: fs.body },
+  foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   link: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
-  linkTitle: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
+  linkTitle: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
   linkBadges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
 }));

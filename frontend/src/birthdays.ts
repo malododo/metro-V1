@@ -42,6 +42,8 @@ export function whenLabel(n: number) {
   const m = Math.round(n / 30.4);
   return m >= 12 ? "Dans 1 an" : `Dans ${m} mois`;
 }
+// V14 (UX-09) : sur la tuile, le nombre de jours exact pendant un mois (« Dans 9 jours »)
+export const tileWhen = (n: number) => (n > 1 && n < 31 ? `Dans ${n} jours` : whenLabel(n));
 export function sortByNext(list: Birthday[], from = new Date()) {
   return [...list].sort((a, b) => daysUntil(a, from) - daysUntil(b, from) || a.name.localeCompare(b.name));
 }

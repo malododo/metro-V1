@@ -5,7 +5,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { Image } from "expo-image";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import Constants from "expo-constants";
 import { Pressable, View } from "react-native";
 
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
@@ -19,7 +18,8 @@ import { Text } from "@/src/components/TText";
 import { CHANGELOG } from "@/src/changelog";
 import { t } from "@/src/i18n";
 import { installedAt, markNewsSeen } from "@/src/news";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
+import { VERSION } from "@/src/version";
 
 // les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
 // cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
@@ -103,24 +103,24 @@ const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Correction
 // par endroit de l'appli ; les corrections repliées en bas, une ligne courte chacune, le détail en la touchant
 // V14 (maquette « Nouveautés de la V14 », validée le 15/12) : la même page, le contenu de la V14
 const STRONG: { icon: string | null; tint: string; title: string; sub: string }[] = [
-  { icon: "search", tint: "#0A84FF", title: "Chercher, partout pareil", sub: "Où allez-vous ?, Trajet et la carte cherchent de la même façon : vos lieux, les stations, les adresses, et la vraie carte dans la fiche d’un lieu." },
-  { icon: "map", tint: "#30B0C7", title: "Le plan de métro en fond", sub: "Le bleu de Mes transports montre les lignes autour de chez vous, les vôtres un peu plus marquées. Ou le cercle, au choix." },
-  { icon: "clock", tint: "#FF9500", title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, une page par famille, et six nouveaux cadrans : La ligne, Le temps qui passe, Mots croisés, Le ticket, La frise, La journée en %." },
-  { icon: "route", tint: "#5856D6", title: "Trajet : le détail et Me prévenir", sub: "Le détail d’un trajet dans une feuille, et une alerte pour partir, pour descendre, ou si le trajet change." },
-  { icon: "radio", tint: "#34C759", title: "Le direct dans plus de villes", sub: "Marseille, Strasbourg, Grenoble, Valenciennes, Mulhouse, Niort : leurs minutes en direct dès que leur réseau répond." },
-  { icon: "shield-check", tint: "#8E8E93", title: "Votre compte, mieux protégé", sub: "Se déconnecter n’oublie plus rien du compte sur le téléphone ; supprimer son compte se fait avec un code reçu par e-mail." },
+  { icon: "search", tint: ink.blue, title: "Chercher, partout pareil", sub: "Où allez-vous ?, Trajet et la carte cherchent de la même façon : vos lieux, les stations, les adresses, et la vraie carte dans la fiche d’un lieu." },
+  { icon: "map", tint: ink.teal, title: "Le plan de métro en fond", sub: "Le bleu de Mes transports montre les lignes autour de chez vous, les vôtres un peu plus marquées. Ou le cercle, au choix." },
+  { icon: "clock", tint: ink.orange, title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, une page par famille, et six nouveaux cadrans : La ligne, Le temps qui passe, Mots croisés, Le ticket, La frise, La journée en %." },
+  { icon: "route", tint: ink.indigo, title: "Trajet : le détail et Me prévenir", sub: "Le détail d’un trajet dans une feuille, et une alerte pour partir, pour descendre, ou si le trajet change." },
+  { icon: "radio", tint: ink.green, title: "Le direct dans plus de villes", sub: "Marseille, Strasbourg, Grenoble, Valenciennes, Mulhouse, Niort : leurs minutes en direct dès que leur réseau répond." },
+  { icon: "shield-check", tint: ink.gray, title: "Votre compte, mieux protégé", sub: "Se déconnecter n’oublie plus rien du compte sur le téléphone ; supprimer son compte se fait avec un code reçu par e-mail." },
 ];
 const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] = [
-  { name: "Recherche", icon: "search", tint: "#0A84FF", items: ["Une seule recherche pour Où allez-vous ?, Trajet et la carte", "La vraie carte dans la fiche d’un lieu", "Plus d’arrêts de bus en double dans les résultats"] },
-  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Le bas du bleu en arc, plus plat", "Le plan de métro en fond, ou le cercle", "« Où allez-vous ? » toujours en haut", "Autour de moi se range avec sa voisine", "Une ligne en souci et la tuile Trafic en orange, ensemble", "Le dessin d’un raccourci suit sa taille pendant le geste"] },
-  { name: "Horloge", icon: "clock", tint: "#FF9500", items: ["Réglages du cadran et de sa famille, chacun dans sa page", "Cinq réglages par cadran, appliqués tout de suite", "« Ajouter un cadran » devient une page", "Six nouveaux cadrans"] },
-  { name: "Trajet", icon: "route", tint: "#5856D6", items: ["La feuille du détail, qui défile", "Me prévenir : pour partir, pour descendre, si le trajet change"] },
-  { name: "La carte", icon: "map", tint: "#34C759", items: ["Réglages › Carte : une page courte, avec l’aperçu", "Le fond de carte et ce qu’on voit, dans le calque", "Satellite retiré"] },
-  { name: "Envoyer à l’écran", icon: "send", tint: "#AF52DE", items: ["Glisser un message récent pour l’effacer, ou Tout effacer", "Moins de phrases, l’aperçu suffit"] },
-  { name: "Notifications", icon: "bell", tint: "#FF3B30", items: ["La pilule toute ronde", "Partir pour mes rendez-vous", "Anniversaires et rappels de l’agenda retirés : l’agenda les envoie déjà"] },
-  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["Compte, Réveils, La maison, Nouveau moment : le même style partout", "Apparence › Fond de l’accueil"] },
-  { name: "Sécurité", icon: "shield-check", tint: "#8E8E93", items: ["Se déconnecter : plus rien du compte sur le téléphone", "Supprimer son compte avec un code", "Les essais de code PIN comptés même après une mise à jour"] },
-  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Une seule façon de bouger, partout"] },
+  { name: "Recherche", icon: "search", tint: ink.blue, items: ["Une seule recherche pour Où allez-vous ?, Trajet et la carte", "La vraie carte dans la fiche d’un lieu", "Plus d’arrêts de bus en double dans les résultats"] },
+  { name: "Accueil et raccourcis", icon: "layout-grid", tint: ink.orange, items: ["Le bas du bleu en arc, plus plat", "Le plan de métro en fond, ou le cercle", "« Où allez-vous ? » toujours en haut", "Autour de moi se range avec sa voisine", "Une ligne en souci et la tuile Trafic en orange, ensemble", "Le dessin d’un raccourci suit sa taille pendant le geste"] },
+  { name: "Horloge", icon: "clock", tint: ink.orange, items: ["Réglages du cadran et de sa famille, chacun dans sa page", "Cinq réglages par cadran, appliqués tout de suite", "« Ajouter un cadran » devient une page", "Six nouveaux cadrans"] },
+  { name: "Trajet", icon: "route", tint: ink.indigo, items: ["La feuille du détail, qui défile", "Me prévenir : pour partir, pour descendre, si le trajet change"] },
+  { name: "La carte", icon: "map", tint: ink.green, items: ["Réglages › Carte : une page courte, avec l’aperçu", "Le fond de carte et ce qu’on voit, dans le calque", "Satellite retiré"] },
+  { name: "Envoyer à l’écran", icon: "send", tint: ink.purple, items: ["Glisser un message récent pour l’effacer, ou Tout effacer", "Moins de phrases, l’aperçu suffit"] },
+  { name: "Notifications", icon: "bell", tint: ink.red, items: ["La pilule toute ronde", "Partir pour mes rendez-vous", "Anniversaires et rappels de l’agenda retirés : l’agenda les envoie déjà"] },
+  { name: "Réglages", icon: "sliders-horizontal", tint: ink.gray, items: ["Compte, Réveils, La maison, Nouveau moment : le même style partout", "Apparence › Fond de l’accueil"] },
+  { name: "Sécurité", icon: "shield-check", tint: ink.gray, items: ["Se déconnecter : plus rien du compte sur le téléphone", "Supprimer son compte avec un code", "Les essais de code PIN comptés même après une mise à jour"] },
+  { name: "Fluidité", icon: "waves", tint: ink.teal, items: ["Une seule façon de bouger, partout"] },
 ];
 // les corrections suivent la version de l'appli installée : chacune avec la version qui l'apporte, une ligne courte, et
 // son détail (montré quand on la touche)
@@ -154,7 +154,7 @@ export default function WhatsNew() {
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const rel = CHANGELOG[0];
   // la version installée (celle d'À propos et de Mise à jour), et les corrections qu'elle contient
-  const version = Constants.expoConfig?.version ?? "";
+  const version = VERSION;
   const fixList = FIXES12.filter((x) => atLeast(version, x.since));
   const fixes = fixList.map((x) => x.text);
   // V13 (Malo) : la ligne ne montre que les deux plus récentes ; toutes s'ouvrent en la touchant
@@ -176,7 +176,7 @@ export default function WhatsNew() {
           <View style={s.feat} testID={`news-${i}`}>
             {f.icon ? (
               <View style={[s.featIcon, { backgroundColor: f.tint }]}>
-                <Lucide name={f.icon as any} size={24} color="#FFFFFF" />
+                <Lucide name={f.icon as any} size={24} color={ink.white} />
               </View>
             ) : (
               <Image source={iconImage(icon)} style={s.featIcon} contentFit="contain" />
@@ -194,7 +194,7 @@ export default function WhatsNew() {
         <View key={c.name}>
           <View style={s.secHead}>
             <View style={[s.secIcon, { backgroundColor: c.tint }]}>
-              <Lucide name={c.icon as any} size={16} color="#FFFFFF" />
+              <Lucide name={c.icon as any} size={16} color={ink.white} />
             </View>
             <Text style={s.secName}>{t(c.name)}</Text>
           </View>
@@ -243,7 +243,7 @@ export default function WhatsNew() {
               {r.items.map((x) => (
                 <View key={x} style={s.note}>
                   <Text style={s.dot}>•</Text>
-                  <Text style={[s.noteText, { fontSize: 15 }]}>{t(x)}</Text>
+                  <Text style={[s.noteText, { fontSize: fs.text }]}>{t(x)}</Text>
                 </View>
               ))}
             </View>
@@ -255,31 +255,31 @@ export default function WhatsNew() {
 }
 
 const useStyles = makeStyles((c) => ({
-  big: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, paddingHorizontal: 14, marginTop: 4, marginBottom: 12 },
+  big: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface, paddingHorizontal: 14, marginTop: 4, marginBottom: 12 },
   feat: { flexDirection: "row", gap: 14, paddingHorizontal: 14, marginBottom: 18, alignItems: "flex-start" },
-  featIcon: { width: 46, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  featTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  featSub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, marginTop: 2 },
+  featIcon: { width: 46, height: 46, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  featTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  featSub: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, marginTop: 2 },
   secHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, paddingTop: 22, paddingBottom: 8 },
   secIcon: { width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  secName: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  secCard: { borderRadius: 22, overflow: "hidden" },
+  secName: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  secCard: { borderRadius: radii.card, overflow: "hidden" },
   item: { flexDirection: "row", gap: 10, paddingVertical: 10, paddingRight: 16, marginLeft: 16 },
   itemSep: { borderTopWidth: 0.5, borderTopColor: c.divider },
-  itemDot: { width: 6, height: 6, borderRadius: 3, marginTop: 8 },
-  itemText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
-  version: { paddingHorizontal: 4, marginTop: 2, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
-  card: { marginTop: 16, borderRadius: 26, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 },
-  title: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 28, letterSpacing: -0.4, color: c.onSurface },
-  sub: { marginTop: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  notesHead: { marginTop: 18, marginBottom: 6, fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  itemDot: { width: 6, height: 6, borderRadius: radii.round, marginTop: 8 },
+  itemText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
+  version: { paddingHorizontal: 4, marginTop: 2, fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
+  card: { marginTop: 16, borderRadius: radii.card, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, lineHeight: 29, letterSpacing: -0.4, color: c.onSurface },
+  sub: { marginTop: 4, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
+  notesHead: { marginTop: 18, marginBottom: 6, fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
   note: { flexDirection: "row", gap: 10, paddingVertical: 3 },
-  dot: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: c.onSurface },
-  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
-  go: { fontFamily: fonts.semibold, fontSize: 16 },
+  dot: { fontFamily: fonts.bold, fontSize: fs.body, lineHeight: 23, color: c.onSurface },
+  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 23, color: c.onSurface },
+  go: { fontFamily: fonts.semibold, fontSize: fs.body },
   fixRow: { paddingVertical: 6 },
   fixHead: { flexDirection: "row", gap: 10, alignItems: "center" },
-  fixDetail: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, marginLeft: 20, marginTop: 4 },
-  oldTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  oldDate: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
+  fixDetail: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, marginLeft: 20, marginTop: 4 },
+  oldTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  oldDate: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginBottom: 4 },
 }));

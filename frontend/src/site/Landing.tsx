@@ -120,9 +120,6 @@ function Screen({ k }: { k: Kind }) {
     </View>
   );
 }
-
-// L'objet : un cadre de noyer, l'écran dedans, qui change tout seul d'écran (fondu) — aussi dans la présentation (9.0)
-export type ObjectKind = Kind;
 export function Device({ k, width }: { k: Kind; width: number }) {
   const s = useStyles();
   const fade = useRef(new Animated.Value(1)).current;

@@ -11,23 +11,24 @@ import Svg, { Circle, Ellipse, Path, Rect, Text as SvgText } from "react-native-
 import type { Alert, Line, TransitEntry } from "@/src/api";
 import { weatherIcon } from "@/src/api";
 import { MapSnapshot } from "@/src/components/MapSnapshot";
+import { FitText } from "@/src/components/FitText";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import type { ShortcutKey } from "@/src/shortcuts";
 import type { TimetableTile } from "@/src/timetableTile";
 import { addMinutes, trainLine } from "@/src/trains";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 export const C = {
   teal: "#1A9BB3",
   red: "#E0352B",
-  green: "#1E8E3E",
+  green: ink.greenText,
   greenMap: "#1E9E45",
   orange: "#E07B00",
-  orangeText: "#C46A00",
-  blue: "#0A84FF",
-  indigo: "#5856D6",
-  purple: "#AF52DE",
+  orangeText: ink.orangeText,
+  blue: ink.blue,
+  indigo: ink.indigo,
+  purple: ink.purple,
   cut: "#D70015",
 };
 export type WeatherNow = {
@@ -76,8 +77,8 @@ function Badge({ line, size = 16 }: { line: Line; size?: number }) {
   const sq = line.mode === "rer" || line.mode === "train";
   const bus = line.mode === "bus";
   return (
-    <View style={{ minWidth: size, height: size, paddingHorizontal: bus ? 3 : 0, borderRadius: sq ? size * 0.28 : bus ? 3 : size / 2, backgroundColor: line.color ?? "#1C1C1E", alignItems: "center", justifyContent: "center" }}>
-      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: size * 0.56, lineHeight: size * 0.72, color: line.text_color ?? "#FFFFFF" }}>{line.code}</Text>
+    <View style={{ minWidth: size, height: size, paddingHorizontal: bus ? 3 : 0, borderRadius: sq ? size * 0.28 : bus ? 3 : size / 2, backgroundColor: line.color ?? ink.night, alignItems: "center", justifyContent: "center" }}>
+      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: size * 0.56, lineHeight: size * 0.72, color: line.text_color ?? ink.white }}>{line.code}</Text>
     </View>
   );
 }
@@ -85,7 +86,7 @@ function Lab({ icon, name, color, small }: { icon: string; name: string; color: 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: small ? 3 : 4 }}>
       <Lucide name={icon as any} size={small ? 11 : 13} color={color} />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? 10.5 : 12, color, includeFontPadding: false }}>{name}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? fs.micro : fs.small, color, includeFontPadding: false }}>{name}</Text>
     </View>
   );
 }
@@ -101,9 +102,7 @@ function Big({ text, unit, size = 24, color }: { text: string; unit?: string; si
 function Foot({ text, color, bold }: { text: string; color?: string; bold?: boolean }) {
   const { colors } = useTheme();
   return (
-    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: 10.5, lineHeight: 13, includeFontPadding: false, color: color ?? colors.muted }}>
-      {text}
-    </Text>
+    <FitText fixed min={0.75} text={text} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: fs.micro, lineHeight: 13, includeFontPadding: false, color: color ?? colors.muted }} />
   );
 }
 const Fill = () => <View style={{ flex: 1 }} />;
@@ -137,7 +136,7 @@ export function Ring({ minutes, size = 46 }: { minutes: number; size?: number })
   return (
     <Svg width={size} height={size} viewBox="0 0 46 46">
       <Circle cx={23} cy={23} r={18} fill="none" stroke="#FFE2BF" strokeWidth={5} />
-      <Path d={arcPath(minutes / 30)} fill="none" stroke="#FF9500" strokeWidth={5} strokeLinecap="round" />
+      <Path d={arcPath(minutes / 30)} fill="none" stroke={ink.orange} strokeWidth={5} strokeLinecap="round" />
       <SvgText x={23} y={27.5} textAnchor="middle" fontFamily={fonts.bold} fontWeight="700" fontSize={13} fill={colors.onSurface}>{`${minutes}′`}</SvgText>
     </Svg>
   );
@@ -148,9 +147,9 @@ function LineRing({ line, frac }: { line: Line; frac: number }) {
   return (
     <Svg width={46} height={46} viewBox="0 0 46 46">
       <Circle cx={23} cy={23} r={18} fill="none" stroke="#D3EEF3" strokeWidth={4.5} />
-      <Path d={arcPath(frac)} fill="none" stroke="#30B0C7" strokeWidth={4.5} strokeLinecap="round" />
-      {sq ? <Rect x={12} y={12} width={22} height={22} rx={5} fill={line.color ?? "#1C1C1E"} /> : <Circle cx={23} cy={23} r={11.5} fill={line.color ?? "#1C1C1E"} />}
-      <SvgText x={23} y={27.3} textAnchor="middle" fontFamily={fonts.bold} fontWeight="700" fontSize={line.code.length > 2 ? 9.5 : 12.5} fill={line.text_color ?? "#FFFFFF"}>{line.code}</SvgText>
+      <Path d={arcPath(frac)} fill="none" stroke={ink.teal} strokeWidth={4.5} strokeLinecap="round" />
+      {sq ? <Rect x={12} y={12} width={22} height={22} rx={5} fill={line.color ?? ink.night} /> : <Circle cx={23} cy={23} r={11.5} fill={line.color ?? ink.night} />}
+      <SvgText x={23} y={27.3} textAnchor="middle" fontFamily={fonts.bold} fontWeight="700" fontSize={line.code.length > 2 ? 9.5 : 12.5} fill={line.text_color ?? ink.white}>{line.code}</SvgText>
     </Svg>
   );
 }
@@ -161,7 +160,7 @@ function Timeline({ mins, width }: { mins: number[]; width: number }) {
     <Svg width={width} height={12}>
       <Path d={`M2 6H${width - 2}`} stroke="#CFE9EE" strokeWidth={3} strokeLinecap="round" />
       {mins.slice(0, 3).map((m, i) => (
-        <Circle key={i} cx={4 + ((width - 8) * Math.min(m, max)) / max} cy={6} r={i === 0 ? 4 : 3} fill={i === 0 ? "#30B0C7" : "#FFFFFF"} stroke="#30B0C7" strokeWidth={2} />
+        <Circle key={i} cx={4 + ((width - 8) * Math.min(m, max)) / max} cy={6} r={i === 0 ? 4 : 3} fill={i === 0 ? ink.teal : ink.white} stroke={ink.teal} strokeWidth={2} />
       ))}
     </Svg>
   );
@@ -180,19 +179,19 @@ function LinesMark({ lines, bad, bg }: { lines: Line[]; bad: string | null; bg: 
         const sq = l.mode !== "metro";
         return (
           <React.Fragment key={i}>
-            {sq ? <Rect x={p.x} y={p.y} width={18} height={18} rx={4} fill={l.color ?? "#1C1C1E"} stroke={bg} strokeWidth={2} /> : <Circle cx={p.x + 9} cy={p.y + 9} r={9} fill={l.color ?? "#1C1C1E"} stroke={bg} strokeWidth={2} />}
-            <SvgText x={p.x + 9} y={p.y + 13} textAnchor="middle" fontFamily={fonts.bold} fontWeight="700" fontSize={l.code.length > 2 ? 7.5 : 10.5} fill={l.text_color ?? "#FFFFFF"}>{l.code}</SvgText>
+            {sq ? <Rect x={p.x} y={p.y} width={18} height={18} rx={4} fill={l.color ?? ink.night} stroke={bg} strokeWidth={2} /> : <Circle cx={p.x + 9} cy={p.y + 9} r={9} fill={l.color ?? ink.night} stroke={bg} strokeWidth={2} />}
+            <SvgText x={p.x + 9} y={p.y + 13} textAnchor="middle" fontFamily={fonts.bold} fontWeight="700" fontSize={l.code.length > 2 ? 7.5 : 10.5} fill={l.text_color ?? ink.white}>{l.code}</SvgText>
           </React.Fragment>
         );
       })}
-      <Circle cx={35} cy={34} r={8} fill={bad ?? "#34C759"} stroke={bg} strokeWidth={2.5} />
+      <Circle cx={35} cy={34} r={8} fill={bad ?? ink.green} stroke={bg} strokeWidth={2.5} />
       {bad ? (
         <>
-          <Path d="M35 30v4.5" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" />
-          <Circle cx={35} cy={37.6} r={1.3} fill="#FFFFFF" />
+          <Path d="M35 30v4.5" stroke={ink.white} strokeWidth={2.4} strokeLinecap="round" />
+          <Circle cx={35} cy={37.6} r={1.3} fill={ink.white} />
         </>
       ) : (
-        <Path d="M31.5 34.2l2.4 2.4 4.4-4.6" stroke="#FFFFFF" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+        <Path d="M31.5 34.2l2.4 2.4 4.4-4.6" stroke={ink.white} strokeWidth={2.2} fill="none" strokeLinecap="round" />
       )}
     </Svg>
   );
@@ -201,8 +200,8 @@ function HouseArt({ size = 44 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 44 44">
       <Circle cx={22} cy={22} r={20} fill="#E5F0FF" />
-      <Path d="M11 21 22 12l11 9v12H26v-7h-8v7h-7z" fill="#0A84FF" />
-      <Rect x={28} y={13} width={3} height={5} fill="#0A84FF" />
+      <Path d="M11 21 22 12l11 9v12H26v-7h-8v7h-7z" fill={ink.blue} />
+      <Rect x={28} y={13} width={3} height={5} fill={ink.blue} />
     </Svg>
   );
 }
@@ -210,9 +209,9 @@ function MoonArt({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 44 44">
       <Circle cx={22} cy={22} r={20} fill="#EEEBFF" />
-      <Path d="M28 27a10 10 0 1 1-9.5-13.5 7.5 7.5 0 0 0 9.5 13.5z" fill="#5856D6" />
-      <Circle cx={31} cy={12} r={1.4} fill="#5856D6" />
-      <Circle cx={35} cy={19} r={1} fill="#5856D6" />
+      <Path d="M28 27a10 10 0 1 1-9.5-13.5 7.5 7.5 0 0 0 9.5 13.5z" fill={ink.indigo} />
+      <Circle cx={31} cy={12} r={1.4} fill={ink.indigo} />
+      <Circle cx={35} cy={19} r={1} fill={ink.indigo} />
     </Svg>
   );
 }
@@ -220,8 +219,8 @@ function StepsArt({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 44 44">
       <Circle cx={22} cy={22} r={20} fill="#F5E9FB" />
-      <Ellipse cx={17} cy={26} rx={4} ry={6} fill="#AF52DE" />
-      <Ellipse cx={27} cy={16} rx={4} ry={6} fill="#AF52DE" opacity={0.55} />
+      <Ellipse cx={17} cy={26} rx={4} ry={6} fill={ink.purple} />
+      <Ellipse cx={27} cy={16} rx={4} ry={6} fill={ink.purple} opacity={0.55} />
     </Svg>
   );
 }
@@ -231,7 +230,7 @@ function BikesArt({ bikes, docks }: { bikes: number; docks: number }) {
   return (
     <Svg width={62} height={28}>
       {Array.from({ length: n }, (_, i) => (
-        <Rect key={i} x={i * 7} y={6} width={5} height={16} rx={2.5} fill={i < on ? "#34C759" : "#D9F2DF"} />
+        <Rect key={i} x={i * 7} y={6} width={5} height={16} rx={2.5} fill={i < on ? ink.green : "#D9F2DF"} />
       ))}
     </Svg>
   );
@@ -241,9 +240,9 @@ function MapArt() {
     <Svg width={38} height={38} viewBox="0 0 40 40">
       <Path d="M4 10l10-4 12 4 10-4v24l-10 4-12-4-10 4z" fill="#CDEBC3" />
       <Path d="M14 6v24l12 4V10z" fill="#B5DCF5" />
-      <Path d="M14 6v24M26 10v24" stroke="#FFFFFF" strokeWidth={1.5} />
-      <Path d="M24 5a6 6 0 0 1 6 6c0 4.5-6 10-6 10s-6-5.5-6-10a6 6 0 0 1 6-6z" fill="#FF3B30" />
-      <Circle cx={24} cy={11} r={2.3} fill="#FFFFFF" />
+      <Path d="M14 6v24M26 10v24" stroke={ink.white} strokeWidth={1.5} />
+      <Path d="M24 5a6 6 0 0 1 6 6c0 4.5-6 10-6 10s-6-5.5-6-10a6 6 0 0 1 6-6z" fill={ink.red} />
+      <Circle cx={24} cy={11} r={2.3} fill={ink.white} />
     </Svg>
   );
 }
@@ -256,7 +255,7 @@ function RainBars({ codes, width, height }: { codes: number[]; width: number; he
     <Svg width={width} height={height}>
       {codes.map((c, i) => {
         const v = rainOf(c);
-        return <Rect key={i} x={i * (bw + 2)} y={height - v * height} width={bw} height={v * height} rx={1.5} fill="#0A84FF" opacity={0.35 + 0.65 * v} />;
+        return <Rect key={i} x={i * (bw + 2)} y={height - v * height} width={bw} height={v * height} rx={1.5} fill={ink.blue} opacity={0.35 + 0.65 * v} />;
       })}
     </Svg>
   );
@@ -305,10 +304,10 @@ function TtVoie({ r }: { r: { platform: string; hint?: string } }) {
     <View style={{ width: TT_VOIE, alignItems: "flex-end" }}>
       {r.platform ? (
         <View style={{ minWidth: 26, height: 19, paddingHorizontal: 4, borderRadius: 5, borderWidth: 1.2, borderColor: colors.onSurface, alignItems: "center", justifyContent: "center" }}>
-          <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 14, includeFontPadding: false, color: colors.onSurface }}>{r.platform}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: fs.micro, lineHeight: 14, includeFontPadding: false, color: colors.onSurface }}>{r.platform}</Text>
         </View>
       ) : (
-        <View style={{ width: 9, height: 1.5, marginRight: 8, borderRadius: 1, backgroundColor: colors.muted, opacity: 0.6 }} />
+        <View style={{ width: 9, height: 1.5, marginRight: 8, borderRadius: radii.round, backgroundColor: colors.muted, opacity: 0.6 }} />
       )}
     </View>
   );
@@ -319,13 +318,13 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
   const cell = d.cell ?? 76;
   const H = size >= 4 ? 4 * cell + 30 : size >= 2 ? 2 * cell + 10 : cell;
   const wide = size >= 3;
-  const green = scheme === "dark" ? "#30D158" : "#1F9D47";
-  const orange = scheme === "dark" ? "#FF9F0A" : "#C2410C";
+  const green = scheme === "dark" ? ink.greenNight : ink.greenText;
+  const orange = scheme === "dark" ? ink.orangeNight : ink.orangeText;
   const head = (name?: string) => (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Lab icon="table-2" name={t("Horaires")} color={C.teal} small={size === 0} />
       {name && size > 0 ? (
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginLeft: "auto", flexShrink: 1, paddingLeft: 8, fontFamily: fonts.regular, fontSize: wide ? 12 : 11, color: colors.muted }}>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginLeft: "auto", flexShrink: 1, paddingLeft: 8, fontFamily: fonts.regular, fontSize: wide ? fs.small : fs.micro, color: colors.muted }}>
           {wide ? name : placeShort(name)}
         </Text>
       ) : null}
@@ -363,8 +362,8 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
           <Fill />
           {rows.slice(0, 2).map((r, i) => (
             <View key={`${r.time}-${i}`} style={{ flexDirection: "row", alignItems: "center", marginTop: i ? 4 : 0, opacity: r.cancelled ? 0.5 : 1 }}>
-              <Text allowFontScaling={false} style={{ width: TT_TIME, fontFamily: fonts.bold, fontSize: 13, fontVariant: ["tabular-nums"], color: colors.onSurface }}>{r.time}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 12.5, color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{shortName(r.dest)}</Text>
+              <Text allowFontScaling={false} style={{ width: TT_TIME, fontFamily: fonts.bold, fontSize: fs.small, fontVariant: ["tabular-nums"], color: colors.onSurface }}>{r.time}</Text>
+              <FitText fixed text={shortName(r.dest)} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: fs.small, color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }} />
               <TtVoie r={r} />
             </View>
           ))}
@@ -391,12 +390,12 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
             const state = r.cancelled ? t("Supprimé") : late ? `+${r.delay} min · ${addMinutes(r.time, r.delay)}` : t("À l’heure");
             return (
               <View key={`${r.time}-${i}`} style={[{ flex: 1, maxHeight: 44, flexDirection: "row", alignItems: "center" }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
-                <Text allowFontScaling={false} style={{ width: DX, alignSelf: "flex-start", marginTop: 5, fontFamily: fonts.bold, fontSize: 13.5, fontVariant: ["tabular-nums"], color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{r.time}</Text>
+                <Text allowFontScaling={false} style={{ width: DX, alignSelf: "flex-start", marginTop: 5, fontFamily: fonts.bold, fontSize: fs.small, fontVariant: ["tabular-nums"], color: colors.onSurface, textDecorationLine: r.cancelled ? "line-through" : "none" }}>{r.time}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.onSurface }}>{wide ? r.dest : shortName(r.dest)}</Text>
+                  <FitText fixed text={wide ? r.dest : shortName(r.dest)} short={[shortName(r.dest)]} style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }} />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
-                    {tl ? <Badge line={tl} size={12} /> : r.type ? <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 10, color: colors.muted }}>{r.type}</Text> : null}
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 10.5, color: r.cancelled ? colors.error : late ? orange : green }}>{state}</Text>
+                    {tl ? <Badge line={tl} size={12} /> : r.type ? <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: fs.micro, color: colors.muted }}>{r.type}</Text> : null}
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.micro, color: r.cancelled ? colors.error : late ? orange : green }}>{state}</Text>
                   </View>
                 </View>
                 <TtVoie r={r} />
@@ -430,9 +429,9 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
           <View key={`${r.line.id}-${r.destination}-${i}`} style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, size > 1 && { flex: 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
             <Badge line={r.line} size={16} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: colors.onSurface }}>{r.destination}</Text>
+              <FitText fixed min={0.75} text={r.destination} short={[shortName(r.destination)]} style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }} />
               {size > 1 ? (
-                <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 10.5, color: colors.muted }}>
+                <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: colors.muted }}>
                   <Text style={{ fontFamily: fonts.bold, color: green }}>{`${r.minutes[0]} min`}</Text>
                   {r.minutes.length > 1 ? `  ${t("puis")} ${r.minutes.slice(1, 3).join(" · ")}` : ""}
                 </Text>
@@ -445,7 +444,7 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
     </Col>
   );
 }
-const ttCol = { fontFamily: fonts.medium, fontSize: 9.5, letterSpacing: 0.3 } as const;
+const ttCol = { fontFamily: fonts.medium, fontSize: fs.micro, letterSpacing: 0.3 } as const;
 
 export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: number; d: TileData; title: string }) {
   const { colors } = useTheme();
@@ -496,8 +495,8 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
             return (
               <Row key={l.code} first={i === 0}>
                 <Badge line={l} size={16} />
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c }} />
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 12, color: c }}>{a ? (a.tiny ?? a.title) : t("Normal")}</Text>
+                <View style={{ width: 7, height: 7, borderRadius: radii.round, backgroundColor: c }} />
+                <FitText text={a ? (a.tiny ?? a.title) : "Normal"} style={{ flex: 1, minWidth: 0, fontFamily: fonts.semibold, fontSize: fs.small, color: c }} />
               </Row>
             );
           })}
@@ -553,7 +552,7 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
         return (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 5 }}>
             <MapArt />
-            <Text allowFontScaling={false} style={{ fontFamily: fonts.semibold, fontSize: 12, color: C.greenMap }}>{t("Carte")}</Text>
+            <Text allowFontScaling={false} style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: C.greenMap }}>{t("Carte")}</Text>
           </View>
         );
       return (
@@ -566,7 +565,7 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           </View>
           {d.mapLabel && size >= 2 ? (
             <View style={st.place}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#000000" }}>{d.mapLabel}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: ink.black }}>{d.mapLabel}</Text>
             </View>
           ) : null}
         </View>
@@ -619,11 +618,11 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
               <Lucide name="footprints" size={11} color={colors.muted} />
               {h.lines.slice(0, 3).map((l, i) => (
                 <React.Fragment key={i}>
-                  <Text style={{ fontSize: 11, color: colors.muted }}>›</Text>
+                  <Text style={{ fontSize: fs.micro, color: colors.muted }}>›</Text>
                   <Badge line={l} size={15} />
                 </React.Fragment>
               ))}
-              <Text style={{ fontSize: 11, color: colors.muted }}>›</Text>
+              <Text style={{ fontSize: fs.micro, color: colors.muted }}>›</Text>
               <Lucide name="footprints" size={11} color={colors.muted} />
             </View>
           ) : null}
@@ -666,16 +665,16 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           <Lab icon={weatherIcon(w.weather_code)} name={t("Météo")} color={C.blue} />
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 6 }}>
             <Big text={temp} size={30} />
-            {w.day ? <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>{`${Math.round(w.day.min)}° / ${Math.round(w.day.max)}°`}</Text> : null}
+            {w.day ? <Text style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: colors.muted }}>{`${Math.round(w.day.min)}° / ${Math.round(w.day.max)}°`}</Text> : null}
           </View>
           <Foot text={t(rain)} color={C.blue} bold />
           <Fill />
           <View style={{ flexDirection: "row" }}>
             {(w.hourly ?? []).slice(0, 4).map((x, i) => (
               <View key={i} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 10, color: colors.muted }}>{i === 0 ? t("Maint.") : (x.label ?? "")}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: colors.muted }}>{i === 0 ? t("Maint.") : (x.label ?? "")}</Text>
                 <Lucide name={weatherIcon(x.weather_code) as any} size={17} color={C.blue} />
-                <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: colors.onSurface }}>{`${Math.round(x.temperature)}°`}</Text>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }}>{`${Math.round(x.temperature)}°`}</Text>
               </View>
             ))}
           </View>
@@ -718,12 +717,12 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           {list.slice(0, 3).map((x, i) => (
             <View key={x.name + i} style={[{ paddingVertical: 4 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
               <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 12, color: colors.onSurface }}>{x.name}</Text>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: C.greenMap }}>{x.bikes}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>{` · ${x.docks} pl.`}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }}>{x.name}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: fs.small, color: C.greenMap }}>{x.bikes}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: colors.muted }}>{` · ${x.docks} pl.`}</Text>
               </View>
-              <View style={{ height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: "#D9F2DF", marginTop: 3 }}>
-                <View style={{ width: `${Math.round((100 * x.bikes) / Math.max(1, x.bikes + x.docks))}%` as any, height: 6, backgroundColor: "#34C759" }} />
+              <View style={{ height: 6, borderRadius: radii.round, overflow: "hidden", backgroundColor: "#D9F2DF", marginTop: 3 }}>
+                <View style={{ width: `${Math.round((100 * x.bikes) / Math.max(1, x.bikes + x.docks))}%` as any, height: 6, backgroundColor: ink.green }} />
               </View>
             </View>
           ))}
@@ -811,9 +810,9 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           <Fill />
           {ws.slice(0, 3).map((e, i) => (
             <Row key={e.station} first={i === 0}>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 12, color: colors.onSurface }}>{e.station}</Text>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.onSurface }}>{`${e.walk_total} min`}</Text>
-              {d.walkStation && d.walkStation === e.station ? <Text style={{ fontFamily: fonts.regular, fontSize: 10, color: C.purple }}>{t("mesuré")}</Text> : null}
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }}>{e.station}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: fs.text, color: colors.onSurface }}>{`${e.walk_total} min`}</Text>
+              {d.walkStation && d.walkStation === e.station ? <Text style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: C.purple }}>{t("mesuré")}</Text> : null}
             </Row>
           ))}
         </Col>
@@ -855,7 +854,7 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           <Foot text={tr ? `${t("Arrivée")} ${tr.arr}` : t("Un lien en direct pour un proche")} />
           {badges ? <View style={{ marginTop: 6 }}>{badges}</View> : null}
           <View style={st.btn}>
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF" }}>{tr ? t("Envoyer le lien") : t("Choisir un trajet")}</Text>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white }}>{tr ? t("Envoyer le lien") : t("Choisir un trajet")}</Text>
           </View>
         </Col>
       );
@@ -896,8 +895,8 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           <Lab icon="layout-dashboard" name={t("Widgets")} color={C.indigo} />
           <View style={{ marginTop: 10 }}>{mini}</View>
           <View style={[st.mini, { width: 98, marginTop: 6, flexDirection: "row", gap: 4, paddingHorizontal: 7, justifyContent: "flex-start" }]}>
-            <Lucide name="triangle-alert" size={12} color="#34C759" />
-            <Text style={[st.miniT, { fontSize: 11 }]}>{t("Tout roule")}</Text>
+            <Lucide name="triangle-alert" size={12} color={ink.green} />
+            <Text style={[st.miniT, { fontSize: fs.micro }]}>{t("Tout roule")}</Text>
           </View>
           <Fill />
           <Foot text={t(`${n} widgets · touchez pour en créer`)} color={C.indigo} bold />
@@ -909,12 +908,12 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
 }
 
 /** le fond gris clair d'une case, dans le cadre blanc */
-export const tileBg = (colors: { surfaceSecondary: string }, dark: boolean) => (dark ? "rgba(255,255,255,0.08)" : "#F2F2F7");
+export const tileBg = (colors: { surfaceSecondary: string }, dark: boolean) => (dark ? "rgba(255,255,255,0.08)" : ink.paleGray);
 
 const st = StyleSheet.create({
-  glass: { position: "absolute", left: 8, top: 8, backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 9, paddingVertical: 3, paddingLeft: 6, paddingRight: 8 },
-  place: { position: "absolute", left: 8, bottom: 8, backgroundColor: "#FFFFFF", borderRadius: 9, paddingVertical: 3, paddingHorizontal: 8 },
-  btn: { marginTop: 8, backgroundColor: "#5856D6", borderRadius: 12, paddingVertical: 8, alignItems: "center" },
-  mini: { height: 30, borderRadius: 8, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  miniT: { fontFamily: fonts.bold, fontSize: 12, color: "#1C1C1E" },
+  glass: { position: "absolute", left: 8, top: 8, backgroundColor: "rgba(255,255,255,0.92)", borderRadius: radii.chip, paddingVertical: 3, paddingLeft: 6, paddingRight: 8 },
+  place: { position: "absolute", left: 8, bottom: 8, backgroundColor: ink.white, borderRadius: radii.chip, paddingVertical: 3, paddingHorizontal: 8 },
+  btn: { marginTop: 8, backgroundColor: ink.indigo, borderRadius: radii.chip, paddingVertical: 8, alignItems: "center" },
+  mini: { height: 30, borderRadius: 8, backgroundColor: ink.white, alignItems: "center", justifyContent: "center", shadowColor: ink.black, shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  miniT: { fontFamily: fonts.bold, fontSize: fs.small, color: ink.night },
 });

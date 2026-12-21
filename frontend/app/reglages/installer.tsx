@@ -15,7 +15,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 type Way = "web" | "arduino";
@@ -46,8 +46,8 @@ function Step({ n, title, sub, done, children, important }: { n: number; title: 
   const s = useStyles();
   return (
     <View style={s.step} testID={`install-step-${n}`}>
-      <View style={[s.num, { backgroundColor: done ? "#34C759" : "#0A84FF" }]}>
-        {done ? <Lucide name="check" size={15} color="#FFFFFF" /> : <Text style={s.numText}>{n}</Text>}
+      <View style={[s.num, { backgroundColor: done ? ink.green : ink.blue }]}>
+        {done ? <Lucide name="check" size={15} color={ink.white} /> : <Text style={s.numText}>{n}</Text>}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
@@ -72,7 +72,7 @@ function Need({ icon, tint, title, sub, right }: { icon?: string; tint?: string;
     <View style={s.need}>
       {icon ? (
         <View style={[s.icon, { backgroundColor: tint }]}>
-          <Lucide name={icon as any} size={17} color="#FFFFFF" />
+          <Lucide name={icon as any} size={17} color={ink.white} />
         </View>
       ) : (
         <View style={s.walnut}>
@@ -110,7 +110,7 @@ function PartitionSheet({ visible, onClose }: { visible: boolean; onClose: () =>
         <View style={s.menuBox}>
           {line("Carte : « ESP32 Dev Module »")}
           {line("Port : « /dev/cu.usbserial »")}
-          <Text style={[s.menuLine, { backgroundColor: "#0A84FF", color: "#FFFFFF" }]}>Partition Scheme ›</Text>
+          <Text style={[s.menuLine, { backgroundColor: ink.blue, color: ink.white }]}>Partition Scheme ›</Text>
         </View>
         <View style={[s.menuBox, { marginLeft: 56, marginTop: 6 }]}>
           {line("Default 4MB with spiffs", false, true)}
@@ -159,7 +159,7 @@ export default function InstallerPage() {
           <>
             <View style={s.statusTop}>
               <View style={[s.okBadge]}>
-                <Lucide name="check" size={16} color="#FFFFFF" />
+                <Lucide name="check" size={16} color={ink.white} />
               </View>
               <Text style={s.statusTitle}>{t("L’objet est relié")}</Text>
             </View>
@@ -198,7 +198,7 @@ export default function InstallerPage() {
             <Need
               title="L’objet"
               sub={linked ? "Relié" : "Pas encore relié"}
-              right={<View style={[s.dot, { backgroundColor: linked ? "#34C759" : "#FF9500" }]} />}
+              right={<View style={[s.dot, { backgroundColor: linked ? ink.green : ink.orange }]} />}
             />
           </Group>
           <Group title="Étapes">
@@ -244,36 +244,36 @@ export default function InstallerPage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  status: { marginTop: 16, borderRadius: 22, padding: 16, gap: 12 },
+  status: { marginTop: 16, borderRadius: radii.card, padding: 16, gap: 12 },
   statusTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  okBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#34C759", alignItems: "center", justifyContent: "center" },
-  statusTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  statusSub: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted },
+  okBadge: { width: 26, height: 26, borderRadius: radii.round, backgroundColor: ink.green, alignItems: "center", justifyContent: "center" },
+  statusTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  statusSub: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted },
   step: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  numText: { fontFamily: fonts.bold, fontSize: 14, color: "#FFFFFF" },
-  stepTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, color: c.onSurface },
-  stepSub: { marginTop: 2, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
+  num: { width: 26, height: 26, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  numText: { fontFamily: fonts.bold, fontSize: fs.text, color: ink.white },
+  stepTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: fs.body, lineHeight: 21, color: c.onSurface },
+  stepSub: { marginTop: 2, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  pill: { height: 32, paddingHorizontal: 14, borderRadius: 100, backgroundColor: "rgba(10,132,255,0.14)", alignItems: "center", justifyContent: "center" },
-  pillText: { fontFamily: fonts.semibold, fontSize: 14, color: "#0A84FF" },
-  warn: { borderRadius: 100, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: "rgba(255,149,0,0.16)" },
-  warnText: { fontFamily: fonts.bold, fontSize: 12, color: "#C46A00" },
-  lib: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 100, backgroundColor: c.surfaceTertiary, paddingLeft: 12, paddingRight: 3, height: 38 },
-  libName: { fontFamily: "monospace", fontSize: 13.5, color: c.onSurface },
+  pill: { height: 32, paddingHorizontal: 14, borderRadius: radii.round, backgroundColor: "rgba(10,132,255,0.14)", alignItems: "center", justifyContent: "center" },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.blue },
+  warn: { borderRadius: radii.round, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: "rgba(255,149,0,0.16)" },
+  warnText: { fontFamily: fonts.bold, fontSize: fs.small, color: ink.orangeText },
+  lib: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: radii.round, backgroundColor: c.surfaceTertiary, paddingLeft: 12, paddingRight: 3, height: 38 },
+  libName: { fontFamily: "monospace", fontSize: fs.small, color: c.onSurface },
   need: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 56 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   walnut: { width: 44, height: 30, borderRadius: 7, backgroundColor: "#5A3E2B", padding: 3 },
-  walnutScreen: { flex: 1, borderRadius: 4, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  walnutText: { fontFamily: fonts.bold, fontSize: 9.5, color: "#000000" },
-  needTitle: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  needSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  dot: { width: 9, height: 9, borderRadius: 5 },
-  menu: { backgroundColor: "#2B2D31", borderRadius: 14, padding: 12 },
-  menuHead: { fontFamily: fonts.regular, fontSize: 13, color: "#9AA0A6" },
-  menuHeadOn: { color: "#FFFFFF", backgroundColor: "#0A84FF", borderRadius: 5, paddingHorizontal: 6, overflow: "hidden" },
+  walnutScreen: { flex: 1, borderRadius: 4, backgroundColor: ink.white, alignItems: "center", justifyContent: "center" },
+  walnutText: { fontFamily: fonts.bold, fontSize: fs.micro, color: ink.black },
+  needTitle: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  needSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  dot: { width: 9, height: 9, borderRadius: radii.round },
+  menu: { backgroundColor: "#2B2D31", borderRadius: radii.tile, padding: 12 },
+  menuHead: { fontFamily: fonts.regular, fontSize: fs.small, color: "#9AA0A6" },
+  menuHeadOn: { color: ink.white, backgroundColor: ink.blue, borderRadius: 5, paddingHorizontal: 6, overflow: "hidden" },
   menuBox: { backgroundColor: "#3A3C41", borderRadius: 8, paddingVertical: 4, overflow: "hidden" },
-  menuLine: { fontFamily: fonts.regular, fontSize: 13, color: "#E6E6E6", paddingHorizontal: 12, paddingVertical: 5 },
-  menuOn: { backgroundColor: "#34C759", color: "#FFFFFF", fontFamily: fonts.bold },
-  sheetText: { marginTop: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
+  menuLine: { fontFamily: fonts.regular, fontSize: fs.small, color: "#E6E6E6", paddingHorizontal: 12, paddingVertical: 5 },
+  menuOn: { backgroundColor: ink.green, color: ink.white, fontFamily: fonts.bold },
+  sheetText: { marginTop: 14, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
 }));

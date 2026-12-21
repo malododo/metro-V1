@@ -2,13 +2,13 @@
 // serveur lui rend un jeton, gardé sur le téléphone et envoyé avec chaque demande de mise à jour (en-tête
 // Expo-Extra-Params) : le serveur lui sert alors aussi les mises à jour publiées « en bêta ». En quittant la bêta, le
 // jeton est oublié et le serveur ramène le téléphone à la version de tout le monde.
-import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { useSyncExternalStore } from "react";
 
 import { BACKEND, ensureDeviceId, getToken } from "@/src/api";
 import { updatesAvailable } from "@/src/appUpdates";
 import { storage } from "@/src/utils/storage";
+import { VERSION } from "@/src/version";
 
 export type BetaTester = { name: string; device: string; version: string; seen: string | null };
 export type BetaState = {
@@ -93,7 +93,7 @@ const post = async (path: string, body: object) => {
 
 export async function fetchBeta(): Promise<BetaState> {
   const device = await ensureDeviceId();
-  const q = new URLSearchParams({ device, version: Constants.expoConfig?.version ?? "", runtime: Updates.runtimeVersion ?? "" });
+  const q = new URLSearchParams({ device, version: VERSION, runtime: Updates.runtimeVersion ?? "" });
   let r = await fetch(`${BACKEND}/api/beta/state?${q}`, { headers: await headers() });
   if (!r.ok) throw new Error("Pas de connexion au serveur.");
   let j = (await r.json()) as BetaState;

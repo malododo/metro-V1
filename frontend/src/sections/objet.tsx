@@ -7,7 +7,7 @@ import { Text } from "@/src/components/TText";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 function ago(iso: string | null | undefined) {
@@ -94,17 +94,17 @@ export default function DeviceSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { marginTop: 16, borderRadius: 22, padding: 16, gap: 16 },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 16, gap: 16 },
   top: { flexDirection: "row", alignItems: "center", gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  status: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  ago: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  dot: { width: 10, height: 10, borderRadius: radii.round },
+  status: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  ago: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   stats: { flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", gap: 3 },
-  statValue: { fontFamily: fonts.bold, fontSize: 24, color: c.onSurface },
-  statLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  statValue: { fontFamily: fonts.bold, fontSize: fs.title, color: c.onSurface },
+  statLabel: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   sep: { width: StyleSheet.hairlineWidth },
-  help: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: c.onSurface },
-  cancel: { height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
-  cancelText: { fontFamily: fonts.semibold, fontSize: 17 },
+  help: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 23, color: c.onSurface },
+  cancel: { height: 46, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  cancelText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

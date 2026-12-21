@@ -1,5 +1,5 @@
 // Réglages › Envoyer à l'écran (V10) : un message, un dessin ou une photo, au choix en haut. Autrefois trois pages
-// (Message, Dessin, Photo) ; /reglages/message, /dessin et /photo mènent ici sur le bon onglet.
+// (Message, Dessin, Photo) ; « ?tab=message », « dessin » ou « photo » ouvre le bon onglet.
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";

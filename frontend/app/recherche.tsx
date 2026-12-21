@@ -17,7 +17,7 @@ import { LineBadge } from "@/src/components/ui";
 import { draft, startLineDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { lucideOf, PLACE_TINT } from "@/src/places";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 
 // Stations fantômes du métro parisien : fermées, on ne peut pas y monter… (une petite surprise)
 const GHOSTS: Record<string, string> = {
@@ -123,8 +123,8 @@ export default function Search() {
             const tint = p.color || PLACE_TINT[p.icon] || colors.brandPrimary;
             return (
               <Pressable key={p.id} onPress={() => setPlaceId(on ? null : p.id)} style={[s.chip, { backgroundColor: on ? tint : g.card }]}>
-                <Lucide name={lucideOf(p.icon) as any} size={14} color={on ? "#FFFFFF" : tint} />
-                <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{p.name}</Text>
+                <Lucide name={lucideOf(p.icon) as any} size={14} color={on ? ink.white : tint} />
+                <Text style={[s.chipText, { color: on ? ink.white : colors.onSurface }]}>{p.name}</Text>
               </Pressable>
             );
           })}
@@ -264,33 +264,33 @@ const useStyles = makeStyles((c) => ({
   page: { flex: 1 },
   bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   back: { width: 34, height: 40, alignItems: "center", justifyContent: "center" },
-  field: { flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 0 },
+  field: { flex: 1, height: 42, borderRadius: radii.chip, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, paddingVertical: 0 },
   chips: { paddingHorizontal: 16, gap: 8, alignItems: "center", paddingBottom: 8 },
-  chipsLabel: { fontFamily: fonts.medium, fontSize: 13, color: c.muted, marginRight: 2, flexShrink: 0 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16 },
-  chipText: { fontFamily: fonts.medium, fontSize: 14 },
+  chipsLabel: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted, marginRight: 2, flexShrink: 0 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 32, borderRadius: radii.round },
+  chipText: { fontFamily: fonts.medium, fontSize: fs.text },
   content: { paddingHorizontal: 16 },
   hint: { alignItems: "center", gap: 12, paddingTop: 50, paddingHorizontal: 30 },
-  hintText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
-  retryBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, justifyContent: "center" },
-  retryText: { fontFamily: fonts.semibold, fontSize: 15 },
-  head: { marginTop: 20, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  hintText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center" },
+  retryBtn: { height: 40, paddingHorizontal: 20, borderRadius: radii.round, justifyContent: "center" },
+  retryText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  head: { marginTop: 20, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: radii.card, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 58 },
-  rowTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  pin: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  rowTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  pin: { width: 36, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 4, alignItems: "center" },
-  dist: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
+  dist: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
   sep: { height: 0.5, marginLeft: 62, backgroundColor: c.border },
-  none: { marginTop: 24, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },
-  ghost: { marginTop: 16, borderRadius: 16, padding: 16, flexDirection: "row", gap: 12, alignItems: "center" },
-  ghostEmoji: { fontSize: 34 },
-  ghostTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  ghostText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
-  modeHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  none: { marginTop: 24, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted, textAlign: "center" },
+  ghost: { marginTop: 16, borderRadius: radii.card, padding: 16, flexDirection: "row", gap: 12, alignItems: "center" },
+  ghostEmoji: { fontSize: fs.hero },
+  ghostTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  ghostText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted },
+  modeHead: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   lineGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  lineCell: { minWidth: 54, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  lineCell: { minWidth: 54, height: 46, borderRadius: radii.chip, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   stRow: { paddingVertical: 13, paddingHorizontal: 6, borderBottomWidth: 0.5, borderBottomColor: c.border },
 }));

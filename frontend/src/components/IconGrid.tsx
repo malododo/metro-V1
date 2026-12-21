@@ -6,7 +6,7 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useGrouped } from "@/src/components/IosList";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 export type IconOption<T extends string> = { value: T; label: string; icon: string; tint: string };
 
@@ -25,7 +25,7 @@ export function IconTile({ icon, label, tint, on, onPress, testID, width = 76 }:
   return (
     <Pressable testID={testID} onPress={onPress} style={({ pressed }: { pressed: boolean }) => [s.tile, { width, opacity: pressed ? 0.6 : 1 }]}>
       <View style={[s.tileIcon, { backgroundColor: on ? tint : g.card, borderColor: on ? tint : g.card }]}>
-        <Lucide name={icon as any} size={24} color={on ? "#FFFFFF" : tint} />
+        <Lucide name={icon as any} size={24} color={on ? ink.white : tint} />
       </View>
       <Text style={[s.tileLabel, on && { color: colors.onSurface, fontFamily: fonts.semibold }]} numberOfLines={2}>
         {label}
@@ -73,11 +73,11 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
 
 const useStyles = makeStyles((c) => ({
   tile: { alignItems: "center", gap: 7 },
-  tileIcon: { width: 60, height: 60, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  tileLabel: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: c.muted, textAlign: "center" },
+  tileIcon: { width: 60, height: 60, borderRadius: radii.tile, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tileLabel: { fontFamily: fonts.medium, fontSize: fs.small, lineHeight: 16, color: c.muted, textAlign: "center" },
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 18 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
-  title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
+  sheet: { borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 12, gap: 18 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", rowGap: 18, columnGap: 8 },
 }));

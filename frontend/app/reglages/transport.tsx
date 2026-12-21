@@ -17,7 +17,7 @@ import { TransportLines } from "@/src/components/TransportLines";
 import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs, radii, ink } from "@/src/theme";
 import { Beside, useTransportStyle } from "@/src/transportStyle";
 import { useMetro } from "@/src/useMetro";
 
@@ -63,7 +63,7 @@ function GareCard({ onChange }: { onChange: () => void }) {
   return (
     <PressableScale testID="transport-gare" onPress={onChange} scaleTo={0.98} style={[s.gareCard, { backgroundColor: g.card }]}>
       <View style={[s.gareIcon, { backgroundColor: TINT.indigo }]}>
-        <Lucide name="train-front" size={20} color="#FFFFFF" />
+        <Lucide name="train-front" size={20} color={ink.white} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.gareName} numberOfLines={1}>
@@ -197,11 +197,11 @@ export default function TransportSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 0, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18 },
-  gareIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  gareName: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
-  gareKinds: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  gareChange: { fontFamily: fonts.regular, fontSize: 16, color: c.brandPrimary },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 0, paddingVertical: 12, paddingHorizontal: 14, borderRadius: radii.card },
+  gareIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  gareName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  gareKinds: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  gareChange: { fontFamily: fonts.regular, fontSize: fs.body, color: c.brandPrimary },
 }));

@@ -52,7 +52,7 @@ import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { Segmented } from "@/src/components/ui";
 import { daysLabel, hoursLabel } from "@/src/describe";
 import { locale, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const defaults = (t: WidgetType): Record<string, any> =>
   t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : t === "chores" || t === "todo" ? { items: [] } : {};
@@ -508,9 +508,9 @@ export default function ScreenEditor() {
           />
         );
       case "messages":
-        return <Row icon="message-circle" tint={TINT.green} testID="widget-messages-row" label="Messages sur l’écran" sub="Android ne laisse plus lire les messages du téléphone" onPress={() => (setSheet(null), router.push("/reglages/messages"))} />;
+        return <Row icon="message-circle" tint={TINT.green} testID="widget-messages-row" label="Messages sur l’écran" sub="Android ne laisse plus lire les messages du téléphone" onPress={() => (setSheet(null), router.push("/reglages/notifs"))} />;
       case "mail":
-        return <Row icon="mail" tint={TINT.blue} testID="widget-mail-row" label="Mails sur l’écran" sub={device?.mail_on ? "Reliés : l’expéditeur et l’objet des mails non lus" : "À relier dans Réglages › Du téléphone"} onPress={() => (setSheet(null), router.push("/reglages/mails"))} />;
+        return <Row icon="mail" tint={TINT.blue} testID="widget-mail-row" label="Mails sur l’écran" sub={device?.mail_on ? "Reliés : l’expéditeur et l’objet des mails non lus" : "À relier dans Réglages › Du téléphone"} onPress={() => (setSheet(null), router.push("/reglages/notifs"))} />;
       case "chores": {
         // Tâches de la maison : un nom et ses jours ; aujourd'hui en haut de la case, les prochaines dessous
         const items: { t: string; days: number[] }[] = w.settings.items ?? [];
@@ -531,7 +531,7 @@ export default function ScreenEditor() {
                         onPress={() => saveC(items.map((x, j) => (j === i ? { ...x, days: on ? x.days.filter((y) => y !== k) : [...(x.days ?? []), k].sort() } : x)))}
                         style={[s.choreDay, { backgroundColor: on ? TINT.green : colors.surfaceTertiary }]}
                       >
-                        <Text style={[s.choreDayText, { color: on ? "#FFFFFF" : colors.muted }]}>{d}</Text>
+                        <Text style={[s.choreDayText, { color: on ? ink.white : colors.muted }]}>{d}</Text>
                       </Pressable>
                     );
                   })}
@@ -823,7 +823,7 @@ export default function ScreenEditor() {
           isHome && selW ? (
             <View style={s.halfHead}>
               <View style={[s.halfIcon, { backgroundColor: WIDGET_META[selW.type].tint }]}>
-                <Lucide name={WIDGET_META[selW.type].icon} size={19} color="#FFFFFF" />
+                <Lucide name={WIDGET_META[selW.type].icon} size={19} color={ink.white} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.halfTitle} numberOfLines={1}>{t(WIDGET_META[selW.type].label)}</Text>
@@ -1024,7 +1024,7 @@ export default function ScreenEditor() {
                           if (!next.length) return;
                           setSetting(selW.id, { days: next.length === 7 ? null : next });
                         }}
-                        style={[s.choreDay, { width: 34, height: 34, borderRadius: 17, backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]}
+                        style={[s.choreDay, { width: 34, height: 34, borderRadius: radii.round, backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]}
                       >
                         <Text style={[s.choreDayText, { color: on ? colors.onBrandPrimary : colors.muted }]}>{d}</Text>
                       </Pressable>
@@ -1146,59 +1146,59 @@ export default function ScreenEditor() {
 
 const useStyles = makeStyles((c) => ({
   models: { marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  model: { borderRadius: 18, padding: 10, gap: 8, width: "48%" },
+  model: { borderRadius: radii.tile, padding: 10, gap: 8, width: "48%" },
   modelLabelRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 2 },
-  modelLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  modelLabel: { flex: 1, fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 4 },
-  dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  msg: { fontFamily: fonts.medium, fontSize: 14, color: c.error, textAlign: "center" },
-  typeRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, padding: 12, paddingRight: 16 },
-  typeIcon: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  typeName: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  typeDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  typeChange: { fontFamily: fonts.medium, fontSize: 15 },
+  dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
+  groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  msg: { fontFamily: fonts.medium, fontSize: fs.text, color: c.error, textAlign: "center" },
+  typeRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radii.card, padding: 12, paddingRight: 16 },
+  typeIcon: { width: 46, height: 46, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  typeName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  typeDesc: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
+  typeChange: { fontFamily: fonts.medium, fontSize: fs.text },
   styles: { flexDirection: "row", gap: 10 },
-  styleCard: { flex: 1, alignItems: "center", gap: 8, borderRadius: 16, borderWidth: 2, paddingTop: 8, paddingBottom: 9, paddingHorizontal: 4, backgroundColor: c.surface },
-  styleName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  styleCard: { flex: 1, alignItems: "center", gap: 8, borderRadius: radii.tile, borderWidth: 2, paddingTop: 8, paddingBottom: 9, paddingHorizontal: 4, backgroundColor: c.surface },
+  styleName: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   strip: { gap: 10, paddingVertical: 2, paddingRight: 8 },
-  sizeCard: { width: MINI_W + 18, alignItems: "center", gap: 3, paddingTop: 9, paddingBottom: 8, borderRadius: 16, borderWidth: 2 },
+  sizeCard: { width: MINI_W + 18, alignItems: "center", gap: 3, paddingTop: 9, paddingBottom: 8, borderRadius: radii.tile, borderWidth: 2 },
   mini: { width: MINI_W, height: MINI_H, borderRadius: 6, borderWidth: 1, marginBottom: 4 },
-  sizeName: { fontFamily: fonts.medium, fontSize: 11.5, color: c.muted, maxWidth: MINI_W + 10 },
-  sizeDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: 16, padding: 14, backgroundColor: c.surfaceSecondary },
-  sizeHint: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
+  sizeName: { fontFamily: fonts.medium, fontSize: fs.micro, color: c.muted, maxWidth: MINI_W + 10 },
+  sizeDim: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
+  sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: radii.card, padding: 14, backgroundColor: c.surfaceSecondary },
+  sizeHint: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 16, color: c.muted },
   sizeGrid: { gap: 4 },
   sizeRow: { flexDirection: "row", gap: 4 },
   sizeCell: { width: 30, height: 19, borderRadius: 5 },
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
-  sizeSeg: { flexDirection: "row", borderRadius: 12, padding: 3, marginTop: 4 },
-  sizeItem: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 9 },
-  sizeOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  sizeBtnName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
-  sizeBtnDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  caseRemove: { fontFamily: fonts.regular, fontSize: 17, paddingHorizontal: 16, paddingVertical: 12 },
+  homeLead: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
+  sizeSeg: { flexDirection: "row", borderRadius: radii.chip, padding: 3, marginTop: 4 },
+  sizeItem: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: radii.chip },
+  sizeOn: { shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  sizeBtnName: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
+  sizeBtnDim: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
+  caseRemove: { fontFamily: fonts.regular, fontSize: fs.body, paddingHorizontal: 16, paddingVertical: 12 },
   // V13 (point 14) : la demi-feuille de l'écran Maison
   halfHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
-  halfIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  halfTitle: { fontFamily: fonts.bold, fontSize: 19, color: c.onSurface },
-  halfSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, marginTop: 1 },
-  halfOk: { height: 32, borderRadius: 16, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
-  halfOkText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
+  halfIcon: { width: 38, height: 38, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  halfTitle: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface },
+  halfSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  halfOk: { height: 32, borderRadius: radii.round, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  halfOkText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white },
   halfSizes: { flexDirection: "row", gap: 8 },
-  halfSize: { flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8, borderRadius: 14, borderWidth: 2, gap: 2 },
+  halfSize: { flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8, borderRadius: radii.tile, borderWidth: 2, gap: 2 },
   miniScreen: { width: 40, height: 24, borderRadius: 5, borderWidth: 1.5, padding: 2, marginBottom: 4 },
-  homeTip: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: -2 },
-  sepHead: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 16, marginTop: 6 },
+  homeTip: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, textAlign: "center", marginTop: -2 },
+  sepHead: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  choreName: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  choreName: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   choreDays: { flexDirection: "row", gap: 6 },
-  choreDay: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  choreDayText: { fontFamily: fonts.semibold, fontSize: 12.5 },
-  input: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  go: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  goText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onBrandPrimary },
+  choreDay: { width: 28, height: 28, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  choreDayText: { fontFamily: fonts.semibold, fontSize: fs.small },
+  input: { flex: 1, minHeight: 40, borderRadius: radii.chip, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  go: { height: 40, paddingHorizontal: 14, borderRadius: radii.chip, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  goText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onBrandPrimary },
 }));

@@ -26,7 +26,7 @@ import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
 import { FULL_KEY, GRAND_KEY, HUGE_KEY, MAX_SHORTCUTS, POS_KEY, readPos, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY, writePos } from "@/src/shortcuts";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TilePicker } from "@/src/components/TilePicker";
@@ -401,10 +401,10 @@ export function PhoneCard({ icon, tint, title, sub, on, ring, onPress, onLongPre
   return (
     <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} disabled={!onPress && !onLongPress} scaleTo={0.96} style={[s.card, { backgroundColor: on ? tint : g.card }, ring ? { borderColor: ring } : null, style]}>
       <View style={[s.icon, { backgroundColor: on ? "rgba(255,255,255,0.25)" : tint }]}>
-        <Lucide name={icon as any} size={18} color="#FFFFFF" />
+        <Lucide name={icon as any} size={18} color={ink.white} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[s.title, on && { color: "#FFFFFF" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        <Text style={[s.title, on && { color: ink.white }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {title}
         </Text>
         {sub ? (
@@ -457,43 +457,43 @@ const useStyles = makeStyles((c) => ({
   solidRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   solidCell: { flex: 1, alignItems: "center", gap: 8 },
   solidInner: { width: "100%", alignItems: "center", gap: 8 },
-  cellBox: { width: "100%", height: "100%", borderRadius: 12, overflow: "hidden" },
-  solidTile: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  cellBox: { width: "100%", height: "100%", borderRadius: radii.chip, overflow: "hidden" },
+  solidTile: { width: 50, height: 50, borderRadius: radii.tile, alignItems: "center", justifyContent: "center" },
   solidAdd: { borderWidth: 1.5, borderStyle: "dashed" },
-  solidLabel: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface, opacity: 0.82, textAlign: "center" },
+  solidLabel: { fontFamily: fonts.medium, fontSize: fs.small, color: c.onSurface, opacity: 0.82, textAlign: "center" },
   cell: { flexBasis: "45%", flexGrow: 1, minWidth: 0 },
   card: { flexGrow: 1, minHeight: 62, borderRadius: radii.tile, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   add: { borderStyle: "dashed", backgroundColor: "transparent" },
   icon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  title: { fontFamily: fonts.semibold, fontSize: fs.body, lineHeight: 20, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   moveHint: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, marginBottom: -2 },
-  moveText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  moveCancel: { fontFamily: fonts.semibold, fontSize: 14.5, paddingVertical: 4, paddingLeft: 8 },
-  corner: { position: "absolute", width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
+  moveText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  moveCancel: { fontFamily: fonts.semibold, fontSize: fs.text, paddingVertical: 4, paddingLeft: 8 },
+  corner: { position: "absolute", width: 30, height: 30, borderRadius: radii.round, alignItems: "center", justifyContent: "center", shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   cornerMark: { width: 10, height: 10, borderRightWidth: 2.5, borderBottomWidth: 2.5, borderBottomRightRadius: 3, marginLeft: -2, marginTop: -2 },
   solidWide: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, width: "100%" },
-  solidWideText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
-  solidWideSub: { fontFamily: fonts.regular, fontSize: 12, color: "rgba(255,255,255,0.9)" },
-  solidGrand: { width: "100%", height: GRAND_H, alignItems: "stretch", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
-  grandTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
-  grandHead: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
-  grandBig: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 40, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
-  grandBigUnit: { fontFamily: fonts.bold, fontSize: 14, color: "#FFFFFF" },
-  grandFoot: { fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
-  grandLines: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
-  grandChip: { position: "absolute", left: 8, bottom: 8, maxWidth: "85%", backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  grandChipText: { fontFamily: fonts.semibold, fontSize: 12, color: "#000000" },
-  lifted: { position: "absolute", borderRadius: radii.tile, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
-  menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+  solidWideText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white },
+  solidWideSub: { fontFamily: fonts.regular, fontSize: fs.small, color: "rgba(255,255,255,0.9)" },
+  solidGrand: { width: "100%", height: GRAND_H, alignItems: "stretch", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: radii.tile },
+  grandTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white },
+  grandHead: { fontFamily: fonts.bold, fontSize: fs.large, lineHeight: 34, color: ink.white, fontVariant: ["tabular-nums"] },
+  grandBig: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 40, color: ink.white, fontVariant: ["tabular-nums"] },
+  grandBigUnit: { fontFamily: fonts.bold, fontSize: fs.text, color: ink.white },
+  grandFoot: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white },
+  grandLines: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: fs.small, lineHeight: 17, color: ink.white, fontVariant: ["tabular-nums"] },
+  grandChip: { position: "absolute", left: 8, bottom: 8, maxWidth: "85%", backgroundColor: ink.white, borderRadius: radii.chip, paddingHorizontal: 8, paddingVertical: 3 },
+  grandChipText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.black },
+  lifted: { position: "absolute", borderRadius: radii.tile, shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  menu: { position: "absolute", borderRadius: radii.tile, overflow: "hidden", shadowColor: ink.black, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
   menuItem: { height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  menuLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  menuLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   wxNow: { flexDirection: "row", alignItems: "center", gap: 12 },
   wxTemp: { fontFamily: fonts.semibold, fontSize: 40, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  wxDay: { marginLeft: "auto", fontFamily: fonts.regular, fontSize: 16, color: c.muted, fontVariant: ["tabular-nums"] },
-  wxRain: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
-  wxHours: { flexDirection: "row", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 6 },
+  wxDay: { marginLeft: "auto", fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, fontVariant: ["tabular-nums"] },
+  wxRain: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted },
+  wxHours: { flexDirection: "row", borderRadius: radii.card, paddingVertical: 12, paddingHorizontal: 6 },
   wxHour: { flex: 1, alignItems: "center", gap: 6 },
-  wxLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
-  wxHourTemp: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  wxLabel: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  wxHourTemp: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface, fontVariant: ["tabular-nums"] },
 }));

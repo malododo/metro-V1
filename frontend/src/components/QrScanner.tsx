@@ -7,7 +7,7 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs, radii, ink } from "@/src/theme";
 
 export function parsePairing(data: string): string | null {
   const m = /^QUAIDHEURE:([A-Z0-9]{6})$/i.exec(data.trim());
@@ -53,7 +53,7 @@ export function QrScanner({ visible, onClose, onCode }: { visible: boolean; onCl
           </View>
         ) : null}
         <Pressable testID="qr-close" onPress={onClose} style={[s.close, { top: insets.top + 12 }]} hitSlop={10}>
-          <Lucide name="x" size={22} color="#FFFFFF" />
+          <Lucide name="x" size={22} color={ink.white} />
         </Pressable>
       </View>
     </Modal>
@@ -61,12 +61,12 @@ export function QrScanner({ visible, onClose, onCode }: { visible: boolean; onCl
 }
 
 const useStyles = makeStyles((c) => ({
-  screen: { flex: 1, backgroundColor: "#000000" },
+  screen: { flex: 1, backgroundColor: ink.black },
   center: { flex: 1, justifyContent: "center", padding: 32, gap: 14, backgroundColor: c.surface },
-  title: { fontFamily: fonts.bold, fontSize: 28, color: c.onSurface, textAlign: "center" },
-  text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center" },
+  title: { fontFamily: fonts.bold, fontSize: fs.large, color: c.onSurface, textAlign: "center" },
+  text: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted, textAlign: "center" },
   overlay: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 24 },
-  frame: { width: 240, height: 240, borderRadius: 28, borderWidth: 3, borderColor: "#FFFFFF" },
-  hint: { fontFamily: fonts.medium, fontSize: 15, color: "#FFFFFF", textAlign: "center", paddingHorizontal: 40 },
-  close: { position: "absolute", left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
+  frame: { width: 240, height: 240, borderRadius: radii.card, borderWidth: 3, borderColor: ink.white },
+  hint: { fontFamily: fonts.medium, fontSize: fs.text, color: ink.white, textAlign: "center", paddingHorizontal: 40 },
+  close: { position: "absolute", left: 16, width: 40, height: 40, borderRadius: radii.round, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
 }));

@@ -12,7 +12,7 @@ import { PrimaryButton } from "@/src/components/ui";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { LearnMore } from "@/src/components/LearnMore";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export const RINGTONES: { value: Ringtone; label: string; sub: string }[] = [
@@ -118,7 +118,7 @@ export default function SoundSettings() {
                   ])
                 }
               >
-                <Text style={{ color: colors.error, fontFamily: fonts.medium, fontSize: 15 }}>Supprimer</Text>
+                <Text style={{ color: colors.error, fontFamily: fonts.medium, fontSize: fs.text }}>Supprimer</Text>
               </Pressable>
             }
           />
@@ -179,10 +179,10 @@ export default function SoundSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  nameInput: { height: 50, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  nameHint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  nameInput: { height: 50, borderRadius: radii.tile, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  nameHint: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   volume: { minHeight: 64, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  volLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  volLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   steps: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   stepHit: { paddingVertical: 4 },
   step: { width: 22, borderRadius: 5 },

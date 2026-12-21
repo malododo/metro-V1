@@ -10,7 +10,7 @@ import { api, DashboardView, TransitEntry, weatherIcon } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Text } from "@/src/components/TText";
 import { locale, t } from "@/src/i18n";
-import { fonts } from "@/src/theme";
+import { fonts, fs } from "@/src/theme";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 
@@ -19,12 +19,6 @@ export type BoardShow = "departs" | "objet" | "horloge";
 export type BoardOpts = { show: BoardShow; look: BoardLook; night: boolean; shift: boolean };
 export const BOARD_DEFAULT: BoardOpts = { show: "departs", look: "auto", night: false, shift: true };
 const KEY = "board_opts_v1";
-export const BOARD_SHOWS: { value: BoardShow; label: string; sub: string; icon: string }[] = [
-  { value: "departs", label: "Départs et heure", sub: "Vos lignes, l’heure et la météo, en grand", icon: "list" },
-  { value: "objet", label: "Comme l’objet", sub: "Le même écran que l’objet au mur", icon: "tablet" },
-  { value: "horloge", label: "Grande horloge", sub: "L’heure, la date, la météo, le prochain départ", icon: "clock" },
-];
-
 
 export const PAPER = { bg: "#F2F1EC", ink: "#141414", soft: "#5C5B57", rule: "#141414" };
 export const INK = { bg: "#0B0B0C", ink: "#F2F1EC", soft: "#A3A29C", rule: "#3A3A3C" };
@@ -235,7 +229,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
         <Lucide name="triangle-alert" size={S(20)} color={c.ink} />
         {wide ? <Text style={{ fontFamily: fonts.bold, fontSize: S(17), color: c.ink, textTransform: "uppercase", letterSpacing: 1 }}>{t("Perturbation")}</Text> : null}
       </View>
-      <Text style={{ flex: wide ? 0 : 1, fontFamily: fonts.medium, fontSize: S(wide ? 20 : 18), lineHeight: S(wide ? 27 : 24), color: c.ink }} numberOfLines={wide ? 4 : 3}>
+      <Text style={{ flex: wide ? 0 : 1, fontFamily: fonts.medium, fontSize: S(wide ? fs.heading : fs.body), lineHeight: S(wide ? 27 : 24), color: c.ink }} numberOfLines={wide ? 4 : 3}>
         {alert}
       </Text>
     </View>
@@ -245,8 +239,8 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
   if (!id) {
     body = (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 14 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 28, color: c.ink, textAlign: "center" }}>{t("Aucun écran choisi")}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: c.soft, textAlign: "center" }}>{t("Ouvrez le mode tableau depuis « Mon espace » sur le site.")}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: fs.large, color: c.ink, textAlign: "center" }}>{t("Aucun écran choisi")}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: fs.body, color: c.soft, textAlign: "center" }}>{t("Ouvrez le mode tableau depuis « Mon espace » sur le site.")}</Text>
       </View>
     );
   } else if (q.isError && !v) {
@@ -336,7 +330,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
         {body}
       </View>
       {!preview && !glow ? (
-        <Text style={{ position: "absolute", bottom: 12, right: 18, fontFamily: fonts.medium, fontSize: 12, color: c.soft, opacity: 0.8 }}>
+        <Text style={{ position: "absolute", bottom: 12, right: 18, fontFamily: fonts.medium, fontSize: fs.small, color: c.soft, opacity: 0.8 }}>
           OptiGo{q.dataUpdatedAt ? ` · ${t("mis à jour")} ${clockIn(v?.timezone, new Date(q.dataUpdatedAt))}` : ""}
         </Text>
       ) : null}

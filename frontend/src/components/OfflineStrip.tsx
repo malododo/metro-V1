@@ -7,7 +7,7 @@ import { probeNet, usePendingWrites } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { useNetDown } from "@/src/netState";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 export function OfflineStrip({ inset = 0 }: { inset?: number }) {
   const down = useNetDown();
@@ -20,10 +20,10 @@ export function OfflineStrip({ inset = 0 }: { inset?: number }) {
   return (
     <View
       testID="offline-strip"
-      style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 7, marginHorizontal: inset, marginTop: 2, marginBottom: 12, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 14, backgroundColor: "rgba(255,149,0,0.13)" }}
+      style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 7, marginHorizontal: inset, marginTop: 2, marginBottom: 12, paddingVertical: 6, paddingHorizontal: 11, borderRadius: radii.tile, backgroundColor: "rgba(255,149,0,0.13)" }}
     >
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF9500" }} />
-      <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.onSurface }} numberOfLines={1}>
+      <View style={{ width: 7, height: 7, borderRadius: radii.round, backgroundColor: ink.orange }} />
+      <Text style={{ fontFamily: fonts.medium, fontSize: fs.small, color: colors.onSurface }} numberOfLines={1}>
         {pending ? t("Hors ligne · envoyé dès le retour du réseau") : t("Hors ligne")}
       </Text>
     </View>

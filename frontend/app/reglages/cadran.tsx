@@ -12,7 +12,7 @@ import { Group, MenuRow, SubPage, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { BG_OPTIONS, BULB_OPTIONS, FACE_SETTINGS, FaceSetting, NUMERAL_OPTIONS, SEP_OPTIONS, TICK_OPTIONS, WEIGHT_LABEL } from "@/src/clockSettings";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export default function FaceSettings() {
@@ -88,5 +88,5 @@ export default function FaceSettings() {
 
 const useStyles = makeStyles((c) => ({
   preview: { alignItems: "center", paddingTop: 10, paddingBottom: 18 },
-  none: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center", marginHorizontal: 28, marginBottom: 18 },
+  none: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center", marginHorizontal: 28, marginBottom: 18 },
 }));

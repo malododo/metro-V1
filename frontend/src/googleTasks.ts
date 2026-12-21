@@ -29,18 +29,8 @@ export function useGoogleTasks(list: string | null | undefined, enabled = true) 
 export async function linkGoogle(what: "tasks" | "gmail" = "tasks"): Promise<boolean> {
   const id = await ensureDeviceId();
   const { url } = await api<{ url: string }>(`/devices/${id}/google/link?what=${what}`, { method: "POST" });
-  const r = await WebBrowser.openAuthSessionAsync(url, what === "gmail" ? "frontend://reglages/mails" : "frontend://reglages/taches");
+  const r = await WebBrowser.openAuthSessionAsync(url, what === "gmail" ? "frontend://reglages/notifs" : "frontend://reglages/taches");
   return r.type === "success" && /linked=1/.test((r as any).url ?? "");
-}
-
-export type GmailItem = { key: string; sender: string; subject: string; app: string; at: number };
-export function useGmail(enabled: boolean) {
-  return useQuery({
-    queryKey: ["gmail"],
-    enabled,
-    queryFn: async () => api<{ mails: GmailItem[]; ok: boolean }>(`/devices/${await ensureDeviceId()}/google/gmail`),
-    staleTime: 60_000,
-  });
 }
 
 export async function unlinkGmail() {

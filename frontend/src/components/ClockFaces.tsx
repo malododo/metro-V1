@@ -12,7 +12,6 @@ import { WALNUT } from "@/src/components/WalnutFrame";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { useGrouped } from "@/src/components/IosList";
 import { MiniCanvas } from "@/src/components/ModePanels";
-import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -69,39 +68,6 @@ export function FamilyIcon({ family, size = 36 }: { family: ClockFamily; size?: 
 
 const facesOf = (k: ClockFamily) => CLOCK_STYLES.filter((c) => c.family === k);
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-/** « Ajouter un cadran » (idée A) : la liste des familles, puis la page d'une famille */
-export function AddFaceSheet({ visible, onClose, mine, onAdd, startFamily }: { visible: boolean; onClose: () => void; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void; startFamily?: ClockFamily | null }) {
-  const [family, setFamily] = useState<ClockFamily | null>(startFamily ?? null);
-  const [q, setQ] = useState("");
-  const close = () => {
-    onClose();
-    setTimeout(() => (setFamily(null), setQ("")), 300);
-  };
-  const s = useStyles();
-  const { colors } = useTheme();
-  const head = (
-    <View style={s.nav}>
-      <Pressable hitSlop={10} onPress={() => (family ? setFamily(null) : close())} testID={family ? "addface-back" : "addface-cancel"} style={s.navSide}>
-        {family ? <Lucide name="chevron-left" size={22} color={colors.brandPrimary} /> : null}
-        <Text style={[s.navLink, { color: colors.brandPrimary }]}>{t(family ? "Retour" : "Annuler")}</Text>
-      </Pressable>
-      <Text style={s.navTitle} numberOfLines={1}>
-        {t(family ? CLOCK_FAMILIES.find((f) => f.key === family)!.label : "Ajouter un cadran")}
-      </Text>
-      <View style={s.navSide} />
-    </View>
-  );
-  return (
-    <Sheet visible={visible} title="Ajouter un cadran" onClose={close} header={head} grouped testID="addface-sheet">
-      {family ? (
-        <FamilyPager family={family} mine={mine} onAdd={(st) => (onAdd(st), close())} />
-      ) : (
-        <FamilyList q={q} setQ={setQ} mine={mine} onFamily={setFamily} onAdd={(st) => (onAdd(st), close())} />
-      )}
-    </Sheet>
-  );
-}
 
 export function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: string) => void; mine: ClockStyle[]; onFamily: (f: ClockFamily) => void; onAdd: (st: ClockStyle) => void }) {
   const s = useStyles();

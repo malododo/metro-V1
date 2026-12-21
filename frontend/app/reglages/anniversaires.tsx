@@ -27,7 +27,7 @@ import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const DISPLAY: { v: BirthdayDisplay; label: string; sub: string }[] = [
@@ -113,7 +113,7 @@ export default function BirthdaysSettings() {
       {next && nextDate ? (
         <View style={[s.hero, { backgroundColor: g.card }]} testID="birthday-next">
           <View style={s.heroIcon}>
-            <Lucide name="cake" size={26} color="#FFFFFF" />
+            <Lucide name="cake" size={26} color={ink.white} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.heroOver}>{nextIn === 0 ? "Aujourd’hui" : "Prochain anniversaire"}</Text>
@@ -133,7 +133,7 @@ export default function BirthdaysSettings() {
       ) : (
         <View style={[s.hero, s.heroEmpty, { backgroundColor: g.card }]}>
           <View style={s.heroIcon}>
-            <Lucide name="cake" size={26} color="#FFFFFF" />
+            <Lucide name="cake" size={26} color={ink.white} />
           </View>
           <Text style={s.emptyTitle}>N’oubliez plus un anniversaire</Text>
           <Text style={s.emptyText}>Le jour venu, « Anniversaire de Léa · 30 ans » s’écrit en petit sur l’écran, et votre téléphone vous le rappelle le matin.</Text>
@@ -273,7 +273,7 @@ function BirthdaySheet({ value, existing, onClose, onSave, onDelete }: { value: 
         <PrimaryButton testID="birthday-save" label="Enregistrer" disabled={!ok} onPress={() => onSave({ ...b, name: b.name.trim(), day })} />
         {existing ? (
           <Pressable testID="birthday-delete" onPress={() => onDelete(b.id)} style={{ alignSelf: "center", padding: 8 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: colors.error }}>Supprimer</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: fs.body, color: colors.error }}>Supprimer</Text>
           </Pressable>
         ) : null}
       </View>
@@ -315,30 +315,30 @@ function ImportSheet({ list, onClose, onAdd }: { list: ContactBirthday[] | null;
 }
 
 const useStyles = makeStyles((c) => ({
-  monthSection: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 6, fontFamily: fonts.semibold, fontSize: 15, color: c.muted },
+  monthSection: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 6, fontFamily: fonts.semibold, fontSize: fs.text, color: c.muted },
   monthCard: { borderRadius: radii.card, overflow: "hidden" },
   hero: { marginTop: 20, borderRadius: radii.card, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },
   heroEmpty: { flexDirection: "column", alignItems: "center", paddingVertical: 24, gap: 10 },
-  heroIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center" },
-  heroOver: { fontFamily: fonts.semibold, fontSize: 12, color: TINT.pink, textTransform: "uppercase", letterSpacing: 0.4 },
-  heroName: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface, marginTop: 1 },
-  heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 1 },
+  heroIcon: { width: 52, height: 52, borderRadius: radii.tile, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center" },
+  heroOver: { fontFamily: fonts.semibold, fontSize: fs.small, color: TINT.pink, textTransform: "uppercase", letterSpacing: 0.4 },
+  heroName: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.4, color: c.onSurface, marginTop: 1 },
+  heroSub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 1 },
   countdown: { alignItems: "center", minWidth: 52 },
-  countNum: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -1, color: c.onSurface },
-  countUnit: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, marginTop: -2 },
-  emptyTitle: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4, color: c.onSurface, textAlign: "center" },
-  emptyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },
+  countNum: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -1, color: c.onSurface },
+  countUnit: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: -2 },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: fs.heading, letterSpacing: -0.4, color: c.onSurface, textAlign: "center" },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted, textAlign: "center" },
   row: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
   divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
-  name: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  when: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  name: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  when: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  input: { minHeight: 48, borderRadius: radii.chip, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   monthHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
-  monthTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textTransform: "capitalize" },
+  monthTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, textTransform: "capitalize" },
   days: { flexDirection: "row", flexWrap: "wrap" },
   dayCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
-  dayDot: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  dayText: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  dayDot: { width: 38, height: 38, borderRadius: radii.round, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   importCard: { borderRadius: radii.card, overflow: "hidden" },
 }));

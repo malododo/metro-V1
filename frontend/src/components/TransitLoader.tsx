@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 const TRACK = 200;
 const TRAIN = 34;
@@ -55,9 +55,9 @@ export function TransitLoader({ label, testID }: { label?: string; testID?: stri
 
 const useStyles = makeStyles((c) => ({
   wrap: { alignItems: "center", gap: 18 },
-  track: { position: "absolute", left: 0, right: 0, height: 3, borderRadius: 2 },
-  stop: { position: "absolute", width: 10, height: 10, borderRadius: 5, borderWidth: 2.5 },
-  train: { position: "absolute", width: TRAIN, height: 16, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3 },
+  track: { position: "absolute", left: 0, right: 0, height: 3, borderRadius: radii.round },
+  stop: { position: "absolute", width: 10, height: 10, borderRadius: radii.round, borderWidth: 2.5 },
+  train: { position: "absolute", width: TRAIN, height: 16, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3 },
   window: { width: 6, height: 5, borderRadius: 1.5, backgroundColor: "rgba(255,255,255,0.9)" },
-  text: { fontFamily: fonts.medium, fontSize: 15, color: c.muted, textAlign: "center" },
+  text: { fontFamily: fonts.medium, fontSize: fs.text, color: c.muted, textAlign: "center" },
 }));

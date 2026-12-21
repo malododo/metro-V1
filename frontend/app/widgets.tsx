@@ -15,7 +15,7 @@ import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { CountdownPreview, widgetSize } from "@/src/components/WidgetPreviews";
 import { getLang, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { STRICT_MAKERS } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
 import { drawAll, pinPhoneWidget, placedWidgets, sampleWidgetData, spotsFor, widgetData, withMeeting, type PlacedWidget } from "@/src/widget";
@@ -109,7 +109,7 @@ export default function Widgets() {
   const maker = phoneMaker();
   const allOk = phone.autostart === "on" && phone.battery;
   const W = Math.min(width, 520) - 32;
-  const well = scheme === "dark" ? "#2C2C2E" : "#E9E9EE"; // le « fond d'écran » sous les aperçus
+  const well = scheme === "dark" ? ink.nightCard : "#E9E9EE"; // le « fond d'écran » sous les aperçus
   const dark = prefs.theme === "dark" || (prefs.theme === "auto" && scheme === "dark");
 
   const setPref = (p: Partial<WidgetPrefs>) => {
@@ -309,7 +309,7 @@ function Thumb({ line, count, icon, compose }: { line: WidgetLine | null; count:
   const { colors, scheme } = useTheme();
   if (line)
     return (
-      <View style={[s.thumb, { backgroundColor: scheme === "dark" ? "#2C2C2E" : "#F2F2F5" }]}>
+      <View style={[s.thumb, { backgroundColor: scheme === "dark" ? ink.nightCard : ink.paleGray }]}>
         <View style={{ transform: [{ scale: 0.82 }] }}>
           <LineBadge line={{ id: line.code, code: line.code, color: line.color, text_color: line.text_color, mode: line.mode as any }} />
         </View>
@@ -317,46 +317,46 @@ function Thumb({ line, count, icon, compose }: { line: WidgetLine | null; count:
     );
   if (count)
     return (
-      <View style={[s.thumb, { backgroundColor: scheme === "dark" ? "#000000" : "#1C1C1E", borderWidth: scheme === "dark" ? 1 : 0, borderColor: "#3A3A3C" }]}>
+      <View style={[s.thumb, { backgroundColor: scheme === "dark" ? ink.black : ink.night, borderWidth: scheme === "dark" ? 1 : 0, borderColor: ink.nightField }]}>
         <Text style={s.thumbNum}>{count}</Text>
       </View>
     );
   return (
-    <View style={[s.thumb, { backgroundColor: compose ? colors.brandHalo : scheme === "dark" ? "#2C2C2E" : "#F2F2F5" }]}>
+    <View style={[s.thumb, { backgroundColor: compose ? colors.brandHalo : scheme === "dark" ? ink.nightCard : ink.paleGray }]}>
       <Lucide name={icon as any} size={17} color={compose ? colors.brandPrimary : colors.muted} />
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { marginTop: 28, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  head: { marginTop: 28, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   prow: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
-  plabel: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  psub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  thumb: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  thumbNum: { fontFamily: fonts.bold, fontSize: 16, color: "#FFFFFF" },
-  tip: { marginTop: 22, borderRadius: 22, padding: 16, gap: 10 },
-  tipText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.onSurface },
+  plabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  psub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  thumb: { width: 34, height: 34, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  thumbNum: { fontFamily: fonts.bold, fontSize: fs.body, color: ink.white },
+  tip: { marginTop: 22, borderRadius: radii.card, padding: 16, gap: 10 },
+  tipText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.onSurface },
   tipStrong: { fontFamily: fonts.semibold },
   wrow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  thumbBox: { width: 92, height: 64, borderRadius: 14, overflow: "hidden" },
+  thumbBox: { width: 92, height: 64, borderRadius: radii.tile, overflow: "hidden" },
   sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },
-  posed: { fontFamily: fonts.semibold, fontSize: 14 },
+  posed: { fontFamily: fonts.semibold, fontSize: fs.text },
   tipRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  tipLink: { fontFamily: fonts.semibold, fontSize: 16 },
-  card: { borderRadius: 22, padding: 8, paddingBottom: 12 },
-  well: { borderRadius: 16, alignItems: "center", justifyContent: "center", paddingVertical: 18, overflow: "hidden" },
+  tipLink: { fontFamily: fonts.semibold, fontSize: fs.body },
+  card: { borderRadius: radii.card, padding: 8, paddingBottom: 12 },
+  well: { borderRadius: radii.card, alignItems: "center", justifyContent: "center", paddingVertical: 18, overflow: "hidden" },
   info: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8, paddingTop: 10 },
-  name: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  add: { height: 34, paddingHorizontal: 14, borderRadius: 14, justifyContent: "center" },
-  addText: { fontFamily: fonts.semibold, fontSize: 16 },
-  plus: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  name: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
+  add: { height: 34, paddingHorizontal: 14, borderRadius: radii.tile, justifyContent: "center" },
+  addText: { fontFamily: fonts.semibold, fontSize: fs.body },
+  plus: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 18, marginTop: 18 },
-  shadow: { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 3, borderRadius: 22 },
-  cellName: { marginTop: 8, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, textAlign: "center" },
-  cellPosed: { fontFamily: fonts.semibold, fontSize: 15 },
-  foot: { marginTop: 20, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  toast: { position: "absolute", left: 24, right: 24, bottom: 34, minHeight: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 12 },
-  toastText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14 },
+  shadow: { shadowColor: ink.black, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 3, borderRadius: radii.card },
+  cellName: { marginTop: 8, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, textAlign: "center" },
+  cellPosed: { fontFamily: fonts.semibold, fontSize: fs.text },
+  foot: { marginTop: 20, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  toast: { position: "absolute", left: 24, right: 24, bottom: 34, minHeight: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 12 },
+  toastText: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.text },
 }));

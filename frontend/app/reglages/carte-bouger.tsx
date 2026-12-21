@@ -10,7 +10,7 @@ import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { getGlide, loadGlide } from "@/src/map/glide";
 import { useMapPrefs } from "@/src/map/mapPrefs";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 export default function CarteBouger() {
   const [prefs, setPrefs] = useMapPrefs();
@@ -25,9 +25,9 @@ export default function CarteBouger() {
         <MapPreview>
           {prefs.rotate ? (
             <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ position: "absolute", width: 120, height: 120, borderRadius: 60, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary }} />
-              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
-                <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#1C1C1E" }}>{t("Deux doigts : tourner")}</Text>
+              <View style={{ position: "absolute", width: 120, height: 120, borderRadius: radii.round, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary }} />
+              <View style={{ backgroundColor: ink.white, borderRadius: radii.round, paddingHorizontal: 12, paddingVertical: 5 }}>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: ink.night }}>{t("Deux doigts : tourner")}</Text>
               </View>
             </View>
           ) : null}

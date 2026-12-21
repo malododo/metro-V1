@@ -14,13 +14,13 @@ import { MODE_LABEL, type Line, type TransitMode } from "@/src/api";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
 import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 import { haptic } from "@/src/a11y";
 
 export const DEFAULT_LOOK: MapLook = { type: "plans", detail: "normal", show: DEFAULT_SHOW };
 const KEY = "map_look";
-const GREEN = "#34C759";
+const GREEN = ink.green;
 const TYPE_NAME: Record<MapType, string> = { plans: "Plan", transport: "Transports", satellite: "Satellite", dark: "Sombre" };
 const SHOW: { k: keyof Show; label: string }[] = [
   { k: "metro", label: "Métro" },
@@ -87,11 +87,11 @@ export function useMapLook(): [MapLook, (l: MapLook) => void] {
 // V13 · 8 « Sur la carte » (le bouton des calques) : le fond en vignettes, les lignes à montrer (interrupteurs, façon
 // Réglages d'iPhone), les rames en direct, « Sous la ville », le détail, et un lien vers Réglages › Carte
 const ROWS: { k: keyof Show; label: string; icon: string; tint: string }[] = [
-  { k: "metro", label: "Métro", icon: "train-front", tint: "#0A84FF" },
-  { k: "rer", label: "RER et trains", icon: "train-track", tint: "#AF52DE" },
-  { k: "tram", label: "Tram", icon: "tram-front", tint: "#34C759" },
-  { k: "bus", label: "Bus", icon: "bus", tint: "#FF9500" },
-  { k: "velib", label: "Vélib’", icon: "bike", tint: "#30B0C7" },
+  { k: "metro", label: "Métro", icon: "train-front", tint: ink.blue },
+  { k: "rer", label: "RER et trains", icon: "train-track", tint: ink.purple },
+  { k: "tram", label: "Tram", icon: "tram-front", tint: ink.green },
+  { k: "bus", label: "Bus", icon: "bus", tint: ink.orange },
+  { k: "velib", label: "Vélib’", icon: "bike", tint: ink.teal },
 ];
 export type MapView3 = "flat" | "tilt" | "deep";
 type SheetLine = { key: string; line: Line; label: string; mine: boolean };
@@ -285,20 +285,20 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
 // ------------------------------------------------------------------ les vignettes, dessinées (aucune image à charger)
 function Thumb({ type, w }: { type: MapType; w: number }) {
   const h = Math.round(w * 0.62);
-  const box = { width: w, height: h, borderRadius: 11, overflow: "hidden" as const };
+  const box = { width: w, height: h, borderRadius: radii.chip, overflow: "hidden" as const };
   // un bout de plan : des rues, un parc, une grande avenue, et la ligne qui traverse avec sa station
   const pal =
     type === "plans"
-      ? { bg: "#F3EDE1", street: "#FFFFFF", big: "#F6D58A", park: "#CFE5BD", water: "#B7D7F0", line: "#007852", edge: "#FFFFFF" }
+      ? { bg: "#F3EDE1", street: ink.white, big: "#F6D58A", park: "#CFE5BD", water: "#B7D7F0", line: "#007852", edge: ink.white }
       : type === "transport"
-        ? { bg: "#EEEEEC", street: "#FFFFFF", big: "#E2E2DF", park: "#E4E8E1", water: "#D9DEE3", line: "#5B5B5B", edge: "#FFFFFF" }
+        ? { bg: "#EEEEEC", street: ink.white, big: "#E2E2DF", park: "#E4E8E1", water: "#D9DEE3", line: "#5B5B5B", edge: ink.white }
         : { bg: "#24262B", street: "#33363C", big: "#40434A", park: "#283229", water: "#1C2C3D", line: "#5FC9A2", edge: "#24262B" };
   if (type === "satellite")
     return (
       <View style={[box, { backgroundColor: "#4E5D3C" }]}>
         <View style={{ position: "absolute", left: w * 0.4, top: 0, width: w * 0.7, height: h * 0.55, backgroundColor: "#6B6A5A" }} />
         <View style={{ position: "absolute", left: -6, right: -6, top: h * 0.66, height: h * 0.2, backgroundColor: "#2F4A57", transform: [{ rotate: "-6deg" }] }} />
-        <View style={{ position: "absolute", left: w * 0.55, top: -10, width: 6, height: h + 20, borderRadius: 3, backgroundColor: "#5FC9A2", transform: [{ rotate: "10deg" }] }} />
+        <View style={{ position: "absolute", left: w * 0.55, top: -10, width: 6, height: h + 20, borderRadius: radii.round, backgroundColor: "#5FC9A2", transform: [{ rotate: "10deg" }] }} />
       </View>
     );
   return (
@@ -312,26 +312,26 @@ function Thumb({ type, w }: { type: MapType; w: number }) {
         <View key={x} style={{ position: "absolute", top: -10, height: h + 20, left: w * x, width: 3, backgroundColor: pal.street, transform: [{ rotate: "12deg" }] }} />
       ))}
       <View style={{ position: "absolute", left: -10, width: w + 20, top: h * 0.38, height: 5, backgroundColor: pal.big, transform: [{ rotate: "9deg" }] }} />
-      <View style={{ position: "absolute", left: w * 0.52, top: -12, width: 8, height: h + 24, borderRadius: 4, backgroundColor: pal.line, borderWidth: 1.5, borderColor: pal.edge, transform: [{ rotate: "16deg" }] }} />
-      <View style={{ position: "absolute", left: w * 0.52 - 3, top: h * 0.12, width: 13, height: 13, borderRadius: 7, backgroundColor: "#FFFFFF", borderWidth: 2.5, borderColor: pal.line }} />
+      <View style={{ position: "absolute", left: w * 0.52, top: -12, width: 8, height: h + 24, borderRadius: radii.round, backgroundColor: pal.line, borderWidth: 1.5, borderColor: pal.edge, transform: [{ rotate: "16deg" }] }} />
+      <View style={{ position: "absolute", left: w * 0.52 - 3, top: h * 0.12, width: 13, height: 13, borderRadius: radii.round, backgroundColor: ink.white, borderWidth: 2.5, borderColor: pal.line }} />
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   types: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
-  group: { marginHorizontal: 16, borderRadius: 14, overflow: "hidden" },
+  group: { marginHorizontal: 16, borderRadius: radii.tile, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 7 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth },
   rowIcon: { width: 29, height: 29, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  follow: { fontFamily: fonts.medium, fontSize: 16, marginRight: 8 },
-  thumbRing: { borderWidth: 2.5, borderRadius: 14, padding: 2 },
-  typeName: { fontSize: 15 },
-  label: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, marginTop: 22, marginBottom: 8 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  follow: { fontFamily: fonts.medium, fontSize: fs.body, marginRight: 8 },
+  thumbRing: { borderWidth: 2.5, borderRadius: radii.tile, padding: 2 },
+  typeName: { fontSize: fs.text },
+  label: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8, paddingHorizontal: 20, marginTop: 22, marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16 },
-  chip: { height: 38, paddingHorizontal: 16, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  chipText: { fontFamily: fonts.semibold, fontSize: 16 },
-  x: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  chip: { height: 38, paddingHorizontal: 16, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.body },
+  x: { width: 30, height: 30, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
 }));

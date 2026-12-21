@@ -8,206 +8,18 @@
 //     prochaines rames.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Alert, Line, MODE_LABEL, TransitMode } from "@/src/api";
 import { haptic } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
-import { LineBadge, PressableScale, Toggle } from "@/src/components/ui";
+import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import type { MapLook } from "@/src/map/bridge";
-import type { Detail, MapType } from "@/src/map/style";
 import type { Rame } from "@/src/map/rames";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 export const lineKey = (mode: string | undefined, code: string | undefined) => `${mode ?? "metro"}:${(code ?? "").toUpperCase()}`;
-const RAMES_MODES = ["metro", "rer", "train", "tram"];
 export type MapLine = { key: string; line: Line; label: string; mine: boolean };
-
-type ModeK = "metro" | "rer" | "tram" | "bus";
-const MODES: { k: ModeK; label: string }[] = [
-  { k: "metro", label: "Métro" },
-  { k: "rer", label: "RER" },
-  { k: "tram", label: "Tram" },
-  { k: "bus", label: "Bus" },
-];
-const TYPES: { k: MapType; label: string }[] = [
-  { k: "plans", label: "Plan" },
-  { k: "transport", label: "Transports" },
-  { k: "satellite", label: "Satellite" },
-  { k: "dark", label: "Sombre" },
-];
-const DETAIL: { k: Detail; label: string }[] = [
-  { k: "simple", label: "Simple" },
-  { k: "normal", label: "Normal" },
-  { k: "all", label: "Tout" },
-];
-
-/** Une petite bulle à côté de la colonne de droite. */
-function Pop({ top, right, children, testID }: { top: number; right: number; children: React.ReactNode; testID: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={[s.pop, { top, right, backgroundColor: colors.surface }]} testID={testID}>
-      {children}
-    </View>
-  );
-}
-
-function Seg<T extends string>({ items, value, onPick, off, testID }: { items: { k: T; label: string }[]; value: T; onPick: (k: T) => void; off?: (k: T) => boolean; testID: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={[s.seg, { backgroundColor: colors.surfaceSecondary }]}>
-      {items.map((x) => {
-        const on = x.k === value;
-        const no = !!off?.(x.k);
-        return (
-          <Pressable key={x.k} testID={`${testID}-${x.k}`} disabled={no} onPress={() => (haptic("select"), onPick(x.k))} style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }], no && { opacity: 0.35 }]}>
-            <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(x.label)}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function SwitchRow({ label, sub, value, onChange, testID }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={[s.swRow, { borderTopColor: colors.divider }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={s.swLabel}>{t(label)}</Text>
-        {sub ? <Text style={s.swSub}>{sub}</Text> : null}
-      </View>
-      <Toggle value={value} onChange={(v) => (haptic("select"), onChange(v))} testID={testID} />
-    </View>
-  );
-}
-
-/** Calques : les modes, les rames, Vélib’, Sous la ville, le type de carte et le détail. */
-export function LayersPop({ look, onLook, ramesHere, velibHere, velibOn, onVelib, deepOn, onDeep, satHere, top, right }: {
-  look: MapLook;
-  onLook: (l: MapLook) => void;
-  ramesHere: number;
-  velibHere: boolean;
-  velibOn: boolean;
-  onVelib: () => void;
-  deepOn: boolean;
-  onDeep: (on: boolean) => void;
-  satHere: boolean;
-  top: number;
-  right: number;
-}) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const sh = look.show;
-  const toggleMode = (k: ModeK) => {
-    const next = { ...sh, [k]: !sh[k] };
-    if (!next.metro && !next.rer && !next.tram && !next.bus) return; // au moins un mode reste
-    haptic("select");
-    onLook({ ...look, show: next });
-  };
-  const ramesOn = look.rames == null || look.rames.length > 0;
-  return (
-    <Pop top={top} right={right} testID="map-layers-pop">
-      <Text style={s.popTitle}>{t("Calques")}</Text>
-      <View style={s.modeRow}>
-        {MODES.map(({ k, label }) => (
-          <Pressable key={k} onPress={() => toggleMode(k)} style={[s.modeChip, { backgroundColor: sh[k] ? "#1C1C1E" : colors.surfaceSecondary }]} testID={`map-mode-${k}`} accessibilityRole="switch" accessibilityState={{ checked: sh[k] }}>
-            <Text style={[s.modeText, { color: sh[k] ? "#FFFFFF" : colors.onSurface }]}>{t(label)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <SwitchRow label="Rames en direct" sub={ramesHere ? `${ramesHere} ${t("ici")}` : undefined} value={ramesOn} onChange={(v) => onLook({ ...look, rames: v ? null : [] })} testID="map-layers-rames" />
-      {velibHere ? <SwitchRow label="Vélib’" value={velibOn} onChange={onVelib} testID="map-layers-velib" /> : null}
-      <SwitchRow label="Sous la ville" sub={t("les couloirs et les quais")} value={deepOn} onChange={onDeep} testID="map-layers-deep" />
-      <View style={{ marginTop: 8 }}>
-        <Seg items={TYPES} value={look.type} onPick={(k) => onLook({ ...look, type: k })} off={(k) => k === "satellite" && !satHere} testID="layers-type" />
-      </View>
-      <View style={{ marginTop: 6 }}>
-        <Seg items={DETAIL} value={look.detail} onPick={(k) => onLook({ ...look, detail: k })} testID="layers-detail" />
-      </View>
-    </Pop>
-  );
-}
-
-/** Lignes : une pastille par ligne d'ici ; toucher = cacher ou montrer, appui long = suivre. */
-export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: { lines: MapLine[]; look: MapLook; onLook: (l: MapLook) => void; alerts: Alert[]; onFollow: (l: Line) => void; top: number; right: number }) {
-  const s = useStyles();
-  const hide = new Set(look.hide ?? []);
-  const bad = alerts.filter((a) => !a.upcoming && (a.line_codes ?? []).some((c) => lines.some((x) => x.mine && (x.line.code ?? "").toUpperCase() === c.toUpperCase())));
-  const withRames = lines.filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key);
-  // cacher une ligne cache son tracé et ses rames ; la montrer remet les deux
-  const toggle = (k: string) => {
-    haptic("select");
-    const h = new Set(hide);
-    const r = new Set(look.rames ?? withRames);
-    if (h.has(k)) {
-      h.delete(k);
-      if (look.rames != null && withRames.includes(k)) r.add(k);
-    } else {
-      h.add(k);
-      r.delete(k);
-    }
-    onLook({ ...look, hide: [...h], rames: look.rames == null && !h.size ? null : [...r] });
-  };
-  const mine = lines.filter((x) => x.mine).map((x) => x.key);
-  // V11 suite n°2 (ergonomie) : toutes les lignes lourdes, et seulement les 12 bus les plus proches (les bus de nuit
-  // noyaient la bulle) ; vos lignes restent toujours là
-  const buses = lines.filter((x) => (x.line.mode ?? "metro") === "bus" && !x.mine);
-  const shown = [...lines.filter((x) => (x.line.mode ?? "metro") !== "bus" || x.mine), ...buses.slice(0, 12)];
-  const more = buses.length - Math.min(12, buses.length);
-  return (
-    <Pop top={top} right={right} testID="map-lines">
-      <Text style={s.popTitle}>{t("Lignes ici")}</Text>
-      {t("Toucher : cacher ou montrer · appui long : suivre").split(/\s*·\s*/).map((x, i) => (
-        <Text key={i} style={[s.popHint, i > 0 && { marginTop: 0 }]} numberOfLines={1}>{x.charAt(0).toUpperCase() + x.slice(1)}</Text>
-      ))}
-      <View style={s.okRow}>
-        <View style={[s.dot, { backgroundColor: bad.length ? "#FF9500" : "#34C759" }]} />
-        <Text style={[s.okText, bad.length ? { color: "#C25E00" } : null]} numberOfLines={1}>{bad.length ? bad[0].tiny || bad[0].title : t("Trafic normal sur vos lignes")}</Text>
-      </View>
-      {lines.length ? (
-        <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={s.badgeGrid}>
-          {shown.map((x) => (
-            <Pressable
-              key={x.key}
-              onPress={() => toggle(x.key)}
-              onLongPress={() => (haptic("medium"), onFollow(x.line))}
-              delayLongPress={380}
-              style={[s.badgeCell, hide.has(x.key) && { opacity: 0.28 }]}
-              testID={`map-line-${x.key}`}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: !hide.has(x.key) }}
-              accessibilityLabel={x.label}
-            >
-              <LineBadge line={x.line} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : (
-        <Text style={s.popHint}>{t("Aucune ligne ici. Déplacez la carte ou zoomez.")}</Text>
-      )}
-      {more > 0 ? <Text style={[s.popHint, { marginTop: 0, marginBottom: 6 }]}>{`+ ${more} ${t(more > 1 ? "autres bus" : "autre bus")}`}</Text> : null}
-      <View style={s.chipRow}>
-        <PressableScale onPress={() => (haptic("select"), onLook({ ...look, hide: [], rames: null }))} scaleTo={0.96} style={[s.chip, { backgroundColor: "#F2F2F7" }]} testID="map-lines-all">
-          <Text style={s.chipText}>{t("Toutes")}</Text>
-        </PressableScale>
-        <PressableScale
-          onPress={() => (haptic("select"), onLook({ ...look, hide: lines.filter((x) => !x.mine).map((x) => x.key), rames: mine }))}
-          scaleTo={0.96}
-          style={[s.chip, { backgroundColor: "#F2F2F7" }, !mine.length && { opacity: 0.4 }]}
-          disabled={!mine.length}
-          testID="map-lines-mine"
-        >
-          <Text style={s.chipText}>{t("Mes lignes")}</Text>
-        </PressableScale>
-      </View>
-    </Pop>
-  );
-}
 
 /** Une ligne suivie : la barre du haut dit la ligne, le sens, le trafic et la prochaine rame ; on la touche pour les
  * prochaines rames ; « sens » passe à l'autre sens. */
@@ -267,7 +79,7 @@ export function FollowBar({ line, rames, alerts, center, onClose, top }: { line:
         <LineBadge line={line} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.followTitle} numberOfLines={1}>{cur ? `${name} → ${cur.label}` : name}</Text>
-          <Text style={[s.followSub, { color: al ? "#C25E00" : "#248A3D" }]} numberOfLines={1}>
+          <Text style={[s.followSub, { color: al ? ink.orangeText : ink.greenText }]} numberOfLines={1}>
             {`● ${al ? al.tiny || al.title : t("Trafic normal")}${first ? ` · ${first.min < 1 ? t("à quai") : `${t("dans")} ${first.min} min`}` : ""}`}
           </Text>
         </View>
@@ -297,36 +109,36 @@ export function FollowBar({ line, rames, alerts, center, onClose, top }: { line:
 }
 
 const useStyles = makeStyles((c) => ({
-  pop: { position: "absolute", width: 272, borderRadius: 20, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, elevation: 12, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
-  popTitle: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
-  popHint: { marginTop: 3, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
+  pop: { position: "absolute", width: 272, borderRadius: radii.card, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, elevation: 12, shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
+  popTitle: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  popHint: { marginTop: 3, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 16, color: c.muted },
   modeRow: { flexDirection: "row", gap: 5, marginTop: 10, marginBottom: 8 },
-  modeChip: { height: 30, paddingHorizontal: 10, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  modeText: { fontFamily: fonts.semibold, fontSize: 13.5 },
+  modeChip: { height: 30, paddingHorizontal: 10, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  modeText: { fontFamily: fonts.semibold, fontSize: fs.small },
   swRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: 0.5 },
-  swLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
-  swSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  seg: { flexDirection: "row", borderRadius: 10, padding: 3 },
+  swLabel: { fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface },
+  swSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  seg: { flexDirection: "row", borderRadius: radii.chip, padding: 3 },
   segBtn: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", borderRadius: 8, paddingVertical: 6, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
-  segOn: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  segText: { fontFamily: fonts.semibold, fontSize: 12.5 },
+  segOn: { shadowColor: ink.black, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segText: { fontFamily: fonts.semibold, fontSize: fs.small },
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10, paddingVertical: 10 },
   badgeCell: { width: "25%", alignItems: "center" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
-  chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 6 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#1C1C1E" },
+  chip: { height: 32, paddingHorizontal: 12, borderRadius: radii.round, flexDirection: "row", alignItems: "center", gap: 6 },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.small, color: c.onSurface },
   okRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  okText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: "#248A3D" },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
+  okText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, color: ink.greenText },
   followWrap: { position: "absolute", left: 12, right: 12 },
-  followBar: { minHeight: 56, borderRadius: 28, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 8, paddingRight: 10, elevation: 8, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  followBar: { minHeight: 56, borderRadius: radii.round, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 8, paddingRight: 10, elevation: 8, shadowColor: ink.black, shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
   followBack: { width: 30, height: 40, alignItems: "center", justifyContent: "center" },
-  followTitle: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
-  followSub: { fontFamily: fonts.regular, fontSize: 12.5 },
-  sens: { height: 30, paddingHorizontal: 10, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  sensText: { fontFamily: fonts.semibold, fontSize: 13, color: c.onSurface },
-  followList: { marginTop: 8, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  followTitle: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  followSub: { fontFamily: fonts.regular, fontSize: fs.small },
+  sens: { height: 30, paddingHorizontal: 10, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  sensText: { fontFamily: fonts.semibold, fontSize: fs.small, color: c.onSurface },
+  followList: { marginTop: 8, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 8, elevation: 8, shadowColor: ink.black, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
   nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38 },
-  nextName: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
-  nextMin: { fontFamily: fonts.bold, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  nextName: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface },
+  nextMin: { fontFamily: fonts.bold, fontSize: fs.text, color: c.onSurface, fontVariant: ["tabular-nums"] },
 }));

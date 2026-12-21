@@ -18,7 +18,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { Alarm10, objectConfirm, ownAlarms, saveAlarmList } from "@/src/phoneAlarm";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useAlarmHealth } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
 
@@ -84,8 +84,8 @@ export default function AlarmSettings() {
     return parts.join(" · ");
   };
 
-  const okTone = scheme === "dark" ? "#30D158" : colors.success;
-  const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? "#30D158" : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
+  const okTone = scheme === "dark" ? ink.greenNight : colors.success;
+  const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? ink.greenNight : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
 
   return (
     <SubPage
@@ -189,20 +189,20 @@ export default function AlarmSettings() {
 const useStyles = makeStyles((c) => ({
   // 9/12 : le + dans une pastille ronde (comme Horloge d'iOS), et plus d'air entre « Réveils » et la première carte
   add: { paddingHorizontal: 16, paddingBottom: 7 },
-  addText: { fontFamily: fonts.regular, fontSize: 15 },
+  addText: { fontFamily: fonts.regular, fontSize: fs.text },
   list: { marginTop: 16, gap: 10 },
   subRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 2 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingHorizontal: 8, borderRadius: 100 },
-  pillText: { fontFamily: fonts.semibold, fontSize: 12.5 },
-  card: { borderRadius: 22, overflow: "hidden", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingHorizontal: 8, borderRadius: radii.round },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.small },
+  card: { borderRadius: radii.card, overflow: "hidden", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   time: { fontFamily: fonts.regular, fontSize: 44, lineHeight: 52, letterSpacing: -1, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  sub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted },
   empty: { alignItems: "center", gap: 6, paddingVertical: 28, paddingHorizontal: 24 },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  emptyTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   confirm: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.divider },
-  confirmText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, flexShrink: 1 },
-  spin: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
+  confirmText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, flexShrink: 1 },
+  spin: { width: 10, height: 10, borderRadius: radii.round, borderWidth: 1.5 },
   state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "62%" },
-  stateText: { fontFamily: fonts.regular, fontSize: 16 },
+  stateText: { fontFamily: fonts.regular, fontSize: fs.body },
 }));

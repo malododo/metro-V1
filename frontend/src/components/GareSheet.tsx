@@ -8,7 +8,7 @@ import { api } from "@/src/api";
 import { Group, Row, TINT } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -53,5 +53,5 @@ export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () 
 }
 
 const useStyles = makeStyles((c) => ({
-  search: { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  search: { height: 46, borderRadius: radii.chip, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
 }));

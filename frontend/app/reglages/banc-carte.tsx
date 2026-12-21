@@ -2,7 +2,6 @@
 // même parcours dans Paris, une fois par réglage (normale, fond allégé, sans fond, sans nos couches, autre affichage) ;
 // chaque fois on compte les images que la carte dessine elle-même (src/map/perf.ts). Les résultats s'affichent ici et
 // partent au serveur (POST /api/perf) : on compare avant et après chaque mise à jour, sur le vrai téléphone.
-import Constants from "expo-constants";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -18,6 +17,7 @@ import { useMapLook } from "@/src/map/LayersSheet";
 import { NativeMap } from "@/src/map/NativeMap";
 import { startMapMeasure, stopMapMeasure } from "@/src/map/perf";
 import { fonts, useTheme } from "@/src/theme";
+import { VERSION } from "@/src/version";
 
 type Step = { key: string; label: string; bench: MapBench };
 const STEPS: Step[] = [
@@ -122,7 +122,7 @@ function BancCarte() {
             device: await ensureDeviceId(),
             model: [c.Brand, c.Model].filter(Boolean).join(" ") || Platform.OS,
             os: `${Platform.OS} ${c.Release ?? Platform.Version ?? ""}`.trim(),
-            version: Constants.expoConfig?.version ?? "",
+            version: VERSION,
             diag: (mapDiag() ?? "pas de rapport natif").slice(0, 1500),
             results: out,
           }),

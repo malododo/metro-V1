@@ -6,7 +6,7 @@ import { PanResponder, View } from "react-native";
 
 import { ScrollLock } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 const THUMB = 26;
@@ -72,7 +72,7 @@ export function StepSlider({ value, steps, onChange, label, testID }: { value: n
   const x = k * Math.max(0, w - THUMB);
   return (
     <View style={s.row}>
-      <Text style={[s.a, { fontSize: 13 }]}>A</Text>
+      <Text style={[s.a, { fontSize: fs.small }]}>A</Text>
       <View style={{ flex: 1 }}>
         <View
           testID={testID}
@@ -97,7 +97,7 @@ export function StepSlider({ value, steps, onChange, label, testID }: { value: n
           ))}
         </View>
       </View>
-      <Text style={[s.a, { fontSize: 24 }]}>A</Text>
+      <Text style={[s.a, { fontSize: fs.title }]}>A</Text>
     </View>
   );
 }
@@ -106,9 +106,9 @@ const useStyles = makeStyles((c) => ({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
   a: { fontFamily: fonts.medium, color: c.onSurface, width: 18, textAlign: "center" },
   slider: { height: 36, justifyContent: "center" },
-  track: { position: "absolute", left: 0, right: 0, top: 16, height: 4, borderRadius: 2 },
-  fill: { position: "absolute", left: 0, top: 16, height: 4, borderRadius: 2 },
-  thumb: { position: "absolute", top: 5, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: "#FFFFFF", borderWidth: 0.5, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  track: { position: "absolute", left: 0, right: 0, top: 16, height: 4, borderRadius: radii.round },
+  fill: { position: "absolute", left: 0, top: 16, height: 4, borderRadius: radii.round },
+  thumb: { position: "absolute", top: 5, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: ink.white, borderWidth: 0.5, shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   ticks: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: THUMB / 2 - 1, marginTop: 2 },
-  tick: { width: 2, height: 8, borderRadius: 1 },
+  tick: { width: 2, height: 8, borderRadius: radii.round },
 }));

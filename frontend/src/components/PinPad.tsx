@@ -5,7 +5,7 @@ import { Animated, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { reduceMotionNow } from "@/src/a11y";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
@@ -53,7 +53,7 @@ export function PinPad({ title, sub, error, onDone, testID, compact }: { compact
                 <Lucide name="delete" size={26} color={colors.onSurface} />
               ) : (
                 <>
-                  <Text style={[s.keyNum, compact && { fontSize: 26, lineHeight: 30 }]}>{k}</Text>
+                  <Text style={[s.keyNum, compact && { fontSize: fs.large, lineHeight: 34 }]}>{k}</Text>
                   {LETTERS[k] ? <Text style={s.keyLetters}>{LETTERS[k]}</Text> : null}
                 </>
               )}
@@ -73,7 +73,7 @@ export function PinScreen({ locked, onCode }: { locked: boolean; onCode: (code: 
   return (
     <View style={[s.screen, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]} testID="pin-gate">
       <View style={s.lock}>
-        <Lucide name="lock" size={22} color="#FFFFFF" />
+        <Lucide name="lock" size={22} color={ink.white} />
       </View>
       <PinPad
         title="Code de l’écran"
@@ -92,17 +92,17 @@ export function PinScreen({ locked, onCode }: { locked: boolean; onCode: (code: 
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface, alignItems: "center" },
-  lock: { width: 44, height: 44, borderRadius: 12, backgroundColor: c.onSurface, alignItems: "center", justifyContent: "center", marginBottom: 20 },
+  lock: { width: 44, height: 44, borderRadius: radii.chip, backgroundColor: c.onSurface, alignItems: "center", justifyContent: "center", marginBottom: 20 },
   wrap: { alignItems: "center", gap: 10 },
-  title: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, textAlign: "center", paddingHorizontal: 32, minHeight: 20 },
+  title: { fontFamily: fonts.semibold, fontSize: fs.heading, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, textAlign: "center", paddingHorizontal: 32, minHeight: 20 },
   dots: { flexDirection: "row", gap: 22, marginVertical: 22 },
-  dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: c.onSurface },
+  dot: { width: 13, height: 13, borderRadius: radii.round, borderWidth: 1.5, borderColor: c.onSurface },
   pad: { width: 300, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 16 },
-  key: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
-  small: { width: 60, height: 60, borderRadius: 30 }, // petit téléphone : tout le pavé tient avec le reste de la page
+  key: { width: 80, height: 80, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  small: { width: 60, height: 60, borderRadius: radii.round }, // petit téléphone : tout le pavé tient avec le reste de la page
   keyBg: { backgroundColor: c.surfaceSecondary },
-  keyNum: { fontFamily: fonts.regular, fontSize: 34, color: c.onSurface, lineHeight: 38 },
-  keyLetters: { fontFamily: fonts.semibold, fontSize: 10, letterSpacing: 1.5, color: c.muted },
-  forgot: { marginTop: "auto", fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", paddingHorizontal: 32 },
+  keyNum: { fontFamily: fonts.regular, fontSize: fs.hero, color: c.onSurface, lineHeight: 41 },
+  keyLetters: { fontFamily: fonts.semibold, fontSize: fs.micro, letterSpacing: 1.5, color: c.muted },
+  forgot: { marginTop: "auto", fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, textAlign: "center", paddingHorizontal: 32 },
 }));

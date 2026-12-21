@@ -8,19 +8,19 @@ import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { GLIDE_DEFAULT, type Glide, getGlide, loadGlide, saveGlide } from "@/src/map/glide";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii } from "@/src/theme";
 
 function Stepper({ value, onMinus, onPlus, testID }: { value: string; onMinus: () => void; onPlus: () => void; testID: string }) {
   const { colors } = useTheme();
-  const b = { width: 40, height: 34, borderRadius: 10, backgroundColor: colors.surfaceSecondary, alignItems: "center" as const, justifyContent: "center" as const };
+  const b = { width: 40, height: 34, borderRadius: radii.chip, backgroundColor: colors.surfaceSecondary, alignItems: "center" as const, justifyContent: "center" as const };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Pressable testID={`${testID}-moins`} onPress={onMinus} style={b} hitSlop={6} accessibilityLabel={t("Moins")}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.onSurface }}>−</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: fs.heading, color: colors.onSurface }}>−</Text>
       </Pressable>
-      <Text style={{ minWidth: 52, textAlign: "center", fontFamily: fonts.semibold, fontSize: 16, color: colors.onSurface, fontVariant: ["tabular-nums"] }}>{value}</Text>
+      <Text style={{ minWidth: 52, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: colors.onSurface, fontVariant: ["tabular-nums"] }}>{value}</Text>
       <Pressable testID={`${testID}-plus`} onPress={onPlus} style={b} hitSlop={6} accessibilityLabel={t("Plus")}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.onSurface }}>+</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: fs.heading, color: colors.onSurface }}>+</Text>
       </Pressable>
     </View>
   );
@@ -47,9 +47,9 @@ export default function ReglageElan() {
     <SubPage title={t("Réglage de l’élan")} back={t("Labo")} testID="reglage-elan">
       <Group title={t("Style de glisse")} footer={t("Façon Apple : la carte ralentit régulièrement. Façon Google Maps : elle part plus vite puis freine en douceur.")}>
         <Row testID="elan-apple" icon="smartphone" tint={TINT.gray} label={t("Façon Apple (Plans)")} onPress={() => put({ ...g, mode: "apple", tau: 0.5, boost: 1 })} chevron={false}
-          right={g.mode !== "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: 17 }}>✓</Text> : undefined} />
+          right={g.mode !== "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: fs.body }}>✓</Text> : undefined} />
         <Row testID="elan-android" icon="navigation" tint={TINT.green} label={t("Façon Google Maps")} onPress={() => put({ ...g, mode: "android", friction: 0.015, boost: 1 })} chevron={false}
-          right={g.mode === "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: 17 }}>✓</Text> : undefined} />
+          right={g.mode === "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: fs.body }}>✓</Text> : undefined} />
       </Group>
       <Group footer={t("Lancez la carte du doigt pour essayer : le réglage s’applique tout de suite.")}>
         {g.mode === "android" ? (

@@ -33,8 +33,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Réglages de l’écran", "L’objet", "rectangle-horizontal", C.gray, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
   // ---- Réglages de l'écran › Ce que l'écran montre
   E("ecran", "Ce que l’écran montre", "Envoyer à l’écran", "send", C.teal, "/reglages/envoyer", "envoyer message mot texte bandeau ecrire pensee du jour"),
-  E("ecran", "Envoyer à l’écran", "Dessin", "pencil", C.pink, "/reglages/dessin", "dessiner croquis"),
-  E("ecran", "Envoyer à l’écran", "Photo", "image", C.teal, "/reglages/photo", "image cadre photo souvenir"),
+  E("ecran", "Envoyer à l’écran", "Dessin", "pencil", C.pink, "/reglages/envoyer?tab=dessin", "dessiner croquis"),
+  E("ecran", "Envoyer à l’écran", "Photo", "image", C.teal, "/reglages/envoyer?tab=photo", "image cadre photo souvenir"),
   E("ecran", "Ce que l’écran montre", "Agenda", "calendar-days", C.pink, "/reglages/agenda", "calendrier rendez-vous google outlook evenement"),
   E("ecran", "Agenda", "Anniversaires", "cake", C.purple, "/reglages/anniversaires", "fete anniversaire age"),
   E("ecran", "Agenda", "Tâches", "list-checks", C.orange, "/reglages/agenda", "google tasks a faire liste courses todo"),

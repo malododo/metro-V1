@@ -17,7 +17,7 @@ import { draft } from "@/src/draft";
 import { haversine } from "@/src/geo";
 import { t } from "@/src/i18n";
 import { pickOnMap } from "@/src/mapPick";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { freshPosition } from "@/src/position";
 
 const NEAR_KM = 60; // au-delà : « Autres villes »
@@ -198,13 +198,13 @@ export function PlaceAddress() {
 }
 
 const useStyles = makeStyles((c) => ({
-  search: { marginTop: 12, height: 48, borderRadius: 14, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  error: { marginTop: 14, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  search: { marginTop: 12, height: 48, borderRadius: radii.tile, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  error: { marginTop: 14, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
-  thumb: { width: 44, height: 44, borderRadius: 10, overflow: "hidden" },
-  street: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  city: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  thumb: { width: 44, height: 44, borderRadius: radii.chip, overflow: "hidden" },
+  street: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  city: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   more: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, height: 46 },
-  moreText: { flex: 1, fontFamily: fonts.medium, fontSize: 15 },
+  moreText: { flex: 1, fontFamily: fonts.medium, fontSize: fs.text },
 }));

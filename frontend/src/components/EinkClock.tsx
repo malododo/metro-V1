@@ -1,20 +1,15 @@
 // Aperçu des écrans horloge de l'objet (mêmes mises en page que esp32/metro_display/clock_alarm.h),
 // dessinés uniquement avec des View : aucune dépendance graphique supplémentaire.
 // Toutes les mesures sont dans l'espace de dessin de l'aperçu (345 × 207), mis à l'échelle par le parent.
-import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
 
-import { Alarm, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
+import { Alarm, ClockOptions } from "@/src/api";
 import { inkFonts, makeStyles, useTheme } from "@/src/theme";
 
 export const DESIGN_W = 345;
 export const DESIGN_H = 207;
-
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const ICON: Record<string, any> = { sun: "sun", "cloud-sun": "cloud-sun", cloud: "cloud", fog: "cloud-fog", rain: "cloud-rain", snow: "cloud-snow", storm: "cloud-lightning" };
 
 export type ClockData = {
   hour: number;
@@ -74,12 +69,6 @@ export function frenchTime(hour: number, minute: number): [string, string] {
   return [hours, mins];
 }
 const hm = (h: number, m: number) => `${h}:${pad(m)}`;
-
-export function alarmLine(a?: Alarm | null) {
-  if (!a?.enabled || !a.days.length) return "";
-  const [h, m] = a.time.split(":").map(Number);
-  return `Réveil ${hm(h, m)}`;
-}
 
 export function countdown(minutes?: number | null) {
   if (minutes == null || minutes < 0) return "";
@@ -340,40 +329,6 @@ export function EpureDial({ hour, minute, r, k = 1, x = null }: { hour: number; 
   );
 }
 
-// ------------------------------------------------------------------ palettes (comme drawFlipClock sur l'objet)
-// Chaque chiffre sur sa plaque noire fendue en son milieu, deux points entre les heures et les minutes.
-function FlipClock({ hour, minute, date, alarm }: { hour: number; minute: number; date?: string; alarm?: string }) {
-  const { colors } = useTheme();
-  const f = 345 / 800;
-  const cw = 160 * f, ch = 228 * f, gap = 12 * f, mid = 44 * f;
-  const dg = [Math.floor(hour / 10), hour % 10, Math.floor(minute / 10), minute % 10];
-  const card = (n: number, i: number) => (
-    <View key={i} style={{ width: cw, height: ch, borderRadius: 16 * f, backgroundColor: colors.einkInk, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text style={{ fontFamily: "Inter-Bold", fontSize: 80, lineHeight: 92, letterSpacing: -2, color: colors.einkBg, includeFontPadding: false }}>{n}</Text>
-      <View style={{ position: "absolute", left: 0, right: 0, top: ch / 2 - 2 * f, height: 4 * f, backgroundColor: colors.einkBg }} />
-      <View style={{ position: "absolute", left: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />
-      <View style={{ position: "absolute", right: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />
-    </View>
-  );
-  const dot = { width: 14 * f, height: 14 * f, borderRadius: 7 * f, backgroundColor: colors.einkInk };
-  return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }} testID="eink-clock-flip">
-      <View style={{ flexDirection: "row", alignItems: "center", gap }}>
-        {card(dg[0], 0)}
-        {card(dg[1], 1)}
-        <View style={{ width: mid - 2 * gap, alignItems: "center", gap: 72 * f - 14 * f }}>
-          <View style={dot} />
-          <View style={dot} />
-        </View>
-        {card(dg[2], 2)}
-        {card(dg[3], 3)}
-      </View>
-      {date ? <Text style={{ marginTop: 10, fontFamily: inkFonts.regular, fontSize: 16, color: colors.einkInk }}>{date}</Text> : null}
-      {alarm ? <Text style={{ marginTop: 4, fontFamily: inkFonts.regular, fontSize: 11, color: colors.einkInk }}>{alarm}</Text> : null}
-    </View>
-  );
-}
-
 // ------------------------------------------------------------------ grille de lettres (même grille que logic.h)
 export const GRID_ROWS = ["ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE", "MINUITXEPLA", "HEURESMOINS", "LEETQUARTKO", "VINGT-CINQU", "ETDEMIEDIXP"];
 
@@ -404,46 +359,6 @@ export function gridWords(hour: number, minute: number): [number, number, number
   else if (k === 20) out.push([8, 0, 5]);
   else if (k === 25) out.push([8, 0, 10]);
   return out;
-}
-
-function GridClock({ hour, minute }: { hour: number; minute: number }) {
-  const { colors } = useTheme();
-  const words = gridWords(hour, minute);
-  const lit = new Set(words.flatMap(([r, c, n]) => Array.from({ length: n }, (_, i) => `${r}:${c + i}`)));
-  const DX = 25.5, DY = 16.6, X0 = 30, Y0 = 13; // dans la zone utile de l'aperçu (comme l'objet : 60 × 39 px)
-  return (
-    <View style={{ flex: 1 }} testID="eink-clock-grid">
-      {words.map(([r, c, n], i) => (
-        <View
-          key={i}
-          style={{ position: "absolute", left: X0 + c * DX - 11, top: Y0 + r * DY - 7, width: (n - 1) * DX + 22, height: 14, borderRadius: 7, backgroundColor: colors.einkInk }}
-        />
-      ))}
-      {GRID_ROWS.flatMap((row, r) =>
-        row.split("").map((ch, c) => {
-          const on = lit.has(`${r}:${c}`);
-          return (
-            <Text
-              key={`${r}:${c}`}
-              style={{
-                position: "absolute",
-                left: X0 + c * DX - 8,
-                top: Y0 + r * DY - (on ? 6 : 5),
-                width: 16,
-                textAlign: "center",
-                fontFamily: on ? inkFonts.bold : inkFonts.regular,
-                fontSize: on ? 8.5 : 6.5,
-                lineHeight: on ? 12 : 10,
-                color: on ? colors.einkBg : colors.einkInk,
-              }}
-            >
-              {ch}
-            </Text>
-          );
-        }),
-      )}
-    </View>
-  );
 }
 
 // ------------------------------------------------------------------ batterie (coin en haut à droite)
@@ -501,133 +416,6 @@ export function EinkBattery({ level, shape, percent }: { level: number; shape?: 
   return (
     <View style={s.battery} testID="eink-battery" accessibilityLabel={`Batterie ${level} %`}>
       <BatteryIcon level={level} shape={shape} percent={percent} color={colors.einkInk} paper={colors.einkBg} />
-    </View>
-  );
-}
-
-// Phase de la lune, en haut à droite du calendrier (comme drawMoon de l'objet, en plus simple)
-function Moon({ index, illumination }: { index: number; illumination: number }) {
-  const { colors } = useTheme();
-  const r = 9.5;
-  const dark = index === 0 ? 1 : index === 4 ? 0 : 1 - illumination;
-  const waxing = index < 4;
-  return (
-    <View style={{ position: "absolute", top: 18, right: 6, width: r * 2, height: r * 2, borderRadius: r, borderWidth: 1, borderColor: colors.einkInk, overflow: "hidden" }} testID="eink-moon">
-      <View style={{ position: "absolute", top: 0, bottom: 0, [waxing ? "left" : "right"]: 0, width: `${Math.round(dark * 100)}%`, backgroundColor: colors.einkInk }} />
-    </View>
-  );
-}
-
-// ------------------------------------------------------------------ les 9 écrans horloge
-export function EinkClockScreen({ style, data, options }: { style: ClockStyle; data: ClockData; options?: ClockOptions }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const o = { ...DEFAULT_CLOCK_OPTIONS, ...(options ?? {}) };
-  const date = `${DAYS[data.weekday]} ${data.day} ${MONTHS[data.month]}`;
-  const al = o.show_alarm ? alarmLine(data.alarm) : "";
-  const wx = o.show_weather && data.weather?.now != null ? `${data.weather.now}°` : "";
-  const sun = o.show_sun && data.sun ? `Soleil ${data.sun.rise} · ${data.sun.set}` : "";
-  const info = [o.show_date ? date : "", wx, sun].filter(Boolean).join("  ·  ");
-
-  if (style === "words") {
-    const [hours, mins] = frenchTime(data.hour, data.minute);
-    const foot = [info, al].filter(Boolean).join("  ·  ");
-    return (
-      <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-words">
-        <Text style={s.small}>il est</Text>
-        <Text style={s.words}>{hours}</Text>
-        <Text style={s.words}>{mins}</Text>
-        {foot ? <Text style={[s.small, { position: "absolute", bottom: 0 }]}>{foot}</Text> : null}
-      </View>
-    );
-  }
-
-  if (style === "grid") return <GridClock hour={data.hour} minute={data.minute} />;
-
-  if (style === "calendar") {
-    return (
-      <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-calendar">
-        <Text style={s.dateBig}>{DAYS[data.weekday][0].toUpperCase() + DAYS[data.weekday].slice(1)}</Text>
-        <Text style={s.calDay}>{data.day}</Text>
-        <Text style={s.dateBig}>{MONTHS[data.month]}</Text>
-        <Text style={[s.calTime, { marginTop: 14 }]}>
-          {data.hour}:{pad(data.minute)}
-        </Text>
-        {al ? <Text style={[s.small, { marginTop: 2 }]}>{al}</Text> : null}
-        {o.show_moon !== false && data.moon ? <Moon index={data.moon.index} illumination={data.moon.illumination} /> : null}
-      </View>
-    );
-  }
-
-  if (style === "flip") return <FlipClock hour={data.hour} minute={data.minute} date={o.show_date ? date : undefined} alarm={al || undefined} />;
-
-  const side = o.show_date || !!wx || !!al;
-  if (style === "analog" || style === "station")
-    return (
-      <View style={[s.analog, !side && { justifyContent: "center", paddingLeft: 0 }]} testID={`eink-clock-${style}`}>
-        {style === "station" ? <StationDial hour={data.hour} minute={data.minute} r={84} /> : <AnalogDial hour={data.hour} minute={data.minute} r={84} ticks={o.ticks} numerals={o.numerals} />}
-        <View style={{ gap: 2 }}>
-          {o.show_date ? (
-            <>
-              <Text style={s.dayBig}>{DAYS[data.weekday][0].toUpperCase() + DAYS[data.weekday].slice(1)}</Text>
-              <Text style={s.dateBig}>
-                {data.day} {MONTHS[data.month]}
-              </Text>
-            </>
-          ) : null}
-          {wx ? <Text style={[s.small, { marginTop: 8 }]}>{wx}</Text> : null}
-          {al ? <Text style={[s.small, { marginTop: 8 }]}>{al}</Text> : null}
-        </View>
-      </View>
-    );
-
-  if (style === "alarm") {
-    // Comme l'écran Transport : sous le trait, le réveil à gauche et la météo du jour à droite
-    const a = data.alarm;
-    const on = !!a?.enabled && !!a.days.length;
-    const shown = a?.adjusted?.time ?? a?.time ?? "07:00";
-    const [ah, am] = shown.split(":").map(Number);
-    return (
-      <View style={s.fill} testID="eink-clock-alarm">
-        <View style={{ alignItems: "center", marginTop: 6 }}>
-          <SevenSegTime hour={data.hour} minute={data.minute} w={34} h={66} t={o.digits === "thin" ? 2 : 5} zero={o.leading_zero} />
-          <Text style={[s.small, { marginTop: 8 }]}>{date}</Text>
-        </View>
-        <View style={[s.chevetRule, { backgroundColor: colors.einkInk }]} />
-        <View style={s.chevetFoot}>
-          <Text style={s.chevetLabel}>
-            {on ? (a?.adjusted ? "Réveil avancé " : "Réveil ") : "Pas de réveil"}
-            {on ? <Text style={s.alarmTime}>{hm(ah, am)}</Text> : null}
-          </Text>
-          {data.weather ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <Lucide name={ICON[data.weather.icon] ?? "sun"} size={13} color={colors.einkInk} />
-              <Text style={s.alarmTime}>
-                {data.weather.min}° / {data.weather.max}°
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-    );
-  }
-
-  if (style === "classic")
-    return (
-      <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-classic">
-        <Text style={s.classic}>
-          {o.leading_zero ? pad(data.hour) : data.hour}:{pad(data.minute)}
-        </Text>
-        {info ? <Text style={[s.dateBig, { marginTop: 2 }]}>{info}</Text> : null}
-        {al ? <Text style={[s.small, { marginTop: 6 }]}>{al}</Text> : null}
-      </View>
-    );
-
-  return (
-    <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-digital">
-      <SevenSegTime hour={data.hour} minute={data.minute} w={50} h={100} t={o.digits === "thin" ? 2.5 : 7} zero={o.leading_zero} />
-      {info ? <Text style={[s.dateBig, { marginTop: 14 }]}>{info}</Text> : null}
-      {al ? <Text style={[s.small, { marginTop: 6 }]}>{al}</Text> : null}
     </View>
   );
 }

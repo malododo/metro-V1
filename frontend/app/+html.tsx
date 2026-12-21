@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
+import { ink } from "@/src/theme";
 
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -21,8 +22,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="OptiGo" />
-        <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content={ink.paleGray} media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content={ink.black} media="(prefers-color-scheme: dark)" />
         {/*
           Disable body scrolling on web to make ScrollView components work correctly.
           If you want to enable scrolling, remove `ScrollViewStyleReset` and

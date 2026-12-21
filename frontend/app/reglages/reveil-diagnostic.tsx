@@ -7,7 +7,6 @@
 // Logique : src/alarmHealth.ts (pure) et src/useAlarmHealth.ts ; journal : src/alarmLog.ts.
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Clipboard from "expo-clipboard";
-import Constants from "expo-constants";
 import { useState } from "react";
 import { Platform, Text as RawText, View } from "react-native";
 
@@ -19,9 +18,10 @@ import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { isPhoneAlarm, nextRingOf, saveAlarmList, syncPhoneAlarm, Alarm10 } from "@/src/phoneAlarm";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useAlarmHealth } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
+import { VERSION } from "@/src/version";
 
 const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 // « aujourd’hui », « demain », « mercredi »
@@ -70,7 +70,7 @@ export default function AlarmDiagnostic() {
   const copy = async () => {
     const yes = (b: boolean) => (b ? "oui" : "non");
     const head = [
-      `Appli ${Constants.expoConfig?.version ?? "?"} · ${Platform.OS}${phoneMaker() ? ` · ${phoneMaker()}` : ""}`,
+      `Appli ${VERSION} · ${Platform.OS}${phoneMaker() ? ` · ${phoneMaker()}` : ""}`,
       `État : ${health.level === "ok" ? "tout est synchronisé" : health.level === "wait" ? "en attente de l’objet" : health.problems.map((p) => p.id).join(", ")}`,
       `Réveils : ${m.alarms.map((a) => `${a.time}${isPhoneAlarm(a) ? " (téléphone)" : ""} ${a.enabled ? "allumé" : "éteint"}`).join(" ; ") || "aucun"}`,
       `Suivre le réveil du téléphone : ${yes(input.following)}`,
@@ -157,7 +157,7 @@ export default function AlarmDiagnostic() {
 }
 
 // le vert « tout va bien » : celui du thème est trop sombre sur fond noir
-const goodColor = (scheme: string, success: string) => (scheme === "dark" ? "#30D158" : success);
+const goodColor = (scheme: string, success: string) => (scheme === "dark" ? ink.greenNight : success);
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 function State({ text, tone, chevron = true }: { text: string; tone: string; chevron?: boolean }) {
@@ -218,22 +218,22 @@ function ProblemRow({ p, busy, onFix }: { p: Problem; busy: boolean; onFix: () =
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 22, paddingVertical: 24, paddingHorizontal: 20, alignItems: "center", gap: 8 },
-  heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  heroTitle: { fontFamily: fonts.semibold, fontSize: 20, letterSpacing: -0.3, color: c.onSurface, textAlign: "center" },
-  heroSub: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted, textAlign: "center" },
+  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 24, paddingHorizontal: 20, alignItems: "center", gap: 8 },
+  heroIcon: { width: 64, height: 64, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  heroTitle: { fontFamily: fonts.semibold, fontSize: fs.heading, letterSpacing: -0.3, color: c.onSurface, textAlign: "center" },
+  heroSub: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted, textAlign: "center" },
   step: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 11, alignItems: "flex-start" },
-  dot: { width: 9, height: 9, borderRadius: 5, marginTop: 7 },
+  dot: { width: 9, height: 9, borderRadius: radii.round, marginTop: 7 },
   stepTime: { fontFamily: fonts.semibold, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  stepTitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.onSurface },
-  stepSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  stepTitle: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.onSurface },
+  stepSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "60%" },
-  stateText: { fontFamily: fonts.regular, fontSize: 16 },
+  stateText: { fontFamily: fonts.regular, fontSize: fs.body },
   problem: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12, alignItems: "flex-start" },
-  problemTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  fix: { marginTop: 8, height: 34, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
-  fixText: { fontFamily: fonts.semibold, fontSize: 15, color: c.brandPrimary },
-  copy: { marginTop: 28, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  copyText: { fontFamily: fonts.semibold, fontSize: 17, color: c.brandPrimary },
-  note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" },
+  problemTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  fix: { marginTop: 8, height: 34, paddingHorizontal: 16, borderRadius: radii.tile, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
+  fixText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.brandPrimary },
+  copy: { marginTop: 28, height: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  copyText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.brandPrimary },
+  note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted, textAlign: "center" },
 }));

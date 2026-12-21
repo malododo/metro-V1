@@ -9,7 +9,7 @@ import { eventColors } from "@/modules/app-icon";
 import { Platform } from "react-native";
 
 import { AgendaEvent, api, Device, ensureDeviceId, fetchJourney, homeAddress, searchAddress } from "@/src/api";
-import { loadNotifPrefs, NotifPrefs, Planned, replaceScheduled } from "@/src/notify";
+import { loadNotifPrefs, Planned, replaceScheduled } from "@/src/notify";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
 
@@ -142,30 +142,6 @@ export const hm = (t: number) => {
   const d = new Date(t);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
-const LEAD_WORD: Record<number, string> = { 60: "Dans 1 h", 120: "Dans 2 h", 180: "Dans 3 h" };
-
-export function plannedReminders(events: PhoneEvent[], prefs: NotifPrefs): Planned[] {
-  const out: Planned[] = [];
-  for (const e of events) {
-    if (e.allDay) {
-      if (!prefs.agenda_all_day) continue;
-      const at = new Date(e.start);
-      at.setHours(8, 0, 0, 0);
-      out.push({ id: `agenda-${hash(e.id + e.start)}`, title: e.title, body: t("Aujourd’hui"), date: at, channel: "agenda", data: { url: "/reglages/agenda" } });
-    } else if (prefs.agenda_lead) {
-      const where = e.location ? ` · ${e.location}` : "";
-      out.push({
-        id: `agenda-${hash(e.id + e.start)}`,
-        title: e.title,
-        body: `${t(LEAD_WORD[prefs.agenda_lead])} · ${hm(e.start)}${where}`, // V10 : traduit (le titre et le lieu restent les vôtres)
-        date: new Date(e.start - prefs.agenda_lead * 60000),
-        channel: "agenda",
-        data: { url: "/reglages/agenda" },
-      });
-    }
-  }
-  return out.slice(0, 48);
-}
 
 // ---- V14 (point 9, maquette gardée) : « Partir pour mes rendez-vous ». Les rappels de l'agenda (« Dans 1 h ») sont
 // retirés : Google Agenda et le téléphone les font déjà. À la place, un rendez-vous qui a une adresse dit quand partir et

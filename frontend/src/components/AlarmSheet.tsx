@@ -13,44 +13,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clockAlarmsAvailable } from "@/modules/app-icon";
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
-import { tomorrow } from "@/src/dates";
 import { MenuRow, TINT } from "@/src/components/IosList";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
 import { Alarm10, AlarmScreen, nextRingOf } from "@/src/phoneAlarm";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const wrap = (n: number, mod: number) => ((n % mod) + mod) % mod;
 const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
 const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
-
-// « 07:00 · lun–ven » — résumé affiché dans le tableau de bord
-export function alarmSummary(a?: Alarm | null) {
-  if (!a?.enabled) return "Désactivé";
-  if (a.adjusted) return `${a.adjusted.time} (avancé) · ${daysLabel(a)}`;
-  return `${a.time} · ${daysLabel(a)}`;
-}
-
-function daysLabel(a: Alarm) {
-  if (a.once) {
-    // réveil d'un trajet : une seule fois, ce jour-là
-    const d = new Date(`${a.once}T12:00:00`);
-    const isTomorrow = tomorrow().toDateString() === d.toDateString();
-    return isTomorrow ? t("demain seulement") : `${t("le")} ${d.toLocaleDateString(locale(), { weekday: "short", day: "numeric" })}`;
-  }
-  const days = JSON.stringify(a.days);
-  const label =
-    a.days.length === 7
-      ? "tous les jours"
-      : days === "[0,1,2,3,4]"
-        ? "lun–ven"
-        : a.days.length
-          ? a.days.map((d) => DAY_NAMES[d].slice(0, 3).toLowerCase()).join(" ")
-          : "aucun jour";
-  return label;
-}
 
 // ------------------------------------------------------------------ 10.0 : la ligne sous l'heure, page Réveils
 // « Lun », « Mar »… dans la langue de l'appli (1er janvier 2024 : un lundi)
@@ -103,7 +76,7 @@ function RowIcon({ name, tint }: { name: string; tint: string }) {
   const s = useStyles();
   return (
     <View style={[s.rowIcon, { backgroundColor: tint }]}>
-      <Lucide name={name as any} size={17} color="#FFFFFF" />
+      <Lucide name={name as any} size={17} color={ink.white} />
     </View>
   );
 }
@@ -320,27 +293,27 @@ export function AlarmSheet({
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 8 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 8 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
   head: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headBtn: { minWidth: 90, height: 44, justifyContent: "center" },
-  headLink: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
-  headTitle: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  colon: { fontFamily: fonts.semibold, fontSize: 30, color: c.onSurface, marginTop: -4 },
+  headLink: { fontFamily: fonts.regular, fontSize: fs.body, color: c.brandPrimary },
+  headTitle: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  colon: { fontFamily: fonts.semibold, fontSize: fs.large, color: c.onSurface, marginTop: -4 },
   days: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
-  day: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  dayText: { fontFamily: fonts.semibold, fontSize: 15 },
-  daysHint: { marginTop: 10, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  card: { borderRadius: 22, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  day: { width: 40, height: 40, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  daysHint: { marginTop: 10, textAlign: "center", fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   divider: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
   row: { minHeight: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   rowIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  hint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  rowLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  hint: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stepBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
-  value: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textAlign: "center" },
+  stepBtn: { width: 40, height: 40, borderRadius: radii.tile, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
+  value: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, textAlign: "center" },
   delete: { minHeight: 52, alignItems: "center", justifyContent: "center" },
 }));

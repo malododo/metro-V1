@@ -5,7 +5,7 @@ import { View } from "react-native";
 
 import { Text } from "@/src/components/TText";
 import { placeColor, placeGlyph } from "@/src/places";
-import { fonts } from "@/src/theme";
+import { fonts, ink } from "@/src/theme";
 
 export function PlaceIcon({ place, size = 32, testID }: { place: { icon: string; name: string; color?: string | null }; size?: number; testID?: string }) {
   const g = placeGlyph(place);
@@ -13,9 +13,9 @@ export function PlaceIcon({ place, size = 32, testID }: { place: { icon: string;
   return (
     <View testID={testID} style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: emoji ? "#FFF4D6" : placeColor(place), alignItems: "center", justifyContent: "center" }}>
       {g.kind === "icon" ? (
-        <Lucide name={g.value as any} size={Math.round(size * 0.56)} color="#FFFFFF" />
+        <Lucide name={g.value as any} size={Math.round(size * 0.56)} color={ink.white} />
       ) : (
-        <Text style={{ fontFamily: fonts.bold, fontSize: Math.round(size * (emoji ? 0.56 : 0.5)), color: emoji ? undefined : "#FFFFFF", lineHeight: Math.round(size * 0.72) }}>{g.value}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: Math.round(size * (emoji ? 0.56 : 0.5)), color: emoji ? undefined : ink.white, lineHeight: Math.round(size * 0.72) }}>{g.value}</Text>
       )}
     </View>
   );

@@ -6,7 +6,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { City, PRESET_CITIES, searchCity } from "@/src/api";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export function CitySheet({
   visible,
@@ -121,22 +121,22 @@ export function CitySheet({
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 14 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
-  title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 24, paddingTop: 12, gap: 14 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.6, color: c.onSurface },
   search: {
     height: 50,
-    borderRadius: 18,
+    borderRadius: radii.tile,
     backgroundColor: c.surfaceSecondary,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
     gap: 10,
   },
-  input: { flex: 1, minWidth: 0, height: 50, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  input: { flex: 1, minWidth: 0, height: 50, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   row: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10 },
   divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
-  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  label: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));

@@ -5,7 +5,6 @@
 // Sur le web (banc de captures) les mises à jour n'existent pas : ?apercu=disponible|telechargement|prete|ajour montre
 // un état d'exemple, pour les photos.
 import Lucide from "@react-native-vector-icons/lucide";
-import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Updates from "expo-updates";
@@ -20,7 +19,8 @@ import { LinesHero } from "@/src/components/LinesHero";
 import { CHANGELOG } from "@/src/changelog";
 import { useBetaToken } from "@/src/beta";
 import { locale, t } from "@/src/i18n";
-import { fonts, makeStyles, radii, useTheme } from "@/src/theme";
+import { fonts, makeStyles, radii, useTheme, fs, ink } from "@/src/theme";
+import { VERSION } from "@/src/version";
 
 function when(at: number | undefined): string | null {
   if (!at) return null;
@@ -56,7 +56,7 @@ export default function AppUpdatePage() {
   const live = useAppUpdate();
   const st = previewStatus(params.apercu) ?? live;
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
-  const version = Constants.expoConfig?.version ?? "1.0";
+  const version = VERSION;
   const beta = useBetaToken();
   // en ouvrant la page : on cherche tout de suite (sauf si une mise à jour est déjà prête ou en route)
   useEffect(() => {
@@ -188,39 +188,39 @@ export default function AppUpdatePage() {
   );
 }
 
-const GREEN = "#248A3D";
+const GREEN = ink.greenText;
 
 const useStyles = makeStyles((c) => ({
   card: { marginTop: 16, borderRadius: radii.card, padding: 18 },
   top: { flexDirection: "row", alignItems: "center", gap: 14 },
-  icon: { width: 60, height: 60, borderRadius: 14 },
-  name: { fontFamily: fonts.semibold, fontSize: 19, letterSpacing: -0.3, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 2 },
-  p: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface, marginTop: 14 },
+  icon: { width: 60, height: 60, borderRadius: radii.tile },
+  name: { fontFamily: fonts.semibold, fontSize: fs.heading, letterSpacing: -0.3, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 2 },
+  p: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface, marginTop: 14 },
   li: { flexDirection: "row", gap: 10, alignItems: "flex-start", marginTop: 6, paddingLeft: 4 },
-  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 8 },
-  liText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
-  link: { fontFamily: fonts.regular, fontSize: 15, marginTop: 12 },
-  note: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 10 },
-  bar: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 14 },
-  barFill: { height: 6, borderRadius: 3 },
-  big: { marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  bigText: { fontFamily: fonts.semibold, fontSize: 17 },
-  ghost: { marginTop: 10, height: 46, borderRadius: 23, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  ghostText: { fontFamily: fonts.regular, fontSize: 17 },
+  dot: { width: 5, height: 5, borderRadius: radii.round, marginTop: 8 },
+  liText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
+  link: { fontFamily: fonts.regular, fontSize: fs.text, marginTop: 12 },
+  note: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted, marginTop: 10 },
+  bar: { height: 6, borderRadius: radii.round, overflow: "hidden", marginTop: 14 },
+  barFill: { height: 6, borderRadius: radii.round },
+  big: { marginTop: 16, height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  bigText: { fontFamily: fonts.semibold, fontSize: fs.body },
+  ghost: { marginTop: 10, height: 46, borderRadius: radii.round, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  ghostText: { fontFamily: fonts.regular, fontSize: fs.body },
   ok: { alignItems: "center", marginTop: -18, marginBottom: 4, paddingHorizontal: 16 },
-  state: { textAlign: "center", fontSize: 14 },
-  stateMain: { fontFamily: fonts.semibold, fontSize: 14, color: c.muted },
-  stateWhen: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  pill: { marginTop: 14, height: 36, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  pillText: { fontFamily: fonts.semibold, fontSize: 15 },
+  state: { textAlign: "center", fontSize: fs.text },
+  stateMain: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.muted },
+  stateWhen: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  pill: { marginTop: 14, height: 36, borderRadius: radii.round, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.text },
   allRow: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 16, minHeight: 46 },
-  allText: { fontFamily: fonts.regular, fontSize: 16 },
+  allText: { fontFamily: fonts.regular, fontSize: fs.body },
   newRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  newDot: { width: 6, height: 6, borderRadius: 3 },
-  newText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
-  okIcon: { width: 84, height: 84, borderRadius: 20 },
-  okName: { fontFamily: fonts.semibold, fontSize: 20, letterSpacing: -0.3, color: c.onSurface, marginTop: 14 },
-  okLine: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: 4, textAlign: "center" },
-  okWhen: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 2 },
+  newDot: { width: 6, height: 6, borderRadius: radii.round },
+  newText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface },
+  okIcon: { width: 84, height: 84, borderRadius: radii.card },
+  okName: { fontFamily: fonts.semibold, fontSize: fs.heading, letterSpacing: -0.3, color: c.onSurface, marginTop: 14 },
+  okLine: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 4, textAlign: "center" },
+  okWhen: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 2 },
 }));

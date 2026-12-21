@@ -14,7 +14,7 @@ import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { t } from "@/src/i18n";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const W = 1000; // coordonnées envoyées : 0–1000 en largeur, 0–600 en hauteur (format de l'écran)
 const H = 600;
@@ -149,8 +149,8 @@ function Canvas({ box, rotated, strokes, current, texts, width, onStroke, onText
       ))}
       {!strokes.length && !current.pts && !texts.length ? (
         <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 8 }} pointerEvents="none">
-          <Lucide name="pencil" size={22} color="#8E8E93" />
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: "#8E8E93" }}>Dessinez du bout du doigt</Text>
+          <Lucide name="pencil" size={22} color={ink.gray} />
+          <Text style={{ fontFamily: fonts.regular, fontSize: fs.text, color: ink.gray }}>Dessinez du bout du doigt</Text>
         </View>
       ) : null}
     </View>
@@ -227,7 +227,7 @@ export default function Drawing() {
       <View style={[s.widths, { backgroundColor: g.page }]}>
         {([1, 2, 3, 4] as const).map((wv) => (
           <PressableScale key={wv} testID={`drawing-width-${wv}`} onPress={() => setWidth(wv)} style={[s.wbtn, width === wv && { backgroundColor: colors.brandPrimary }]} scaleTo={0.9} accessibilityLabel={`${t("Épaisseur")} ${wv}`}>
-            <View style={{ width: 3 + wv * 3.5, height: 3 + wv * 3.5, borderRadius: 20, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
+            <View style={{ width: 3 + wv * 3.5, height: 3 + wv * 3.5, borderRadius: radii.round, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
           </PressableScale>
         ))}
       </View>
@@ -253,14 +253,14 @@ export default function Drawing() {
           <View style={s.canvasWrap} onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setBox(e.nativeEvent.layout.width)}>
             {box > 0 && !full ? <Canvas box={box} rotated={false} testID="drawing-canvas" {...canvasProps} /> : null}
             <Pressable testID="drawing-fullscreen" onPress={() => setFull(true)} style={s.expand} hitSlop={8}>
-              <Lucide name="maximize-2" size={16} color="#3A3A3C" />
+              <Lucide name="maximize-2" size={16} color={ink.nightField} />
             </Pressable>
           </View>
         </WalnutFrame>
       </View>
       {active ? (
         <View style={s.onScreen} testID="drawing-active">
-          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <View style={[s.dot, { backgroundColor: ink.green }]} />
           <Text style={s.onScreenText} numberOfLines={1}>{`${t("Un dessin est affiché jusqu’à")} ${hm(active)}`}</Text>
           <Pressable testID="drawing-remove" hitSlop={10} onPress={() => removeDrawing().then(() => setSent(null)).catch(() => undefined)}>
             <Text style={s.clear}>{t("Retirer")}</Text>
@@ -302,7 +302,7 @@ export default function Drawing() {
             </PressableScale>
             {([1, 2, 3, 4] as const).map((wv) => (
               <PressableScale key={wv} onPress={() => setWidth(wv)} style={[s.tool, { backgroundColor: width === wv ? colors.brandPrimary : g.card }]} scaleTo={0.9}>
-                <View style={{ width: 4 + wv * 4, height: 4 + wv * 4, borderRadius: 20, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
+                <View style={{ width: 4 + wv * 4, height: 4 + wv * 4, borderRadius: radii.round, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
               </PressableScale>
             ))}
             <PressableScale testID="drawing-full-close" onPress={() => setFull(false)} style={[s.tool, { backgroundColor: colors.brandPrimary }]} scaleTo={0.9}>
@@ -348,26 +348,26 @@ export default function Drawing() {
 
 const useStyles = makeStyles((c) => ({
   canvasWrap: { width: "100%", aspectRatio: 5 / 3 },
-  expand: { position: "absolute", right: 8, top: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
+  expand: { position: "absolute", right: 8, top: 8, width: 30, height: 30, borderRadius: radii.round, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
   onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
-  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: fs.text, color: c.error },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 14, gap: 12 },
   opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
-  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
-  wbtn: { flex: 1, height: 36, borderRadius: 100, alignItems: "center", justifyContent: "center" },
+  opt: { height: 34, borderRadius: radii.round, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
+  wbtn: { flex: 1, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   fullRoot: { flex: 1 },
   fullCanvas: { flex: 1, alignItems: "center", justifyContent: "center" },
   fullBar: { flexDirection: "row", justifyContent: "center", gap: 10, paddingVertical: 12 },
-  textInput: { height: 50, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  textInput: { height: 50, borderRadius: radii.tile, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   sizes: { flexDirection: "row", gap: 10, justifyContent: "center" },
-  sizeBtn: { width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  canvas: { marginTop: 20, width: "100%", aspectRatio: 5 / 3, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
+  sizeBtn: { width: 52, height: 52, borderRadius: radii.tile, alignItems: "center", justifyContent: "center" },
+  canvas: { marginTop: 20, width: "100%", aspectRatio: 5 / 3, borderRadius: radii.tile, borderWidth: 1, overflow: "hidden" },
   hint: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 6 },
-  hintText: { fontFamily: fonts.regular, fontSize: 15, color: "#8E8E93" },
+  hintText: { fontFamily: fonts.regular, fontSize: fs.text, color: ink.gray },
   tools: { flexDirection: "row", alignItems: "center", gap: 8 },
-  widths: { flex: 1, flexDirection: "row", borderRadius: 100, padding: 3, minWidth: 0 },
-  tool: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  widths: { flex: 1, flexDirection: "row", borderRadius: radii.round, padding: 3, minWidth: 0 },
+  tool: { width: 42, height: 42, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
 }));

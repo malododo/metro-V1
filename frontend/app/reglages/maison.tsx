@@ -15,10 +15,10 @@ import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-const TINTS = ["#AF52DE", "#FF9500", "#34C759", "#0A84FF", "#FF2D55", "#30B0C7"];
+const TINTS = [ink.purple, ink.orange, ink.green, ink.blue, ink.pink, ink.teal];
 
 export default function HousePage() {
   const m = useMetro();
@@ -114,13 +114,13 @@ export default function HousePage() {
 
 const useStyles = makeStyles((c) => ({
   person: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 6 },
-  avatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontFamily: fonts.bold, fontSize: 15, color: "#FFFFFF" },
-  name: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  dep: { fontFamily: fonts.regular, fontSize: 16.5, color: c.muted },
-  input: { height: 46, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17 },
-  note: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, marginTop: 10, lineHeight: 18 },
-  ok: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
-  okText: { fontFamily: fonts.semibold, fontSize: 17 },
+  avatar: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontFamily: fonts.bold, fontSize: fs.text, color: ink.white },
+  name: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  dep: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
+  input: { height: 46, borderRadius: radii.chip, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: fs.body },
+  note: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 10, lineHeight: 18 },
+  ok: { height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  okText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

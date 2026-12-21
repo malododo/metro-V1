@@ -6,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 
 export type LearnItem = { title?: string; text: string };
 
@@ -35,9 +35,9 @@ export function LearnMore({ title, items, testID = "learn-more" }: { title: stri
 
 const useStyles = makeStyles((c) => ({
   link: { alignSelf: "flex-start", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  linkText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  linkText: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18 },
   body: { gap: 18, paddingBottom: 8 },
   item: { gap: 4 },
-  itemTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  itemText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
+  itemTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  itemText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted },
 }));

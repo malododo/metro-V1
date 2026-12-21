@@ -11,7 +11,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { guessFromAddress, guessPlaceIcon, PLACE_COLORS, PLACE_FAMILIES, placeColor, PLACE_TINT } from "@/src/places";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 export type PlaceLook = { name: string; icon: string; color?: string | null };
 
@@ -60,7 +60,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
               return (
                 <Pressable key={x.icon} testID={`${testID}-${x.icon}`} onPress={() => set({ icon: x.icon })} style={[s.tile, { backgroundColor: colors.surfaceSecondary, borderColor: on ? colors.brandPrimary : "transparent" }]}>
                   <View style={[s.tileIcon, { backgroundColor: on ? cur : (PLACE_TINT[x.icon] ?? colors.brandPrimary) }]}>
-                    <Lucide name={x.icon as any} size={19} color="#FFFFFF" />
+                    <Lucide name={x.icon as any} size={19} color={ink.white} />
                   </View>
                   <Text style={s.tileText} numberOfLines={1}>{t(x.label)}</Text>
                 </Pressable>
@@ -146,22 +146,22 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
 }
 
 const useStyles = makeStyles((c) => ({
-  preview: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 12 },
-  name: { flex: 1, fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface, paddingVertical: 4 },
-  head: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  preview: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radii.card, padding: 12 },
+  name: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, paddingVertical: 4 },
+  head: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   grid: { flexDirection: "row", gap: 8 },
-  tile: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: 14, borderWidth: 2 },
-  tileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  tileText: { fontFamily: fonts.regular, fontSize: 11.5, color: c.onSurface, paddingHorizontal: 2 },
-  colors: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
-  ring: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: "center", justifyContent: "center" },
-  dot: { width: 21, height: 21, borderRadius: 11 },
-  card: { borderRadius: 16, overflow: "hidden" },
+  tile: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: radii.tile, borderWidth: 2 },
+  tileIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  tileText: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.onSurface, paddingHorizontal: 2 },
+  colors: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, borderRadius: radii.tile, paddingHorizontal: 12, paddingVertical: 10 },
+  ring: { width: 30, height: 30, borderRadius: radii.round, borderWidth: 2.5, alignItems: "center", justifyContent: "center" },
+  dot: { width: 21, height: 21, borderRadius: radii.round },
+  card: { borderRadius: radii.tile, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 52, paddingVertical: 8 },
-  rowText: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  rowText: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   emojiBox: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  emojiInput: { width: 28, height: 28, padding: 0, textAlign: "center", fontSize: 16 },
-  foot: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  emojiInput: { width: 28, height: 28, padding: 0, textAlign: "center", fontSize: fs.body },
+  foot: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   del: { paddingHorizontal: 14, minHeight: 50, justifyContent: "center", marginBottom: 6 },
 }));

@@ -5,7 +5,6 @@
 // et infos (mise à jour, nouveautés, aide, présentation, à propos). La recherche trouve un réglage des deux côtés.
 // Le test frontend/scripts/check-settings.js échoue si une même page est listée ici et dans Réglages de l'écran.
 import Lucide from "@react-native-vector-icons/lucide";
-import Constants from "expo-constants";
 import { useAppUpdate } from "@/src/appUpdates";
 import { useBetaToken } from "@/src/beta";
 import { useShowAdmin } from "@/src/adminView";
@@ -15,8 +14,6 @@ import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { usePendingWrites, useServerStatus, useMyDevices } from "@/src/api";
-import { INTERFACE_NAME } from "@/src/components/LinesHero";
-import { CHANGELOG } from "@/src/changelog";
 import { useMetro } from "@/src/useMetro";
 import { useAccount } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
@@ -27,8 +24,9 @@ import { t, useLang } from "@/src/i18n";
 import { laboCount, useLabo } from "@/src/labo";
 import { NOTIF_PRESET_LABEL, notifPreset } from "@/src/notify";
 import { PressableScale } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useNotifPrefs } from "@/src/usePhone";
+import { APP_NAME, VERSION } from "@/src/version";
 
 // V13 (10/12) : l'étiquette « ADMIN » des lignes de l'organisateur (avec le chevron, comme « BÊTA » de Labo)
 function AdminTag() {
@@ -86,7 +84,7 @@ export default function Settings() {
           {trouble ? (
             <PressableScale testID="settings-trouble" onPress={() => router.push(trouble.to as any)} scaleTo={0.98} style={[s.trouble, { backgroundColor: g.card }]}>
               <View style={[s.troubleIcon, { backgroundColor: TINT.orange }]}>
-                <Lucide name={trouble.icon as any} size={17} color="#FFFFFF" />
+                <Lucide name={trouble.icon as any} size={17} color={ink.white} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.troubleTitle}>{t(trouble.title)}</Text>
@@ -139,7 +137,7 @@ export default function Settings() {
           <Group title="Mon écran">
             <PressableScale testID="row-screens" onPress={() => router.push("/reglages/objets")} scaleTo={0.99} style={s.screensRow}>
               <View style={[s.screensIcon, { backgroundColor: TINT.blue }]}>
-                <Lucide name="monitor" size={19} color="#FFFFFF" />
+                <Lucide name="monitor" size={19} color={ink.white} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.screensLabel}>{t("Mes écrans")}</Text>
@@ -176,11 +174,11 @@ export default function Settings() {
 
           {/* V12 : Nouveautés et Aide et infos laissent place à une seule ligne, À propos (elles sont dedans) */}
           <Group>
-            <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={`${INTERFACE_NAME} ${(CHANGELOG[0]?.version ?? "").split(".")[0]}`} badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/apropos")} />
+            <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={VERSION} badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/apropos")} />
           </Group>
           {/* V12 (point 23, choix 2) : la signature, deux petites lignes grises : la fin de la page se voit */}
           <View style={s.sign} testID="settings-signature">
-            <Text style={s.signText}>{`OptiGo ${INTERFACE_NAME} ${Constants.expoConfig?.version ?? ""}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
+            <Text style={s.signText}>{`${APP_NAME} ${VERSION}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
             <Text style={s.signText}>{t("Fait à Paris, pour les quais du monde entier")}</Text>
           </View>
         </>
@@ -190,23 +188,23 @@ export default function Settings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  account: { marginTop: 16, borderRadius: 22, padding: 14, flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  accName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  accSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
+  account: { marginTop: 16, borderRadius: radii.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 14 },
+  avatar: { width: 52, height: 52, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  accName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  accSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
   sign: { alignItems: "center", marginTop: 16, gap: 2 },
-  signText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, textAlign: "center" },
+  signText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, textAlign: "center" },
   betaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   beta: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  betaText: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.5 },
+  betaText: { fontFamily: fonts.semibold, fontSize: fs.small, letterSpacing: 0.5 },
   adm: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: "rgba(28,28,30,0.08)" },
-  admText: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.5, color: c.muted },
+  admText: { fontFamily: fonts.semibold, fontSize: fs.micro, letterSpacing: 0.5, color: c.muted },
   screensRow: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 14, paddingVertical: 9 },
-  screensIcon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  screensLabel: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  screensSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  screensValue: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, marginRight: 4 },
-  trouble: { marginTop: 16, borderRadius: 16, padding: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  screensIcon: { width: 34, height: 34, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  screensLabel: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  screensSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  screensValue: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, marginRight: 4 },
+  trouble: { marginTop: 16, borderRadius: radii.card, padding: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   troubleIcon: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  troubleTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  troubleTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
 }));

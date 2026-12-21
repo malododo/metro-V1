@@ -7,7 +7,7 @@ import { Text } from "@/src/components/TText";
 
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export async function resetTips() {
   await storage.setItem("tips_seen", "[]");
@@ -46,6 +46,6 @@ export function Tip({ id, icon = "lightbulb", text, testID }: { id: string; icon
 }
 
 const useStyles = makeStyles((c) => ({
-  tip: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12 },
-  text: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.onSurface },
+  tip: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: radii.tile, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12 },
+  text: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.onSurface },
 }));

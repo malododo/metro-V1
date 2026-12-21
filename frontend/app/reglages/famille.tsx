@@ -19,7 +19,7 @@ const LANGS = [
   { value: "en" as const, label: "English" },
 ];
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
@@ -182,7 +182,7 @@ export default function FamilySettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  name: { fontFamily: fonts.bold, fontSize: 18, color: c.onSurface, textAlign: "center", marginTop: 2 },
+  name: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface, textAlign: "center", marginTop: 2 },
   dots: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, marginTop: 10 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  dot: { width: 7, height: 7, borderRadius: radii.round },
 }));

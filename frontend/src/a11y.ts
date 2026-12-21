@@ -47,9 +47,6 @@ export const A11Y_WIRED: Record<keyof A11yPrefs, boolean> = {
   motionSpeed: true, // src/motion.ts : DUR, SPRING et le freinage des carrousels
 };
 
-// Gros texte : chaque taille de texte de l'appli multipliée par ce facteur (titre 28 → 32, texte 16 → 18,4)
-export const BIG_TEXT_SCALE = 1.15;
-
 const KEY = "a11y_prefs";
 let prefs: A11yPrefs = DEFAULT_A11Y;
 let loaded = false;
@@ -122,9 +119,6 @@ function watchSystem() {
   } catch {
     // aperçu web ou module absent : seul notre réglage compte
   }
-}
-export function systemReducesMotion() {
-  return systemReduce;
 }
 
 /** Vrai quand il faut des fondus simples, sans rebond : notre réglage OU celui du téléphone. */

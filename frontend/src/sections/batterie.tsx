@@ -9,7 +9,7 @@ import { BatteryDisplay, BatteryShape } from "@/src/api";
 import { BatteryIcon } from "@/src/components/EinkClock";
 import { t } from "@/src/i18n";
 import { Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const SHAPES: { v: BatteryShape; label: string }[] = [
@@ -141,14 +141,14 @@ function BatteryChart({ history }: { history: [number, number][] }) {
 
 const useStyles = makeStyles((c) => ({
   chart: { height: 150, marginVertical: 8 },
-  axis: { position: "absolute", left: 8, fontFamily: fonts.regular, fontSize: 11, color: c.muted },
+  axis: { position: "absolute", left: 8, fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
   xAxis: { position: "absolute", bottom: 2, flexDirection: "row", justifyContent: "space-between" },
-  axisX: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
+  axisX: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
   hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   level: { fontFamily: fonts.bold, fontSize: 40, letterSpacing: -0.5, color: c.onSurface },
-  autonomy: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  autonomy: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   grid: { flexDirection: "row", justifyContent: "space-between", padding: 14 },
   cell: { alignItems: "center", gap: 8, width: "24%" },
-  tile: { width: "100%", aspectRatio: 1.25, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  cellLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  tile: { width: "100%", aspectRatio: 1.25, borderRadius: radii.tile, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  cellLabel: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));

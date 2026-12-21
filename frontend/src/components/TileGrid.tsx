@@ -20,7 +20,7 @@ import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, resizeAt, sizeFromDragH, spanOf } from "@/src/tileGrid";
 import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, stopTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 export type Frame = { x: number; y: number; w: number; h: number };
 type Box = Frame;
@@ -610,7 +610,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 onDragStart={dragStart}
                 onDragMove={dragMove}
                 onDragEnd={dragEnd}
-                badge={scheme === "dark" ? "#636366" : "#8E8E93"}
+                badge={scheme === "dark" ? "#636366" : ink.gray}
               >
                 {p.render(k, size)}
               </GridTile>
@@ -631,7 +631,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
             const g = pack(order, (x) => (x === ghost.k ? ghost.size : p.sizeOf(x)), { ...specNow, rows: specNow.rows + 4 }).placed.find((x) => x.k === ghost.k);
             const b = boxOf(ghostPl.c, ghostPl.r, g?.w ?? ghostPl.w, g?.h ?? ghostPl.h);
             const f = p.frameOf(ghost.size, Math.min(b.w, width - b.x), b.h);
-            return <View pointerEvents="none" testID={`${p.testID}-noroom`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2.5, borderStyle: "dashed", borderColor: "#FF3B30", backgroundColor: "rgba(255,59,48,0.08)", zIndex: 40 }]} />;
+            return <View pointerEvents="none" testID={`${p.testID}-noroom`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2.5, borderStyle: "dashed", borderColor: ink.red, backgroundColor: "rgba(255,59,48,0.08)", zIndex: 40 }]} />;
           })()
         : null}
     </Animated.View>
@@ -645,8 +645,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
             <Text style={[st.addText, { color: colors.muted }]}>{t("Ajouter")}</Text>
           </Pressable>
         ) : null}
-        <Pressable testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} accessibilityRole="button" style={[st.editBtn, { backgroundColor: "#0A84FF", minWidth: 96 }]}>
-          <Text style={[st.addText, { color: "#FFFFFF" }]}>{t("OK")}</Text>
+        <Pressable testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} accessibilityRole="button" style={[st.editBtn, { backgroundColor: ink.blue, minWidth: 96 }]}>
+          <Text style={[st.addText, { color: ink.white }]}>{t("OK")}</Text>
         </Pressable>
       </View>
     ) : null}
@@ -854,7 +854,7 @@ function GridTile<K extends string>(p: {
       </GestureDetector>
       {p.editing && !p.dragging && !p.resizing ? (
         <>
-          <View pointerEvents="none" style={[st.abs, { left: f.x - 4, top: f.y - 4, width: f.w + 8, height: f.h + 8, borderRadius: p.radius + 4, borderWidth: 2, borderColor: "#0A84FF" }]} />
+          <View pointerEvents="none" style={[st.abs, { left: f.x - 4, top: f.y - 4, width: f.w + 8, height: f.h + 8, borderRadius: p.radius + 4, borderWidth: 2, borderColor: ink.blue }]} />
           <Pressable
             testID={`${p.testID}-remove-${k}`}
             onPress={() => (p.canRemove ? p.onRemove() : undefined)}
@@ -873,9 +873,9 @@ function GridTile<K extends string>(p: {
 
 const st = StyleSheet.create({
   abs: { position: "absolute" },
-  minus: { position: "absolute", width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", zIndex: 3, borderWidth: 1.5, borderColor: "#FFFFFF" },
-  minusBar: { width: 10, height: 2.2, borderRadius: 1.1, backgroundColor: "#FFFFFF" },
-  addText: { fontFamily: fonts.semibold, fontSize: 16 },
+  minus: { position: "absolute", width: 22, height: 22, borderRadius: radii.round, alignItems: "center", justifyContent: "center", zIndex: 3, borderWidth: 1.5, borderColor: ink.white },
+  minusBar: { width: 10, height: 2.2, borderRadius: radii.round, backgroundColor: ink.white },
+  addText: { fontFamily: fonts.semibold, fontSize: fs.body },
   editBar: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 16 },
-  editBtn: { height: 44, borderRadius: 22, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  editBtn: { height: 44, borderRadius: radii.round, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
 });

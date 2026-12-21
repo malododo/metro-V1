@@ -14,7 +14,7 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 
 export default function MyScreens() {
   const s = useStyles();
@@ -63,13 +63,13 @@ export default function MyScreens() {
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
             <View style={[s.icon, { backgroundColor: d.id === cur ? TINT.blue : TINT.gray }]}>
-              <Lucide name="monitor" size={19} color="#FFFFFF" />
+              <Lucide name="monitor" size={19} color={ink.white} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{d.name}</Text>
               {/* V13 (10/12, maquette v13-reglages-5) : le point vert « Connecté » (ou gris « En veille »), puis l'écran réglé */}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                {onlineOf(d.id) != null ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: onlineOf(d.id) ? "#34C759" : "#8E8E93" }} /> : null}
+                {onlineOf(d.id) != null ? <View style={{ width: 7, height: 7, borderRadius: radii.round, backgroundColor: onlineOf(d.id) ? ink.green : ink.gray }} /> : null}
                 {/* V14 (QA-04) : sur deux lignes au besoin (en 360 points, « réglé en ce … » était coupé) */}
                 <Text style={[s.sub, { flexShrink: 1 }]} numberOfLines={2}>
                   {[onlineOf(d.id) == null ? null : t(onlineOf(d.id) ? "Connecté" : "En veille"), d.id === cur ? t("réglé en ce moment") : `${t("code")} ${d.id}`].filter(Boolean).join(" · ")}
@@ -243,26 +243,26 @@ export function DeleteSheetView({ name, visible, signedIn = true, tr, err, busy,
         <Text style={s.redBtnText}>{busy ? t("Suppression…") : t("Supprimer définitivement")}</Text>
       </PressableScale>
       <Pressable testID="screen-delete-cancel" onPress={onClose} style={{ alignSelf: "center", padding: 12 }}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.brandPrimary }}>{t("Annuler")}</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: fs.body, color: colors.brandPrimary }}>{t("Annuler")}</Text>
       </Pressable>
     </Sheet>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  bin: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
-  delTitle: { fontFamily: fonts.semibold, fontSize: 22, color: c.onSurface, textAlign: "center", letterSpacing: -0.3 },
+  bin: { width: 64, height: 64, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  delTitle: { fontFamily: fonts.semibold, fontSize: fs.title, color: c.onSurface, textAlign: "center", letterSpacing: -0.3 },
   delLine: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  delText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
-  redBtn: { marginTop: 18, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  redBtnText: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
+  delText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
+  redBtn: { marginTop: 18, height: 52, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  redBtnText: { fontFamily: fonts.semibold, fontSize: fs.body, color: ink.white },
   row: { minHeight: 66, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  code: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, paddingHorizontal: 4 },
+  icon: { width: 34, height: 34, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  label: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  input: { minHeight: 48, borderRadius: radii.chip, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  code: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, paddingHorizontal: 4 },
   card: { borderRadius: radii.card, padding: 16, gap: 10, backgroundColor: c.surfaceSecondary },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  cardText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  cardText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted },
 }));

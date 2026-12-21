@@ -17,7 +17,7 @@ import { useDeviceId } from "@/src/api";
 import { BoardLook, BoardView, INK, PAPER, STATIC, useBoardData, useBoardOpts, useNow, useWakeLock } from "@/src/components/Board";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts } from "@/src/theme";
+import { fonts, fs, radii } from "@/src/theme";
 
 export default function Board() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export default function Board() {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => undefined);
     else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => undefined);
   };
-  const pill = { height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: "center" as const, borderWidth: 1.5, borderColor: c.ink };
+  const pill = { height: 40, paddingHorizontal: 14, borderRadius: radii.round, justifyContent: "center" as const, borderWidth: 1.5, borderColor: c.ink };
 
   return (
     <Pressable onPress={poke} style={{ flex: 1, backgroundColor: c.bg, cursor: chrome ? "auto" : "none" } as any} testID="board">
@@ -66,15 +66,15 @@ export default function Board() {
         <Pressable
           testID="board-back"
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/espace" as any))}
-          style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}
+          style={{ height: 40, paddingHorizontal: 14, borderRadius: radii.round, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}
         >
           <Lucide name="chevron-left" size={18} color={c.bg} />
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.bg }}>{t("Quitter")}</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: fs.text, color: c.bg }}>{t("Quitter")}</Text>
         </Pressable>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {(["auto", "paper", "ink"] as BoardLook[]).map((l) => (
             <Pressable key={l} testID={`board-look-${l}`} onPress={() => setOpts({ look: l })} style={[pill, { backgroundColor: opts.look === l ? c.ink : "transparent" }]}>
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: opts.look === l ? c.bg : c.ink }}>{l === "auto" ? t("Auto") : l === "paper" ? t("Jour") : t("Nuit")}</Text>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: fs.text, color: opts.look === l ? c.bg : c.ink }}>{l === "auto" ? t("Auto") : l === "paper" ? t("Jour") : t("Nuit")}</Text>
             </Pressable>
           ))}
           {/* V11 (Q03) : plus de roue des réglages — la page Mode tableau n'existe plus (D01), elle ramenait à l'accueil ;

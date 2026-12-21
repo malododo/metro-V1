@@ -15,7 +15,7 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications, notificationsAllowed } from "@/src/notify";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
 
 export default function AgendaSettings() {
@@ -58,7 +58,7 @@ export default function AgendaSettings() {
       <SubPage title="Agendas et comptes" testID="settings-agenda">
         <View style={[s.hero, { backgroundColor: g.card }]}>
           <View style={s.heroIcon}>
-            <Lucide name="calendar-days" size={32} color="#FFFFFF" />
+            <Lucide name="calendar-days" size={32} color={ink.white} />
           </View>
           <Text style={s.heroTitle}>Votre agenda, sur l’écran</Text>
           <Text style={s.heroText}>Reliez l’agenda de ce téléphone : vos rendez-vous s’affichent sur l’objet, et l’appli vous prévient avant de partir.</Text>
@@ -205,21 +205,21 @@ function Feature({ icon, title, text }: { icon: string; title: string; text: str
 
 const useStyles = makeStyles((c) => ({
   hero: { marginTop: 20, borderRadius: radii.card, padding: 20, gap: 14, alignItems: "stretch" },
-  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
-  heroNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: c.muted, textAlign: "center" },
+  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: radii.tile, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  heroTitle: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center" },
+  heroNote: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted, textAlign: "center" },
   features: { gap: 14, paddingVertical: 6 },
   feature: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  featureText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  featureTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  featureText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
   event: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
-  bar: { width: 4, alignSelf: "stretch", borderRadius: 2 },
-  eventTitle: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  eventSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  eventIn: { fontFamily: fonts.medium, fontSize: 13, color: c.brandPrimary, flexShrink: 0 },
-  empty: { marginTop: 20, borderRadius: 12, paddingVertical: 28, alignItems: "center", gap: 10 },
-  emptyText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  bar: { width: 4, alignSelf: "stretch", borderRadius: radii.round },
+  eventTitle: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  eventSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  eventIn: { fontFamily: fonts.medium, fontSize: fs.small, color: c.brandPrimary, flexShrink: 0 },
+  empty: { marginTop: 20, borderRadius: radii.chip, paddingVertical: 28, alignItems: "center", gap: 10 },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   moreBtn: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 16 },
-  moreText: { fontFamily: fonts.regular, fontSize: 15, color: c.brandPrimary },
+  moreText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.brandPrimary },
 }));

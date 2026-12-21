@@ -15,7 +15,7 @@ import { Toggle } from "@/src/components/ui";
 import { Text, TextInput } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { searchSettings, Side, SIDE_LABEL, synonymsHit, whereOf } from "@/src/settingsIndex";
-import { fonts, getAccentIcons, makeStyles, useTheme } from "@/src/theme";
+import { fonts, getAccentIcons, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 /** « Régler dans Réglages du téléphone › Notifications », traduit morceau par morceau */
 export function reglerDans(side: Side | null, place?: string) {
@@ -70,11 +70,11 @@ export function SwitchRow({ icon, tint, label, sub, soon, value, onChange, testI
 }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const mono = getAccentIcons() && tint !== "#FF3B30"; // comme les pastilles des listes (Apparence › « Icônes à ma couleur »)
+  const mono = getAccentIcons() && tint !== ink.red; // comme les pastilles des listes (Apparence › « Icônes à ma couleur »)
   return (
     <View style={s.switchRow} testID={`${testID}-row`}>
       <View style={[s.switchIcon, { backgroundColor: mono ? colors.brandPrimary : tint }]}>
-        <Lucide name={icon as any} size={17} color={mono ? colors.onBrandPrimary : "#FFFFFF"} />
+        <Lucide name={icon as any} size={17} color={mono ? colors.onBrandPrimary : ink.white} />
       </View>
       <View style={s.switchBody}>
         <View style={s.switchHead}>
@@ -151,17 +151,17 @@ function SearchResults({ q, onGo }: { q: string; onGo: () => void }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  search: { marginTop: 14, height: 44, borderRadius: 14, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, paddingVertical: 0 },
+  search: { marginTop: 14, height: 44, borderRadius: radii.tile, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 0 },
   // V12.0.3 : la même hauteur que les autres rangées (48) — l'interrupteur fait 48 de haut à lui seul ; avec 10 de marge
   // dessus et dessous, ces rangées faisaient 68 (Accessibilité, Notifications…). La marge va au texte (s'il a 2 lignes)
   switchRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   switchIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   switchBody: { flex: 1, gap: 2, paddingVertical: 10 },
   switchHead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 8, rowGap: 4 },
-  switchLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  switchSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  switchLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  switchSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   soon: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: c.surfaceTertiary },
-  soonText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  also: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  soonText: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
+  also: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

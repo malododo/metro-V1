@@ -18,7 +18,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
 import { describeWidget, parseLineQuery, WIDGET_MAX_CELLS, type WidgetChip, type WidgetRecipe, type WidgetUnderstanding } from "@/src/describe";
 import { getLang, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { drawAll, pinPhoneWidget, spotsFor, widgetData, withMeeting } from "@/src/widget";
 import { WidgetPreview } from "@/src/widget/Preview";
@@ -264,7 +264,7 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
 
       {preview ? <Text style={[s.head, { marginTop: 22 }]}>{t("Aperçu")}</Text> : null}
       {preview ? (
-        <View style={[s.well, { backgroundColor: scheme === "dark" ? "#2C2C2E" : "#E4E4EB" }]} testID="widget-creer-apercu">
+        <View style={[s.well, { backgroundColor: scheme === "dark" ? ink.nightCard : "#E4E4EB" }]} testID="widget-creer-apercu">
           <WidgetPreview el={preview} w={pw} h={ph} />
         </View>
       ) : null}
@@ -303,7 +303,7 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
 
       {editing ? (
         <Group>
-          <Row testID="widget-creer-supprimer" icon="trash-2" tint="#FF3B30" label="Supprimer ce widget" danger chevron={false} onPress={remove} />
+          <Row testID="widget-creer-supprimer" icon="trash-2" tint={ink.red} label="Supprimer ce widget" danger chevron={false} onPress={remove} />
         </Group>
       ) : null}
       {embedded ? null : <View style={{ height: 40 }} />}
@@ -371,25 +371,25 @@ function AskCard({ q, onPick }: { q: string; onPick: (st: SearchStation) => void
 }
 
 const useStyles = makeStyles((c) => ({
-  ask: { marginTop: 12, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 },
-  askTitle: { fontFamily: fonts.semibold, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
+  ask: { marginTop: 12, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 12 },
+  askTitle: { fontFamily: fonts.semibold, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
   askRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, borderTopWidth: 0.5, borderTopColor: c.border, marginTop: 6 },
-  askName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  note2: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  field: { marginTop: 0, borderRadius: 22, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, minHeight: 112 },
-  input: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, padding: 0, paddingRight: 22, textAlignVertical: "top", minHeight: 70 },
+  askName: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  note2: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  field: { marginTop: 0, borderRadius: radii.card, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, minHeight: 112 },
+  input: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 23, padding: 0, paddingRight: 22, textAlignVertical: "top", minHeight: 70 },
   clear: { position: "absolute", top: 14, right: 14 },
-  head: { marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  head: { marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { height: 34, borderRadius: 17, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
-  chipText: { fontFamily: fonts.semibold, fontSize: 15, flexShrink: 1 },
-  example: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 },
-  exampleText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: c.onSurface },
-  note: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  well: { marginTop: 0, borderRadius: 22, padding: 16, alignItems: "center" },
-  done: { marginTop: 22, borderRadius: 22, padding: 18, gap: 8 },
+  chip: { height: 34, borderRadius: radii.round, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.text, flexShrink: 1 },
+  example: { borderRadius: radii.tile, paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 },
+  exampleText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 21, color: c.onSurface },
+  note: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  well: { marginTop: 0, borderRadius: radii.card, padding: 16, alignItems: "center" },
+  done: { marginTop: 22, borderRadius: radii.card, padding: 18, gap: 8 },
   doneHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  doneTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  doneText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  link: { marginTop: 4, fontFamily: fonts.semibold, fontSize: 16 },
+  doneTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  doneText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
+  link: { marginTop: 4, fontFamily: fonts.semibold, fontSize: fs.body },
 }));

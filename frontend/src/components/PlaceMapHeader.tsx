@@ -14,7 +14,7 @@ import { MiniMap } from "@/src/components/MiniMap";
 import { VectorMap } from "@/src/components/VectorMap";
 import { getLang } from "@/src/i18n";
 import { useMapLook } from "@/src/map/LayersSheet";
-import { useTheme } from "@/src/theme";
+import { useTheme, ink } from "@/src/theme";
 
 export const PLACE_MAP_H = 380;
 const ZOOM = 16.4;
@@ -72,7 +72,7 @@ export function PlaceMapHeader({ at, page, onOpen, children, testID = "place-map
           />
         )}
       </View>
-      {fail ? null : <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: -PLACE_MAP_H * 0.16, backgroundColor: scheme === "dark" ? "#1C1C1E" : "#EFEDE8", opacity: veil }]} />}
+      {fail ? null : <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: -PLACE_MAP_H * 0.16, backgroundColor: scheme === "dark" ? ink.night : "#EFEDE8", opacity: veil }]} />}
       {/* le cercle de marche, centré sur le lieu */}
       <View pointerEvents="none" style={{ position: "absolute", left: (w || 0) / 2 - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: colors.brandPrimary + "1F", borderWidth: 1.5, borderColor: colors.brandPrimary + "BF", opacity: w ? 1 : 0 }} />
       {/* en haut, un voile pour lire la barre ; en bas, la carte se fond dans la page */}

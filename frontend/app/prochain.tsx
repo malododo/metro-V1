@@ -11,7 +11,7 @@ import { Rolling } from "@/src/components/Rolling";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export default function Prochain() {
@@ -67,14 +67,14 @@ export default function Prochain() {
 
 const useStyles = makeStyles((c) => ({
   page: { padding: 20, paddingTop: 64, gap: 12 },
-  brand: { fontFamily: fonts.medium, fontSize: 14, color: c.muted },
-  title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.6, color: c.onSurface, marginBottom: 6 },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, padding: 16 },
+  brand: { fontFamily: fonts.medium, fontSize: fs.text, color: c.muted },
+  title: { fontFamily: fonts.bold, fontSize: fs.hero, letterSpacing: -0.6, color: c.onSurface, marginBottom: 6 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radii.card, padding: 16 },
   cardFirst: { paddingVertical: 22 },
-  station: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  muted: { fontFamily: fonts.regular, fontSize: 14.5, color: c.muted },
-  min: { fontFamily: fonts.semibold, fontSize: 22, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  minFirst: { fontSize: 34, letterSpacing: -0.5 },
-  open: { marginTop: 18, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  openText: { fontFamily: fonts.semibold, fontSize: 16.5 },
+  station: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  muted: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  min: { fontFamily: fonts.semibold, fontSize: fs.title, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  minFirst: { fontSize: fs.hero, letterSpacing: -0.5 },
+  open: { marginTop: 18, height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  openText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

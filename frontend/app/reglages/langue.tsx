@@ -7,7 +7,7 @@ import { Pressable, Text as RNText, View } from "react-native";
 
 import { Group, SubPage } from "@/src/components/IosList";
 import { getLangPref, LANG_LABEL, LangPref, langOf, phoneLocale, setLangPref, t, useLang } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 // 10.0 : 23 langues, les voisines ensemble (latines, germaniques et nordiques, slaves, puis les autres alphabets)
@@ -55,6 +55,6 @@ export default function Language() {
 
 const useStyles = makeStyles((c) => ({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 48, paddingVertical: 9 },
-  title: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  title: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  value: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
 }));

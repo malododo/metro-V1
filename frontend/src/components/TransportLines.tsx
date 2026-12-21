@@ -20,7 +20,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { afterDrag } from "@/src/transportRules";
 import { useMetro } from "@/src/useMetro";
 
@@ -30,7 +30,7 @@ export function TransportLines() {
   const g = useGrouped();
   const router = useRouter();
   const { colors, scheme } = useTheme();
-  const good = scheme === "dark" ? "#30D158" : colors.success;
+  const good = scheme === "dark" ? ink.greenNight : colors.success;
   const { count, max, setCount } = useScreenCount();
   const places = m.device?.places ?? [];
   const lines = screenLines(m.device);
@@ -112,9 +112,9 @@ export function TransportLines() {
           accessibilityLabel={t(on ? "Mettre en réserve" : "Montrer sur l’écran")}
           onPress={() => (on ? down(l) : up(l))}
           hitSlop={10}
-          style={[s.round, { backgroundColor: on ? "#FF3B30" : full ? colors.border : "#34C759" }, on && shown <= 1 && { opacity: 0.35 }]}
+          style={[s.round, { backgroundColor: on ? ink.red : full ? colors.border : ink.green }, on && shown <= 1 && { opacity: 0.35 }]}
         >
-          {on ? <View style={s.bar} /> : <Lucide name="plus" size={15} color="#FFFFFF" />}
+          {on ? <View style={s.bar} /> : <Lucide name="plus" size={15} color={ink.white} />}
         </Pressable>
         <Pressable testID={`tline-open-${l.id}`} onPress={() => setOpen(l)} style={s.main}>
           <LineBadge line={l.line} />
@@ -146,7 +146,7 @@ export function TransportLines() {
           {shown === sorted.length ? <Text style={[s.foot, { backgroundColor: g.page }]}>{t(shown >= max ? "L’écran est plein." : "Les lignes montrées sur l’écran, dans l’ordre.")}</Text> : null}
           <Pressable testID="transport-add-line" onPress={() => (haptic("select"), setAdding(true))} style={[s.add, { backgroundColor: g.card }, shown === sorted.length ? s.allRound : s.bottomRound, shown < sorted.length && s.addSep]}>
             <View style={[s.round, { backgroundColor: colors.brandPrimary }]}>
-              <Lucide name="plus" size={15} color="#FFFFFF" />
+              <Lucide name="plus" size={15} color={ink.white} />
             </View>
             <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter une ligne")}</Text>
           </Pressable>
@@ -154,7 +154,7 @@ export function TransportLines() {
       ) : (
         <Pressable testID="transport-add-line" onPress={() => setAdding(true)} style={[s.add, s.allRound, { backgroundColor: g.card }]}>
           <View style={[s.round, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="plus" size={15} color="#FFFFFF" />
+            <Lucide name="plus" size={15} color={ink.white} />
           </View>
           <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter une ligne")}</Text>
         </Pressable>
@@ -285,36 +285,36 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
 
 const useStyles = makeStyles((c) => ({
   headRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
-  head: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  headRight: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  card: { borderRadius: 22 },
+  head: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  headRight: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  card: { borderRadius: radii.card },
   row: { flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 4, minHeight: 62 },
-  topRound: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-  bottomRound: { borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
-  allRound: { borderRadius: 22 },
-  round: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  bar: { width: 10, height: 2.4, borderRadius: 1.2, backgroundColor: "#FFFFFF" },
+  topRound: { borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card },
+  bottomRound: { borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card },
+  allRound: { borderRadius: radii.card },
+  round: { width: 22, height: 22, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  bar: { width: 10, height: 2.4, borderRadius: radii.round, backgroundColor: ink.white },
   main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingVertical: 9 },
-  name: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  name: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   minRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  min: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },
-  planned: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  dot: { width: 7, height: 7, borderRadius: radii.round },
+  min: { fontFamily: fonts.medium, fontSize: fs.small, color: c.onSurface },
+  planned: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   sep: { height: 0.5, backgroundColor: c.border },
-  foot: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  foot: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 2, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   add: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 54 },
   addSep: { borderTopWidth: 0.5, borderTopColor: c.border },
-  addText: { fontFamily: fonts.medium, fontSize: 16 },
-  search: { height: 46, borderRadius: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", maxWidth: 220 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14 },
-  listCard: { borderRadius: 18, overflow: "hidden" },
+  addText: { fontFamily: fonts.medium, fontSize: fs.body },
+  search: { height: 46, borderRadius: radii.chip, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  chip: { paddingHorizontal: 14, height: 34, borderRadius: radii.round, alignItems: "center", justifyContent: "center", maxWidth: 220 },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  listCard: { borderRadius: radii.tile, overflow: "hidden" },
   stRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 56, paddingVertical: 8 },
   sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },
   badges: { flexDirection: "row", gap: 4, flexShrink: 0 },
-  note: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  note: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   mapLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },
-  mapText: { fontFamily: fonts.medium, fontSize: 15 },
+  mapText: { fontFamily: fonts.medium, fontSize: fs.text },
 }));

@@ -9,7 +9,7 @@ import { Animated, Platform, StyleSheet } from "react-native";
 import { CarteParams, CarteView } from "@/app/carte";
 import { carteWanted, onCarteWanted, requestCarte } from "@/src/map/carteStore";
 import { reduceMotionNow } from "@/src/a11y";
-import { useTheme } from "@/src/theme";
+import { useTheme, ink } from "@/src/theme";
 
 export function CarteHost() {
   const path = usePathname();
@@ -53,7 +53,7 @@ export function CarteHost() {
       Animated.timing(veil, { toValue: 0, delay: visible ? 200 : 40, duration: visible ? 200 : 150, useNativeDriver: true }).start();
     });
   }, [visible, op, veil]);
-  const veilColor = scheme === "dark" ? "#1C1C1E" : "#EFEDE8";
+  const veilColor = scheme === "dark" ? ink.night : "#EFEDE8";
   if (!on) return null;
   return (
     <>

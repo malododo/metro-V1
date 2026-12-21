@@ -17,7 +17,7 @@ import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { tileGareOf, useMyStations, useTileGare } from "@/src/myStations";
 import Lucide from "@react-native-vector-icons/lucide";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 // les tailles de la tuile (celles de la grille de l'accueil) : Petit = 2 places, Moyen = 4, Grand = toute la largeur,
 // Très grand = toute la largeur sur quatre rangées
@@ -50,11 +50,11 @@ export function TimetableTileSheet({ visible, onClose, size, onSize, data, cell 
   return (
     <Sheet visible={visible} title={t("Horaires")} onClose={onClose} grouped testID="tt-tile-sheet">
       <View style={{ paddingTop: 4 }}>
-        <View style={{ height: PREV_H, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: scheme === "dark" ? colors.surfaceSecondary : "#E5E5EA" }} testID="tt-tile-preview">
+        <View style={{ height: PREV_H, alignItems: "center", justifyContent: "center", borderRadius: radii.card, backgroundColor: scheme === "dark" ? colors.surfaceSecondary : "#E5E5EA" }} testID="tt-tile-preview">
           <View style={{ width: w * sc, height: h * sc, overflow: "hidden" }}>
             <View
               pointerEvents="none"
-              style={{ width: w, height: h, borderRadius: 12, overflow: "hidden", backgroundColor: tileBg(colors, scheme === "dark"), transform: [{ translateX: (-w * (1 - sc)) / 2 }, { translateY: (-h * (1 - sc)) / 2 }, { scale: sc }] }}
+              style={{ width: w, height: h, borderRadius: radii.chip, overflow: "hidden", backgroundColor: tileBg(colors, scheme === "dark"), transform: [{ translateX: (-w * (1 - sc)) / 2 }, { translateY: (-h * (1 - sc)) / 2 }, { scale: sc }] }}
             >
               <ShortcutTile k="timetables" size={size} d={data} title={t("Horaires")} />
             </View>
@@ -79,21 +79,21 @@ export function TimetableTileSheet({ visible, onClose, size, onSize, data, cell 
                   style={{
                     width: 70,
                     height: 70,
-                    borderRadius: 16,
+                    borderRadius: radii.tile,
                     alignItems: "center",
                     justifyContent: "center",
                     borderWidth: 2.5,
                     borderColor: on ? colors.brandPrimary : "transparent",
-                    backgroundColor: on ? colors.surface : scheme === "dark" ? colors.surfaceSecondary : "#F2F2F7",
+                    backgroundColor: on ? colors.surface : scheme === "dark" ? colors.surfaceSecondary : ink.paleGray,
                   }}
                 >
                   <View style={{ width: x.cols * 11 + (x.cols - 1) * 3, flexDirection: "row", flexWrap: "wrap", gap: 3 }}>
                     {Array.from({ length: x.cols * x.rows }).map((_, i) => (
-                      <View key={i} style={{ width: 11, height: 11, borderRadius: 3.5, backgroundColor: on ? colors.brandPrimary : scheme === "dark" ? "#48484A" : "#C7C7CC", opacity: on ? 0.55 : 1 }} />
+                      <View key={i} style={{ width: 11, height: 11, borderRadius: 3.5, backgroundColor: on ? colors.brandPrimary : scheme === "dark" ? "#48484A" : ink.lineGray, opacity: on ? 0.55 : 1 }} />
                     ))}
                   </View>
                 </View>
-                <Text style={{ fontFamily: on ? fonts.semibold : fonts.regular, fontSize: 13, color: on ? colors.brandPrimary : colors.onSurface }} numberOfLines={1}>
+                <Text style={{ fontFamily: on ? fonts.semibold : fonts.regular, fontSize: fs.small, color: on ? colors.brandPrimary : colors.onSurface }} numberOfLines={1}>
                   {t(x.label)}
                 </Text>
               </Pressable>
@@ -102,7 +102,7 @@ export function TimetableTileSheet({ visible, onClose, size, onSize, data, cell 
         </View>
       </Group>
       {noRoom ? (
-        <Text style={{ marginTop: -6, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13.5, color: colors.error }} testID="tt-tile-noroom">
+        <Text style={{ marginTop: -6, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.small, color: colors.error }} testID="tt-tile-noroom">
           {t("Plus de place sur l’accueil pour cette taille : réduisez ou retirez un raccourci.")}
         </Text>
       ) : null}

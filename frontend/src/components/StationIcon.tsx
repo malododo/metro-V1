@@ -7,10 +7,10 @@ import Svg, { Path } from "react-native-svg";
 
 import { Text } from "@/src/components/TText";
 import type { StationKind } from "@/src/map/stationKind";
-import { fonts } from "@/src/theme";
+import { fonts, radii, ink } from "@/src/theme";
 
 export const NAVY = "#1B2A5C";
-export const BUS_BLUE = "#0A84FF";
+export const BUS_BLUE = ink.blue;
 const BOX = "M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
 const TRAIN = [BOX, "M4 11h16", "M12 3v8", "m8 19-2 3", "m18 22-2-3", "M8 15h.01", "M16 15h.01"];
 const BUS = [BOX, "M4 11h16", "M8 15h.01", "M16 15h.01", "M6 19v2", "M18 21v-2"];
@@ -19,7 +19,7 @@ function Glyph({ bus, size }: { bus?: boolean; size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {(bus ? BUS : TRAIN).map((d) => (
-        <Path key={d} d={d} stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+        <Path key={d} d={d} stroke={ink.white} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
       ))}
     </Svg>
   );
@@ -31,19 +31,19 @@ function arc(a: number, b: number) {
 }
 
 export function StationIcon({ kind, ring = [], scale = 1 }: { kind: StationKind; ring?: string[]; scale?: number }) {
-  const shadow = { shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 } as const;
+  const shadow = { shadowColor: ink.black, shadowOpacity: 0.3, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 } as const;
   const center = { alignItems: "center", justifyContent: "center" } as const;
   if (kind === "pole") {
     const S = 38 * scale;
     const n = ring.length;
     return (
-      <View style={[{ width: S, height: S, borderRadius: S / 2, backgroundColor: "#FFFFFF" }, center, shadow]}>
+      <View style={[{ width: S, height: S, borderRadius: S / 2, backgroundColor: ink.white }, center, shadow]}>
         <Svg width={S} height={S} viewBox="0 0 38 38" style={{ position: "absolute" }} fill="none">
           {ring.map((c, i) => (
             <Path key={c} d={n === 1 ? arc(0, 0.9999) : arc(i / n + 0.0055, (i + 1) / n - 0.0055)} stroke={c} strokeWidth={5} />
           ))}
         </Svg>
-        <View style={[{ width: 24 * scale, height: 24 * scale, borderRadius: 12 * scale, backgroundColor: NAVY }, center]}>
+        <View style={[{ width: 24 * scale, height: 24 * scale, borderRadius: radii.round * scale, backgroundColor: NAVY }, center]}>
           <Glyph size={15 * scale} />
         </View>
       </View>
@@ -51,11 +51,11 @@ export function StationIcon({ kind, ring = [], scale = 1 }: { kind: StationKind;
   }
   const S = (kind === "bus" ? 22 : 24) * scale;
   return (
-    <View style={[{ width: S, height: S, borderRadius: S / 2, backgroundColor: kind === "bus" ? BUS_BLUE : NAVY, borderWidth: 2 * scale, borderColor: "#FFFFFF" }, center, shadow]}>
+    <View style={[{ width: S, height: S, borderRadius: S / 2, backgroundColor: kind === "bus" ? BUS_BLUE : NAVY, borderWidth: 2 * scale, borderColor: ink.white }, center, shadow]}>
       {kind === "bus" || kind === "train" ? (
         <Glyph bus={kind === "bus"} size={(kind === "bus" ? 12 : 13) * scale} />
       ) : (
-        <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontWeight: "800", fontSize: 13 * scale, lineHeight: 16 * scale, includeFontPadding: false, color: "#FFFFFF" }}>
+        <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontWeight: "800", fontSize: 13 * scale, lineHeight: 16 * scale, includeFontPadding: false, color: ink.white }}>
           {kind === "metro" ? "M" : kind === "rer" ? "R" : "T"}
         </Text>
       )}

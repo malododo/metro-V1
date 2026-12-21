@@ -1,7 +1,3 @@
-// /reglages/reveil-telephone (V10, Réglages du téléphone version B) : le réveil du téléphone est dans la page Alertes. Ce chemin y mène.
-import { Redirect, useLocalSearchParams } from "expo-router";
-
-export default function Go() {
-  const p = useLocalSearchParams();
-  return <Redirect href={{ pathname: "/reglages/notifications" as any, params: { ...p } }} />;
-}
+// /reglages/reveil-telephone : le réveil du téléphone relié à l'objet (Réglages › Notifications › Réveil du téléphone).
+// V14 (NAV-01) : cette adresse renvoyait vers Notifications, qui renvoyait ici ; la page n'était plus joignable.
+export { default } from "@/src/sections/reveil-telephone";

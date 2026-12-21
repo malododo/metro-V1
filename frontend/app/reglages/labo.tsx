@@ -18,9 +18,9 @@ import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBeta } from "@/src/beta";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
-const BETA = "#FF9500";
+const BETA = ink.orange;
 
 export default function Labo() {
   const beta = useQuery({ queryKey: ["beta-state", "labo"], queryFn: fetchBeta, staleTime: 60_000, retry: false });
@@ -45,7 +45,7 @@ export default function Labo() {
     if (id === "fireflies") m.patchDevice({ labo_fireflies: v }, { labo_fireflies: v });
     if (id === "ink_grain") {
       m.patchDevice({ labo_ink: v }, { labo_ink: v });
-      if (v && !m.device?.week_photos) router.push("/reglages/photo");
+      if (v && !m.device?.week_photos) router.push("/reglages/envoyer?tab=photo");
     }
     if (id === "auto_depart") {
       if (v && !(await askBackgroundLocation())) {
@@ -64,7 +64,7 @@ export default function Labo() {
           <View style={[s.beta, { backgroundColor: BETA }]}>
             <Text style={s.betaText}>BÊTA</Text>
           </View>
-          <Text style={[s.warnTitle, { color: scheme === "dark" ? "#FFB340" : "#B25000" }]}>{t("Peut buguer. À vos risques.")}</Text>
+          <Text style={[s.warnTitle, { color: scheme === "dark" ? ink.orangeNight : "#B25000" }]}>{t("Peut buguer. À vos risques.")}</Text>
         </View>
         <Text style={[s.warnText, { color: colors.onSurface }]}>{t("Des fonctions en test. Chacune s’allume à part et reste sur ce téléphone.")}</Text>
       </View>
@@ -95,13 +95,13 @@ export default function Labo() {
 }
 
 const useStyles = makeStyles((c) => ({
-  warn: { marginTop: 18, borderRadius: 22, padding: 16, gap: 6 },
+  warn: { marginTop: 18, borderRadius: radii.card, padding: 16, gap: 6 },
   warnHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   beta: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
-  betaText: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.5, color: "#FFFFFF" },
-  warnTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16 },
-  warnText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
-  note: { paddingHorizontal: 16, paddingTop: 10, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
-  report: { marginTop: 22, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  reportText: { fontFamily: fonts.semibold, fontSize: 16 },
+  betaText: { fontFamily: fonts.bold, fontSize: fs.small, letterSpacing: 0.5, color: ink.white },
+  warnTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body },
+  warnText: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18 },
+  note: { paddingHorizontal: 16, paddingTop: 10, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18 },
+  report: { marginTop: 22, height: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  reportText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

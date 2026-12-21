@@ -14,7 +14,7 @@ import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
 import { type City, COVERAGE_KEY, type Coverage, fetchCoverage, type RealtimeState as State } from "@/src/realtime";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 const MODES: Record<string, string> = { metro: "Métro", rer: "RER", tram: "Tram", bus: "Bus" };
 const REASONS: Record<string, string> = {
@@ -186,28 +186,28 @@ export default function RealtimePage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 18, borderRadius: 22, padding: 20, gap: 12 },
+  hero: { marginTop: 18, borderRadius: radii.card, padding: 20, gap: 12 },
   heroTop: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 8 },
-  big: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, color: c.onSurface },
-  heroText: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  big: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.6, color: c.onSurface },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   barWrap: { height: 18, justifyContent: "center" },
-  bar: { height: 8, borderRadius: 4, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4 },
-  mark: { position: "absolute", top: 0, bottom: 0, width: 2, marginLeft: -1, borderRadius: 1 },
-  note: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  bar: { height: 8, borderRadius: radii.round, overflow: "hidden" },
+  fill: { height: 8, borderRadius: radii.round },
+  mark: { position: "absolute", top: 0, bottom: 0, width: 2, marginLeft: -1, borderRadius: radii.round },
+  note: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   row: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
   rowMain: { flex: 1, gap: 2 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  name: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  right: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "right", maxWidth: "45%" },
+  dot: { width: 10, height: 10, borderRadius: radii.round },
+  name: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  right: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, textAlign: "right", maxWidth: "45%" },
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 4, paddingHorizontal: 16, paddingTop: 8 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  legendDot: { width: 8, height: 8, borderRadius: radii.round },
+  legendText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14 },
-  chipText: { fontFamily: fonts.regular, fontSize: 13, color: c.onSurface },
-  foot: { paddingHorizontal: 16, paddingTop: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, height: 28, borderRadius: radii.round },
+  chipText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.onSurface },
+  foot: { paddingHorizontal: 16, paddingTop: 16, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18 },
   loading: { paddingTop: 60, alignItems: "center" },
 }));

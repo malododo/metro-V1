@@ -51,14 +51,6 @@ export function logAlarm(e: Omit<AlarmEvent, "t"> & { t?: number }): Promise<voi
   });
 }
 
-export async function clearAlarmLog() {
-  await serial(async () => {
-    try {
-      await storage.setItem(KEY, "[]");
-    } catch {}
-  });
-}
-
 function fromNative(n: NativeAlarmEvent): AlarmEvent | null {
   if (!n || typeof n.t !== "number") return null;
   const k: AlarmEventKind = n.k === "read" ? (n.r && n.r !== "ok" ? "skip" : "read") : n.k === "send" ? "send" : "trigger";

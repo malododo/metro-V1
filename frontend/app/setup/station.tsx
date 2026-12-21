@@ -10,7 +10,7 @@ import { MODE_LABEL, nearbyQuery, Station, TRANSIT_MODES, TransitMode, useDevice
 import { t } from "@/src/i18n";
 import { DemoLabel, LineBadge, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii, fs } from "@/src/theme";
 
 export default function StationStep() {
   const s = useStyles();
@@ -174,20 +174,20 @@ export default function StationStep() {
 
 const useStyles = makeStyles((c) => ({
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 24, paddingBottom: 12 },
-  tab: { height: 38, borderRadius: 19, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  tabText: { fontFamily: fonts.semibold, fontSize: 15 },
-  tabCount: { fontFamily: fonts.medium, fontSize: 13 },
+  tab: { height: 38, borderRadius: radii.round, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  tabText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  tabCount: { fontFamily: fonts.medium, fontSize: fs.small },
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 12 },
   card: { minHeight: 124, borderRadius: radii.card, borderWidth: 1.5, padding: 20, gap: 16, justifyContent: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 24 },
-  name: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  name: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   details: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 24 },
   lines: { flexDirection: "row", gap: 5, flexWrap: "wrap", flex: 1 },
   walk: { flexDirection: "row", alignItems: "center", gap: 4 },
-  walkText: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  walkText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   empty: { alignItems: "center", paddingVertical: 32, gap: 12 },
-  emptyText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted, textAlign: "center" },
-  retry: { height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: c.surfaceSecondary, justifyContent: "center" },
-  retryText: { fontFamily: fonts.semibold, fontSize: 17, color: c.brandPrimary },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 24, color: c.muted, textAlign: "center" },
+  retry: { height: 44, paddingHorizontal: 20, borderRadius: radii.round, backgroundColor: c.surfaceSecondary, justifyContent: "center" },
+  retryText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.brandPrimary },
   searchLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 },
 }));

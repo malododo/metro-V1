@@ -10,7 +10,7 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { recordCrash } from "@/src/crash";
-import { makeStyles } from "@/src/theme";
+import { makeStyles, fs, radii } from "@/src/theme";
 
 type ErrorBoundaryState = { error: Error | null };
 
@@ -94,19 +94,19 @@ const useStyles = makeStyles((colors) => ({
   },
   title: {
     color: colors.onSurface,
-    fontSize: 22,
+    fontSize: fs.title,
     fontWeight: "700",
     textAlign: "center",
   },
   devMessage: {
     color: colors.error,
-    fontSize: 13,
+    fontSize: fs.small,
     textAlign: "center",
   },
   button: {
     marginTop: 8,
     backgroundColor: colors.brandPrimary,
-    borderRadius: 12,
+    borderRadius: radii.chip,
     paddingHorizontal: 24,
     paddingVertical: 14,
     minWidth: 180,
@@ -116,20 +116,20 @@ const useStyles = makeStyles((colors) => ({
   },
   buttonText: {
     color: colors.onBrandPrimary,
-    fontSize: 15,
+    fontSize: fs.text,
     fontWeight: "600",
     textAlign: "center",
   },
   detailsToggle: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: fs.small,
     textDecorationLine: "underline",
     paddingVertical: 8,
   },
   details: {
     marginTop: 16,
     maxHeight: 260,
-    borderRadius: 12,
+    borderRadius: radii.chip,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceSecondary,
@@ -139,7 +139,7 @@ const useStyles = makeStyles((colors) => ({
   },
   detailsText: {
     color: colors.onSurfaceSecondary,
-    fontSize: 12,
+    fontSize: fs.small,
     lineHeight: 18,
     fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
   },

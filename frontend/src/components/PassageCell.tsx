@@ -13,9 +13,9 @@ import { Text } from "@/src/components/TText";
 import { lineNextPassage } from "@/src/api";
 import type { ScreenLine } from "@/src/components/LineSheet";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs, ink } from "@/src/theme";
 
-const GREEN = "#34C759";
+const GREEN = ink.green;
 const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
 // minutes d'ici à « 21:42 » (le lendemain si l'heure est passée)
@@ -95,8 +95,8 @@ function Big({ value, unit, sub, live, testID }: { value: string; unit?: string;
 const useStyles = makeStyles((c) => ({
   col: { alignItems: "flex-end", minWidth: 44 },
   top: { flexDirection: "row", alignItems: "center", gap: 4 },
-  big: { fontFamily: fonts.bold, fontSize: 18, color: c.onSurface },
-  unit: { fontFamily: fonts.semibold, fontSize: 13 },
-  sub: { fontFamily: fonts.regular, fontSize: 12, color: "#8E8E93" },
-  none: { fontFamily: fonts.regular, fontSize: 12, color: "#8E8E93", textAlign: "right" },
+  big: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface },
+  unit: { fontFamily: fonts.semibold, fontSize: fs.small },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: ink.gray },
+  none: { fontFamily: fonts.regular, fontSize: fs.small, color: ink.gray, textAlign: "right" },
 }));

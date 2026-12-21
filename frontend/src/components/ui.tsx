@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Line } from "@/src/api";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { DUR, EASE, spring, SPRING } from "@/src/motion";
 
@@ -95,7 +95,7 @@ export function LineBadge({ line, mono, dim, testID, narrow }: { line: Line; mon
         s.badge,
         // pastille ronde (métro), carré arrondi (RER), rectangle (bus), numéro entre deux barres (tram)
         // le train (Transilien) : un rectangle bien arrondi, comme sur les panneaux
-        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "train" ? { borderRadius: 10, paddingHorizontal: 8, minWidth: 34 } : line.mode === "bus" ? (narrow ? { borderRadius: 3, paddingHorizontal: 5, minWidth: 30 } : { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 }) : null,
+        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "train" ? { borderRadius: radii.chip, paddingHorizontal: 8, minWidth: 34 } : line.mode === "bus" ? (narrow ? { borderRadius: 3, paddingHorizontal: 5, minWidth: 30 } : { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 }) : null,
         line.mode === "tram"
           ? { borderRadius: 0, paddingHorizontal: 6, backgroundColor: "transparent", borderTopWidth: 3, borderBottomWidth: 3, borderColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 }
           : { backgroundColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 },
@@ -183,7 +183,7 @@ export function Segmented<T extends string>({
         <Animated.View
           style={[
             s.segPill,
-            { width: segW, backgroundColor: scheme === "dark" ? "#636366" : "#FFFFFF" },
+            { width: segW, backgroundColor: scheme === "dark" ? "#636366" : ink.white },
             { transform: [{ translateX: x.interpolate({ inputRange: [0, last], outputRange: [0, segW * last] }) }] },
           ]}
         />
@@ -199,27 +199,6 @@ export function Segmented<T extends string>({
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-export function BatteryBars({ level, testID }: { level: number; testID?: string }) {
-  const { colors } = useTheme();
-  const s = useStyles();
-  const filled = Math.round(Math.max(0, Math.min(100, level)) / 20);
-  return (
-    <View style={s.batteryRow} testID={testID} accessibilityLabel={`Batterie ${filled * 20} %`}>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <View
-          key={i}
-          style={[
-            s.batterySeg,
-            i < filled
-              ? { backgroundColor: colors.onSurface, borderColor: colors.onSurface }
-              : { backgroundColor: colors.surfaceSecondary, borderColor: colors.muted },
-          ]}
-        />
-      ))}
     </View>
   );
 }
@@ -293,21 +272,21 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   primary: {
     height: 56,
-    borderRadius: 28, // V14 : les grands boutons en pilule, partout
+    borderRadius: radii.round, // V14 : les grands boutons en pilule, partout
     backgroundColor: c.brandPrimary,
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryLabel: { fontFamily: fonts.semibold, fontSize: 17, color: c.onBrandPrimary },
-  badge: { minWidth: 24, height: 24, borderRadius: 100, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  badgeText: { fontFamily: fonts.bold, fontSize: 13 },
-  selection: { width: 24, height: 24, borderRadius: 100, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  primaryLabel: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onBrandPrimary },
+  badge: { minWidth: 24, height: 24, borderRadius: radii.round, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  badgeText: { fontFamily: fonts.bold, fontSize: fs.small },
+  selection: { width: 24, height: 24, borderRadius: radii.round, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   toggleHit: { width: 51, height: 48, justifyContent: "center" },
-  track: { width: 51, height: 31, borderRadius: 100, padding: 2 },
+  track: { width: 51, height: 31, borderRadius: radii.round, padding: 2 },
   thumb: {
     width: 27,
     height: 27,
-    borderRadius: 14,
+    borderRadius: radii.round,
     backgroundColor: c.thumb,
     shadowColor: c.shadow,
     shadowOpacity: 0.15,
@@ -315,29 +294,29 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  segmented: { flexDirection: "row", height: 40, borderRadius: 100, padding: 3 },
-  segPill: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 100, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segmented: { flexDirection: "row", height: 40, borderRadius: radii.round, padding: 3 },
+  segPill: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: radii.round, shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   segment: { flex: 1, alignItems: "center", justifyContent: "center" },
-  segmentLabel: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  segmentLabel: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   segmentLabelActive: { fontFamily: fonts.semibold },
   batteryRow: { flexDirection: "row", gap: 3 },
   batterySeg: { width: 6, height: 15, borderRadius: 1, borderWidth: 1 },
   nav: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   progress: { flexDirection: "row", gap: 6, paddingRight: 12 },
-  step: { width: 6, height: 6, borderRadius: 100, backgroundColor: c.border },
+  step: { width: 6, height: 6, borderRadius: radii.round, backgroundColor: c.border },
   stepActive: { width: 20, backgroundColor: c.brandPrimary },
   intro: { paddingHorizontal: 24, gap: 8, paddingBottom: 24 },
-  title: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -1.1, color: c.onSurface },
-  description: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted },
+  title: { fontFamily: fonts.bold, fontSize: fs.hero, lineHeight: 41, letterSpacing: -1.1, color: c.onSurface },
+  description: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 24, color: c.muted },
   actions: { paddingHorizontal: 24, paddingTop: 14 },
   demo: {
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     height: 20,
-    borderRadius: 100,
+    borderRadius: radii.round,
     backgroundColor: c.surfaceSecondary,
     justifyContent: "center",
   },
-  demoText: { fontFamily: fonts.medium, fontSize: 11, color: c.muted },
+  demoText: { fontFamily: fonts.medium, fontSize: fs.micro, color: c.muted },
 }));

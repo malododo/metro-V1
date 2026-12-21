@@ -20,7 +20,7 @@ import {
   setAlarmRules,
 } from "@/modules/app-icon";
 import { logAlarm, setAlarmStatus, AlarmEventSource, alarmStatus } from "@/src/alarmLog";
-import { Alarm, api, ApiError, cacheDevice, DEFAULT_ALARM, Device, ensureDeviceId, MAX_ALARMS, PinError, queueDevice } from "@/src/api";
+import { Alarm, api, ApiError, cacheDevice, Device, ensureDeviceId, PinError, queueDevice } from "@/src/api";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 
@@ -204,24 +204,6 @@ export function lastPhoneSync(dev?: Device | null): number | null {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-// Le réveil « Téléphone » à écrire dans la liste (null : rien à changer) — même règle que le serveur
-export function phoneAlarmFor(list: Alarm[], at: number | null): Alarm[] | null {
-  const i = list.findIndex((a) => a.id === PHONE_ALARM_ID);
-  if (at == null) {
-    if (i < 0 || !list[i].enabled) return null;
-    return list.map((a, k) => (k === i ? { ...a, enabled: false } : a)); // plus de réveil sur le téléphone : on l'éteint
-  }
-  const d = new Date(at);
-  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const day = (d.getDay() + 6) % 7; // lundi = 0
-  const cur = i >= 0 ? list[i] : null;
-  if (cur && cur.enabled && cur.time === time && cur.days.length === 1 && cur.days[0] === day) return null;
-  const a: Alarm = { ...DEFAULT_ALARM, ...(cur ?? {}), id: PHONE_ALARM_ID, label: "Téléphone", enabled: true, time, days: [day] };
-  if (i >= 0) return list.map((x, k) => (k === i ? a : x));
-  if (list.length >= MAX_ALARMS) return null;
-  return [a, ...list];
-}
 
 // ------------------------------------------------------------------ réveils de l'appli (10.0)
 export const isPhoneAlarm = (a?: Alarm | null) => a?.id === PHONE_ALARM_ID;

@@ -14,7 +14,7 @@ import { StyleThumb } from "@/src/components/StyleThumb";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { STYLES, StyleKey, useTransportStyle } from "@/src/transportStyle";
 import { useMetro } from "@/src/useMetro";
 
@@ -72,8 +72,8 @@ export default function StylePage() {
 
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 18, marginTop: 16 },
-  frame: { height: 104, borderRadius: 14, borderWidth: 1, backgroundColor: "#FFFFFF", padding: 8 },
+  frame: { height: 104, borderRadius: radii.tile, borderWidth: 1, backgroundColor: ink.white, padding: 8 },
   frameOn: { borderWidth: 2.5, padding: 6.5 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingLeft: 2 },
-  label: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  label: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
 }));

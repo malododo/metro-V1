@@ -16,6 +16,7 @@ import type { VectorMapHandle } from "@/src/map/bridge";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { useMapPrefs } from "@/src/map/mapPrefs";
 import { nativeMapAvailable } from "@/src/map/NativeMap";
+import { radii } from "@/src/theme";
 
 const PARIS = { lat: 48.8606, lon: 2.3477 }; // Châtelet, si l'on n'a pas encore d'adresse
 const ZOOM = 14.2;
@@ -89,5 +90,5 @@ export const MapPreview = memo(function MapPreview({ height = 180, children }: {
 });
 
 const styles = StyleSheet.create({
-  box: { width: "100%", borderRadius: 14, overflow: "hidden", marginBottom: 6 },
+  box: { width: "100%", borderRadius: radii.tile, overflow: "hidden", marginBottom: 6 },
 });

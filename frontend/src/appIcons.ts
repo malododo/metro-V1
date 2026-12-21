@@ -80,8 +80,6 @@ export const keepColor = (d: IconDesign, c: IconColor, style: IconStyle, secret:
   if (style === "classique" && c === "jaune") return "nuit";
   return list[0];
 };
-/** Pour les cercles de couleur : Classique, le dégradé du fond ; Signature, le détail. */
-export const swatchOf = (c: IconColor, style: IconStyle) => (style === "signature" ? SIG_COLORS[c] ?? "#FFD60A" : ICON_COLORS[c].bg2);
 
 export const iconSwitchSupported = Platform.OS === "android" && appIconAvailable;
 

@@ -12,7 +12,7 @@ import { SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 function Option({ k, icon, tint, label }: { k: keyof A11yPrefs; icon: string; tint: string; label: string }) {
   const [a11y, set] = useA11y();
@@ -92,7 +92,7 @@ export default function Accessibility() {
       {/* l'aperçu : la rangée de l'accueil telle qu'elle sera avec ces réglages */}
       <Group title="Aperçu" footer="L’accueil tel qu’il sera avec vos réglages.">
         <View style={[s.preview, { backgroundColor: g.card }]} testID="a11y-preview">
-          <LineBadge line={{ id: "demo-12", code: "12", color: "#007852", text_color: "#FFFFFF", mode: "metro" } as any} />
+          <LineBadge line={{ id: "demo-12", code: "12", color: "#007852", text_color: ink.white, mode: "metro" } as any} />
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={s.pName} numberOfLines={1}>Abbesses → Mairie d’Issy</Text>
             <Text style={s.pState} numberOfLines={1}>{`● ${t("Trafic normal")}`}</Text>
@@ -124,14 +124,14 @@ export default function Accessibility() {
 
 const useStyles = makeStyles((c) => ({
   preview: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  pName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  pState: { fontFamily: fonts.medium, fontSize: 13, color: "#248A3D" },
-  pMin: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.4, color: c.onSurface },
-  pUnit: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0 },
+  pName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  pState: { fontFamily: fonts.medium, fontSize: fs.small, color: ink.greenText },
+  pMin: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.4, color: c.onSurface },
+  pUnit: { fontFamily: fonts.medium, fontSize: fs.text, letterSpacing: 0 },
   slider: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
-  aSmall: { fontFamily: fonts.regular, fontSize: 12 },
-  aBig: { fontFamily: fonts.regular, fontSize: 22 },
+  aSmall: { fontFamily: fonts.regular, fontSize: fs.small },
+  aBig: { fontFamily: fonts.regular, fontSize: fs.title },
   track: { flex: 1, height: 32, justifyContent: "center" },
-  rail: { position: "absolute", left: 0, right: undefined, height: 4, borderRadius: 2, width: "100%" },
-  thumb: { position: "absolute", width: 28, height: 28, borderRadius: 14, backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  rail: { position: "absolute", left: 0, right: undefined, height: 4, borderRadius: radii.round, width: "100%" },
+  thumb: { position: "absolute", width: 28, height: 28, borderRadius: radii.round, backgroundColor: ink.white, shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
 }));

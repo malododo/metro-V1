@@ -2,7 +2,7 @@
 // rien de personnel et rien d'envoyé : le temps jusqu'au premier contenu de l'accueil (depuis l'ouverture de l'appli),
 // le temps d'affichage de la carte (de l'ouverture de la page à la carte dessinée), et les images par seconde pendant un
 // glissement de l'accueil.
-import { fpsOf, pushPerf, type PerfKey, type PerfLog } from "@/src/perfLog";
+import { fpsOf, type MemPoint, pushMem, pushPerf, type PerfKey, type PerfLog } from "@/src/perfLog";
 import { storage } from "@/src/utils/storage";
 
 const KEY = "perf_log";
@@ -66,4 +66,19 @@ export function scrollFps() {
       if (f != null) notePerf("fps", f);
     },
   });
+}
+
+// V14 (STAB-02) : un relevé de la mémoire du moteur JavaScript toutes les 5 minutes, tant que l'accueil est ouvert ;
+// rien n'est écrit ni envoyé. Le résultat est dans Développeur › Mesures et erreurs.
+let mem: MemPoint[] = [];
+export const memLog = () => mem;
+export function watchMemory(): () => void {
+  const read = () => {
+    const h = (globalThis as any).HermesInternal?.getInstrumentedStats?.();
+    const bytes = Number(h?.js_allocatedBytes ?? h?.js_heapSize ?? (globalThis as any).performance?.memory?.usedJSHeapSize);
+    mem = pushMem(mem, { t: Date.now(), mb: bytes / 1048576 });
+  };
+  const first = setTimeout(read, 60000); // le démarrage passé
+  const id = setInterval(read, 5 * 60000);
+  return () => (clearTimeout(first), clearInterval(id));
 }

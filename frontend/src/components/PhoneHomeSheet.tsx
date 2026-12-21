@@ -25,7 +25,7 @@ import { LineBadge, Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { SPRING } from "@/src/motion";
 import { orderLines, PHONE_BLOCKS, PhoneBlock, PhoneHome, usePhoneHome } from "@/src/phoneHome";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 type LineItem = { code: string; line: any; station: string };
 
@@ -275,10 +275,10 @@ function BlockTile(props: {
         style={[s.tile, { width: w, backgroundColor: on ? colors.surface : colors.surfaceTertiary }, on && s.tileOn, style]}
       >
         <View style={[s.icon, { backgroundColor: b.tint, opacity: on ? 1 : 0.4 }]}>
-          <Lucide name={b.icon as any} size={17} color="#FFFFFF" />
+          <Lucide name={b.icon as any} size={17} color={ink.white} />
         </View>
         <View style={[s.check, on ? { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary } : { borderColor: colors.border }]}>
-          {on ? <Lucide name="check" size={13} color="#FFFFFF" /> : null}
+          {on ? <Lucide name="check" size={13} color={ink.white} /> : null}
         </View>
         <Text style={[s.tileLabel, { color: on ? colors.onSurface : colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {t(b.label)}
@@ -291,22 +291,22 @@ function BlockTile(props: {
 const useStyles = makeStyles((c) => ({
   head: { flexDirection: "row", alignItems: "center", minHeight: 44 },
   headSide: { width: 72 },
-  title: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  section: { paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  small: { paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: 13.5, color: c.onSurface, opacity: 0.8 },
-  hint: { paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  tile: { position: "absolute", left: 0, top: 0, height: TILE_H, borderRadius: 16, padding: 12, justifyContent: "space-between" },
-  tileOn: { shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  title: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  section: { paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  small: { paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: fs.small, color: c.onSurface, opacity: 0.8 },
+  hint: { paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  tile: { position: "absolute", left: 0, top: 0, height: TILE_H, borderRadius: radii.card, padding: 12, justifyContent: "space-between" },
+  tileOn: { shadowColor: ink.black, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  check: { position: "absolute", top: 12, right: 12, width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  tileLabel: { fontFamily: fonts.semibold, fontSize: 14 },
-  lineRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 24, paddingLeft: 10, paddingRight: 4 },
-  num: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  numText: { fontFamily: fonts.bold, fontSize: 12 },
+  check: { position: "absolute", top: 12, right: 12, width: 20, height: 20, borderRadius: radii.round, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  tileLabel: { fontFamily: fonts.semibold, fontSize: fs.text },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: radii.round, paddingLeft: 10, paddingRight: 4 },
+  num: { width: 22, height: 22, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  numText: { fontFamily: fonts.bold, fontSize: fs.small },
   badgeCol: { width: 52, alignItems: "flex-start", overflow: "hidden" },
-  lineName: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  lineName: { flex: 1, fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 8, height: 38, borderRadius: 19, borderWidth: 1.5, paddingHorizontal: 12, maxWidth: "100%" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 8, height: 38, borderRadius: radii.round, borderWidth: 1.5, paddingHorizontal: 12, maxWidth: "100%" },
   addChip: { borderWidth: 0, paddingHorizontal: 14 },
-  chipText: { fontFamily: fonts.medium, fontSize: 15, flexShrink: 1 },
+  chipText: { fontFamily: fonts.medium, fontSize: fs.text, flexShrink: 1 },
 }));

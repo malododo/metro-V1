@@ -6,7 +6,7 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 function shift(t: string, delta: number) {
   const [h, m] = t.split(":").map(Number);
@@ -91,15 +91,15 @@ function TimeRow({ label, value, onChange, testID }: { label: string; value: str
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
-  title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
-  desc: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
-  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.6, color: c.onSurface },
+  desc: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted },
+  card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary },
   divider: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
   row: { height: 64, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  rowLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stepBtn: { width: 44, height: 44, borderRadius: 16, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
-  value: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, minWidth: 52, textAlign: "center" },
+  stepBtn: { width: 44, height: 44, borderRadius: radii.tile, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
+  value: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, minWidth: 52, textAlign: "center" },
 }));

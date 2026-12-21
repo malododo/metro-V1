@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs, radii } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 export const WHEEL_ITEM = 40;
@@ -100,8 +100,8 @@ export function WheelGroup({ children }: { children: React.ReactNode }) {
 
 const useStyles = makeStyles((c) => ({
   group: { height: WHEEL_ITEM * 5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  band: { position: "absolute", left: 16, right: 16, top: WHEEL_ITEM * 2, height: WHEEL_ITEM, borderRadius: 10, backgroundColor: c.surface },
+  band: { position: "absolute", left: 16, right: 16, top: WHEEL_ITEM * 2, height: WHEEL_ITEM, borderRadius: radii.chip, backgroundColor: c.surface },
   wheel: { height: WHEEL_ITEM * 5 },
   item: { height: WHEEL_ITEM, alignItems: "center", justifyContent: "center" },
-  text: { fontFamily: fonts.semibold, fontSize: 24, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  text: { fontFamily: fonts.semibold, fontSize: fs.title, color: c.onSurface, fontVariant: ["tabular-nums"] },
 }));

@@ -18,7 +18,7 @@ import { AfterTransition, Group, Row, SubPage } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
@@ -206,19 +206,19 @@ export default function ClockSettings() {
 
 const useStyles = makeStyles((c) => ({
   head: { flexDirection: "row", alignItems: "center", marginTop: 2, marginHorizontal: 20 },
-  count: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  edit: { fontFamily: fonts.semibold, fontSize: 15 },
-  addCard: { aspectRatio: 345 / 207, borderWidth: 2.5, borderStyle: "dashed", borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 6 },
-  addPlus: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  addText: { fontFamily: fonts.semibold, fontSize: 16 },
+  count: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  edit: { fontFamily: fonts.semibold, fontSize: fs.text },
+  addCard: { aspectRatio: 345 / 207, borderWidth: 2.5, borderStyle: "dashed", borderRadius: radii.tile, alignItems: "center", justifyContent: "center", gap: 6 },
+  addPlus: { width: 44, height: 44, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  addText: { fontFamily: fonts.semibold, fontSize: fs.body },
   legend: { alignItems: "center", marginTop: 4, gap: 10, height: 74 },
-  name: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, textAlign: "center" },
-  onScreen: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: c.success + "1F" },
-  onScreenText: { fontFamily: fonts.semibold, fontSize: 14 },
+  name: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface, textAlign: "center" },
+  onScreen: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 14, borderRadius: radii.round, backgroundColor: c.success + "1F" },
+  onScreenText: { fontFamily: fonts.semibold, fontSize: fs.text },
   dots: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, marginTop: 10 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  addHint: { textAlign: "center", fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: 18, marginHorizontal: 40 },
+  dot: { width: 7, height: 7, borderRadius: radii.round },
+  addHint: { textAlign: "center", fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 18, marginHorizontal: 40 },
   sticky: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
-  apply: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  applyText: { fontFamily: fonts.semibold, fontSize: 17 },
+  apply: { height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  applyText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

@@ -333,7 +333,7 @@ with sync_playwright() as p:
             ("/widgets", "tel-widgets", "Widgets et tableau"),
             ("/reglages/apparence", "tel-apparence", "Apparence et langue : thème, couleur, icône, langue, accessibilité"),
             ("/reglages/donnees", "tel-donnees", "Données et carte : horaires, carte hors ligne, confidentialité"),
-            ("/reglages/infos", "tel-infos", "Aide et infos"),
+            ("/reglages/apropos", "tel-infos", "Aide et infos"),
         ):
             page = open_page(ctx, path, 4000)
             shot(page, name, what)
@@ -365,7 +365,7 @@ with sync_playwright() as p:
                 shot(page, "v105-personnaliser", "Personnaliser cette page : les blocs, Mes lignes, les raccourcis")
             tap(page, "home-tab-ecran", 800)
         page.close()
-        page = open_page(ctx, "/reglages/infos", 3500)
+        page = open_page(ctx, "/reglages/apropos", 3500)
         if tap(page, "row-tutorial", 5000):
             page.wait_for_timeout(2500)
             shot(page, "v105-tuto-1", "Tutoriel : la découpe arrondie, la bulle à pointe")
@@ -1442,12 +1442,12 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                   "/reglages/notifications", "/reglages/transport", "/reglages/style", "/reglages/separations", "/reglages/reveils", "/reglages/son",
                   "/reglages/horloge", "/reglages/apparence", "/reglages/icone", "/reglages/police", "/reglages/langue", "/reglages/nouveautes",
                   "/reglages/compte", "/reglages/objets", "/reglages/objet", "/reglages/code", "/reglages/partage", "/reglages/planning",
-                  "/reglages/veille", "/reglages/nuit", "/reglages/batterie", "/reglages/message", "/reglages/messages", "/reglages/dessin",
-                  "/reglages/photo", "/reglages/agenda", "/reglages/anniversaires", "/reglages/mails", "/reglages/musique", "/reglages/taches",
+                  "/reglages/planning", "/reglages/planning", "/reglages/batterie", "/reglages/envoyer?tab=message", "/reglages/notifs", "/reglages/envoyer?tab=dessin",
+                  "/reglages/envoyer?tab=photo", "/reglages/agenda", "/reglages/anniversaires", "/reglages/notifs", "/reglages/notifs", "/reglages/taches",
                   "/reglages/trajets", "/reglages/marche", "/reglages/temps-reel", "/reglages/carte", "/reglages/barre-info", "/reglages/ecran",
                   "/reglages/accessibilite", "/reglages/confidentialite", "/reglages/donnees", "/reglages/aide", "/reglages/apropos",
-                  "/reglages/infos", "/reglages/mise-a-jour", "/reglages/labo", "/reglages/couverture", "/reglages/serveur", "/reglages/envoyer",
-                  "/reglages/reveil-telephone", "/reglages/reveil-diagnostic", "/reglages/notifs", "/welcome", "/demarrer"]
+                  "/reglages/apropos", "/reglages/mise-a-jour", "/reglages/labo", "/reglages/couverture", "/reglages/donnees", "/reglages/envoyer",
+                  "/reglages/notifications", "/reglages/reveil-diagnostic", "/reglages/notifs", "/welcome", "/demarrer"]
         KEY = ["/dashboard", "/settings", "/mon-ecran", "/carte", "/itineraire", "/horaires", "/widgets", "/reglages/notifications",
                "/reglages/transport", "/reglages/reveils", "/reglages/compte", "/reglages/nouveautes"]
         CASES = [
@@ -1628,7 +1628,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             ("/reglages/langue", "langue", "Langue : « Comme le téléphone » puis « Autres langues », un nom par ligne", False),
             ("/reglages/accessibilite", "accessibilite", "Accessibilité : cinq interrupteurs, sans exemple ni petites phrases", False),
             ("/reglages/donnees", "horaires-carte", "Horaires et carte : l’état des horaires, Aujourd’hui, puis la carte hors ligne", True),
-            ("/reglages/infos", "aide-infos", "Aide et infos : Mise à jour ; Aide, Signaler, Présentation ; Confidentialité, À propos", False),
+            ("/reglages/apropos", "aide-infos", "Aide et infos : Mise à jour ; Aide, Signaler, Présentation ; Confidentialité, À propos", False),
             ("/reglages/confidentialite", "confidentialite", "Confidentialité : Envoyé à l’écran, Utilisé pour calculer, une valeur courte à droite", False),
             ("/reglages/ecran", "aspect", "Aspect de l’écran : l’aperçu puis six lignes", False),
             ("/reglages/police", "aspect-texte", "Aspect › Texte : les neuf polices en liste, la taille, les chiffres plus gras", True),
@@ -2020,7 +2020,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
     if want("v12base"):
         # V12 (maquettes) : les vrais écrans d'aujourd'hui, à reprendre dans les maquettes — Réglages, Aide et infos, Aide,
         # À propos, Compte, Informations, Mon écran tout en bas (l'écart avant la pilule), la feuille « Changer »
-        for route, name, note in (("/settings", "v12-reglages", "Réglages"), ("/reglages/infos", "v12-aide-et-infos", "Aide et infos"),
+        for route, name, note in (("/settings", "v12-reglages", "Réglages"), ("/reglages/apropos", "v12-aide-et-infos", "Aide et infos"),
                                   ("/reglages/aide", "v12-aide", "Aide"), ("/reglages/apropos", "v12-apropos", "À propos"),
                                   ("/reglages/compte", "v12-compte", "Compte"), ("/reglages/informations", "v12-informations", "Informations"),
                                   ("/reglages/icone", "v12-icone", "Icône"), ("/reglages/labo", "v12-labo", "Labo")):
@@ -2606,7 +2606,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         for route, name, note, wait in (
             ("/reglages/carte", "v14p69-1-carte", "Réglages › Carte : l'aperçu, les 4 fonds en vignettes, Ouvrir sur, Mode sombre, les 4 pages", 7000),
             ("/reglages/carte-bouger", "v14p69-3-bouger", "Carte › Bouger la carte : tourner à deux doigts, l'élan", 6000),
-            ("/reglages/message", "v14p69-4-recents", "Envoyer à l'écran › Message : « Tout effacer » à droite de Récents", 7000),
+            ("/reglages/envoyer?tab=message", "v14p69-4-recents", "Envoyer à l'écran › Message : « Tout effacer » à droite de Récents", 7000),
             ("/reglages/notifications", "v14p69-6-notifications", "Notifications : la pilule ronde, « Partir pour mes rendez-vous », sans Anniversaires ni Rappels de l'agenda", 6000),
         ):
             page = open_page(ctx, route, wait)
@@ -2838,7 +2838,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         PAGES = ["/dashboard", "/carte", "/itineraire", "/horaires", "/departs", "/recherche", "/settings", "/mon-ecran", "/lieu",
                  "/reglages/compte", "/reglages/apparence", "/reglages/accessibilite", "/reglages/notifications", "/reglages/carte",
                  "/reglages/carte-bouger", "/reglages/carte-station", "/reglages/hors-ligne", "/reglages/reveils", "/reglages/objet",
-                 "/reglages/objets", "/reglages/message", "/reglages/messages", "/reglages/envoyer", "/reglages/maison", "/reglages/horloge",
+                 "/reglages/objets", "/reglages/envoyer?tab=message", "/reglages/notifs", "/reglages/envoyer", "/reglages/maison", "/reglages/horloge",
                  "/reglages/planning", "/reglages/mes-cadrans", "/reglages/ecran", "/reglages/ecran-nuit", "/reglages/ecran-veille",
                  "/reglages/langue", "/reglages/confidentialite", "/reglages/donnees", "/reglages/apropos", "/reglages/nouveautes",
                  "/reglages/aide", "/reglages/partage", "/reglages/famille", "/reglages/agenda", "/reglages/anniversaires",

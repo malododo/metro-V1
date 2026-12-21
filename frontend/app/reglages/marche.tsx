@@ -15,7 +15,7 @@ import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
@@ -335,25 +335,25 @@ function WalkSlider({ value, color, label, onSlide, onDone, testID }: { value: n
 }
 
 const useStyles = makeStyles((c) => ({
-  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  card: { borderRadius: 22, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6 },
+  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  card: { borderRadius: radii.card, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6 },
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
-  station: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  value: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  station: { flex: 1, fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  value: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"] },
   slider: { height: 36, justifyContent: "center" },
-  track: { position: "absolute", left: 0, right: 0, top: 16, height: 4, borderRadius: 2 },
-  fill: { position: "absolute", left: 0, top: 16, height: 4, borderRadius: 2 },
-  thumb: { position: "absolute", top: 5, width: 26, height: 26, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 0.5, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  track: { position: "absolute", left: 0, right: 0, top: 16, height: 4, borderRadius: radii.round },
+  fill: { position: "absolute", left: 0, top: 16, height: 4, borderRadius: radii.round },
+  thumb: { position: "absolute", top: 5, width: 26, height: 26, borderRadius: radii.round, backgroundColor: ink.white, borderWidth: 0.5, shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   bottom: { flexDirection: "row", alignItems: "center", gap: 6 },
-  kind: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  link: { fontFamily: fonts.medium, fontSize: 13, marginLeft: 10 },
+  kind: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  link: { fontFamily: fonts.medium, fontSize: fs.small, marginLeft: 10 },
   chrono: { paddingTop: 18, paddingBottom: 18, gap: 10 },
   chronoFor: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  chronoStation: { fontFamily: fonts.medium, fontSize: 16, color: c.muted, flexShrink: 1 },
+  chronoStation: { fontFamily: fonts.medium, fontSize: fs.body, color: c.muted, flexShrink: 1 },
   clock: { fontFamily: fonts.bold, fontSize: 64, letterSpacing: -2, color: c.onSurface, textAlign: "center", fontVariant: ["tabular-nums"] },
-  hint: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center", marginBottom: 4 },
-  cancel: { fontFamily: fonts.regular, fontSize: 16, color: c.brandPrimary, textAlign: "center", paddingVertical: 6 },
+  hint: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted, textAlign: "center", marginBottom: 4 },
+  cancel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.brandPrimary, textAlign: "center", paddingVertical: 6 },
   done: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 8 },
-  doneText: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  doneText: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
 }));

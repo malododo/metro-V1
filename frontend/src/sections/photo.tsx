@@ -16,7 +16,7 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 // Le planning de la photo (le serveur décide à chaque réveil de l'objet : picture_now)
 const WHEN: { value: Exclude<PhotoWhen, "off">; label: string; short: string; sub: string; icon: string }[] = [
@@ -121,14 +121,14 @@ export default function Photo() {
           <View style={s.frame}>
             {busy ? (
               <View style={s.empty}>
-                <ActivityIndicator color="#8E8E93" />
+                <ActivityIndicator color={ink.gray} />
                 <Text style={s.emptyText}>{t("Conversion à l’encre…")}</Text>
               </View>
             ) : has && src ? (
               <Image testID="photo-preview" source={src} style={s.image} contentFit="cover" />
             ) : (
               <View style={s.empty}>
-                <Lucide name="image" size={26} color="#8E8E93" />
+                <Lucide name="image" size={26} color={ink.gray} />
                 <Text style={s.emptyTitle}>{t("Une photo sur l’écran")}</Text>
               </View>
             )}
@@ -137,7 +137,7 @@ export default function Photo() {
       </View>
       {device?.photo_version ? (
         <View style={s.onScreen} testID="photo-active">
-          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <View style={[s.dot, { backgroundColor: ink.green }]} />
           <Text style={s.onScreenText} numberOfLines={1}>{`${t("Photo")} · ${t(WHEN.find((w) => w.value === when)?.label ?? "")}`}</Text>
           <Pressable testID="photo-remove" hitSlop={10} onPress={() => removePhoto().catch(() => undefined)}>
             <Text style={s.clear}>{t("Retirer")}</Text>
@@ -215,32 +215,32 @@ export default function Photo() {
 const useStyles = makeStyles((c) => ({
   frame: { width: "100%", borderRadius: 8, overflow: "hidden", aspectRatio: 5 / 3, backgroundColor: "#F5F4EF" },
   onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
-  tip: { marginTop: 8, marginHorizontal: 12, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: fs.text, color: c.error },
+  tip: { marginTop: 8, marginHorizontal: 12, textAlign: "center", fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 14, gap: 12 },
   pickRow: { flexDirection: "row", gap: 8 },
-  pickBtn: { flex: 1, height: 44, borderRadius: 100, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  pickText: { fontFamily: fonts.semibold, fontSize: 15 },
-  cardHead: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  pickBtn: { flex: 1, height: 44, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  pickText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  cardHead: { marginTop: 2, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
   whenWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
-  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
-  whenSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, marginTop: -2 },
+  opt: { height: 34, borderRadius: radii.round, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
+  whenSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted, marginTop: -2 },
   image: { width: "100%", height: "100%" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 28 },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 15, color: "#3A3A3C" },
-  emptyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
-  head: { marginTop: 24, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
-  plan: { borderRadius: 16, overflow: "hidden" },
+  emptyTitle: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.nightField },
+  emptyText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, textAlign: "center" },
+  head: { marginTop: 24, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: fs.heading, color: c.onSurface, letterSpacing: -0.3 },
+  plan: { borderRadius: radii.tile, overflow: "hidden" },
   option: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 60 },
   optIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  optLabel: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  optSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  hours: { borderRadius: 12, paddingHorizontal: 14, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  hoursText: { fontFamily: fonts.bold, fontSize: 18, fontVariant: ["tabular-nums"] },
-  hoursEdit: { fontFamily: fonts.semibold, fontSize: 14 },
+  optLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  optSub: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
+  hours: { borderRadius: radii.chip, paddingHorizontal: 14, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  hoursText: { fontFamily: fonts.bold, fontSize: fs.body, fontVariant: ["tabular-nums"] },
+  hoursEdit: { fontFamily: fonts.semibold, fontSize: fs.text },
   sep: { height: 0.5, marginLeft: 58, backgroundColor: c.border },
-  footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

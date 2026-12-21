@@ -104,8 +104,40 @@ export const fonts = {
   semibold: "Inter-SemiBold",
   bold: "Inter-Bold",
 };
-// 10.0 (harmonisation) : les mêmes arrondis partout — cartes de liste et blocs (22), tuiles (18), pastilles (16)
-export const radii = { card: 22, tile: 18, chip: 16 };
+// V14 (DS-05) : les couleurs fixes (les mêmes de jour et de nuit) : une seule liste. Ce qui change avec le mode sombre est
+// dans « colors » (useTheme). Les couleurs des lignes et des dessins viennent de leurs données.
+export const ink = {
+  white: "#FFFFFF",
+  black: "#000000",
+  night: "#1C1C1E",
+  nightCard: "#2C2C2E",
+  nightField: "#3A3A3C",
+  paleGray: "#F2F2F7",
+  lineGray: "#C7C7CC",
+  blue: "#0A84FF",
+  orange: "#FF9500",
+  purple: "#AF52DE",
+  red: "#FF3B30",
+  green: "#34C759",
+  indigo: "#5856D6",
+  gray: "#8E8E93",
+  teal: "#30B0C7",
+  pink: "#FF2D55",
+  yellow: "#FFCC00",
+  greenNight: "#30D158",
+  redNight: "#FF453A",
+  orangeNight: "#FF9F0A",
+  greenText: "#248A3D",
+  orangeText: "#C25E00",
+  greenPale: "#E6F6EA",
+  orangePale: "#FFF1E0",
+};
+// V14 (DS-03) : huit tailles de texte, et aucune autre (scripts/check-design.js le vérifie). Les chiffres géants (une heure
+// en plein écran, 38 et plus) et les dessins à l'échelle (l'objet, les vignettes, les widgets) gardent leurs mesures.
+export const fs = { micro: 11, small: 13, text: 15, body: 17, heading: 20, title: 24, large: 28, hero: 34 };
+// V14 (DS-04) : trois arrondis — cartes et feuilles (22), tuiles et champs (16), petites cases (12) — et le rond (pilules,
+// boutons ronds). Les pastilles de moins de 34 points suivent leur propre taille.
+export const radii = { card: 22, tile: 16, chip: 12, round: 999 };
 const FONT_PREFIX: Record<AppFont, string | null> = {
   inter: "Inter",
   system: null, // police du téléphone (Roboto sur Android)
@@ -227,9 +259,6 @@ export function getThemePreference() {
 export function getAccent() {
   return accent;
 }
-export function getAppFont() {
-  return appFont;
-}
 export function getAccentIcons() {
   return accentIcons;
 }
@@ -323,8 +352,6 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   const invert = useContext(EinkInvertContext);
   return { scheme, colors: paletteFor(scheme, invert) };
 }
-
-
 
 export function makeStyles<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(factory: (colors: ThemeColors) => T): () => T {
   return function useStyles(): T {

@@ -15,7 +15,7 @@ import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Initials } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useDevice } from "@/src/api";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, ink } from "@/src/theme";
 import { locale, t } from "@/src/i18n";
 
 const ago = (iso: string | null) => {
@@ -173,9 +173,9 @@ export default function BetaTesters() {
             <Row icon="info" tint={TINT.gray} label={latest.label ?? "—"} value={latest.created_at ? ago(latest.created_at) : undefined} chevron={false} />
             <Pressable testID="beta-promote" disabled={busy} onPress={promote} style={({ pressed }) => [st2.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
               <View style={[st2.icon, { backgroundColor: TINT.blue }]}>
-                <Lucide name="star" size={17} color="#FFFFFF" />
+                <Lucide name="star" size={17} color={ink.white} />
               </View>
-              <Text style={[st2.name, { color: colors.brandPrimary, fontSize: 17 }]}>{busy ? t("Envoi…") : t("Donner à tout le monde")}</Text>
+              <Text style={[st2.name, { color: colors.brandPrimary, fontSize: fs.body }]}>{busy ? t("Envoi…") : t("Donner à tout le monde")}</Text>
             </Pressable>
           </>
         ) : (
@@ -186,10 +186,10 @@ export default function BetaTesters() {
   );
 }
 
-const DOTS = ["#5856D6", "#FF2D55", "#30B0C7", "#FF9500", "#34C759", "#AF52DE"];
+const DOTS = [ink.indigo, ink.pink, ink.teal, ink.orange, ink.green, ink.purple];
 const st2 = StyleSheet.create({
   row: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 7, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  name: { fontFamily: fonts.regular, fontSize: 16 },
-  sub: { fontFamily: fonts.regular, fontSize: 12.5, marginTop: 1 },
+  name: { fontFamily: fonts.regular, fontSize: fs.body },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, marginTop: 1 },
 });

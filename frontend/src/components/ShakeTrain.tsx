@@ -9,7 +9,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { haptic, useReduceMotion } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
-import { fonts } from "@/src/theme";
+import { fonts, fs, radii } from "@/src/theme";
 
 type TrainLine = { code?: string | null; color?: string | null; text_color?: string | null } | null | undefined;
 
@@ -44,7 +44,7 @@ export function TrainCars({ line }: { line: TrainLine }) {
         width: CAR_W,
         height: CAR_H,
         backgroundColor: body,
-        borderRadius: 10,
+        borderRadius: radii.chip,
         borderTopRightRadius: front ? 26 : 10,
         borderBottomRightRadius: front ? 14 : 10,
         flexDirection: "row",
@@ -58,16 +58,16 @@ export function TrainCars({ line }: { line: TrainLine }) {
       ))}
       {/* les bogies */}
       {[12, CAR_W - 38].map((x) => (
-        <View key={x} style={{ position: "absolute", left: x, bottom: -7, width: 26, height: 9, borderRadius: 4.5, backgroundColor: "#2B2B2E" }} />
+        <View key={x} style={{ position: "absolute", left: x, bottom: -7, width: 26, height: 9, borderRadius: radii.round, backgroundColor: "#2B2B2E" }} />
       ))}
       {front ? (
-        <View style={{ marginLeft: "auto", minWidth: 26, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: ink, alignItems: "center", justifyContent: "center", marginTop: -8 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 12.5, color: body }} numberOfLines={1}>
+        <View style={{ marginLeft: "auto", minWidth: 26, height: 22, borderRadius: radii.round, paddingHorizontal: 5, backgroundColor: ink, alignItems: "center", justifyContent: "center", marginTop: -8 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: fs.small, color: body }} numberOfLines={1}>
             {line?.code ?? ""}
           </Text>
         </View>
       ) : null}
-      <View style={{ position: "absolute", left: 8, right: 8, bottom: 7, height: 3, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.16)" }} />
+      <View style={{ position: "absolute", left: 8, right: 8, bottom: 7, height: 3, borderRadius: radii.round, backgroundColor: "rgba(0,0,0,0.16)" }} />
     </View>
   );
   return (

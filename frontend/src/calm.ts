@@ -35,8 +35,6 @@ export function calmOf(js: Journey[], i: number): Calm {
   return { level, miss, missDep: plan?.dep ?? null, tight };
 }
 
-export const CALM_LABEL: Record<CalmLevel, string> = { calm: "Serein", tight: "Juste", tense: "Tendu" };
-
 // Une phrase courte : la correspondance juste d'abord (c'est elle qui se rate), sinon le coût d'un départ raté
 export function calmLine(c: Calm): string | null {
   if (c.tight) return c.tight.minutes ? t(`Correspondance de ${c.tight.minutes} min · ${c.tight.at}`) : `${t("Correspondance au pas de course")} · ${c.tight.at}`;

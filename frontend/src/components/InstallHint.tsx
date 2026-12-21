@@ -7,7 +7,7 @@ import { Platform, Pressable, View } from "react-native";
 
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 export function isIosWeb() {
@@ -54,8 +54,8 @@ export function InstallHint() {
 }
 
 const useStyles = makeStyles((c) => ({
-  box: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 14, marginBottom: 12 },
-  icon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  text: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 18, color: c.muted },
+  box: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radii.card, padding: 14, marginBottom: 12 },
+  icon: { width: 38, height: 38, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
+  text: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

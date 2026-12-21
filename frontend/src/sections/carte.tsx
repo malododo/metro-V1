@@ -15,7 +15,7 @@ import { locale, t } from "@/src/i18n";
 import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
 import { nativeMapAvailable } from "@/src/map/NativeMap";
 import { nativePreload, OfflineZone } from "@/src/map/nativePreload";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 const KEY = "map_offline";
@@ -123,12 +123,12 @@ export default function MapSettings() {
         <Row testID="map-offline-size" icon="hard-drive" tint={TINT.gray} label="Espace utilisé" value={mb(s.bytes)} chevron={false} />
       </Group>
       {prog ? (
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border ?? "#E5E5EA", marginHorizontal: 20, marginTop: 2, marginBottom: 18 }}>
-          <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: TINT.blue }} />
+        <View style={{ height: 6, borderRadius: radii.round, backgroundColor: colors.border ?? "#E5E5EA", marginHorizontal: 20, marginTop: 2, marginBottom: 18 }}>
+          <View style={{ width: `${pct}%`, height: 6, borderRadius: radii.round, backgroundColor: TINT.blue }} />
         </View>
       ) : null}
-      {!native || !home ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{t(!native ? "Sur le téléphone seulement." : "Choisissez d’abord votre domicile.")}</Text> : null}
-      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
+      {!native || !home ? <Text style={{ fontFamily: fonts.regular, fontSize: fs.text, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{t(!native ? "Sur le téléphone seulement." : "Choisissez d’abord votre domicile.")}</Text> : null}
+      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: fs.text, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
       {/* V14 (UX-04, maquette 3) : « Supprimer » seulement s'il y a une carte à supprimer */}
       {(s.bytes ?? 0) > 0 || s.at || prog ? (
         <Group>

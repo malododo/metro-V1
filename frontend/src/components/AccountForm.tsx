@@ -9,7 +9,7 @@ import { login, mailCode, mailCodeConfirm, resetConfirm, resetRequest, signup } 
 import { Group, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export const errText = (e: any) =>
   e?.status === 401 ? "E-mail ou mot de passe incorrect" : e?.status ? String(e.message) : "Pas de connexion au serveur : réessayez dans un instant (il se réveille parfois en 30 secondes).";
@@ -186,12 +186,12 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
 const useStyles = makeStyles((c) => ({
   perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
   perk: { flexDirection: "row", alignItems: "center", gap: 10 },
-  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  hero: { marginTop: 18, borderRadius: 18, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
-  heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
+  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.onSurface },
+  hero: { marginTop: 18, borderRadius: radii.card, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
+  heroIcon: { width: 60, height: 60, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  heroTitle: { fontFamily: fonts.semibold, fontSize: fs.heading, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, textAlign: "center" },
   field: { minHeight: 50, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 10 },
-  note: { paddingHorizontal: 16, paddingTop: 12, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 10 },
+  note: { paddingHorizontal: 16, paddingTop: 12, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

@@ -13,7 +13,7 @@ import { AccountForm } from "@/src/components/AccountForm";
 import { isIosWeb } from "@/src/components/InstallHint";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 function DeviceCard({ id, name, by }: { id: string; name: string; by?: string }) {
   const s = useStyles();
@@ -29,7 +29,7 @@ function DeviceCard({ id, name, by }: { id: string; name: string; by?: string })
     <View style={[s.card, { backgroundColor: colors.surfaceSecondary }]} testID={`space-device-${id}`}>
       <View style={s.cardHead}>
         <View style={[s.cardIcon, { backgroundColor: colors.brandPrimary }]}>
-          <Lucide name="monitor" size={16} color="#FFFFFF" />
+          <Lucide name="monitor" size={16} color={ink.white} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.cardTitle} numberOfLines={1}>{name}</Text>
@@ -115,7 +115,7 @@ export default function Space() {
               <Text style={s.cardTitle}>Aucun écran relié pour l’instant</Text>
               <Text style={s.muted}>Connectez-vous avec ce compte dans l’appli : vos écrans s’y ajoutent tout seuls. Ou réglez-en un ici, dans l’appli web.</Text>
               <Pressable onPress={() => router.push("/demarrer" as any)} style={[s.pill, { backgroundColor: colors.brandPrimary, alignSelf: "flex-start", marginTop: 6 }]}>
-                <Text style={[s.pillText, { color: "#FFFFFF" }]}>Ouvrir l’appli web</Text>
+                <Text style={[s.pillText, { color: ink.white }]}>Ouvrir l’appli web</Text>
               </Pressable>
             </View>
           ) : null}
@@ -166,7 +166,7 @@ function IphoneCard() {
             <Text style={[s.stepNumText, { color: colors.brandPrimary }]}>{i + 1}</Text>
           </View>
           <Lucide name={icon as any} size={18} color={colors.brandPrimary} />
-          <Text style={[s.muted, { flex: 1, fontSize: 15, color: colors.onSurface }]}>{text}</Text>
+          <Text style={[s.muted, { flex: 1, fontSize: fs.text, color: colors.onSurface }]}>{text}</Text>
         </View>
       ))}
     </View>
@@ -177,26 +177,26 @@ const useStyles = makeStyles((c) => ({
   page: { flex: 1, backgroundColor: c.surface },
   content: { width: "100%", maxWidth: 980, alignSelf: "center", paddingHorizontal: 20, paddingBottom: 60 },
   nav: { height: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  brand: { fontFamily: fonts.bold, fontSize: 19, color: c.onSurface },
-  link: { fontFamily: fonts.semibold, fontSize: 15 },
+  brand: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface },
+  link: { fontFamily: fonts.semibold, fontSize: fs.text },
   h1: { fontFamily: fonts.bold, fontSize: 40, letterSpacing: -1.3, color: c.onSurface },
-  lead: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: c.muted, maxWidth: 560 },
+  lead: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 26, color: c.muted, maxWidth: 560 },
   perk: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  perkIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  perkTitle: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
-  formBox: { borderRadius: 26, borderWidth: 1, borderColor: c.border, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 },
-  card: { borderRadius: 22, padding: 18, gap: 10 },
+  perkIcon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  perkTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  formBox: { borderRadius: radii.card, borderWidth: 1, borderColor: c.border, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 },
+  card: { borderRadius: radii.card, padding: 18, gap: 10 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   cardIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   cardActions: { flexDirection: "row", gap: 8, marginTop: 4 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 15, borderRadius: 19 },
-  pillText: { fontFamily: fonts.semibold, fontSize: 14.5 },
-  time: { fontFamily: fonts.semibold, fontSize: 15, color: c.muted },
+  pill: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 15, borderRadius: radii.round },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.text },
+  time: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.muted },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5 },
-  station: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  minutes: { fontFamily: fonts.bold, fontSize: 22, color: c.onSurface },
-  muted: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
-  stepNum: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  stepNumText: { fontFamily: fonts.bold, fontSize: 13 },
+  station: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  minutes: { fontFamily: fonts.bold, fontSize: fs.title, color: c.onSurface },
+  muted: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted },
+  stepNum: { width: 26, height: 26, borderRadius: radii.round, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  stepNumText: { fontFamily: fonts.bold, fontSize: fs.small },
 }));

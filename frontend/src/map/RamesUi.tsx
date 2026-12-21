@@ -18,10 +18,9 @@ import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import type { RamesView } from "@/src/map/bridge";
 import { Rame, RamesFeed, rameState } from "@/src/map/rames";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const two = (n: number) => String(n).padStart(2, "0");
-const hms = (d: Date) => `${d.getHours()}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 const hm = (sec: number) => {
   const d = new Date(sec * 1000);
   return `${d.getHours()}:${two(d.getMinutes())}`;
@@ -65,63 +64,10 @@ export function liveState(f: { feed: RamesFeed } | null): { on: boolean; label: 
   return { on: fresh, label: t(fresh ? "Temps réel" : "Horaires prévus") };
 }
 
-// l'heure à la seconde (son propre minuteur : le reste de la carte ne se redessine pas chaque seconde)
-function Clock({ live, open }: { live: { on: boolean; label: string }; open: boolean }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <View style={s.clock}>
-      <View style={[s.dot, { backgroundColor: live.on ? "#34C759" : colors.muted }]} />
-      <Text style={s.time}>{hms(now)}</Text>
-      <Text style={[s.rt, { color: live.on ? "#248A3D" : colors.muted }]} numberOfLines={1}>{live.label}</Text>
-      <Lucide name={open ? "chevron-up" : "chevron-down"} size={17} color={colors.muted} />
-    </View>
-  );
-}
-
-export function ClockBar({ live, onBack, onOpen, onSearch }: { live: { on: boolean; label: string }; onBack: () => void; onOpen: () => void; onSearch: () => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={[s.bar, { backgroundColor: colors.surface }]} testID="map-clock-bar">
-      <Pressable onPress={onBack} hitSlop={10} style={s.barBtn} testID="map-back" accessibilityLabel={t("Retour")}>
-        <Lucide name="chevron-left" size={24} color={colors.onSurface} />
-      </Pressable>
-      <Pressable onPress={() => (haptic("select"), onOpen())} style={{ flex: 1 }} testID="map-clock" accessibilityRole="button" accessibilityLabel={`${live.label}, ${t("ouvrir le panneau")}`}>
-        <Clock live={live} open={false} />
-      </Pressable>
-      <Pressable onPress={() => (haptic("select"), onSearch())} hitSlop={8} style={s.barBtn} testID="map-search-open" accessibilityLabel={t("Chercher")}>
-        <Lucide name="search" size={20} color={colors.onSurface} />
-      </Pressable>
-    </View>
-  );
-}
-
-/** L'en-tête du panneau du haut (le panneau garde la forme de la barre, en plus grand). */
-export function PanelHead({ live, onBack, onClose }: { live: { on: boolean; label: string }; onBack: () => void; onClose: () => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={s.panelHead}>
-      <Pressable onPress={onBack} hitSlop={10} style={s.barBtn} accessibilityLabel={t("Retour")}>
-        <Lucide name="chevron-left" size={24} color={colors.onSurface} />
-      </Pressable>
-      <Pressable onPress={onClose} style={{ flex: 1 }} testID="map-panel-close" accessibilityLabel={t("Fermer le panneau")}>
-        <Clock live={live} open />
-      </Pressable>
-    </View>
-  );
-}
-
 function Badge({ code, color, text, size = 28 }: { code: string; color: string; text?: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
-      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: size * 0.46, color: text || "#FFFFFF" }}>{code}</Text>
+      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: size * 0.46, color: text || ink.white }}>{code}</Text>
     </View>
   );
 }
@@ -147,8 +93,8 @@ export function PanelBody({
     const on = show[k];
     return (
       <Pressable key={k} onPress={() => (haptic("select"), onShow(k, !on))} style={[s.chip, { backgroundColor: on ? colors.brandPrimary : colors.surfaceSecondary }]} testID={`map-show-${k}`}>
-        {on ? <Lucide name="check" size={15} color="#FFFFFF" /> : null}
-        <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(label)}</Text>
+        {on ? <Lucide name="check" size={15} color={ink.white} /> : null}
+        <Text style={[s.chipText, { color: on ? ink.white : colors.onSurface }]}>{t(label)}</Text>
       </Pressable>
     );
   };
@@ -157,18 +103,18 @@ export function PanelBody({
       <Text style={s.head}>{t("Info trafic")}</Text>
       {shown.map((a) => (
         <View key={a.id} style={s.alertRow}>
-          <View style={[s.alertDot, { backgroundColor: (a.level ?? 1) >= 2 ? "#FF3B30" : "#FF9500" }]}>
+          <View style={[s.alertDot, { backgroundColor: (a.level ?? 1) >= 2 ? ink.red : ink.orange }]}>
             <Text allowFontScaling={false} style={s.alertCode} numberOfLines={1}>{a.line_codes?.[0] ?? "!"}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.alertTitle} numberOfLines={1}>{a.tiny || a.title}</Text>
             <Text style={s.alertText} numberOfLines={1}>{a.short || a.text}</Text>
           </View>
-          <Lucide name="triangle-alert" size={19} color="#FF9500" />
+          <Lucide name="triangle-alert" size={19} color={ink.orange} />
         </View>
       ))}
       <View style={s.okRow}>
-        <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+        <View style={[s.dot, { backgroundColor: ink.green }]} />
         <Text style={s.okText}>{t(shown.length ? "Trafic normal sur les autres lignes" : "Trafic normal sur vos lignes")}</Text>
       </View>
       <Text style={s.head}>{t("Lignes affichées")}</Text>
@@ -181,16 +127,16 @@ export function PanelBody({
       <View style={[s.rowLine, { borderTopColor: colors.divider }]}>
         {velibHere ? (
           <View style={s.toggleRow}>
-            <View style={[s.tile, { backgroundColor: "#34C759" }]}>
-              <Lucide name="bike" size={18} color="#FFFFFF" />
+            <View style={[s.tile, { backgroundColor: ink.green }]}>
+              <Lucide name="bike" size={18} color={ink.white} />
             </View>
             <Text style={s.rowLabel}>{t("Vélib’")}</Text>
             <Toggle value={show.velib} onChange={(v) => onShow("velib", v)} testID="map-show-velib" />
           </View>
         ) : null}
         <Pressable onPress={() => (haptic("select"), onDeep())} style={s.toggleRow} testID="map-deep-open">
-          <View style={[s.tile, { backgroundColor: "#5856D6" }]}>
-            <Lucide name="layers" size={18} color="#FFFFFF" />
+          <View style={[s.tile, { backgroundColor: ink.indigo }]}>
+            <Lucide name="layers" size={18} color={ink.white} />
           </View>
           <Text style={s.rowLabel}>{t("Sous la ville")}</Text>
           <Lucide name="chevron-right" size={17} color={colors.muted} />
@@ -233,14 +179,14 @@ export function RameSheet({
         </Pressable>
       </View>
       <Text style={s.dest} numberOfLines={1}>{`→ ${r.dest}`}</Text>
-      <View style={[s.state, { backgroundColor: st.late ? "#FFF1E0" : "#E6F6EA" }]} testID="rame-state">
-        <View style={[s.dot, { backgroundColor: st.late ? "#FF9500" : "#34C759" }]} />
-        <Text style={[s.stateText, { color: st.late ? "#C25E00" : "#1E7B34" }]}>{`${t("Temps réel")} · ${t(st.text)}`}</Text>
+      <View style={[s.state, { backgroundColor: st.late ? ink.orangePale : ink.greenPale }]} testID="rame-state">
+        <View style={[s.dot, { backgroundColor: st.late ? ink.orange : ink.green }]} />
+        <Text style={[s.stateText, { color: st.late ? ink.orangeText : ink.greenText }]}>{`${t("Temps réel")} · ${t(st.text)}`}</Text>
       </View>
       <View style={s.btns}>
         <PressableScale onPress={() => (haptic("select"), onFollow())} scaleTo={0.96} style={[s.pill, { backgroundColor: follow ? colors.brandPrimary : colors.surfaceSecondary }]} testID="rame-follow">
-          {follow ? <Lucide name="locate" size={17} color="#FFFFFF" /> : null}
-          <Text style={[s.pillText, { color: follow ? "#FFFFFF" : colors.onSurface }]}>{t(follow ? "Suivi activé" : "Suivre cette rame")}</Text>
+          {follow ? <Lucide name="locate" size={17} color={ink.white} /> : null}
+          <Text style={[s.pillText, { color: follow ? ink.white : colors.onSurface }]}>{t(follow ? "Suivi activé" : "Suivre cette rame")}</Text>
         </PressableScale>
         <PressableScale onPress={() => (haptic("select"), onRide())} scaleTo={0.96} style={[s.pill, { backgroundColor: colors.surfaceSecondary }]} testID="rame-ride">
           <Text style={[s.pillText, { color: colors.onSurface }]}>{t("Vue embarquée 3D")}</Text>
@@ -306,10 +252,10 @@ export function LineSheet({ line, rames, alerts, onAll }: { line: Rame; rames: R
           <Lucide name="x" size={19} color={colors.muted} />
         </Pressable>
       </View>
-      <Text style={[s.dest, { fontSize: 20 }]} numberOfLines={2}>{ends.length === 2 ? `${ends[0]} ↔ ${ends[1]}` : ends[0] ?? ""}</Text>
-      <View style={[s.state, { backgroundColor: al ? "#FFF1E0" : "#E6F6EA" }]}>
-        <View style={[s.dot, { backgroundColor: al ? "#FF9500" : "#34C759" }]} />
-        <Text style={[s.stateText, { color: al ? "#C25E00" : "#1E7B34" }]} numberOfLines={1}>{al ? al.tiny || al.title : t("Trafic normal")}</Text>
+      <Text style={[s.dest, { fontSize: fs.heading }]} numberOfLines={2}>{ends.length === 2 ? `${ends[0]} ↔ ${ends[1]}` : ends[0] ?? ""}</Text>
+      <View style={[s.state, { backgroundColor: al ? ink.orangePale : ink.greenPale }]}>
+        <View style={[s.dot, { backgroundColor: al ? ink.orange : ink.green }]} />
+        <Text style={[s.stateText, { color: al ? ink.orangeText : ink.greenText }]} numberOfLines={1}>{al ? al.tiny || al.title : t("Trafic normal")}</Text>
       </View>
       <View style={s.stats}>
         <View style={[s.stat, { backgroundColor: colors.surfaceSecondary }]}>
@@ -369,10 +315,10 @@ export function DeepSheet({ k, hide, onK, onHide, onClose }: { k: number; hide: 
   return (
     <View testID="deep-sheet">
       <View style={s.hd}>
-        <Text style={[s.dest, { marginVertical: 0, flex: 1, fontSize: 20 }]}>{t("Sous la ville")}</Text>
+        <Text style={[s.dest, { marginVertical: 0, flex: 1, fontSize: fs.heading }]}>{t("Sous la ville")}</Text>
         <PressableScale onPress={onHide} scaleTo={0.96} style={[s.pill, { height: 36, backgroundColor: hide ? colors.brandPrimary : colors.surfaceSecondary }]} testID="deep-hide">
-          <Lucide name="eye-off" size={17} color={hide ? "#FFFFFF" : colors.onSurface} />
-          <Text style={[s.pillText, { color: hide ? "#FFFFFF" : colors.onSurface }]}>{t("Cacher les rues")}</Text>
+          <Lucide name="eye-off" size={17} color={hide ? ink.white : colors.onSurface} />
+          <Text style={[s.pillText, { color: hide ? ink.white : colors.onSurface }]}>{t("Cacher les rues")}</Text>
         </PressableScale>
         <Pressable onPress={onClose} hitSlop={8} style={[s.roundBtn, { backgroundColor: colors.surfaceSecondary }]} testID="deep-close" accessibilityLabel={t("Fermer")}>
           <Lucide name="x" size={19} color={colors.muted} />
@@ -391,53 +337,53 @@ export function DeepSheet({ k, hide, onK, onHide, onClose }: { k: number; hide: 
 export type { RamesView };
 
 const useStyles = makeStyles((c) => ({
-  bar: { height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
+  bar: { height: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
   clock: { flexDirection: "row", alignItems: "center", gap: 7, height: 42 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  time: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"], letterSpacing: -0.2 },
-  rt: { fontFamily: fonts.medium, fontSize: 15, flexShrink: 1 },
+  dot: { width: 8, height: 8, borderRadius: radii.round },
+  time: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"], letterSpacing: -0.2 },
+  rt: { fontFamily: fonts.medium, fontSize: fs.text, flexShrink: 1 },
   panelHead: { flexDirection: "row", alignItems: "center", height: 46, paddingLeft: 4 },
-  head: { marginTop: 18, marginBottom: 8, marginHorizontal: 18, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  head: { marginTop: 18, marginBottom: 8, marginHorizontal: 18, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   alertRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 18 },
-  alertDot: { minWidth: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  alertCode: { fontFamily: fonts.bold, fontSize: 11, color: "#FFFFFF" },
-  alertTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  alertText: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
+  alertDot: { minWidth: 24, height: 24, borderRadius: radii.round, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  alertCode: { fontFamily: fonts.bold, fontSize: fs.micro, color: ink.white },
+  alertTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  alertText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   okRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 18, paddingTop: 4 },
-  okText: { fontFamily: fonts.regular, fontSize: 13.5, color: "#248A3D" },
+  okText: { fontFamily: fonts.regular, fontSize: fs.small, color: ink.greenText },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 18 },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 6 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 15 },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: radii.round, flexDirection: "row", alignItems: "center", gap: 6 },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.text },
   rowLine: { marginTop: 16, marginHorizontal: 18, borderTopWidth: 1, paddingTop: 4 },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50 },
   tile: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   hd: { flexDirection: "row", alignItems: "center", gap: 10 },
-  kind: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, letterSpacing: 0.6 },
-  roundBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  dest: { fontFamily: fonts.bold, fontSize: 27, letterSpacing: -0.6, color: c.onSurface, marginTop: 10, marginBottom: 8 },
-  state: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 11, borderRadius: 14 },
-  stateText: { fontFamily: fonts.semibold, fontSize: 14 },
+  kind: { fontFamily: fonts.semibold, fontSize: fs.small, color: c.muted, letterSpacing: 0.6 },
+  roundBtn: { width: 36, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  dest: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.6, color: c.onSurface, marginTop: 10, marginBottom: 8 },
+  state: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 11, borderRadius: radii.round },
+  stateText: { fontFamily: fonts.semibold, fontSize: fs.text },
   btns: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14, marginBottom: 6 },
-  pill: { height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 6 },
-  pillText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  pill: { height: 40, paddingHorizontal: 16, borderRadius: radii.round, flexDirection: "row", alignItems: "center", gap: 6 },
+  pillText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface },
   rail: { position: "absolute", left: 8, top: 18, bottom: 18, width: 3 },
   stRow: { flexDirection: "row", alignItems: "center", minHeight: 46, paddingLeft: 26, gap: 8 },
-  node: { position: "absolute", left: 3, width: 13, height: 13, borderRadius: 7, borderWidth: 3 },
-  stName: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
-  stMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  stAt: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  node: { position: "absolute", left: 3, width: 13, height: 13, borderRadius: radii.round, borderWidth: 3 },
+  stName: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  stMin: { fontFamily: fonts.bold, fontSize: fs.body, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  stAt: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   stats: { flexDirection: "row", gap: 10, marginTop: 16 },
-  stat: { flex: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
-  statBig: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface },
-  statSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  stat: { flex: 1, borderRadius: radii.card, paddingVertical: 12, paddingHorizontal: 14 },
+  statBig: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.5, color: c.onSurface },
+  statSub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   rideBar: { position: "absolute", left: 12, right: 12, paddingLeft: 8, paddingRight: 6, gap: 10 },
-  rideDest: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  quit: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  rideStops: { position: "absolute", left: 12, width: 250, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,255,255,0.94)", elevation: 4, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
+  rideDest: { flex: 1, fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  quit: { height: 36, paddingHorizontal: 16, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  rideStops: { position: "absolute", left: 12, width: 250, borderRadius: radii.tile, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,255,255,0.94)", elevation: 4, shadowColor: ink.black, shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   rideStop: { flexDirection: "row", justifyContent: "space-between", gap: 14, paddingVertical: 3 },
-  rideStopName: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, color: "#000000" },
-  rideStopMin: { fontFamily: fonts.bold, fontSize: 13.5, color: "#000000", fontVariant: ["tabular-nums"] },
+  rideStopName: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, color: ink.black },
+  rideStopMin: { fontFamily: fonts.bold, fontSize: fs.small, color: ink.black, fontVariant: ["tabular-nums"] },
   deepLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: 18, marginBottom: 8, paddingHorizontal: 2 },
 }));

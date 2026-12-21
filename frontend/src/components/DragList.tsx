@@ -8,7 +8,7 @@ import { Animated, PanResponder, useWindowDimensions, View } from "react-native"
 
 import { ScrollLock } from "@/src/components/IosList";
 import { ScrollNudge } from "@/src/components/ScrollLock";
-import { useTheme } from "@/src/theme";
+import { useTheme, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 type Props<T> = {
@@ -206,7 +206,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
               zIndex: me ? 10 : 0,
               elevation: me ? 8 : 0,
               transform: [{ translateY: shiftOf(k) }, { scale: scaleOf(k) }],
-              shadowColor: "#000",
+              shadowColor: ink.black,
               shadowOpacity: me ? 0.18 : 0,
               shadowRadius: 12,
               shadowOffset: { width: 0, height: 6 },

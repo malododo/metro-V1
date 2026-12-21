@@ -329,32 +329,6 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
   return { tiles: tiles.slice(0, 6), missed };
 }
 
-/** Où poser des cases sur la grille 4 × 4 : chacune à la première place libre, en rapetissant si besoin. */
-export function placeTiles(existing: { x: number; y: number; w: number; h: number }[], tiles: Proposal[], cols = 4, rows = 4) {
-  const taken = new Set<string>();
-  const mark = (r: { x: number; y: number; w: number; h: number }) => {
-    for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) taken.add(`${x},${y}`);
-  };
-  existing.forEach(mark);
-  const free = (r: { x: number; y: number; w: number; h: number }) => {
-    if (r.x + r.w > cols || r.y + r.h > rows) return false;
-    for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) if (taken.has(`${x},${y}`)) return false;
-    return true;
-  };
-  const out: ({ x: number; y: number; w: number; h: number } | null)[] = [];
-  for (const t of tiles) {
-    const sizes: [number, number][] = [[t.w, t.h], [Math.min(t.w, 2), t.h], [t.w, 1], [2, 1], [1, 1]];
-    let spot: { x: number; y: number; w: number; h: number } | null = null;
-    for (const [w, h] of sizes) {
-      for (let y = 0; y + h <= rows && !spot; y++) for (let x = 0; x + w <= cols && !spot; x++) if (free({ x, y, w, h })) spot = { x, y, w, h };
-      if (spot) break;
-    }
-    if (spot) mark(spot);
-    out.push(spot);
-  }
-  return out;
-}
-
 // ---- 10.0 : un widget du téléphone décrit avec ses mots (« mon métro du matin et la météo de la salle de sport »).
 // Même lecture de la phrase que pour les cases de l'objet (describeTiles), puis on garde ce qu'un widget sait montrer :
 // une ligne (avec son moment de la journée et ses jours), la météo d'un lieu, l'agenda, l'info trafic, les anniversaires.

@@ -12,7 +12,7 @@ import { QrScanner } from "@/src/components/QrScanner";
 import { Sheet } from "@/src/components/Sheet";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export default function FamilyJoin() {
   const s = useStyles();
@@ -85,7 +85,7 @@ export default function FamilyJoin() {
 
 const useStyles = makeStyles((c) => ({
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
-  input: { flex: 1, minWidth: 0, minHeight: 40, fontFamily: fonts.semibold, fontSize: 20, letterSpacing: 3, color: c.onSurface },
-  go: { flexShrink: 0, height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  goText: { fontFamily: fonts.semibold, fontSize: 16, color: c.onBrandPrimary },
+  input: { flex: 1, minWidth: 0, minHeight: 40, fontFamily: fonts.semibold, fontSize: fs.heading, letterSpacing: 3, color: c.onSurface },
+  go: { flexShrink: 0, height: 40, paddingHorizontal: 16, borderRadius: radii.chip, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  goText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onBrandPrimary },
 }));

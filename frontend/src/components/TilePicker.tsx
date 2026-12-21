@@ -12,7 +12,7 @@ import { PressableScale, Segmented } from "@/src/components/ui";
 import { haptic } from "@/src/a11y";
 import { t } from "@/src/i18n";
 import { chooseSize } from "@/src/tileSize";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs, radii, ink } from "@/src/theme";
 
 export type PickItem = { key: string; label: string; icon: string; tint: string };
 
@@ -73,7 +73,7 @@ export function TilePicker(p: {
     if (p.look === "rows")
       return (
         <Pressable key={x.key} testID={`${p.testID}-${x.key}`} disabled={here} onPress={() => pick(x.key)} style={[st.row, here && { opacity: 0.35 }, on && { borderColor: colors.brandPrimary }]}>
-          <View style={[st.rowIcon, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+          <View style={[st.rowIcon, { backgroundColor: scheme === "dark" ? ink.nightField : ink.paleGray }]}>
             <Lucide name={x.icon as any} size={18} color={x.tint} />
           </View>
           <Text style={[st.rowText, { color: colors.onSurface }]} numberOfLines={1}>{t(x.label)}</Text>
@@ -84,7 +84,7 @@ export function TilePicker(p: {
       return (
         <Pressable key={x.key} testID={`${p.testID}-${x.key}`} disabled={here} onPress={() => pick(x.key)} style={[st.sq, here && { opacity: 0.35 }]}>
           <View style={[st.mini, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
-            <View pointerEvents="none" style={{ width: MINI, height: MINI, borderRadius: 12, overflow: "hidden", backgroundColor: p.tileBg }}>
+            <View pointerEvents="none" style={{ width: MINI, height: MINI, borderRadius: radii.chip, overflow: "hidden", backgroundColor: p.tileBg }}>
               <View style={{ position: "absolute", left: (MINI - p.cell) / 2, top: (MINI - p.cell) / 2, width: p.cell, height: p.cell, transform: [{ scale: k }] }}>{p.renderTile(x.key, 0)}</View>
             </View>
           </View>
@@ -97,7 +97,7 @@ export function TilePicker(p: {
     return (
       <Pressable key={x.key} testID={`${p.testID}-${x.key}`} disabled={here} onPress={() => pick(x.key)} style={[st.sq, here && { opacity: 0.35 }]}>
         <View style={[st.sqTile, { backgroundColor: x.tint }, on && { borderWidth: 3, borderColor: colors.brandPrimary }]}>
-          <Lucide name={x.icon as any} size={24} color="#FFFFFF" />
+          <Lucide name={x.icon as any} size={24} color={ink.white} />
         </View>
         <Text style={[st.sqText, { color: colors.onSurface }]} numberOfLines={2}>
           {t(x.label)}
@@ -131,28 +131,28 @@ export function TilePicker(p: {
 
 const MINI = 60;
 const st = StyleSheet.create({
-  mini: { padding: 2, borderRadius: 15, borderWidth: 2.5 },
-  preview: { marginTop: 14, borderRadius: 18, paddingVertical: 18, alignItems: "center", justifyContent: "center" },
-  sub: { fontFamily: fonts.regular, fontSize: 14, marginTop: -4, marginBottom: 12 },
-  grid: { borderRadius: 18, paddingVertical: 16, paddingHorizontal: 6, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  mini: { padding: 2, borderRadius: radii.tile, borderWidth: 2.5 },
+  preview: { marginTop: 14, borderRadius: radii.card, paddingVertical: 18, alignItems: "center", justifyContent: "center" },
+  sub: { fontFamily: fonts.regular, fontSize: fs.text, marginTop: -4, marginBottom: 12 },
+  grid: { borderRadius: radii.card, paddingVertical: 16, paddingHorizontal: 6, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   sq: { width: "25%", alignItems: "center", gap: 6 },
-  sqTile: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  sqText: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, textAlign: "center", paddingHorizontal: 2 },
-  rows: { borderRadius: 18, padding: 6, flexDirection: "row", flexWrap: "wrap" },
-  row: { width: "50%", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 14, borderWidth: 2, borderColor: "transparent" },
-  rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  rowText: { flex: 1, fontFamily: fonts.regular, fontSize: 15 },
-  btn: { marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  btnText: { fontFamily: fonts.bold, fontSize: 17 },
+  sqTile: { width: 52, height: 52, borderRadius: radii.tile, alignItems: "center", justifyContent: "center" },
+  sqText: { fontFamily: fonts.medium, fontSize: fs.small, lineHeight: 16, textAlign: "center", paddingHorizontal: 2 },
+  rows: { borderRadius: radii.tile, padding: 6, flexDirection: "row", flexWrap: "wrap" },
+  row: { width: "50%", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 10, borderRadius: radii.tile, borderWidth: 2, borderColor: "transparent" },
+  rowIcon: { width: 36, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  rowText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text },
+  btn: { marginTop: 16, height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  btnText: { fontFamily: fonts.bold, fontSize: fs.body },
   pills: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  pillText: { fontFamily: fonts.medium, fontSize: 13 },
+  pill: { borderRadius: radii.round, paddingHorizontal: 12, paddingVertical: 6 },
+  pillText: { fontFamily: fonts.medium, fontSize: fs.small },
   gal: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginTop: 2 },
   galCell: { width: "50%", padding: 4 },
-  galCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 2, paddingVertical: 10, paddingHorizontal: 10, minHeight: 60 },
-  galIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  galName: { fontFamily: fonts.semibold, fontSize: 15 },
-  galSub: { fontFamily: fonts.regular, fontSize: 12.5 },
+  galCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: radii.tile, borderWidth: 2, paddingVertical: 10, paddingHorizontal: 10, minHeight: 60 },
+  galIcon: { width: 36, height: 36, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  galName: { fontFamily: fonts.semibold, fontSize: fs.text },
+  galSub: { fontFamily: fonts.regular, fontSize: fs.small },
 });
 
 // V12 (point 11, idée A, maquette page 24) : « Remplacer Pause » — les filtres (Tout, Sur l'écran, Le moment, Infos), les
@@ -210,7 +210,7 @@ function Gallery(p: Parameters<typeof TilePicker>[0] & { families: Record<string
                 onPress={() => choose(x.key)}
                 style={[st.galCard, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : "transparent" }, here && { opacity: 0.45 }]}
               >
-                <View style={[st.galIcon, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+                <View style={[st.galIcon, { backgroundColor: scheme === "dark" ? ink.nightField : ink.paleGray }]}>
                   <Lucide name={x.icon as any} size={18} color={x.tint} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>

@@ -14,7 +14,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -146,11 +146,11 @@ function WheelPick({ h, m, onDone }: { h: number; m: number; onDone: (h: number,
 }
 
 const useStyles = makeStyles((c) => ({
-  lead: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: 20, textAlign: "center" },
+  lead: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 20, textAlign: "center" },
   center: { alignItems: "center", marginTop: 22, marginBottom: 4 },
-  centerLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  centerLabel: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   big: { fontFamily: fonts.regular, fontSize: 64, color: c.onSurface, letterSpacing: -1, lineHeight: 76 },
-  centerSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  ok: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
-  okText: { fontFamily: fonts.semibold, fontSize: 17 },
+  centerSub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  ok: { height: 50, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  okText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

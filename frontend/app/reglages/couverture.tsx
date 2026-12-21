@@ -13,7 +13,7 @@ import { Text } from "@/src/components/TText";
 import { COVER_KEY, type CoverRegion, fetchCover } from "@/src/coverage";
 import { PrimaryButton } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs } from "@/src/theme";
 
 const pct = (n: number) => `${n} %`;
 
@@ -77,8 +77,8 @@ export default function Couverture() {
 }
 
 const useStyles = makeStyles((c) => ({
-  head: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5, color: c.onSurface, marginTop: 6 },
-  lead: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.muted, marginTop: 4 },
-  big: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  cap: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, marginTop: 8 },
+  head: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.5, color: c.onSurface, marginTop: 6 },
+  lead: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, marginTop: 4 },
+  big: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  cap: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8, marginTop: 8 },
 }));

@@ -10,7 +10,7 @@ import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition } from "@/src/components/IosList";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { CORNER_PX, ScreenCorners } from "@/src/api";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 /** Ce qui est allumé : une phrase, et la hauteur (0 = haut de l'aperçu, 1 = bas) où elle se pose. */
@@ -67,7 +67,7 @@ export function EmptyScreen({ dark = false }: { dark?: boolean }) {
 const useStyles = makeStyles((c) => ({
   wrap: { marginTop: 16, paddingBottom: 2 },
   chipWrap: { position: "absolute", left: 0, right: 0, alignItems: "center", marginTop: -14 },
-  chip: { backgroundColor: "#FFB020", borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5, maxWidth: "88%", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 13, color: "#1C1C1E" },
-  caption: { marginTop: 10, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  chip: { backgroundColor: "#FFB020", borderRadius: radii.round, paddingHorizontal: 12, paddingVertical: 5, maxWidth: "88%", shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  chipText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.night },
+  caption: { marginTop: 10, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

@@ -12,7 +12,7 @@ import { Group, useGrouped, SubPage, TINT } from "@/src/components/IosList";
 import { SwipeRow } from "@/src/components/SwipeRow";
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const AVATAR = [TINT.orange, TINT.purple, TINT.green, TINT.pink, TINT.teal, TINT.indigo];
 
@@ -38,13 +38,13 @@ export default function FamilySettings() {
       <View style={s.actions}>
         <Pressable testID="family-invite" onPress={() => router.push("/reglages/partage-inviter" as any)} style={({ pressed }) => [s.action, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
           <View style={[s.actionIcon, { backgroundColor: TINT.blue }]}>
-            <Lucide name="user-plus" size={22} color="#FFFFFF" />
+            <Lucide name="user-plus" size={22} color={ink.white} />
           </View>
           <Text style={s.actionText}>{t("Inviter")}</Text>
         </Pressable>
         <Pressable testID="family-join" onPress={() => router.push("/reglages/partage-rejoindre" as any)} style={({ pressed }) => [s.action, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
           <View style={[s.actionIcon, { backgroundColor: TINT.green }]}>
-            <Lucide name="scan-line" size={22} color="#FFFFFF" />
+            <Lucide name="scan-line" size={22} color={ink.white} />
           </View>
           <Text style={s.actionText}>{t("Rejoindre")}</Text>
         </Pressable>
@@ -86,14 +86,14 @@ export default function FamilySettings() {
 
 const useStyles = makeStyles((c) => ({
   actions: { flexDirection: "row", gap: 12, marginTop: 16 },
-  action: { flex: 1, height: 104, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 10 },
-  actionIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  actionText: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  action: { flex: 1, height: 104, borderRadius: radii.card, alignItems: "center", justifyContent: "center", gap: 10 },
+  actionIcon: { width: 44, height: 44, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  actionText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   person: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
-  avatar: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
-  personName: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  personValue: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  avatar: { width: 34, height: 34, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontFamily: fonts.semibold, fontSize: fs.text, color: ink.white },
+  personName: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  personValue: { fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   inputRow: { paddingHorizontal: 16, paddingVertical: 6 },
-  input: { minHeight: 40, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  input: { minHeight: 40, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
 }));

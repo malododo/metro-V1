@@ -25,7 +25,7 @@ import { PLACE_MAP_H, PlaceMapHeader } from "@/src/components/PlaceMapHeader";
 import { LineBadge } from "@/src/components/ui";
 import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { PlaceIcon } from "@/src/components/PlaceIcon";
 import { PlaceIconSheet } from "@/src/components/PlaceIconSheet";
@@ -183,7 +183,7 @@ export default function PlacePage() {
                       {sub}
                     </View>
                     <View style={[s.plus, { backgroundColor: done ? colors.success : colors.brandHalo }]}>
-                      <Lucide name={done ? "check" : "plus"} size={16} color={done ? "#FFFFFF" : colors.brandPrimary} />
+                      <Lucide name={done ? "check" : "plus"} size={16} color={done ? ink.white : colors.brandPrimary} />
                     </View>
                   </Pressable>
                 );
@@ -270,32 +270,32 @@ export default function PlacePage() {
 
 const useStyles = makeStyles((c) => ({
   page: { flex: 1 },
-  lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.muted },
   nav: { position: "absolute", left: 16, right: 16, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   navBg: { position: "absolute", left: 0, right: 0, top: 0 },
-  navTitle: { position: "absolute", left: 110, right: 110, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  navTitle: { position: "absolute", left: 110, right: 110, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   heroRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  heroName: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, color: c.onSurface },
-  addrText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  heroName: { fontFamily: fonts.bold, fontSize: fs.large, letterSpacing: -0.6, color: c.onSurface },
+  addrText: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   body: { paddingHorizontal: 16 },
-  tip: { marginTop: 14, borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
-  tipText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  tip: { marginTop: 14, borderRadius: radii.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  tipText: { flex: 1, fontFamily: fonts.medium, fontSize: fs.text, lineHeight: 20, color: c.onSurface },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 8, paddingHorizontal: 16 },
   reachBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
-  reachText: { fontFamily: fonts.medium, fontSize: 15 },
-  card: { borderRadius: 22, overflow: "hidden" },
+  reachText: { fontFamily: fonts.medium, fontSize: fs.text },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   line: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 64, paddingVertical: 8 },
   stop: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 62, paddingVertical: 9 },
   badges: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 34 },
-  more2: { fontFamily: fonts.medium, fontSize: 12, color: c.muted },
-  lineName: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
-  lineSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  plus: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  min: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface },
-  minUnit: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  more2: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
+  lineName: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
+  lineSub: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  plus: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  min: { fontFamily: fonts.bold, fontSize: fs.heading, color: c.onSurface },
+  minUnit: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   sep: { height: 0.5, marginLeft: 16, backgroundColor: c.border },
-  empty: { padding: 16, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  empty: { padding: 16, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
   moreRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, height: 52 },
-  moreText: { flex: 1, fontFamily: fonts.medium, fontSize: 16 },
+  moreText: { flex: 1, fontFamily: fonts.medium, fontSize: fs.body },
 }));

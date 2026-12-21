@@ -10,7 +10,7 @@ import { PinPad } from "@/src/components/PinPad";
 import { Text } from "@/src/components/TText";
 import { SetupScaffold } from "@/src/components/ui";
 import { savePin } from "@/src/pinSave";
-import { fonts, useTheme } from "@/src/theme";
+import { fonts, useTheme, fs } from "@/src/theme";
 
 export default function CodeStep() {
   const { colors } = useTheme();
@@ -62,5 +62,5 @@ export default function CodeStep() {
 
 const s = StyleSheet.create({
   later: { alignSelf: "center", paddingVertical: 14, paddingHorizontal: 24 },
-  laterText: { fontFamily: fonts.regular, fontSize: 17 },
+  laterText: { fontFamily: fonts.regular, fontSize: fs.body },
 });

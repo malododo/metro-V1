@@ -7,7 +7,7 @@ import { View } from "react-native";
 import type { RamePosition } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, ink } from "@/src/theme";
 
 export const RAME_WHERE: Record<string, string> = { f: "Montez en tête", m: "Montez au milieu", b: "Montez en queue" };
 const VIA: Record<string, string> = { escalator: "escalier mécanique", lift: "ascenseur", stairs: "escalier" };
@@ -20,7 +20,7 @@ export function rameShort(p: RamePosition): string {
 export function RamePos({ p, color, testID }: { p: RamePosition; color: string; testID?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const tint = color === "#000000" || color.toUpperCase() === "#FFFFFF" ? colors.onSurface : color;
+  const tint = color === ink.black || color.toUpperCase() === ink.white ? colors.onSurface : color;
   // La voiture 1 est en tête : la rame roule vers la droite, la tête est donc à droite.
   const cars = Array.from({ length: p.of }, (_, i) => p.of - i);
   const why = p.kind === "transfer" ? t("pour la correspondance") : p.to ? `${t("pour la sortie")} ${p.to}` : t("pour la sortie");
@@ -47,6 +47,6 @@ const useStyles = makeStyles((c) => ({
   train: { flexDirection: "row", alignItems: "center", gap: 2.5 },
   car: { width: 11, height: 8, borderRadius: 2 },
   head: { width: 14, borderTopRightRadius: 5, borderBottomRightRadius: 2.5 },
-  text: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  strong: { fontFamily: fonts.semibold, fontSize: 13.5 },
+  text: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  strong: { fontFamily: fonts.semibold, fontSize: fs.small },
 }));

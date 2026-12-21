@@ -50,10 +50,6 @@ export const ATTRIBUTION: Record<"vector" | "satellite" | "raster", string> = {
   satellite: "© IGN · © OpenStreetMap · OpenFreeMap",
   raster: "© Esri, HERE, Garmin, OpenStreetMap",
 };
-/** Le texte d'attribution à montrer (obligatoire : OpenStreetMap, OpenFreeMap, IGN pour les photos). */
-export function attributionFor(type: MapType, raster: boolean) {
-  return raster ? ATTRIBUTION.raster : type === "satellite" ? ATTRIBUTION.satellite : ATTRIBUTION.vector;
-}
 
 export function satelliteHere(lat: number, lon: number) {
   return lon >= SAT_BOUNDS[0] && lon <= SAT_BOUNDS[2] && lat >= SAT_BOUNDS[1] && lat <= SAT_BOUNDS[3];

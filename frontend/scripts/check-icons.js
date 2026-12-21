@@ -56,3 +56,4 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`check-icons : ok — ${seen.size} libellés, chacun avec une seule icône et une seule couleur.`);
+require("./check-design.js"); // V14 (DS-03 à DS-05) : et toute nouvelle taille, tout nouvel arrondi, toute nouvelle couleur en dur

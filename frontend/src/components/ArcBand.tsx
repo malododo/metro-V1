@@ -9,6 +9,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { ink } from "@/src/theme";
 
 // V14 (15/12, maquette « les angles du bas moins arrondis », Malo : 2,4) : un cercle de 2,4 fois la largeur (avant 1,55) :
 // le bas est plus plat, les côtés tombent moins
@@ -63,10 +64,10 @@ export function ArcBand({ width, height, top, bottom, flat = false, glow, plan, 
           <Rect x="0" y="0" width={w} height={h} fill={`url(#${id}-g)`} />
           {plan ? (
             <>
-              {plan.others ? <Path d={plan.others} stroke="#FFFFFF" strokeOpacity={plan.alpha} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
-              {plan.strong ? <Path d={plan.strong} stroke="#FFFFFF" strokeOpacity={plan.strongAlpha} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+              {plan.others ? <Path d={plan.others} stroke={ink.white} strokeOpacity={plan.alpha} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+              {plan.strong ? <Path d={plan.strong} stroke={ink.white} strokeOpacity={plan.strongAlpha} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
               {plan.dots.map((p, i) => (
-                <Circle key={i} cx={p.x} cy={p.y} r={3} fill="#FFFFFF" fillOpacity={Math.min(1, plan.strongAlpha + 0.18)} />
+                <Circle key={i} cx={p.x} cy={p.y} r={3} fill={ink.white} fillOpacity={Math.min(1, plan.strongAlpha + 0.18)} />
               ))}
             </>
           ) : glow ? (

@@ -9,7 +9,7 @@ import { CARD_STYLES, CardStyle } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 const MW = 84, MH = 54;
@@ -92,11 +92,11 @@ export function SeparationPicker({ value, onChange, testID }: { value: CardStyle
 }
 
 const useStyles = makeStyles((c) => ({
-  group: { marginHorizontal: 16, marginTop: 18, borderRadius: 18, overflow: "hidden" },
+  group: { marginHorizontal: 16, marginTop: 18, borderRadius: radii.tile, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8 },
   screen: { borderRadius: 8, borderWidth: 1, overflow: "hidden" },
-  label: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  label: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   moreRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 50, paddingHorizontal: 16 },
-  moreLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  moreCount: { fontFamily: fonts.regular, fontSize: 17 },
+  moreLabel: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  moreCount: { fontFamily: fonts.regular, fontSize: fs.body },
 }));

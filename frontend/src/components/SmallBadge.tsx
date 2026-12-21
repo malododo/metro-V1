@@ -5,7 +5,7 @@ import { View } from "react-native";
 
 import type { Line } from "@/src/api";
 import { Text } from "@/src/components/TText";
-import { fonts } from "@/src/theme";
+import { fonts, ink } from "@/src/theme";
 
 export function SmallBadge({ line, size = 18 }: { line: Line; size?: number }) {
   const mode = line.mode ?? "metro";
@@ -18,12 +18,12 @@ export function SmallBadge({ line, size = 18 }: { line: Line; size?: number }) {
         height: size,
         paddingHorizontal: long || mode === "bus" ? Math.round(size * 0.22) : 0,
         borderRadius: radius,
-        backgroundColor: line.color || "#8E8E93",
+        backgroundColor: line.color || ink.gray,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: size * (long ? 0.5 : 0.58), lineHeight: size * 0.75, includeFontPadding: false, color: line.text_color || "#FFFFFF" }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: size * (long ? 0.5 : 0.58), lineHeight: size * 0.75, includeFontPadding: false, color: line.text_color || ink.white }}>
         {line.code}
       </Text>
     </View>

@@ -6,7 +6,7 @@ import { Animated, Easing, Modal, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { reduceMotionNow } from "@/src/a11y";
 
 export type DialogButton = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => void };
@@ -72,7 +72,7 @@ export function DialogHost() {
                   pressed && { backgroundColor: colors.surfaceTertiary },
                 ]}
               >
-                <Text style={[s.btnText, { color: b.style === "destructive" ? "#FF3B30" : colors.brandPrimary }, b.style === "cancel" && { fontFamily: fonts.semibold }]}>
+                <Text style={[s.btnText, { color: b.style === "destructive" ? ink.red : colors.brandPrimary }, b.style === "cancel" && { fontFamily: fonts.semibold }]}>
                   {t(b.text)}
                 </Text>
               </Pressable>
@@ -86,11 +86,11 @@ export function DialogHost() {
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.32)", alignItems: "center", justifyContent: "center" },
-  card: { width: 290, borderRadius: 16, overflow: "hidden" },
+  card: { width: 290, borderRadius: radii.tile, overflow: "hidden" },
   body: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18, gap: 4 },
-  title: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textAlign: "center" },
-  message: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.onSurface, textAlign: "center" },
+  title: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, textAlign: "center" },
+  message: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.onSurface, textAlign: "center" },
   buttons: { borderTopWidth: 1, borderTopColor: c.divider },
   btn: { minHeight: 46, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  btnText: { fontFamily: fonts.regular, fontSize: 17 },
+  btnText: { fontFamily: fonts.regular, fontSize: fs.body },
 }));

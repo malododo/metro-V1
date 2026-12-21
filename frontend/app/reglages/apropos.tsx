@@ -24,8 +24,9 @@ import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { COVER_KEY, fetchCover } from "@/src/coverage";
 import { useGold } from "@/src/secrets";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 import { haptic } from "@/src/a11y";
+import { APP_NAME, VERSION } from "@/src/version";
 
 
 export default function About() {
@@ -44,7 +45,7 @@ export default function About() {
     setSaid(announce());
     setTimeout(() => setSaid(null), 3500);
   };
-  const version = Constants.expoConfig?.version ?? "1.0";
+  const version = VERSION;
   const built = (Constants.expoConfig?.extra as { buildDate?: string } | undefined)?.buildDate;
   const builtLabel = built ? new Date(built).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : CHANGELOG[0]?.date;
 
@@ -108,7 +109,7 @@ export default function About() {
       </Group>
       {/* V12 (points 23 et 27) : la signature, deux petites lignes grises : la fin de la page se voit */}
       <View style={s.sign} testID="about-signature">
-        <Text style={s.signText}>{`OptiGo Quai ${version}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
+        <Text style={s.signText}>{`${APP_NAME} ${version}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
         <Text style={s.signText}>{t("Fait à Paris, pour les quais du monde entier")}</Text>
       </View>
       {/* appli de développement seulement : tous les composants, en clair et en sombre */}
@@ -125,6 +126,6 @@ const BROWN = "#A2845E";
 
 const useStyles = makeStyles((c) => ({
   sign: { alignItems: "center", marginTop: 22, gap: 2 },
-  signText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, textAlign: "center" },
-  said: { fontFamily: fonts.medium, fontSize: 14, marginTop: -4, marginBottom: 8 },
+  signText: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, textAlign: "center" },
+  said: { fontFamily: fonts.medium, fontSize: fs.text, marginTop: -4, marginBottom: 8 },
 }));

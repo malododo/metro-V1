@@ -205,18 +205,6 @@ if (Platform.OS !== "web") {
   } catch {}
 }
 
-// 10.0 : la vérification toutes les 15 minutes est-elle en place ? (diagnostic du réveil)
-export async function backgroundState(): Promise<"on" | "off" | "unavailable"> {
-  if (Platform.OS === "web") return "unavailable";
-  try {
-    const status = await BackgroundTask.getStatusAsync();
-    if (status !== BackgroundTask.BackgroundTaskStatus.Available) return "unavailable";
-    return (await TaskManager.isTaskRegisteredAsync(TASK)) ? "on" : "off";
-  } catch {
-    return "unavailable";
-  }
-}
-
 export async function registerBackground() {
   if (Platform.OS === "web") return;
   try {

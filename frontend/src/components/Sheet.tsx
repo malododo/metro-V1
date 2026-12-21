@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reduceMotionNow } from "@/src/a11y";
 import { DUR, EASE, SPRING, stillFrame } from "@/src/motion";
 import { MONTHS } from "@/src/birthdays";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 // Hauteur dont une feuille doit monter pour rester au-dessus du clavier (0 quand le système fait déjà la place :
 // la fenêtre rétrécit, on le mesure). À poser sur toute feuille qui contient un champ de texte.
@@ -573,25 +573,25 @@ export function Initials({ name, size = 32, tint }: { name: string; size?: numbe
     .join("");
   return (
     <View style={[s.initials, { width: size, height: size, borderRadius: size / 2 }, tint ? { backgroundColor: tint } : null]}>
-      <Text style={[s.initialsText, { fontSize: size * 0.4 }, tint ? { color: "#FFFFFF" } : null]}>{letters || "?"}</Text>
+      <Text style={[s.initialsText, { fontSize: size * 0.4 }, tint ? { color: ink.white } : null]}>{letters || "?"}</Text>
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   grabZone: { alignSelf: "stretch", alignItems: "center", paddingBottom: 2, marginTop: -4, paddingTop: 4 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
-  title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5, color: c.onSurface },
+  title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface },
   monthHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, paddingBottom: 8 },
-  monthTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textTransform: "capitalize" },
+  monthTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, textTransform: "capitalize" },
   weekRow: { flexDirection: "row" },
-  weekDay: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12, color: c.muted, paddingVertical: 4 },
+  weekDay: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.small, color: c.muted, paddingVertical: 4 },
   cell: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
-  dayDot: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  dayText: { fontFamily: fonts.regular, fontSize: 18, color: c.onSurface },
+  dayDot: { width: 38, height: 38, borderRadius: radii.round, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   initials: { backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   initialsText: { fontFamily: fonts.semibold, color: c.onSurfaceTertiary },
 }));

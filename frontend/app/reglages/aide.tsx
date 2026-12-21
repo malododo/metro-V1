@@ -3,7 +3,6 @@
 // cochés), puis les questions qu'on pose vraiment (la réponse s'ouvre sur place), puis écrire à l'équipe.
 // Ouverte avec ?report=1 (la recherche des réglages, « Signaler un souci »), la feuille s'ouvre tout de suite.
 import Lucide from "@react-native-vector-icons/lucide";
-import Constants from "expo-constants";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -14,7 +13,8 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { ReportSheet, SUPPORT_MAIL } from "@/src/components/ReportSheet";
 import { Text } from "@/src/components/TText";
 import { t, useLang } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
+import { VERSION } from "@/src/version";
 
 const FAQ: [string, string][] = [
   ["L’écran ne se met pas à jour", "Regardez Réglages de l’écran › L’objet : s’il est « Hors ligne », vérifiez qu’il est branché ou chargé et que le Wi-Fi n’a pas changé. Il se remet à jour tout seul dès qu’il retrouve le Wi-Fi."],
@@ -35,7 +35,7 @@ export default function Help() {
   const params = useLocalSearchParams<{ report?: string }>();
   const [report, setReport] = useState(params?.report === "1");
   const [open, setOpen] = useState<number | null>(null);
-  const version = Constants.expoConfig?.version ?? "";
+  const version = VERSION;
   const mail = () =>
     Linking.openURL(
       `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
@@ -45,7 +45,7 @@ export default function Help() {
     <SubPage title="Aide" back="À propos" testID="settings-help">
       <Pressable testID="help-report" onPress={() => (haptic("select"), setReport(true))} style={({ pressed }) => [s.report, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
         <View style={[s.reportIcon, { backgroundColor: TINT.orange }]}>
-          <Lucide name="message-square-warning" size={22} color="#FFFFFF" />
+          <Lucide name="message-square-warning" size={22} color={ink.white} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.reportTitle}>Signaler un souci</Text>
@@ -76,11 +76,11 @@ export default function Help() {
 }
 
 const useStyles = makeStyles((c) => ({
-  report: { marginTop: 18, borderRadius: 22, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
-  reportIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  reportTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  reportSub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
+  report: { marginTop: 18, borderRadius: radii.card, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  reportIcon: { width: 44, height: 44, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
+  reportTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  reportSub: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted },
   q: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 },
-  qText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  a: { paddingHorizontal: 16, paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
+  qText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  a: { paddingHorizontal: 16, paddingBottom: 14, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted },
 }));

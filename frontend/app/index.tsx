@@ -8,7 +8,7 @@ import { isStandalone } from "@/src/components/InstallHint";
 import { Intro } from "@/src/components/Intro";
 import { Landing } from "@/src/site/Landing";
 import { PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs } from "@/src/theme";
 
 // L'animation d'ouverture ne se joue qu'une fois par lancement
 let introPlayed = false;
@@ -73,6 +73,6 @@ export function AppIndex() {
 
 const useStyles = makeStyles((c) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.surface },
-  title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -1.1, color: c.onSurface, textAlign: "center" },
-  desc: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted, textAlign: "center" },
+  title: { fontFamily: fonts.bold, fontSize: fs.hero, letterSpacing: -1.1, color: c.onSurface, textAlign: "center" },
+  desc: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 24, color: c.muted, textAlign: "center" },
 }));

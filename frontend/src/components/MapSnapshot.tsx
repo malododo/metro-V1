@@ -14,7 +14,7 @@ import type { VectorMapHandle } from "@/src/map/bridge";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { nativeMapAvailable } from "@/src/map/NativeMap";
 import { VectorMap } from "@/src/components/VectorMap";
-import { useTheme } from "@/src/theme";
+import { useTheme, radii, ink } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 let FS: any = null;
@@ -198,6 +198,6 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
 
 const styles = StyleSheet.create({
   dotWrap: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  halo: { position: "absolute", width: 40, height: 40, borderRadius: 20 },
-  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  halo: { position: "absolute", width: 40, height: 40, borderRadius: radii.round },
+  dot: { width: 18, height: 18, borderRadius: radii.round, borderWidth: 3, borderColor: ink.white, shadowColor: ink.black, shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
 });

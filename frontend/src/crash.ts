@@ -4,13 +4,13 @@
 // Réglages › Confidentialité le dit. Rien n'est gardé ni envoyé pendant le développement (__DEV__).
 // Attrapés : les plantages d'affichage (src/components/error-boundary.tsx) et toutes les autres erreurs non rattrapées
 // (ErrorUtils de React Native). Un plantage qui ferme l'appli d'un coup peut ne pas avoir le temps d'être écrit.
-import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import { Crash, CrashKind, makeCrash, pushCrash } from "@/src/crashLog";
 import { quietReport } from "@/src/quiet";
 import { scrub } from "@/src/scrub";
 import { storage } from "@/src/utils/storage";
+import { VERSION } from "@/src/version";
 
 const KEY = "crash_log";
 const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -43,7 +43,7 @@ export function recordCrash(err: unknown, kind: CrashKind): Promise<void> {
   return queue(async () => {
     const saved = await storage.getItem("device_id", "" as string);
     const code = typeof saved === "string" ? saved : "";
-    const c = makeCrash(err, kind, where, Constants.expoConfig?.version ?? "?", `${Platform.OS} ${Platform.Version}`, Date.now(), (s) => scrub(s, code));
+    const c = makeCrash(err, kind, where, VERSION, `${Platform.OS} ${Platform.Version}`, Date.now(), (s) => scrub(s, code));
     await storage.setItem(KEY, JSON.stringify(pushCrash(await load(), c)));
   });
 }
@@ -54,7 +54,7 @@ export async function sendCrashes(): Promise<void> {
   const sent = await load();
   // V14 (STAB-01) : les erreurs comptées par quiet() partent avec, une ligne par endroit (genre « quiet »)
   const q = await quietReport().catch(() => null);
-  const version = Constants.expoConfig?.version ?? "?";
+  const version = VERSION;
   const os = `${Platform.OS} ${Platform.Version}`;
   const quietOnes = (q?.items ?? []).slice(0, Math.max(0, 20 - sent.length)).map((x) => ({ at: Date.now(), kind: "quiet", msg: x.msg, stack: "", where: x.where, version, os, count: x.count }));
   if (!sent.length && !quietOnes.length) return;

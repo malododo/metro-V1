@@ -19,7 +19,7 @@ import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
 import { PlaceAddress } from "@/src/components/PlaceAddress";
 import { SheetBody, SheetDim, SheetModal, useSheetDrag } from "@/src/components/Sheet";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { freshPosition } from "@/src/position";
 
 type PermState = null | "explain" | "blocked";
@@ -316,22 +316,22 @@ const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: 24, paddingBottom: 24 },
   search: {
     height: 56,
-    borderRadius: 20,
+    borderRadius: radii.card,
     backgroundColor: c.surfaceSecondary,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     gap: 12,
   },
-  input: { flex: 1, minWidth: 0, height: 56, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  input: { flex: 1, minWidth: 0, height: 56, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
   locateRow: { flexDirection: "row", gap: 10, marginTop: 10 },
-  locate: { flex: 1, height: 46, borderRadius: 23, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  locateLabel: { fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
+  locate: { flex: 1, height: 46, borderRadius: radii.round, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  locateLabel: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   results: { paddingTop: 16, gap: 12 },
-  error: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, textAlign: "center", paddingVertical: 8 },
+  error: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, textAlign: "center", paddingVertical: 8 },
   suggestion: {
     minHeight: 62,
-    borderRadius: 20,
+    borderRadius: radii.card,
     borderWidth: 1.5,
     paddingHorizontal: 12,
     paddingVertical: 11,
@@ -339,22 +339,22 @@ const useStyles = makeStyles((c) => ({
     alignItems: "center",
     gap: 12,
   },
-  street: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  city: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  thumb: { width: 52, height: 52, borderRadius: 12, overflow: "hidden" },
-  others: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8, paddingHorizontal: 12, marginTop: 6 },
+  street: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  city: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  thumb: { width: 52, height: 52, borderRadius: radii.chip, overflow: "hidden" },
+  others: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8, paddingHorizontal: 12, marginTop: 6 },
   backdrop: { flex: 1, justifyContent: "flex-end" }, // le fond assombri : SheetDim
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, gap: 16 },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, padding: 24, gap: 16 },
   sheetIcon: {
     width: 56,
     height: 56,
-    borderRadius: 20,
+    borderRadius: radii.card,
     backgroundColor: c.surfaceSecondary,
     alignItems: "center",
     justifyContent: "center",
   },
-  sheetTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
-  sheetText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted },
+  sheetTitle: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.6, color: c.onSurface },
+  sheetText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 24, color: c.muted },
   sheetCancel: { height: 48, alignItems: "center", justifyContent: "center" },
-  sheetCancelText: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
+  sheetCancelText: { fontFamily: fonts.medium, fontSize: fs.body, color: c.onSurface },
 }));

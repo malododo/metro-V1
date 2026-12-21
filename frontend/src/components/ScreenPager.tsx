@@ -13,7 +13,7 @@ import { Text } from "@/src/components/TText";
 
 import { DisplayMode } from "@/src/api";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { tourRef } from "@/src/components/HomeTour";
 import { BandPalette, GUIMARD } from "@/src/guimard";
@@ -343,5 +343,5 @@ const useStyles = makeStyles((c) => ({
   pill: { flexDirection: "row", height: PILL_H, borderRadius: PILL_H / 2, marginTop: -PILL_H / 2, alignItems: "center", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   knob: { position: "absolute", left: 0, top: PILL_PAD, height: PILL_H - 2 * PILL_PAD, borderRadius: (PILL_H - 2 * PILL_PAD) / 2 },
   tab: { height: PILL_H, alignItems: "center", justifyContent: "center" },
-  tabText: { fontSize: 16 },
+  tabText: { fontSize: fs.body },
 }));

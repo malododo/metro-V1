@@ -6,20 +6,18 @@
 // la pilule Transport · Horloge · Maison est à cheval sur son bas, et les 4 raccourcis sont des tuiles blanches en 2 × 2. Chaque changement d'écran ou de fond noir s'annule pendant
 // 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import { WALNUT } from "@/src/components/WalnutFrame";
 import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Animated, BackHandler, Platform, Pressable, StatusBar as RNStatusBar, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
 import { ArcBand, arcOverlap } from "@/src/components/ArcBand";
 import { planPaths, useHomeBg, useHomePlan } from "@/src/homeBg";
+import { FitText } from "@/src/components/FitText";
 import { Text } from "@/src/components/TText";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
-import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { OpenFromLayer } from "@/src/components/OpenFrom";
@@ -27,23 +25,18 @@ import { NEWS_VERSION, useNewsCard } from "@/src/news";
 import { useActiveTrip } from "@/src/trip";
 import { PhoneShortcuts, WeatherSheet } from "@/src/components/PhoneShortcuts";
 import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
-import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
+import { usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
-
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import * as Location from "expo-location";
-import { Image as ExpoImage } from "expo-image";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, pictureSource, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
-import { C as TC } from "@/src/components/ShortcutTiles";
 import { nextPhoneAlarm } from "@/modules/app-icon";
 import { iosAlert } from "@/src/components/Dialog";
 import { dayWink } from "@/src/easter";
 import { followAvailable, followingPhone, setFollowingPhone } from "@/src/phoneAlarm";
 import { Sheet } from "@/src/components/Sheet";
-import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { HomeHScroll, type Scroller } from "@/src/components/HomeSwipe";
@@ -52,27 +45,29 @@ import { HomeTabs, PILL_TOP } from "@/src/components/HomeTabs";
 import { makePullGate, PullScroll } from "@/src/components/PullScroll";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
-import { LineBadge } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { useTheme, radii, fs, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, TILE_FAMILY, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { GridReserve, TileGrid } from "@/src/components/TileGrid";
 import { TileFocusLayer } from "@/src/components/TileFocusLayer";
-import { FpsMeter } from "@/src/map/FpsMeter";
 import { TilePicker } from "@/src/components/TilePicker";
 import { canAdd as gridCanAdd, SCREEN_GRID } from "@/src/tileGrid";
 import { closeTileFocus, setTileAdd, stopTileEdit, tapOnFocusedTile, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
-const NO_LONG_PRESS = () => undefined;
 import { objectConfirm } from "@/src/phoneAlarm";
-import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
+import { sortByNext, daysUntil, tileWhen } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
-import { departureSentence, haptic, reduceMotionNow, textScale, useA11y } from "@/src/a11y";
+import { haptic, textScale } from "@/src/a11y";
 import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 import { quiet } from "@/src/quiet";
-import { markHomeReady, scrollFps } from "@/src/perf";
+import { markHomeReady, scrollFps, watchMemory } from "@/src/perf";
+import { useStyles } from "@/src/home/styles";
+import { Appear, MiniPicture, OfflineLine, ShortcutTile, StatusFade, SyncLine, lastMetroTime, mixHex } from "@/src/home/parts";
+import { AlertBanner, Around, PhoneAlert, PhoneLines, phoneLineRows } from "@/src/home/PhoneParts";
+
+const NO_LONG_PRESS = () => undefined;
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
@@ -86,55 +81,12 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
   network: { icon: "wifi-off", title: "Hors ligne", desc: "", status: "Hors ligne" },
 };
 
-
-// La ligne sous le cadre (V10, point 9) : « Au mur · vu il y a 2 min » (point vert : l'objet a lu il y a moins de 3 min,
-// orange sinon), et « Envoi à l'écran… » tant qu'un changement attend le serveur.
-function SyncLine({ lastSeen, paired, onBand }: { lastSeen: string | null; paired: boolean; onBand?: boolean }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const pending = usePendingWrites();
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 10000);
-    return () => clearInterval(id);
-  }, []);
-  if (!paired) return null;
-  const ago = lastSeen ? Math.max(0, Math.round((Date.now() - new Date(lastSeen).getTime()) / 1000)) : null;
-  const fresh = ago != null && ago < 180;
-  // des phrases entières (pas des morceaux) : chaque langue garde son ordre des mots
-  const seen = ago == null ? t("Écran jamais connecté") : ago < 60 ? t("Au mur · à l’instant") : ago < 3600 ? t(`Au mur · vu il y a ${Math.round(ago / 60)} min`) : t(`Au mur · vu il y a ${Math.round(ago / 3600)} h`);
-  return (
-    <View style={s.sync} testID="dashboard-sync">
-      {pending ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : TINT.orange }]} />}
-      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }, pending ? { color: onBand ? "#FFFFFF" : colors.brandPrimary } : null]} numberOfLines={1}>
-        {pending ? t("Envoi à l’écran…") : seen}
-      </Text>
-    </View>
-  );
-}
-
-// V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
-// changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
-// V13, point 7 : un réglage changé hors ligne (un autre écran choisi en glissant…) attend le retour du réseau, et la
-// ligne le dit
-function OfflineLine({ onBand }: { onBand?: boolean }) {
-  const s = useStyles();
-  const pending = usePendingWrites();
-  return (
-    <View style={s.sync} testID="dashboard-offline">
-      <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
-      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
-        {pending ? t("Hors ligne · envoyé dès le retour du réseau") : t("Hors ligne")}
-      </Text>
-    </View>
-  );
-}
-
 export default function Dashboard() {
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const router = useRouter();
+  useEffect(() => watchMemory(), []); // V14 (STAB-02)
   // V12 (point 18) : les pages ouvertes à l'avance — Réglages et Horaires préparés quand l'accueil est au repos (la Carte
   // l'est déjà, CarteHost), pour s'ouvrir sans attente
   useEffect(() => {
@@ -479,26 +431,26 @@ export default function Dashboard() {
     <PressableScale testID={o.testID} onPress={o.onPress} onLongPress={o.onLongPress} style={[s.sc, s.scBig, { backgroundColor: g.card }]} scaleTo={0.98} accessibilityLabel={`${t(o.title)}, ${o.sub}`}>
       {o.mini ?? (
         <View style={[s.scCircle, { backgroundColor: o.on ? o.color : scheme === "dark" ? GUIMARD.offDark : GUIMARD.off }]}>
-          <Lucide name={o.icon as any} size={21} color={o.on ? "#FFFFFF" : o.color} />
+          <Lucide name={o.icon as any} size={21} color={o.on ? ink.white : o.color} />
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={o.bigText ? s.scTime : s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{o.title}</Text>
-        <Text style={[s.scState, { color: colors.muted }]} numberOfLines={1}>{o.sub}</Text>
+        <FitText text={o.sub} style={[s.scState, { color: colors.muted }]} />
       </View>
       {o.right}
     </PressableScale>
   );
   const pill = (label: string, onPress: () => void, testID: string) => (
-    <Pressable testID={testID} onPress={onPress} hitSlop={6} style={[s.scPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+    <Pressable testID={testID} onPress={onPress} hitSlop={6} style={[s.scPill, { backgroundColor: scheme === "dark" ? ink.nightField : ink.paleGray }]}>
       <Text style={[s.scPillText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
     </Pressable>
   );
   // le petit écran en noyer d'une tuile agrandie (Message, Fond noir)
   const miniScreen = (txt: string, inverted = false) => (
     <View style={[s.miniWalnut]}>
-      <View style={[s.miniInk, inverted && { backgroundColor: "#000000" }]}>
-        <Text style={[s.miniText, inverted && { color: "#FFFFFF" }]} numberOfLines={2}>{txt}</Text>
+      <View style={[s.miniInk, inverted && { backgroundColor: ink.black }]}>
+        <Text style={[s.miniText, inverted && { color: ink.white }]} numberOfLines={2}>{txt}</Text>
       </View>
     </View>
   );
@@ -524,15 +476,15 @@ export default function Dashboard() {
     const pick = (f: () => void) => (still ? () => undefined : () => (tilePressBlocked() ? void tapOnFocusedTile() : f()));
     if (k === "message") {
       const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;
-      const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"));
+      const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/envoyer?tab=message&from=home"));
       if (big)
-        return bigTile({ testID: "quick-message", icon: "message-square", color: meta.tint, on: msgOn, title: t("Message"), sub: msgOn ? t("À l’écran") : t("Rien à l’écran"), mini: miniScreen(msgOn ? v!.message!.text : "…"), right: pill(msgOn ? "Retirer" : "Écrire", go, "quick-message-go"), onPress: pick(() => router.push("/reglages/message?from=home")), onLongPress: lp });
+        return bigTile({ testID: "quick-message", icon: "message-square", color: meta.tint, on: msgOn, title: t("Message"), sub: msgOn ? t("À l’écran") : t("Rien à l’écran"), mini: miniScreen(msgOn ? v!.message!.text : "…"), right: pill(msgOn ? "Retirer" : "Écrire", go, "quick-message-go"), onPress: pick(() => router.push("/reglages/envoyer?tab=message&from=home")), onLongPress: lp });
       return <ShortcutTile testID="quick-message" icon={v?.message?.text && msgOn ? "message-square-x" : "message-square"} label="Message" state={msgOn ? "Retirer" : "Écrire"} color={meta.tint} on={msgOn} onPress={go} onLongPress={lp} />;
     }
     if (k === "drawing") {
-      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(quiet("dashboard:525")), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
+      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(quiet("dashboard:525")), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/envoyer?tab=dessin&from=home"));
       if (big)
-        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), mini: drawingOn ? <MiniPicture kind="drawing" v={v?.picture?.v} /> : undefined, right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
+        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), mini: drawingOn ? <MiniPicture kind="drawing" v={v?.picture?.v} /> : undefined, right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/envoyer?tab=dessin&from=home")), onLongPress: lp });
       return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={go} onLongPress={lp} />;
     }
     if (k === "alarm") {
@@ -557,7 +509,7 @@ export default function Dashboard() {
       const go = pick(() => m.pause(pausedLeft != null ? 0 : 60));
       if (big)
         return bigTile({ testID: "quick-pause", icon: "pause", color: meta.tint, on: pausedLeft != null, title: t("Pause"), sub: pausedLeft != null ? t(`Encore ${pausedLeft} min`) : t("L’écran en veille une heure"), right: pill(pausedLeft != null ? "Reprendre" : "1 h", go, "quick-pause-go"), onPress: go, onLongPress: lp });
-      return <ShortcutTile testID="quick-pause" icon="pause" label="Pause" state={pausedLeft != null ? t(`Encore ${pausedLeft} min`) : "Une heure"} color={meta.tint} on={pausedLeft != null} onPress={go} onLongPress={lp} />;
+      return <ShortcutTile testID="quick-pause" icon="pause" label="Pause" state={pausedLeft != null ? t(`Encore ${pausedLeft} min`) : "Une heure"} short={pausedLeft != null ? [`${pausedLeft} min`] : undefined} color={meta.tint} on={pausedLeft != null} onPress={go} onLongPress={lp} />;
     }
     if (k === "refresh") {
       const go = pick(() => (m.patchDevice({}, { clean_now: true }), haptic("success"), flash("L’écran se redessine à son prochain passage")));
@@ -572,9 +524,9 @@ export default function Dashboard() {
     }
     if (k === "birthday") {
       const go = pick(() => router.push("/reglages/anniversaires?from=home"));
-      const sub = nextBday ? `${nextBday.name} · ${t(whenLabel(bdayIn ?? 0)).toLowerCase()}` : t("Ajouter");
-      if (big && nextBday) return bigTile({ testID: "quick-birthday", icon: "cake", color: meta.tint, on: bdayIn === 0, bigText: true, title: nextBday.name, sub: t(whenLabel(bdayIn ?? 0)), onPress: go, onLongPress: lp });
-      return <ShortcutTile testID="quick-birthday" icon="cake" label="Anniversaire" state={sub} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
+      if (big && nextBday) return bigTile({ testID: "quick-birthday", icon: "cake", color: meta.tint, on: bdayIn === 0, bigText: true, title: nextBday.name, sub: t(tileWhen(bdayIn ?? 0)), onPress: go, onLongPress: lp });
+      // V14 (UX-09, maquette 17) : en titre, le prénom du prochain anniversaire ; dessous, quand
+      return <ShortcutTile testID="quick-birthday" icon="cake" label={nextBday ? nextBday.name : "Anniversaire"} state={nextBday ? tileWhen(bdayIn ?? 0) : "Ajouter"} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
     }
     if (k === "weather") {
       const go = pick(() => setWxSheet(true));
@@ -582,7 +534,7 @@ export default function Dashboard() {
       if (big && wxNow) return bigTile({ testID: "quick-weather", icon: "cloud-sun", color: meta.tint, on: false, bigText: true, title: `${Math.round(wxNow.temperature)}°`, sub: t(wxNow.precip ?? "Pas de pluie dans les 12 heures"), onPress: go, onLongPress: lp });
       return <ShortcutTile testID="quick-weather" icon="cloud-sun" label="Météo" state={sub} color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
     }
-    const goPhoto = pick(() => router.push("/reglages/photo?from=home"));
+    const goPhoto = pick(() => router.push("/reglages/envoyer?tab=photo&from=home"));
     // V11 suite, point 7 (proposé) : la photo à l'écran en vignette, et « Changer »
     const photoOn = v?.picture?.kind === "photo";
     if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: photoOn, title: t("Photo"), sub: photoOn ? t("À l’écran") : t("Envoyer une photo à l’écran"), mini: photoOn ? <MiniPicture kind="photo" v={v?.picture?.v} /> : undefined, right: pill(photoOn ? "Changer" : "Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
@@ -629,7 +581,7 @@ export default function Dashboard() {
   if (showLastMetro)
     cards.push({
       key: "last",
-      tint: "#1C1C1E",
+      tint: ink.night,
       icon: "moon-star",
       title: `Dernier métro vers ${hm(lastMetro.getTime())}`,
       sub: `Dans ${minsToLast < 60 ? `${minsToLast} min` : `${Math.floor(minsToLast / 60)} h ${String(minsToLast % 60).padStart(2, "0")}`} · horaires habituels, à quelques minutes près`,
@@ -699,7 +651,7 @@ export default function Dashboard() {
   const header = (onBand: string | null, tour = false, big = false, fixedTitle?: string) => (
       <View style={s.header}>
         {fixedTitle ? (
-          <Text testID="phone-title" style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+          <Text testID="phone-title" style={[s.title, onBand ? { color: onBand, fontSize: big ? fs.hero : fs.hero, letterSpacing: -0.8 } : null]} numberOfLines={1}>
             {t(fixedTitle)}
           </Text>
         ) : (
@@ -711,7 +663,7 @@ export default function Dashboard() {
           style={s.titleBtn}
           hitSlop={6}
         >
-          <Text style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null, { fontSize: titleFit(screenName ?? "", onBand ? (big ? 34 : 32) : 34, !!v?.demo) }]} numberOfLines={1}>
+          <Text style={[s.title, onBand ? { color: onBand, fontSize: big ? fs.hero : fs.hero, letterSpacing: -0.8 } : null, { fontSize: titleFit(screenName ?? "", onBand ? (big ? 34 : 32) : 34, !!v?.demo) }]} numberOfLines={1}>
             {screenName}
           </Text>
           <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
@@ -723,7 +675,7 @@ export default function Dashboard() {
         ) : (
         <View style={s.headRight}>
         {v?.demo && !fixedTitle ? (
-          <Pressable testID="demo-why" accessibilityRole="button" accessibilityLabel={t("Démo")} onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
+          <Pressable testID="demo-why" accessibilityRole="button" accessibilityLabel={t("Démo")} onPress={() => router.push("/reglages/donnees?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
             <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
             {tight ? null : <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>}
           </Pressable>
@@ -750,7 +702,7 @@ export default function Dashboard() {
             header={
               <>
                 {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
-                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", false, true)}</View>
+                <View style={{ marginHorizontal: -16 }}>{header(ink.white, false, true)}</View>
                 {wink ? (
                   <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
                     {t(wink)}
@@ -791,7 +743,7 @@ export default function Dashboard() {
                   <View style={s.homeOffer} testID="home-offer">
                     <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
                       <View style={[s.allIcon, { backgroundColor: TINT.green }]}>
-                        <Lucide name="house" size={17} color="#FFFFFF" />
+                        <Lucide name="house" size={17} color={ink.white} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={s.allTitle}>{t("L’écran Maison")}</Text>
@@ -821,7 +773,7 @@ export default function Dashboard() {
       {screenCard ? (
         <Appear key={screenCard.key} delay={0}>
           <Pressable onPress={screenCard.onPress} disabled={!screenCard.onPress} style={[s.card, { backgroundColor: screenCard.tint }]} testID={`moment-${screenCard.key}`}>
-            <Lucide name={screenCard.icon as any} size={21} color="#FFFFFF" />
+            <Lucide name={screenCard.icon as any} size={21} color={ink.white} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.cardTitle} numberOfLines={1}>{screenCard.title}</Text>
               <Text style={s.cardSub} numberOfLines={2}>{screenCard.sub}</Text>
@@ -832,15 +784,15 @@ export default function Dashboard() {
 
       {nightBand ? (
         <Appear key={nightNow ? "night" : "night-skip"} delay={0}>
-          <View style={[s.card, { backgroundColor: "#1C1C1E" }]} testID="moment-night">
-            <Lucide name="moon-star" size={21} color="#FFFFFF" />
+          <View style={[s.card, { backgroundColor: ink.night }]} testID="moment-night">
+            <Lucide name="moon-star" size={21} color={ink.white} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.cardTitle} numberOfLines={2}>{nightBand.title}</Text>
               <Text style={s.cardSub} numberOfLines={2}>{nightBand.sub}</Text>
             </View>
             <PressableScale testID="moment-night-action" onPress={nightBand.go} style={[s.cardBtn, nightBusy && { opacity: 0.5 }]} hitSlop={6}>
-              <Lucide name={nightBand.icon as any} size={15} color="#1C1C1E" />
-              <Text style={[s.cardBtnText, { color: "#1C1C1E" }]}>{nightBand.label}</Text>
+              <Lucide name={nightBand.icon as any} size={15} color={ink.night} />
+              <Text style={[s.cardBtnText, { color: ink.night }]}>{nightBand.label}</Text>
             </PressableScale>
           </View>
         </Appear>
@@ -899,7 +851,7 @@ export default function Dashboard() {
               render={(k, n) =>
                 tilePreview && tilePicker?.replace === k ? (
                   // l'aperçu en place : le raccourci choisi, à la même place et à la même taille, entouré de bleu
-                  <View style={{ borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary, padding: 2 }} testID="tile-preview">
+                  <View style={{ borderRadius: radii.tile, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary, padding: 2 }} testID="tile-preview">
                     {quickTile(tilePreview, true, wideTiles.includes(k))}
                   </View>
                 ) : (
@@ -999,16 +951,16 @@ export default function Dashboard() {
               <>
                 {/* V10.5 (maquette C3) : dégradé de la couleur de l'appli, du plus clair en haut au plus foncé en bas */}
                 {/* V14 (point 2, maquette validée le 13/12) : le bas du bleu en arc de cercle (src/components/ArcBand.tsx) */}
-                <ArcBand id="qh-band-phone" width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} bottom={mixHex(colors.brandPrimary, "#000000", 0.1)} glow={{ cx: bandBox.w - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }} plan={planDraw} />
-                <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
+                <ArcBand id="qh-band-phone" width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, ink.white, 0.2)} bottom={mixHex(colors.brandPrimary, ink.black, 0.1)} glow={{ cx: bandBox.w - 30, cy: 50, r: 150, color: "rgba(255,255,255,0.07)" }} plan={planDraw} />
+                <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, ink.white, 0.2) }]} />
                 <View style={s.bandHeader}>{header(colors.onBrandPrimary, true, true, "Mes transports")}</View>
               </>
             ) : (
-              <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
+              <View pointerEvents="none" style={[s.goGlow, { backgroundColor: ink.white }]} />
             )}
             <Text style={[s.goTitle, { color: colors.onBrandPrimary }, band && s.goTitleBand]}>{t("Où allez-vous ?")}</Text>
             <View ref={tour ? tourRef("journey") : undefined} collapsable={false}>
-            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }, band && s.goFieldBand]}>
+            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: ink.white }, band && s.goFieldBand]}>
               <Lucide name="search" size={20} color={colors.brandPrimary} />
               <Text style={s.goFieldText} numberOfLines={1}>{t(band ? "Une adresse, une station…" : "Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
@@ -1095,7 +1047,7 @@ export default function Dashboard() {
               style={[s.card, { backgroundColor: card.tint }]}
               testID={`moment-${card.key}`}
             >
-              <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
+              <Lucide name={card.icon as any} size={21} color={ink.white} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.cardTitle} numberOfLines={1}>
                   {card.title}
@@ -1112,7 +1064,7 @@ export default function Dashboard() {
               ) : null}
               {card.onClose ? (
                 <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Masquer l’alerte")}>
-                  <Lucide name="x" size={20} color="#FFFFFF" />
+                  <Lucide name="x" size={20} color={ink.white} />
                 </Pressable>
               ) : null}
             </Pressable>
@@ -1191,7 +1143,7 @@ export default function Dashboard() {
       <View collapsable={false} style={[{ flex: 1 }, tileEdit.focus && (tileEdit.focus.phase === "lift" || tileEdit.focus.phase === "menu") ? ({ filter: [{ blur: 9 }] } as any) : null]}>
       <HomeTabs
         tabs={[
-          { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
+          { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? ink.white : ink.black, halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
           { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
         ]}
         index={homePage}
@@ -1214,7 +1166,7 @@ export default function Dashboard() {
                 gate={i === 0 ? pullGate : undefined}
                 refreshing={refreshing}
                 onRefresh={refresh}
-                tintColor={inBand ? "#FFFFFF" : colors.muted}
+                tintColor={inBand ? ink.white : colors.muted}
                 progressViewOffset={inBand ? insets.top : 0}
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + PILL_TOP + 16 + (i === 0 && tilePicker?.replace ? 700 : 0) }]}  // V12.1 (point 9) : la page s’arrête 16 points au-dessus de la pilule
@@ -1236,7 +1188,7 @@ export default function Dashboard() {
                 {i === 0 ? screenPage : phonePage}
                 <GridReserve />
               </PullScroll>
-              {inBand && underBar[i] ? <StatusFade top={insets.top} color={i === 0 ? bandPalette.bandTop : mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} testID={`status-backdrop-${i}`} /> : null}
+              {inBand && underBar[i] ? <StatusFade top={insets.top} color={i === 0 ? bandPalette.bandTop : mixHex(colors.brandPrimary, ink.white, 0.2)} testID={`status-backdrop-${i}`} /> : null}
             </View>
           );
         }}
@@ -1246,7 +1198,7 @@ export default function Dashboard() {
       <OpenFromLayer />
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
-          <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="home-toast">
+          <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? ink.nightField : ink.night }]} testID="home-toast">
             <Text style={s.toastText} numberOfLines={1}>{t(toast.text)}</Text>
             {toast.undo ? (
               <Pressable
@@ -1272,13 +1224,13 @@ export default function Dashboard() {
         <View style={{ gap: 16, marginTop: 16 }}>
           {[
             // V14 : les trois premiers points forts de la page Nouveautés
-            { icon: "search", tint: "#0A84FF", title: "Chercher, partout pareil", sub: "La même recherche dans Où allez-vous ?, Trajet et la carte" },
-            { icon: "map", tint: "#30B0C7", title: "Le plan de métro en fond", sub: "Les lignes autour de chez vous, dans le bleu de l’accueil" },
-            { icon: "clock", tint: "#FF9500", title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, et six nouveaux cadrans" },
+            { icon: "search", tint: ink.blue, title: "Chercher, partout pareil", sub: "La même recherche dans Où allez-vous ?, Trajet et la carte" },
+            { icon: "map", tint: ink.teal, title: "Le plan de métro en fond", sub: "Les lignes autour de chez vous, dans le bleu de l’accueil" },
+            { icon: "clock", tint: ink.orange, title: "Chaque cadran se règle", sub: "Cinq réglages par cadran, et six nouveaux cadrans" },
           ].map((x) => (
             <View key={x.title} style={s.newsRow}>
               <View style={[s.newsIcon, { backgroundColor: x.tint }]}>
-                <Lucide name={x.icon as any} size={22} color="#FFFFFF" />
+                <Lucide name={x.icon as any} size={22} color={ink.white} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.newsTitle}>{t(x.title)}</Text>
@@ -1301,7 +1253,7 @@ export default function Dashboard() {
             <View key={a.id} style={{ gap: 8 }}>
               <View style={s.alertHead}>
                 <View style={[s.levelPill, { backgroundColor: ALERT_COLORS[a.level ?? (a.kind === "travaux" ? 0 : 1)] }]}>
-                  <Lucide name={((a.level ?? 1) >= 3 ? "octagon-x" : a.kind === "travaux" ? "construction" : "triangle-alert") as any} size={14} color="#FFFFFF" />
+                  <Lucide name={((a.level ?? 1) >= 3 ? "octagon-x" : a.kind === "travaux" ? "construction" : "triangle-alert") as any} size={14} color={ink.white} />
                   <Text style={s.levelText}>{t(ALERT_LEVEL_LABEL[a.level ?? 1])}</Text>
                 </View>
                 <Text style={s.alertLines} numberOfLines={1}>{alertLabels(a)}</Text>
@@ -1330,628 +1282,5 @@ export default function Dashboard() {
       </Sheet>
       <ShakeTrain line={profile?.line} active={focused} />
     </View>
-  );
-}
-
-// V11 suite, point 10 : « dans 274 min » devient l'heure du départ (5:39) ; la nuit, un départ du petit matin est le
-// premier de la journée
-function clockIn(min: number, now = new Date()): string {
-  const d = new Date(now.getTime() + min * 60000);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-function firstOfDay(min: number, now = new Date()): boolean {
-  const d = new Date(now.getTime() + min * 60000);
-  const h = now.getHours();
-  return min >= 60 && (h >= 22 || h < 5) && d.getHours() >= 4 && d.getHours() < 8;
-}
-
-// Mélange deux couleurs #RRGGBB (t = part de la seconde) : le dégradé du bandeau suit la couleur de l'appli
-function mixHex(a: string, b: string, t: number): string {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
-  const [x, y] = [p(a), p(b)];
-  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
-}
-
-// Heure habituelle du dernier métro parisien : vers 0 h 40 en semaine, 1 h 40 les nuits de vendredi et samedi
-function lastMetroTime(now: Date) {
-  const base = new Date(now);
-  if (base.getHours() < 5) base.setDate(base.getDate() - 1); // après minuit : la nuit d'hier
-  const weekendNight = base.getDay() === 5 || base.getDay() === 6;
-  const t = new Date(base);
-  t.setDate(t.getDate() + 1);
-  t.setHours(weekendNight ? 1 : 0, 40, 0, 0);
-  return t;
-}
-
-
-
-// Entrée douce : chaque bloc arrive en fondu, légèrement de bas en haut, l'un après l'autre
-// « État de vos lignes » (page Téléphone) : chaque ligne suivie, son état en direct (normal, perturbée, travaux à venir) —
-// le détail complet que l'écran au mur, faute de place, ne peut pas donner.
-// L'alerte trafic côté téléphone : rien à voir avec le bandeau noir de l'écran. Une carte « en direct » : la couleur de
-// la gravité sur le côté, les vraies pastilles des lignes touchées, le message, et de quoi agir (un autre trajet, le
-// détail, l'écarter).
-function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: number; v: any; onOpen: () => void; onDismiss: () => void; onRoute: () => void }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors } = useTheme();
-  const level = a.level ?? (a.kind === "travaux" ? 0 : 1);
-  const tint = ALERT_COLORS[level];
-  const lines = ((a.line_codes ?? []) as string[])
-    .map((code) => ((v?.transit ?? []) as any[]).find((e) => e.line?.code === code)?.line ?? { id: code, code, color: tint, text_color: "#FFFFFF", mode: "metro" })
-    .slice(0, 4);
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (a.upcoming || reduceMotionNow()) return; // « Réduire les animations » : le point ne pulse pas
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [a.upcoming, pulse]);
-  const label = level >= 3 ? "Interrompu" : a.kind === "travaux" ? (a.upcoming ? "Travaux à venir" : "Travaux") : "Perturbation";
-  return (
-    <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.alert, { backgroundColor: g.card, opacity: pressed ? 0.9 : 1 }]} testID="moment-alert">
-      <View style={[s.alertSide, { backgroundColor: tint }]} />
-      <View style={{ flex: 1, gap: 8 }}>
-        <View style={s.alertTop}>
-          <View style={s.alertLive}>
-            {!a.upcoming ? (
-              <Animated.View style={[s.alertPulse, { backgroundColor: tint, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }] }]} />
-            ) : null}
-            <View style={[s.alertDot, { backgroundColor: tint }]} />
-          </View>
-          <Text style={[s.alertKind, { color: tint }]}>{t(label)}</Text>
-          {lines.map((l: any) => (
-            <LineBadge key={l.code} line={l} />
-          ))}
-          <View style={{ flex: 1 }} />
-          {more > 0 ? <Text style={s.alertMore}>{`+${more}`}</Text> : null}
-          <Pressable testID="dismiss-traffic-alert-button" onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Masquer l’alerte")}>
-            <Lucide name="x" size={18} color={colors.muted} />
-          </Pressable>
-        </View>
-        <Text style={s.alertText} numberOfLines={3}>{a.short || a.text}</Text>
-        <View style={s.alertActions}>
-          <PressableScale testID="alert-route" onPress={onRoute} scaleTo={0.95} style={[s.alertBtn, { backgroundColor: tint }]}>
-            <Lucide name="route" size={14} color="#FFFFFF" />
-            <Text style={[s.alertBtnText, { color: "#FFFFFF" }]}>{t("Autre trajet")}</Text>
-          </PressableScale>
-          <PressableScale testID="alert-details" onPress={onOpen} scaleTo={0.95} style={[s.alertBtn, { backgroundColor: colors.surfaceTertiary }]}>
-            <Text style={[s.alertBtnText, { color: colors.onSurface }]}>{t("Détails")}</Text>
-          </PressableScale>
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-// Autour de moi (7.0) : là où est le téléphone, les arrêts les plus proches et leurs prochains passages — sans rien
-// régler, comme en arrivant dans un quartier qu'on ne connaît pas. La position n'est demandée qu'au premier toucher.
-function Around({ embedded = false }: { embedded?: boolean }) {
-  const [a11y] = useA11y();
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors } = useTheme();
-  const [pos, setPos] = useState<{ lat: number; lon: number } | null>(null);
-  const [perm, setPerm] = useState<"unknown" | "granted" | "denied">((globalThis as any).__STATIC ? "granted" : "unknown");
-  // V11 (D03) : un seul toucher suffit. « Recherche de votre position… » s'affiche aussitôt ; un 2ᵉ toucher pendant la
-  // recherche ne relance rien ; au bout de 10 s : « Réessayer » (avant : rien ne bougeait, on touchait 3 ou 4 fois).
-  const [busy, setBusy] = useState(false);
-  const [slow, setSlow] = useState(false);
-  const busyRef = useRef(false);
-  const locate = useCallback(async (ask: boolean) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setSlow(false);
-    if (ask) setBusy(true);
-    try {
-      const p = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
-      if (!p.granted) {
-        if (ask && p.canAskAgain === false) Linking.openSettings().catch(quiet("dashboard:1432")); // refusée pour de bon : la page du téléphone
-        return setPerm(ask || p.status === "denied" ? "denied" : "unknown");
-      }
-      setPerm("granted");
-      setBusy(true);
-      const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }).catch(() => null);
-      if (last) setPos({ lat: last.coords.latitude, lon: last.coords.longitude }); // tout de suite, puis la position précise
-      const fresh = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        new Promise<null>((ok) => setTimeout(() => ok(null), 10000)),
-      ]);
-      if (fresh) setPos({ lat: fresh.coords.latitude, lon: fresh.coords.longitude });
-      else if (!last) setSlow(true);
-    } catch {
-      setSlow(true);
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }, []);
-  useEffect(() => {
-    locate(false);
-  }, [locate]);
-  const q = useQuery({
-    queryKey: ["around", pos ? Math.round(pos.lat * 1000) : 0, pos ? Math.round(pos.lon * 1000) : 0],
-    enabled: !!pos,
-    queryFn: () => fetchAround(pos!.lat, pos!.lon),
-    refetchInterval: 60000,
-    staleTime: 30000,
-  });
-  const sts = q.data?.stations ?? [];
-  // 8.0 : replié par défaut, en une ligne (la station la plus proche, ses lignes, le prochain passage) ; on le déplie
-  // d'un toucher. Il prenait toute la page alors qu'on n'en a pas besoin à chaque fois.
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    storage.getItem("around_open", "").then((v) => setOpen(String(v) === "1")).catch(quiet("dashboard:1467"));
-  }, []);
-  const toggle = () => {
-    if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(DUR.small, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
-    haptic("select");
-    setOpen((o) => {
-      storage.setItem("around_open", o ? "0" : "1").catch(quiet("dashboard:1473"));
-      return !o;
-    });
-  };
-  const first = sts[0];
-  const soon = first ? Math.min(...first.lines.flatMap((l) => l.directions.flatMap((d) => d.minutes.slice(0, 1))), 999) : 999;
-  const badges = first ? first.lines.map((l) => l.line).filter((l, i, all) => all.findIndex((x) => x.id === l.id) === i).slice(0, 4) : [];
-  return (
-    <Appear delay={30}>
-      <View style={[s.lines, { backgroundColor: embedded ? "transparent" : g.card }]} testID="phone-around">
-        <Pressable onPress={busy ? undefined : slow ? () => locate(true) : perm === "granted" ? toggle : () => locate(true)} style={[s.aroundBar, embedded && s.aroundBarC]} testID="around-toggle">
-          {embedded ? (
-            <View style={s.aroundIconC}><Lucide name="navigation" size={19} color={colors.brandPrimary} /></View>
-          ) : (
-            <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
-              <Lucide name="navigation" size={15} color={colors.brandPrimary} />
-            </View>
-          )}
-          <View style={{ flex: 1, gap: 1 }}>
-            <Text style={[s.aroundTitle, embedded && s.lineNameC]} numberOfLines={1}>{t("Autour de moi")}</Text>
-            {busy && !pos ? (
-              <Text style={[s.lineState, { color: colors.brandPrimary }]} numberOfLines={1}>{t("Recherche de votre position…")}</Text>
-            ) : slow && !pos ? (
-              <Text style={s.lineState} numberOfLines={1}>{t("Position introuvable pour l’instant")}</Text>
-            ) : perm === "denied" ? (
-              <Text style={s.lineState} numberOfLines={1}>{t("La position est coupée pour OptiGo")}</Text>
-            ) : perm !== "granted" ? (
-              <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
-            ) : first ? (
-              // V11 suite n°2, bug 8 : toujours « Rome · 2 min à pied » sous le titre ; un « 2 » seul ressemblait à un nombre
-             
-              <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
-            ) : (
-              <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
-            )}
-          </View>
-          {busy && !pos ? (
-            <ActivityIndicator size="small" color={colors.brandPrimary} />
-          ) : slow && !pos ? (
-            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Réessayer")}</Text>
-          ) : perm !== "granted" ? (
-            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t(perm === "denied" ? "Autoriser" : "Activer")}</Text>
-          ) : (
-            <>
-              {!open && badges.length ? <View style={embedded ? s.aroundBadgesC : s.aroundBadges}>{badges.slice(0, embedded ? 3 : 4).map((l) => <View key={l.id} style={embedded ? s.badgeC : undefined}><LineBadge line={l} /></View>)}</View> : null}
-              {!open && soon < 999 && !embedded ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : soon >= 60 ? clockIn(soon) : `${soon}′`}</Text> : null}
-              {q.isFetching && open ? <ActivityIndicator size="small" color={colors.muted} /> : null}
-              <Lucide name={open ? "chevron-up" : "chevron-down"} size={embedded ? 17 : 18} color={embedded ? "#C7C7CC" : colors.muted} />
-            </>
-          )}
-        </Pressable>
-        {open
-          ? sts.map((st) => (
-              <View key={st.id} style={s.aroundStation}>
-                <View style={s.aroundHead}>
-                  <Text style={s.lineName} numberOfLines={1}>{st.name}</Text>
-                  <Lucide name="footprints" size={12} color={colors.muted} />
-                  <Text style={s.lineState}>{t(`${st.walk_minutes} min`)}</Text>
-                </View>
-                {/* V11 suite, point 10 : les départs du plus proche au plus lointain */}
-                {st.lines
-                  .flatMap((l) => (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => ({ l, d, k })))
-                  .sort((a, b) => (a.d.minutes[0] ?? 1e9) - (b.d.minutes[0] ?? 1e9))
-                  .map(({ l, d, k }) => (
-                    <View key={`${l.line.id}-${k}`} style={s.aroundRow}>
-                      <LineBadge line={l.line} />
-                      <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
-                      {d.minutes.length && d.minutes[0] >= 60 ? (
-                        // V11 suite, point 10 : au-delà d'une heure, l'heure du départ (5:39), et « premier » la nuit
-                        <View style={s.aroundMinRow} testID="around-at">
-                          {firstOfDay(d.minutes[0]) ? <Text style={s.aroundMinSoft}>{`${t("premier")} `}</Text> : null}
-                          <Text style={s.aroundMin}>{clockIn(d.minutes[0])}</Text>
-                        </View>
-                      ) : d.minutes.length ? (
-                        // 10.0 : les minutes défilent quand elles changent (Rolling) ; lues en une phrase au lecteur d'écran
-                        <View style={s.aroundMinRow} accessible={a11y.speak} accessibilityLabel={a11y.speak ? departureSentence(l.line.code, st.name, d.minutes[0], d.destination) : undefined}>
-                          <Rolling value={d.minutes[0] <= 0 ? t("à quai") : d.minutes[0]} style={s.aroundMin} />
-                          {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
-                          {/* V11 suite n°2, bug 5 : un 2e départ très loin du 1er est dit « puis à 16:20 », pas « · 16:20 » */}
-                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{d.minutes[1] >= 60 ? `  ·  ${t("puis")} ${clockIn(d.minutes[1])}` : `  ·  ${d.minutes[1]}`}</Text> : null}
-                        </View>
-                      ) : null}
-                    </View>
-                  ))}
-              </View>
-            ))
-          : null}
-        {open ? <View style={{ height: 6 }} /> : null}
-      </View>
-    </Appear>
-  );
-}
-
-// Les lignes suivies, une fois chacune, dans l'ordre et sans celles masquées (« Personnaliser cette page »)
-function phoneLineRows(v: any, prefs: PhoneHome): any[] {
-  const seen = new Set<string>();
-  const uniq = ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code));
-  return orderLines(uniq, (e: any) => e.line.code, prefs).filter((e) => !prefs.linesHidden.includes(e.line.code)).slice(0, 6);
-}
-
-// V10.5 (maquette C3) : une carte blanche à cheval sur le bandeau ; pour chaque ligne « station → direction », le trafic
-// en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
-// V11 (D22, maquette « horsligne-v11 ») : sans réseau, un bandeau dit l'heure des données gardées, chaque ligne dit
-// « Horaire prévu » et montre l'heure du prochain passage (plus des minutes qui ne se recomptent pas en direct).
-function PhoneLines({ v, onOpen, prefs, overlap, header, footer, offlineAt, cardRef }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: number; header?: React.ReactNode; footer?: React.ReactNode; offlineAt?: number | null; cardRef?: (r: any) => void }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors } = useTheme();
-  const [labo] = useLabo();
-  const rows = phoneLineRows(v, prefs).map((e) => {
-    const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
-    const now = al.find((a) => !a.upcoming);
-    const soon = al.find((a) => a.upcoming);
-    const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
-    return {
-      e,
-      // V14 (point 2, maquette « Un souci ») : la même couleur que la tuile Trafic — orange, rouge si la ligne est coupée
-      color: now ? (level >= 3 ? TC.cut : TC.orange) : soon ? TINT.orange : TINT.green,
-      warn: !!now,
-      // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
-      state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
-    };
-  });
-  if (!rows.length) return null;
-  return (
-    <Appear delay={40}>
-      <View ref={cardRef} collapsable={false} style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap ? [s.overlap, { marginTop: -overlap }] : null]} testID="phone-lines">
-        {offlineAt != null ? (
-          <View style={[s.offlineHead, { backgroundColor: colors.surfaceSecondary }]} testID="offline-head">
-            <Lucide name="wifi-off" size={18} color={colors.muted} />
-            <Text style={s.offlineText}>
-              <Text style={{ fontFamily: fonts.semibold, color: colors.onSurface }}>{t("Hors ligne")}</Text>
-              {offlineAt ? ` · ${t("horaires prévus enregistrés à")} ${hm(offlineAt)}` : ""}
-            </Text>
-          </View>
-        ) : null}
-        {header ? <View style={[s.aroundInTop, { borderBottomColor: colors.divider }]}>{header}</View> : null}
-        {rows.map((r, i) => (
-          <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
-            <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
-            <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
-              <View style={{ flex: 1, gap: 1 }}>
-                <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
-                {offlineAt != null ? (
-                  <View style={s.lineStateRow}>
-                    <View style={[s.stateDotC, { backgroundColor: colors.muted }]} />
-                    <Text style={[s.lineStateC, { color: colors.muted }]} numberOfLines={1}>{t("Horaire prévu")}</Text>
-                  </View>
-                ) : (
-                <View style={s.lineStateRow}>
-                  <View style={[s.stateDotC, { backgroundColor: r.color === TINT.green ? "#248A3D" : r.color }]} />
-                  <Text style={[s.lineStateC, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={1}>{r.state}</Text>
-                </View>
-                )}
-              </View>
-              {offlineAt != null && r.e.time ? (
-                <Text style={s.lineMinC}>{r.e.time}</Text>
-              ) : prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
-                <Text style={[s.lineMinC, r.warn && { color: r.color }]}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={[s.lineMinUnitC, r.warn && { color: r.color }]}> min</Text>}</Text>
-              ) : null}
-            </View>
-          </Pressable>
-        ))}
-        {footer ? <View style={[s.linesFoot, { borderTopColor: colors.divider }]}>{footer}</View> : null}
-      </View>
-    </Appear>
-  );
-}
-
-// V10, point 9 : la perturbation affichée sur l'objet, en petit sous le titre (comme une notification d'iPhone) :
-// pastille, lignes touchées et gravité, une phrase ; un toucher ouvre Info trafic, × la cache 8 heures.
-function AlertBanner({ a, onOpen, onClose }: { a: any; onOpen: () => void; onClose: () => void }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors } = useTheme();
-  const level = a.level ?? (a.kind === "travaux" ? 0 : 1);
-  const tint = level >= 3 ? "#FF383C" : "#FF8D28";
-  // les mêmes mots qu'Info trafic (Trafic perturbé, très perturbé, interrompu)
-  const what = a.kind === "travaux" ? "Travaux" : ALERT_LEVEL_LABEL[Math.max(1, Math.min(3, level))];
-  const lines = alertLabels(a);
-  return (
-    <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.banner, { backgroundColor: g.card, opacity: pressed ? 0.9 : 1 }]} testID="screen-alert">
-      <View style={[s.bannerIcon, { backgroundColor: tint }]}>
-        <Lucide name={(level >= 3 ? "octagon-x" : a.kind === "travaux" ? "construction" : "triangle-alert") as any} size={16} color="#FFFFFF" />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.bannerTitle} numberOfLines={1}>{lines ? `${lines} · ${t(what)}` : t(what)}</Text>
-        <Text style={s.bannerSub} numberOfLines={1}>{a.tiny || a.short || a.text}</Text>
-      </View>
-      <Pressable testID="screen-alert-close" onPress={onClose} hitSlop={10} style={[s.bannerClose, { backgroundColor: colors.surfaceTertiary }]} accessibilityLabel={t("Fermer")}>
-        <Lucide name="x" size={14} color={colors.muted} />
-      </Pressable>
-    </Pressable>
-  );
-}
-
-// V13 (point 20, épuré) : une seule entrée douce pour tout ce qui arrive ensemble — plus de décalage d'une carte à
-// l'autre (« delay » est gardé pour ne rien casser, mais ignoré) ; un fondu et 6 points de montée, en 0,3 s
-function Appear({ children }: { children: React.ReactNode; delay?: number }) {
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    move(a, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
-  }, [a]);
-  return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>{children}</Animated.View>;
-}
-
-// V11 suite, point 7 (proposé) : le dessin ou la photo qui est sur l'objet, en petit, dans son cadre en noyer
-function MiniPicture({ kind, v }: { kind: "drawing" | "photo"; v?: number | null }) {
-  const s = useStyles();
-  const [src, setSrc] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    pictureSource(kind, v).then((x) => alive && setSrc(x)).catch(quiet("dashboard:1685"));
-    return () => {
-      alive = false;
-    };
-  }, [kind, v]);
-  return (
-    <View style={s.miniWalnut} testID={`mini-${kind}`}>
-      <View style={[s.miniInk, { paddingHorizontal: 0, overflow: "hidden" }]}>
-        {src ? <ExpoImage source={src} style={{ width: "100%", height: "100%" }} contentFit={kind === "photo" ? "cover" : "contain"} transition={150} /> : null}
-      </View>
-    </View>
-  );
-}
-
-// Tuile du bas, comme le Centre de contrôle d'iOS : pastille ronde à gauche, nom en gras, état dessous.
-// Éteinte : pastille grise, icône en couleur. Allumée : pastille pleine de sa couleur (icône blanche), état dans cette couleur.
-function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, testID }: { icon: string; label: string; state: string; color: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors, scheme } = useTheme();
-  const a = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    // V11 (Q05) : un fondu d'opacité (sur le fil natif) au lieu d'un mélange de couleurs (sur le fil JavaScript)
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: DUR.small, useNativeDriver: true }).start();
-  }, [on, a]);
-  return (
-    <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={[s.sc, { backgroundColor: g.card }]} scaleTo={0.96} accessibilityLabel={`${t(label)}, ${t(state)}`}>
-      <View style={[s.scCircle, { backgroundColor: scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, overflow: "hidden" }]}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: a }]} />
-        <Lucide name={icon as any} size={21} color={on ? "#FFFFFF" : color} />
-      </View>
-      {/* V11 suite, point 9 : le texte rétrécit, il ne passe jamais à la ligne lettre par lettre */}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {t(label)}
-        </Text>
-        <Text style={[s.scState, { color: on ? color : colors.muted }]} numberOfLines={1}>
-          {t(state)}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
-const useStyles = makeStyles((c) => ({
-  screen: { flex: 1 },
-  wink: { marginTop: -6, marginBottom: 4, paddingHorizontal: 20, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
-  header: { minHeight: 58, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
-  title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.9, color: c.onSurface, flexShrink: 1 },
-  gear: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  // V10, point 9 : le cadre en noyer de l'objet (le seul « objet » de la page : une teinte, pas de veinage)
-  walnut: WALNUT,
-  banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, paddingHorizontal: 12, minHeight: 56 },
-  bannerIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  bannerSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  bannerClose: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  toastWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  toastPill: { flexDirection: "row", alignItems: "center", gap: 12, height: 44, borderRadius: 22, paddingLeft: 18, paddingRight: 6, maxWidth: "92%", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  toastText: { fontFamily: fonts.medium, fontSize: 15, color: "#FFFFFF", flexShrink: 1 },
-  toastBtn: { height: 32, borderRadius: 16, paddingHorizontal: 12, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
-  toastBtnText: { fontFamily: fonts.semibold, fontSize: 15, color: "#64B5FF" },
-  headRight: { flexDirection: "row", alignItems: "center", gap: 10 },
-  editPlus: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  editOk: { height: 36, minWidth: 64, paddingHorizontal: 16, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  editOkText: { fontFamily: fonts.bold, fontSize: 17 },
-  homeOffer: { position: "absolute", left: 14, right: 14, bottom: 14 },
-  homeOfferCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  offerBtn: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  offerBtnText: { fontFamily: fonts.semibold, fontSize: 14.5 },
-  onPill: { height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center" },
-  onPillText: { fontFamily: fonts.semibold, fontSize: 12 },
-  content: { paddingHorizontal: 16, gap: 14 },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
-  cardSub: { fontFamily: fonts.regular, fontSize: 13, color: "#FFFFFF" },
-  cardBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF", borderRadius: 16, paddingHorizontal: 11, height: 32 },
-  cardBtnText: { fontFamily: fonts.semibold, fontSize: 13 },
-  dismissBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  alert: { flexDirection: "row", gap: 12, borderRadius: 18, padding: 14, paddingLeft: 0, overflow: "hidden" },
-  favs: { paddingHorizontal: 16, gap: 8, paddingTop: 10 },
-  fav: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, maxWidth: 260 },
-  favText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface, flexShrink: 1 },
-  alertSide: { width: 5, borderRadius: 3, marginLeft: 8 },
-  alertTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  alertLive: { width: 10, height: 10, alignItems: "center", justifyContent: "center" },
-  alertPulse: { position: "absolute", width: 10, height: 10, borderRadius: 5 },
-  alertDot: { width: 8, height: 8, borderRadius: 4 },
-  alertKind: { fontFamily: fonts.semibold, fontSize: 13.5, textTransform: "uppercase", letterSpacing: 0.3 },
-  alertMore: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted },
-  alertText: { fontFamily: fonts.medium, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
-  alertActions: { flexDirection: "row", gap: 8 },
-  alertBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 16 },
-  alertBtnText: { fontFamily: fonts.semibold, fontSize: 13.5 },
-  demoPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 26, borderRadius: 13 },
-  demoText: { fontFamily: fonts.semibold, fontSize: 12.5 },
-  cardMore: { fontFamily: fonts.semibold, fontSize: 13, color: "rgba(255,255,255,0.85)" },
-  alertHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  alertLines: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  journeyCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 },
-  goCard: { borderRadius: 26, padding: 18, paddingBottom: 44, marginBottom: 14, gap: 4 },
-  // V10.5 (maquette C3) : le bandeau prend toute la largeur et continue le haut de la page
-  // mesures relevées sur la maquette C3 (390 pt de large)
-  goBand: { marginHorizontal: -16, borderRadius: 0, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
-  bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000 },
-  bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
-  bandHeader: { marginHorizontal: -16 },  // V11 (C01) : à la même hauteur que l'en-tête de Mon écran
-  gearBand: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)" },
-  gearBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)" },
-  goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },
-  goFieldBand: { height: 48, borderRadius: 24, paddingHorizontal: 17, gap: 11 },
-  shortCard: { borderRadius: 22, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 12, marginTop: -2 }, // V13 (10/12) : le cadre ajusté
-  linesC: { borderRadius: 22 },
-  lineRowC: { flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 15 },
-  badgeC: { transform: [{ scale: 0.92 }] },
-  // V12 (point 24, A · Plus fin) : 56 points par rangée (au lieu d'environ 68), des textes un peu plus petits ;
-  // « Trafic normal » reste dessous, plus petit
-  lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, paddingRight: 17, minHeight: 56 },
-  lineNameC: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: c.onSurface },
-  lineStateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stateDotC: { width: 6, height: 6, borderRadius: 3 },
-  lineStateC: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, flexShrink: 1 },
-  lineMinC: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
-  lineMinUnitC: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0, color: c.onSurface },
-  linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
-  // V14 (point 2) : « Autour de moi » rangé en haut d'une carte (il la précède), ou en bas de la carte des raccourcis
-  aroundInTop: { borderBottomWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
-  aroundInBottom: { marginTop: 4 },
-  // V12.1 (point 14) : « Autour de moi » en bas de la carte des lignes respire autant que la 1re ligne en haut (+8 pt)
-  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingTop: 3, paddingBottom: 9, minHeight: 56, gap: 10 },
-  aroundIconC: { width: 22, alignItems: "flex-start" },
-  aroundBadgesC: { flexDirection: "row", gap: 12, marginRight: 4 },
-  goGlow: { position: "absolute", top: -90, right: -60, width: 240, height: 240, borderRadius: 120, opacity: 0.16 },
-  overlap: { marginTop: -56, marginHorizontal: 0, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  lineMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
-  lineMinUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12 },
-  customizeText: { fontFamily: fonts.semibold, fontSize: 16 },
-  goTitle: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, marginTop: 2, marginBottom: 12 },
-  goField: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, borderRadius: 26, paddingHorizontal: 18 },
-  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: "#8E8E93" },
-  goChips: { paddingHorizontal: 18, gap: 9, paddingTop: 14 },
-  goChip: { flexDirection: "row", alignItems: "center", gap: 7, height: 35, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, maxWidth: 240 },
-  goChipText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1 },
-  journeyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  journeyTitle: { fontFamily: fonts.semibold, fontSize: 18 },
-  journeySub: { fontFamily: fonts.regular, fontSize: 13.5, opacity: 0.9 },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
-  sectionHeadText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
-  levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
-  infoText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
-  tipRow: { height: 30, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tip: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-  tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
-  share: { height: 30, minWidth: 30, alignItems: "flex-end", justifyContent: "center" },
-  status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
-  sync: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4, paddingTop: 0, minHeight: 22 },
-  syncDot: { width: 7, height: 7, borderRadius: 4 },
-  syncText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  syncSub: { fontFamily: fonts.regular, color: c.muted },
-  statusTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  statusDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  tiles: { flexDirection: "row", gap: 10 },
-  tile: { flex: 1, borderRadius: 18, padding: 13, gap: 1, minHeight: 104 },
-  liveDot: { width: 9, height: 9, borderRadius: 5, marginTop: 4 },
-  tileTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 },
-  tileIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  live: { borderRadius: 10, paddingHorizontal: 8, height: 20, alignItems: "center", justifyContent: "center" },
-  liveText: { fontFamily: fonts.semibold, fontSize: 11, color: "#FFFFFF" },
-  tileTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  tileSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  allRow: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, minHeight: 58 },
-  allIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  allTitle: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  // 4 tuiles en 2 × 2
-  quick: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingTop: 2 },
-  sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 68, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
-  scBig: { height: 68, paddingRight: 14 },
-  scTime: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  offlineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  offlineText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  offlineNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  newsLead: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
-  newsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  newsIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  newsTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  newsSub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  newsBtn: { marginTop: 22, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  newsBtnText: { fontFamily: fonts.semibold, fontSize: 17 },
-  tileHalf: { flexBasis: "45%", flexGrow: 1 },
-  tileWide: { flexBasis: "100%" },
-  tileAdd: { borderWidth: 1.5, borderStyle: "dashed", justifyContent: "center", backgroundColor: "transparent" },
-  tileHint: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, marginTop: 14, marginBottom: -4 },
-  tileHintText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  scCircle: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  scLabel: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
-  scState: { fontFamily: fonts.regular, fontSize: 14.5 },
-  // V11 suite, point 8 : l'action d'une tuile agrandie, et son petit écran en noyer
-  scPill: { height: 34, borderRadius: 17, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  scPillText: { fontFamily: fonts.semibold, fontSize: 15 },
-  miniWalnut: { width: 74, height: 50, borderRadius: 9, backgroundColor: "#5A3E2B", padding: 4, flexShrink: 0 },
-  miniInk: { flex: 1, borderRadius: 5, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
-  miniText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 12, color: "#000000", textAlign: "center" },
-  toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
-  lines: { borderRadius: 18, overflow: "hidden" },
-  linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
-  linesTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  linesTime: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
-  lineRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  lineName: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
-  lineState: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  stateDot: { width: 9, height: 9, borderRadius: 5 },
-  aroundAsk: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
-  aroundBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  aroundIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  aroundTitle: { fontFamily: fonts.semibold, fontSize: 15.5, color: c.onSurface },
-  aroundBadges: { flexDirection: "row", gap: 4, transform: [{ scale: 0.82 }], marginRight: -6 },
-  aroundSoon: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"], minWidth: 30, textAlign: "right" },
-  aroundBtn: { fontFamily: fonts.semibold, fontSize: 15 },
-  aroundStation: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 6 },
-  aroundHead: { flexDirection: "row", alignItems: "center", gap: 5 },
-  aroundRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 30 },
-  aroundDest: { flex: 1, fontFamily: fonts.regular, fontSize: 14.5, color: c.onSurface },
-  aroundMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  aroundMinRow: { flexDirection: "row", alignItems: "baseline" },
-  aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  list: { borderRadius: radii.card, overflow: "hidden" },
-}));
-
-// V13 (09/12) : sous l'heure et les notifications, la couleur du bandeau, pleine en haut puis qui s'efface sur 28 points
-const withAlpha = (hex: string, a: number) => {
-  const h = hex.replace("#", "");
-  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
-function StatusFade({ top, color, testID }: { top: number; color: string; testID?: string }) {
-  const h = top + 28;
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      testID={testID}
-      colors={[withAlpha(color, 1), withAlpha(color, 0.96), withAlpha(color, 0.55), withAlpha(color, 0)]}
-      locations={[0, Math.max(0.1, (top - 4) / h), Math.min(0.95, (top + 10) / h), 1]}
-      style={{ position: "absolute", top: 0, left: 0, right: 0, height: h }}
-    />
   );
 }

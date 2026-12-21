@@ -5,7 +5,7 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { cardStyleLabel, ResolvedWidget } from "@/src/api";
 import { Text } from "@/src/components/TText";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs } from "@/src/theme";
 import { SubPage } from "@/src/components/IosList";
 import { LitPreview, useLit } from "@/src/components/LitPreview";
 import { t } from "@/src/i18n";
@@ -48,5 +48,5 @@ export default function SeparationPage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  note: { marginTop: 10, paddingHorizontal: 20, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  note: { marginTop: 10, paddingHorizontal: 20, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
 }));

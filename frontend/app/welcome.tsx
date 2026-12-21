@@ -10,7 +10,7 @@ import { QrScanner } from "@/src/components/QrScanner";
 import { Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { startDraft } from "@/src/draft";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, fs } from "@/src/theme";
 
 export default function Welcome() {
   const s = useStyles();
@@ -99,10 +99,10 @@ export default function Welcome() {
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   message: { flex: 1, justifyContent: "center", paddingHorizontal: 32, gap: 16 },
-  name: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -1, color: c.onSurface },
-  tagline: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: c.muted },
+  name: { fontFamily: fonts.bold, fontSize: fs.hero, letterSpacing: -1, color: c.onSurface },
+  tagline: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 26, color: c.muted },
   actions: { paddingHorizontal: 24, paddingTop: 14, gap: 6 },
   join: { alignSelf: "center", paddingVertical: 12 },
   login: { alignSelf: "center", paddingTop: 6, paddingBottom: 12, marginTop: -6 },
-  joinText: { fontFamily: fonts.regular, fontSize: 16, color: c.brandPrimary },
+  joinText: { fontFamily: fonts.regular, fontSize: fs.body, color: c.brandPrimary },
 }));

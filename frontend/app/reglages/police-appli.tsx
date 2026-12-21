@@ -9,7 +9,7 @@ import { Text } from "@/src/components/TText";
 import { APP_FONTS, chooseAppFont, loadAllAppFonts } from "@/src/appFonts";
 import { Group, SubPage, useGrouped } from "@/src/components/IosList";
 import { t, useLang } from "@/src/i18n";
-import { AppFont, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
+import { AppFont, fonts, makeStyles, useAppearance, useTheme, fs, radii, ink } from "@/src/theme";
 
 const PREFIX: Record<string, string | null> = { inter: "Inter", system: null, manrope: "Manrope", dmsans: "DMSans", nunito: "Nunito", plex: "Plex", outfit: "Outfit", jakarta: "Jakarta", grotesk: "Grotesk", fraunces: "Fraunces" };
 const SYSTEM: Record<string, string> = { Regular: "sans-serif", Medium: "sans-serif-medium", SemiBold: "sans-serif-medium", Bold: "sans-serif" };
@@ -74,15 +74,15 @@ export default function AppFontPage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { marginTop: 6, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, flexDirection: "row", alignItems: "center", gap: 14 },
-  badge: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#00814F", alignItems: "center", justifyContent: "center" },
-  badgeText: { color: "#FFFFFF", fontSize: 19 },
-  dest: { fontSize: 18, letterSpacing: -0.2 },
-  sub: { fontSize: 14, color: "#8E8E93", marginTop: 2 },
-  big: { fontSize: 30, letterSpacing: -0.6, lineHeight: 32 },
-  unit: { fontSize: 15, letterSpacing: 0 },
-  then: { fontSize: 13, color: "#8E8E93", marginTop: 3 },
+  card: { marginTop: 6, borderRadius: radii.card, paddingHorizontal: 18, paddingVertical: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  badge: { width: 40, height: 40, borderRadius: radii.round, backgroundColor: "#00814F", alignItems: "center", justifyContent: "center" },
+  badgeText: { color: ink.white, fontSize: fs.heading },
+  dest: { fontSize: fs.body, letterSpacing: -0.2 },
+  sub: { fontSize: fs.text, color: ink.gray, marginTop: 2 },
+  big: { fontSize: fs.large, letterSpacing: -0.6, lineHeight: 34 },
+  unit: { fontSize: fs.text, letterSpacing: 0 },
+  then: { fontSize: fs.small, color: ink.gray, marginTop: 3 },
   fontRow: { flexDirection: "row", alignItems: "center", minHeight: 60, paddingVertical: 8, paddingLeft: 18, paddingRight: 16 },
-  fontName: { fontSize: 17 },
-  fontSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  fontName: { fontSize: fs.body },
+  fontSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
 }));

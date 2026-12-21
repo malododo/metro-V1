@@ -22,7 +22,7 @@ import { locale, t } from "@/src/i18n";
 import { useAdminView, useIsOrganizer } from "@/src/adminView";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { quiet } from "@/src/quiet";
 
@@ -41,7 +41,7 @@ function OrganizerGroup() {
   if (!org) return null;
   return (
     <Group title="Organisateur · toi seul" footer="Allumée : Horaires et Développeur s’affichent dans les Réglages. Éteinte : tu vois l’appli exactement comme tout le monde. Ce réglage n’apparaît que sur le compte de l’organisateur, et il reste ici dans les deux cas.">
-      <ToggleRow testID="account-admin-view" icon="shield" tint="#1C1C1E" label="Vue admin" value={on} onChange={setOn} />
+      <ToggleRow testID="account-admin-view" icon="shield" tint={ink.night} label="Vue admin" value={on} onChange={setOn} />
     </Group>
   );
 }
@@ -87,8 +87,8 @@ function AccountDown({ retry }: { retry: () => void; busy?: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{ paddingTop: 230 }} testID="account-down">
-      <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: colors.onSurface, textAlign: "center" }}>Compte injoignable</Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, textAlign: "center", marginTop: 8, marginBottom: 28 }}>Pas de réseau pour l’instant.</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: fs.title, color: colors.onSurface, textAlign: "center" }}>Compte injoignable</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: fs.body, color: colors.muted, textAlign: "center", marginTop: 8, marginBottom: 28 }}>Pas de réseau pour l’instant.</Text>
       <Group>
         <Row testID="account-retry" label="Réessayer" accent center chevron={false} onPress={retry} />
       </Group>
@@ -609,7 +609,7 @@ function Profile() {
 
 // V12 (point 32) : la page « Moi » — la photo (« Changer la photo »), puis Nom, Anniversaire, Ville et Mon pas, chacun
 // avec son icône ; dessous, la couleur de mon rond (quand il n'y a pas de photo)
-const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
+const AVATAR_COLORS = [ink.blue, ink.pink, ink.orange, ink.green, ink.purple, ink.teal, ink.indigo, ink.night];
 function MePage() {
   const s = useStyles();
   const m = useMetro();
@@ -657,7 +657,7 @@ function MePage() {
         <PressableScale testID="account-photo" onPress={pickPhoto} scaleTo={0.94} style={{ marginBottom: 6 }}>
           <Avatar acc={acc} size={84} />
           <View style={[s.camera, { backgroundColor: colors.brandPrimary, borderColor: colors.surfaceSecondary }]}>
-            <Lucide name={photoBusy ? "loader" : "camera"} size={14} color="#FFFFFF" />
+            <Lucide name={photoBusy ? "loader" : "camera"} size={14} color={ink.white} />
           </View>
         </PressableScale>
         <Text testID="account-photo-change" style={[s.link, { color: colors.brandPrimary }]} onPress={pickPhoto}>
@@ -700,7 +700,7 @@ function MePage() {
         <Group title="Couleur de mon rond" footer="La couleur de votre rond quand vous n’avez pas de photo.">
           <View style={s.colors}>
             {AVATAR_COLORS.map((c) => {
-              const dark = c === "#1C1C1E" && scheme === "dark";
+              const dark = c === ink.night && scheme === "dark";
               return (
                 <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(quiet("compte:704"))} scaleTo={0.85} style={[s.dotRing, cur === c && { borderColor: dark ? colors.muted : c }]}>
                   <View style={[s.dot, { backgroundColor: c }, dark && { borderWidth: 1, borderColor: colors.muted }]} />
@@ -763,31 +763,31 @@ function EmailPage({ acc }: { acc: Account }) {
 const useStyles = makeStyles((c) => ({
   perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
   perk: { flexDirection: "row", alignItems: "center", gap: 10 },
-  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
+  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.onSurface },
   hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
-  meCard: { marginTop: 10, borderRadius: 22, overflow: "hidden" },
+  meCard: { marginTop: 10, borderRadius: radii.card, overflow: "hidden" },
   meRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  meName: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
-  meSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
-  avatar: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  avatarText: { fontFamily: fonts.semibold, fontSize: 28, color: c.onBrandPrimary },
+  meName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  meSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  heroIcon: { width: 60, height: 60, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  heroTitle: { fontFamily: fonts.semibold, fontSize: fs.heading, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
+  heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, textAlign: "center" },
+  avatar: { width: 76, height: 76, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  avatarText: { fontFamily: fonts.semibold, fontSize: fs.large, color: c.onBrandPrimary },
   field: { minHeight: 50, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 10 },
-  note: { paddingHorizontal: 16, paddingTop: 12, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  action: { fontFamily: fonts.regular, fontSize: 17 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 10 },
+  note: { paddingHorizontal: 16, paddingTop: 12, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
+  action: { fontFamily: fonts.regular, fontSize: fs.body },
   tileIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  camera: { position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  link: { fontFamily: fonts.medium, fontSize: 14, paddingTop: 4 },
+  camera: { position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: radii.round, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  link: { fontFamily: fonts.medium, fontSize: fs.text, paddingTop: 4 },
   colors: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, paddingHorizontal: 14, paddingVertical: 12 },
-  dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
-  dot: { width: 26, height: 26, borderRadius: 13 },
-  sheetCard: { borderRadius: 20, marginTop: 6, backgroundColor: c.surfaceSecondary },
-  sheetHead: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 2, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  sheetText: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
-  banner: { marginTop: 18, borderRadius: 16, padding: 14, flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  bannerTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  bannerText: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 2 },
+  dotRing: { width: 36, height: 36, borderRadius: radii.round, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  dot: { width: 26, height: 26, borderRadius: radii.round },
+  sheetCard: { borderRadius: radii.card, marginTop: 6, backgroundColor: c.surfaceSecondary },
+  sheetHead: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 2, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  sheetText: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.muted },
+  banner: { marginTop: 18, borderRadius: radii.card, padding: 14, flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  bannerTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  bannerText: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 19, color: c.muted, marginTop: 2 },
 }));

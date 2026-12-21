@@ -17,7 +17,7 @@ import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, getAccentIcons, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, getAccentIcons, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 
 // Fond de page gris et cartes blanches (inversé en sombre), comme Réglages
 export function useGrouped() {
@@ -29,16 +29,16 @@ export function useGrouped() {
 
 // Couleurs des pastilles d'icône (une teinte par famille de réglages)
 export const TINT = {
-  blue: "#0A84FF",
-  orange: "#FF9500",
-  purple: "#AF52DE",
-  red: "#FF3B30",
-  green: "#34C759",
-  indigo: "#5856D6",
-  gray: "#8E8E93",
-  teal: "#30B0C7",
-  pink: "#FF2D55",
-  yellow: "#FFCC00",
+  blue: ink.blue,
+  orange: ink.orange,
+  purple: ink.purple,
+  red: ink.red,
+  green: ink.green,
+  indigo: ink.indigo,
+  gray: ink.gray,
+  teal: ink.teal,
+  pink: ink.pink,
+  yellow: ink.yellow,
 };
 
 // 10.0 (animations, planche 14 « Les listes en cascade ») : à l'ouverture d'une page, ses lignes arrivent l'une après
@@ -66,7 +66,7 @@ export function Group({ title, footer, children, testID, action }: { title?: str
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
           <Text style={s.groupTitle}>{t(title)}</Text>
           <Pressable onPress={action.onPress} hitSlop={10} testID={action.testID} style={{ paddingHorizontal: 16, paddingBottom: 7 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.brandPrimary }}>{t(action.label)}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: fs.text, color: colors.brandPrimary }}>{t(action.label)}</Text>
           </Pressable>
         </View>
       ) : title ? (
@@ -108,7 +108,7 @@ function Icon({ name, tint }: { name: string; tint: string }) {
   const mono = getAccentIcons() && tint !== TINT.red;
   return (
     <View style={[s.icon, { backgroundColor: mono ? colors.brandPrimary : tint }]}>
-      <Lucide name={name as any} size={17} color={mono ? colors.onBrandPrimary : "#FFFFFF"} />
+      <Lucide name={name as any} size={17} color={mono ? colors.onBrandPrimary : ink.white} />
     </View>
   );
 }
@@ -295,7 +295,7 @@ export function PopMenu<T extends string | number>({
         <Animated.View
           style={[
             s.menu,
-            { left, top, width: W, maxHeight: H, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF" },
+            { left, top, width: W, maxHeight: H, backgroundColor: scheme === "dark" ? ink.nightCard : ink.white },
             {
               opacity: a,
               transform: [
@@ -330,7 +330,7 @@ export function PopMenu<T extends string | number>({
                     </Text>
                   ) : null}
                 </View>
-                {o.detail ? <Text style={[s.menuSub, { marginTop: 0, fontSize: 15 }]} numberOfLines={1}>{o.detail}</Text> : null}
+                {o.detail ? <Text style={[s.menuSub, { marginTop: 0, fontSize: fs.text }]} numberOfLines={1}>{o.detail}</Text> : null}
                 {o.icon ? <Lucide name={o.icon as any} size={18} color={colors.onSurface} /> : null}
               </Pressable>
             ))}
@@ -558,32 +558,32 @@ const useStyles = makeStyles((c) => ({
   // 10.0 (harmonisation) : cartes arrondies à 22, plus d'air entre les groupes, titres de groupe plus lisibles
   group: { marginTop: 30 },
   // V14 (DS-06, maquette 13, validée le 21/12) : les titres de groupe comme sur iOS 27, en minuscules, gras et plus foncés
-  groupTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
+  groupTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   card: { borderRadius: radii.card, overflow: "hidden" },
   sep: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
-  footer: { paddingHorizontal: 16, paddingTop: 7, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  footer: { paddingHorizontal: 16, paddingTop: 7, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   row: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   labelLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, rowGap: 2 },
-  label: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  value: { flexShrink: 1, marginLeft: "auto", fontFamily: fonts.regular, fontSize: 17, color: c.muted, textAlign: "right" },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center" },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
-  menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  label: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  value: { flexShrink: 1, marginLeft: "auto", fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, textAlign: "right" },
+  badge: { minWidth: 22, height: 22, borderRadius: radii.round, paddingHorizontal: 6, backgroundColor: ink.red, alignItems: "center", justifyContent: "center" },
+  badgeText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white },
+  menu: { position: "absolute", borderRadius: radii.tile, overflow: "hidden", shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   menuItem: { paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
-  menuLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  menuSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  menuLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  menuSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
   // V14 (NAV-03) : la bulle à 16 points du bord ; le petit titre centré entre les bulles
   nav: { height: NAV_H, paddingHorizontal: 16, flexDirection: "row", alignItems: "center" },
-  navTitle: { position: "absolute", left: 72, right: 72, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  navTitle: { position: "absolute", left: 72, right: 72, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   navRight: { position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" },
   // V14 (inventaire 5) : le titre d'une partie (« Réveils ») est un petit titre gris comme celui d'un groupe (« Son »),
   // son action à droite sur la même ligne ; la partie colle à son titre comme les lignes d'un groupe
   partHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 30, marginBottom: -16 },
-  partTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, opacity: 0.8 },
-  title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
-  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21.5, color: c.muted },
-  action: { marginTop: 16, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
-  actionText: { fontFamily: fonts.semibold, fontSize: 16.5 },
+  partTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
+  title: { fontFamily: fonts.bold, fontSize: fs.hero, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
+  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21.5, color: c.muted },
+  action: { marginTop: 16, height: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
+  actionText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

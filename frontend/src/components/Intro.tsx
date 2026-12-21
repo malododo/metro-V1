@@ -10,7 +10,7 @@ import { Text } from "@/src/components/TText";
 
 import { getIcon, ICON_COLORS, IconDesign, iconGlyph, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";
-import { ACCENTS, fonts, getAccent, useTheme } from "@/src/theme";
+import { ACCENTS, fonts, getAccent, useTheme, fs, radii, ink } from "@/src/theme";
 import { move } from "@/src/motion";
 import { reduceMotionNow } from "@/src/a11y";
 
@@ -24,7 +24,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
   const { design, color, style } = iconParts(getIcon());
   // la couleur choisie dans Apparence (ou celle de l'icône si elle en a une) : jamais un noir imposé ; V12 : une icône
   // Signature s'ouvre sur son fond noir, avec son détail en couleur (comme l'icône)
-  const bg = style === "signature" ? "#000000" : color === "nuit" ? ACCENTS[getAccent()][scheme] : ICON_COLORS[color].bg2;
+  const bg = style === "signature" ? ink.black : color === "nuit" ? ACCENTS[getAccent()][scheme] : ICON_COLORS[color].bg2;
   const reveal = useRef(new Animated.Value(0)).current;
   const appear = useRef(new Animated.Value(0)).current;
   const train = useRef(new Animated.Value(0)).current;
@@ -140,11 +140,11 @@ function entry(design: IconDesign, a: Animated.Value, o: Animated.Value) {
 const st = StyleSheet.create({
   root: { flex: 1 },
   fill: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  disc: { position: "absolute", width: 2400, height: 2400, borderRadius: 1200, top: "50%", left: "50%", marginLeft: -1200, marginTop: -1200 },
+  disc: { position: "absolute", width: 2400, height: 2400, borderRadius: radii.round, top: "50%", left: "50%", marginLeft: -1200, marginTop: -1200 },
   bottom: { position: "absolute", bottom: 86, alignItems: "center", gap: 10 },
-  track: { position: "absolute", left: 0, right: 0, height: 2, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.35)" },
-  stop: { position: "absolute", width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: "rgba(255,255,255,0.6)" },
-  train: { position: "absolute", width: TRAIN, height: 8, borderRadius: 4, backgroundColor: "#FFFFFF" },
-  name: { marginTop: 8, fontSize: 17, color: "#FFFFFF", letterSpacing: -0.2 },
-  line: { fontSize: 14, color: "rgba(255,255,255,0.7)" },
+  track: { position: "absolute", left: 0, right: 0, height: 2, borderRadius: radii.round, backgroundColor: "rgba(255,255,255,0.35)" },
+  stop: { position: "absolute", width: 8, height: 8, borderRadius: radii.round, borderWidth: 2, borderColor: "rgba(255,255,255,0.6)" },
+  train: { position: "absolute", width: TRAIN, height: 8, borderRadius: radii.round, backgroundColor: ink.white },
+  name: { marginTop: 8, fontSize: fs.body, color: ink.white, letterSpacing: -0.2 },
+  line: { fontSize: fs.text, color: "rgba(255,255,255,0.7)" },
 });

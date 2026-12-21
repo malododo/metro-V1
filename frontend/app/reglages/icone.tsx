@@ -28,7 +28,7 @@ import { Group, SubPage } from "@/src/components/IosList";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useGold } from "@/src/secrets";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const STYLES: { value: IconStyle; label: string }[] = [
   { value: "classique", label: "Classique" },
@@ -48,7 +48,7 @@ export default function IconSettings() {
   return (
     <SubPage title="Icône" back="Apparence" testID="settings-icon">
       {/* l'icône posée sur un faux écran d'accueil */}
-      <View style={[s.stage, { backgroundColor: scheme === "dark" ? "#1C1C1E" : "#E9E9EE" }]} testID="icon-stage">
+      <View style={[s.stage, { backgroundColor: scheme === "dark" ? ink.night : "#E9E9EE" }]} testID="icon-stage">
         {[0, 1, 2, 3, 4].map((i) =>
           i === 2 ? (
             <View key={i} style={s.app}>
@@ -123,29 +123,29 @@ export default function IconSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  stage: { marginTop: 18, borderRadius: 26, paddingTop: 20, paddingBottom: 16, flexDirection: "row", justifyContent: "center", alignItems: "flex-start", gap: 14, overflow: "hidden" },
+  stage: { marginTop: 18, borderRadius: radii.card, paddingTop: 20, paddingBottom: 16, flexDirection: "row", justifyContent: "center", alignItems: "flex-start", gap: 14, overflow: "hidden" },
   app: { alignItems: "center", gap: 7 },
-  appShadow: { borderRadius: 17, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 },
+  appShadow: { borderRadius: radii.tile, shadowColor: ink.black, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 },
   appIcon: { width: 74, height: 74 },
-  appName: { fontFamily: fonts.semibold, fontSize: 13 },
+  appName: { fontFamily: fonts.semibold, fontSize: fs.small },
   side: { alignItems: "center", marginTop: 10 },
-  ghost: { width: 52, height: 52, borderRadius: 13 },
-  ghostName: { width: 34, height: 6, borderRadius: 3, marginTop: 8 },
-  caption: { marginTop: 12, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  captionSub: { textAlign: "center", fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 2 },
+  ghost: { width: 52, height: 52, borderRadius: radii.chip },
+  ghostName: { width: 34, height: 6, borderRadius: radii.round, marginTop: 8 },
+  caption: { marginTop: 12, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  captionSub: { textAlign: "center", fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, marginTop: 2 },
   seg: { marginTop: 18 },
   icons: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 6, paddingTop: 16, paddingBottom: 14, rowGap: 12 },
   iconCell: { alignItems: "center", width: "33.33%" },
   // l'anneau suit la forme de l'icône : ses coins (≈ 22 % de 57 = 12,7) + l'espace (3) + le trait (2,5) ≈ 18 ; à 21, il était
   // plus rond que l'icône
-  iconRing: { width: 68, height: 68, padding: 3, borderRadius: 18, borderWidth: 2.5, marginBottom: 6 },
+  iconRing: { width: 68, height: 68, padding: 3, borderRadius: radii.tile, borderWidth: 2.5, marginBottom: 6 },
   iconImg: { width: 57, height: 57 },
-  iconLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  iconLabel: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
   dots: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 6, paddingVertical: 14, rowGap: 10 },
   dotCell: { width: "25%", alignItems: "center" },
-  dotRing: { width: 40, height: 40, borderRadius: 20, borderWidth: 2.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  dot: { width: 30, height: 30, borderRadius: 15 },
+  dotRing: { width: 40, height: 40, borderRadius: radii.round, borderWidth: 2.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  dot: { width: 30, height: 30, borderRadius: radii.round },
   sigDot: { backgroundColor: "#111111", alignItems: "center", justifyContent: "center" },
-  sigInner: { width: 13, height: 13, borderRadius: 7 },
-  dotLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  sigInner: { width: 13, height: 13, borderRadius: radii.round },
+  dotLabel: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
 }));
