@@ -661,7 +661,67 @@ def refine_line(ln: dict, osm: OsmIndex) -> Optional[list[list[Point]]]:
     return chain([ok_way[k] for k in every]) if covers(every) else None
 
 
-def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY) -> int:
+STOP_NEAR_M = 150.0  # une station est « sur » des voies à moins de 150 m (l'entrée d'une station profonde, un pôle)
+STOP_COVER = 0.9     # toutes les stations de la ligne, à une près sur dix
+
+
+def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point]) -> Optional[list[list[Point]]]:
+    """V14 (MAP-02, 22/12) : quand le réseau ne publie pas de vrai tracé (Lyon : le B, le T3, le T7), l'ancien trait va
+    d'une station à l'autre et s'écarte des voies jusqu'à 320 m : refine_line n'y reconnaît rien et garde le trait faux.
+    Les stations, elles, sont justes : on prend les relations d'OpenStreetMap qui passent par toutes les stations de la
+    ligne. Si le numéro ne dit rien (« Métro » à Rouen, « TRAM » à Lille, « 4 » pour 4A et 4B), les relations du même
+    mode qui restent le long de la ligne d'un bout à l'autre."""
+    old = [[tuple(p[:2]) for p in part] for part in ln.get("parts") or [] if len(part) >= 2]
+    stops = [tuple(p[:2]) for p in stops]
+    if not old or len(stops) < 3:
+        return None
+    xy = _xy(stops[0][1])
+    # (les stations aussi : à Lille, la branche de Tourcoing manquait tout entière à l'ancien trait)
+    wide = _grid(old, xy, 350.0) | _grid([[p, p] for p in stops], xy, 350.0)
+    types = OSM_TYPES["metro"] | OSM_TYPES["tram"]  # « Métro » à Rouen est un tram pour OpenStreetMap
+    named = osm.candidates(ln.get("code") or "", ln.get("mode") or "")
+
+    def along(r) -> float:
+        pts = [tuple(p) for w in r.get("w") or [] for p in osm.ways.get(str(w)) or []]
+        return sum(1 for p in pts if _near(p, wide, xy, 350.0)) / len(pts) if pts else 0.0
+
+    # (la première voie suffit à écarter les autres villes)
+    def here(r) -> bool:
+        w = next((osm.ways[str(k)] for k in r.get("w") or [] if osm.ways.get(str(k))), None)
+        if not w:
+            return False
+        (x, y), (sx, sy) = xy(tuple(w[0])), xy(stops[0])
+        return math.hypot(x - sx, y - sy) < 40000
+
+    def covers(rels) -> bool:
+        g = _grid([[tuple(p) for p in osm.ways[str(w)]] for r in rels for w in r["w"] if len(osm.ways.get(str(w)) or []) >= 2], xy, 25.0)
+        def hit(p):
+            x, y = xy(p)
+            cx, cy, k = int(x // 25), int(y // 25), int(STOP_NEAR_M // 25)
+            return any((cx + i, cy + j) in g for i in range(-k, k + 1) for j in range(-k, k + 1) if i * i + j * j <= k * k)
+        return sum(1 for p in stops if hit(p)) >= STOP_COVER * len(stops)
+
+    for pool, share in ((named, 0.6), ([r for rs in osm.by_ref.values() for r in rs if r.get("t") in types], 0.9)):
+        rels = [r for r in pool if here(r) and along(r) >= share]
+        if not rels or not covers(rels):
+            continue
+        rels.sort(key=lambda r: len(r["w"]), reverse=True)
+        one, before = [], _Twins(xy)
+        for r in rels:
+            mine = []
+            for w in dict.fromkeys(str(w) for w in r["w"]):
+                pts = [tuple(p) for p in osm.ways.get(w) or []]
+                if len(pts) < 2 or w in one or not any(_near(p, wide, xy, 350.0) for p in pts) or (one and before.share(pts) >= OSM_TWIN):
+                    continue
+                mine.append(w)
+            for w in mine:
+                before.add([tuple(p) for p in osm.ways[w]])
+            one += mine
+        return _tidy([[tuple(p) for p in osm.ways[w]] for w in one], xy)
+    return None
+
+
+def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY, stops: Optional[dict] = None) -> int:
     """Remplace, ligne par ligne, le tracé par les voies d'OpenStreetMap quand elles le suivent (voir plus haut). Les
     entrées d'une même ligne (plusieurs morceaux) sont regroupées. Renvoie le nombre de lignes remplacées."""
     if not osm:
@@ -676,6 +736,8 @@ def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] 
         whole = {**lns[0], "parts": [p for x in lns for p in x.get("parts") or []]}
         try:
             parts = refine_line(whole, osm)
+            if not parts and stops and (whole.get("mode") or "") in ("metro", "tram"):
+                parts = refine_by_stops(whole, osm, stops.get(lid) or [])
         except Exception:  # noqa: BLE001  (une ligne mal lue garde son tracé)
             parts = None
         if not parts:

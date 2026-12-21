@@ -3395,6 +3395,17 @@ def _idf_routes() -> dict:
     return out
 
 
+def _line_stops(net: str) -> dict:
+    """V14 (MAP-02) : les stations de chaque ligne de métro et de tram d'un réseau, d'après l'index des arrêts."""
+    ix = stop_index(net)
+    out: dict = {}
+    for sid, st in (ix.stations if ix else {}).items():
+        for r in ix.station_lines(sid):
+            if r["mode"] in ("metro", "tram"):
+                out.setdefault(f"gtfs:{net}:{r['id']}", []).append((st["lon"], st["lat"]))
+    return out
+
+
 async def _traces_load(net: str):
     import lines as L
     try:
@@ -3414,7 +3425,7 @@ async def _traces_load(net: str):
         use_osm = net != "idf" or os.environ.get("OSM_IDF") == "1"
         osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES")) if use_osm else None
         if osm and data:
-            n_osm = await asyncio.to_thread(L.refine_osm, data, osm)
+            n_osm = await asyncio.to_thread(L.refine_osm, data, osm, stops=_line_stops(net))
             logger.info("Tracés %s : %d lignes sur les voies d'OpenStreetMap", net, n_osm)
         tr = await asyncio.to_thread(L.Traces, data)
         _TRACES[net] = (time.time(), tr)
