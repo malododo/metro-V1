@@ -102,3 +102,17 @@ def test_station_avant_bus_et_agglomeration():
     got = sorted([("Hôpital Privé de Marne-la-Vallée", 20000, False), ("Marne-la-Vallée - Chessy", 32000, True)],
                  key=lambda x: S.search_rank("Marne la Vallée", x[0], x[1], x[2]))
     assert got[0][0] == "Marne-la-Vallée - Chessy"
+
+
+# ── V14 (TRAIN-01, 21/12) : les gares SNCF partout en France ─────────────────────────────────────────────────────
+
+def test_gare_sncf_remplace_la_gare_d_un_reseau_de_region():
+    sn = "fr81f6adfdf7"
+    st = [
+        {"id": f"gtfs:{sn}:StopArea:OCE87478107", "name": "Laval", "lat": 48.07620, "lon": -0.76240, "modes": ["train"]},
+        {"id": "gtfs:fr36bed4f8df:XX:1", "name": "Gare de Laval", "lat": 48.07650, "lon": -0.76200, "modes": ["train"]},
+        {"id": "gtfs:fr36bed4f8df:XX:2", "name": "Gare de Laval", "lat": 48.07660, "lon": -0.76210, "modes": ["bus", "train"]},
+        {"id": "gtfs:laval:lavgare", "name": "Gare", "lat": 48.0763, "lon": -0.7622, "modes": ["bus"]},
+    ]
+    out = [x["id"] for x in S.prefer_sncf_gares(st, sn)]
+    assert out == [f"gtfs:{sn}:StopArea:OCE87478107", "gtfs:fr36bed4f8df:XX:2", "gtfs:laval:lavgare"]

@@ -511,3 +511,12 @@ def test_fix_hooks_branche_parallele_en_biais():
     end = feats[0]["geometry"]["coordinates"][1][-1]
     assert abs(end[1] - lat) < 1e-6
     assert (end[0] - 2.20) / m == pytest.approx(960, abs=5)  # 900 m + deux fois l'écart (30 m)
+
+
+def test_fix_colors_plus_de_blanc():
+    feats = [_ln("081G", [[[2.2, 48.9], [2.3, 48.9]]]), _ln("C1", [[[2.2, 48.9], [2.3, 48.9]]])]
+    feats[0]["properties"]["color"] = "#FFFFFF"
+    feats[1]["properties"]["color"] = "#0749FF"
+    assert LN.fix_colors(feats) == 1
+    assert feats[0]["properties"]["color"] == "#5C5F66"
+    assert feats[1]["properties"]["color"] == "#0749FF"

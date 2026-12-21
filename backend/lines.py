@@ -1483,6 +1483,29 @@ def fix_hooks(feats: list[dict], max_hook_m: float = 160.0, min_turn: float = 30
     return fixed
 
 
+GL_GREY = "#5C5F66"
+
+
+def fix_colors(feats: list[dict]) -> int:
+    """V14 (CARTE-02, 21/12 : « pourquoi y a-t-il des tracés en blanc ? ») : une ligne publiée presque blanche (les
+    grandes lignes TGV et Intercités de plusieurs réseaux de région) devient grise, visible sur le fond de carte clair."""
+    n = 0
+    for f in feats:
+        pr = f.get("properties") or {}
+        c = (pr.get("color") or "").lstrip("#")
+        if pr.get("kind") not in (None, "line") or len(c) != 6:
+            continue
+        try:
+            r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+        except ValueError:
+            continue
+        if 0.299 * r + 0.587 * g + 0.114 * b > 225:
+            pr["color"] = GL_GREY
+            pr["text_color"] = "#FFFFFF"
+            n += 1
+    return n
+
+
 def count_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0) -> int:
     """Combien de trous `close_gaps` refermerait (pour le relevé avant / après), sans rien changer."""
     return close_gaps(json.loads(json.dumps(feats)), max_m, max_angle)

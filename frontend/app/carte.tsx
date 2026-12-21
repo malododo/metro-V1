@@ -43,6 +43,8 @@ import { useMapPrefs } from "@/src/map/mapPrefs";
 import { haversine } from "@/src/geo";
 import { freshPosition, within } from "@/src/position";
 import { notePerf } from "@/src/perf";
+import { useNetDown } from "@/src/netState";
+import { lineRank, TRAIN_GROUP_LABEL, trainGroup } from "@/src/trainGroup";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -429,6 +431,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // 12/12 (Malo : « le bouton marche une fois sur deux ») : tout de suite à la dernière position connue, puis à la
   // position fraîche si elle diffère (avant : on attendait une position neuve, parfois plusieurs secondes, ou rien)
   const mapT0 = useRef(Date.now()); // V14 (PERF-01)
+  const netDownNow = useNetDown(); // V14 (NET-01)
   const locating = useRef(false);
   const locate = async (): Promise<boolean> => {
     if (locating.current) return false;
@@ -602,7 +605,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     queryKey: ["stop-next", selStop?.id ?? ""],
     enabled: !!selStop && !ttMode,
     queryFn: () =>
-      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean }>("/stop/next", {
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean; partial?: boolean }>("/stop/next", {
         method: "POST",
         body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
         timeout: 20000,
@@ -610,10 +613,20 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     staleTime: 30000,
     // 16/12 (Malo, Foch à Lyon) : un réseau de province qui charge encore les horaires de l'arrêt répond « loading » ;
     // la fiche redemande toute seule toutes les 3 s (au plus 2 min), comme si les horaires étaient là d'emblée à Paris
-    refetchInterval: (q: any) => (q.state.data?.loading && q.state.dataUpdateCount < 40 ? 3000 : false),
+    // V14 (PERF-02) : une réponse en partie (les lignes déjà prêtes tout de suite, les autres en lecture) : redemandée
+    // aussi, pour compléter la fiche sans faire attendre les premières
+    refetchInterval: (q: any) => ((q.state.data?.loading || q.state.data?.partial) && q.state.dataUpdateCount < 40 ? 3000 : false),
   });
   const nextLoading = !!next.data?.loading;
-  const nextRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d }))).slice(0, 4);
+  // V14 (TRAIN-02) : rangés par sorte (métro, RER, Transilien, tram, TER, grandes lignes, bus) ; une gare où passent
+  // plusieurs sortes de trains montre jusqu'à six passages, sous un titre par sorte
+  const cardRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d })));
+  const groupsHere = new Set(cardRows.map((r) => trainGroup(r.line)).filter(Boolean));
+  const nextRows = cardRows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => lineRank(a.r.line) - lineRank(b.r.line) || a.i - b.i)
+    .map((x) => x.r)
+    .slice(0, groupsHere.size > 1 ? 6 : 4);
   // V13 : la marche jusqu'à la station touchée (depuis ma position), et le meilleur passage : celui qu'on attrape en partant le plus tôt
   const walkTo = (p: { lat: number; lon: number } | null) => {
     if (!me || !p) return null;
@@ -697,7 +710,10 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const filterOpts = heavyLines.length > 1 ? [{ value: "all", label: t("Toutes") }, ...heavyLines.slice(0, 3).map((l) => ({ value: l.id, label: `${t("Ligne")} ${l.code}` }))] : [];
   const allRows = (next.data?.lines ?? [])
     .filter((l) => lineFilter === "all" || l.line.id === lineFilter)
-    .flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d })));
+    .flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d })))
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => lineRank(a.r.line) - lineRank(b.r.line) || a.i - b.i) // V14 (TRAIN-02) : même ordre que la fiche
+    .map((x) => x.r);
   const shareStop = (st: MapStop) => {
     const r = bestRow ? nextRows[bestRow.i] : null;
     const msg = r ? `${st.name} · ${t(MODE_LABEL[(r.line.mode ?? "metro") as TransitMode])} ${r.line.code} → ${r.destination} · ${bestRow!.m} min` : st.name;
@@ -948,7 +964,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         </>
       ) : null}
       {/* V13 · 12 : sans réseau, un bandeau jaune en haut (la carte gardée reste là, pas les passages) */}
-      {metro.dash.isError && !riding && !panel && !followed ? (
+      {/* V14 (NET-01) : seulement quand le réseau manque vraiment (pas quand une réponse du serveur est lente) */}
+      {netDownNow && !riding && !panel && !followed ? (
         <View style={[s.offline, { top: insets.top + 8 }]} pointerEvents="none" testID="map-offline">
           <Lucide name="wifi-off" size={16} color="#8A5A00" />
           <Text style={s.offlineText} numberOfLines={1}>{t("Pas de réseau · passages indisponibles")}</Text>
@@ -1224,7 +1241,13 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 <View testID="map-card-next">
                   {nextRows.map((r, i) =>
                     bestRow && i === bestRow.i ? null : (
-                      <Pressable key={`${r.line.id}-${r.destination}`} onPress={() => setWarnRow({ ...r, station: selStop.name, walk: selWalk?.w ?? 0 })} style={[s.nextRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                      <React.Fragment key={`${r.line.id}-${r.destination}`}>
+                      {groupsHere.size > 1 && trainGroup(r.line) && (i === 0 || trainGroup(nextRows[i - 1].line) !== trainGroup(r.line)) ? (
+                        <Text style={[s.cardSub, { fontFamily: fonts.semibold, marginTop: 10, marginBottom: 2, textTransform: "uppercase", fontSize: 12, letterSpacing: 0.4 }]} testID={`map-card-group-${trainGroup(r.line)}`}>
+                          {t(TRAIN_GROUP_LABEL[trainGroup(r.line)!])}
+                        </Text>
+                      ) : null}
+                      <Pressable onPress={() => setWarnRow({ ...r, station: selStop.name, walk: selWalk?.w ?? 0 })} style={[s.nextRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
                         <LineBadge line={r.line} />
                         <View style={{ flex: 1 }}>
                           <Text style={s.nextDest} numberOfLines={1}>{r.destination}</Text>
@@ -1235,6 +1258,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                           <Text style={s.nextUnit}> min</Text>
                         </Text>
                       </Pressable>
+                      </React.Fragment>
                     ),
                   )}
                 </View>

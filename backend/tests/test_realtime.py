@@ -318,3 +318,21 @@ def test_v14_siri_valenciennes_niort():
     n = rt.siri_config(NETWORKS["niort"], {})
     assert "datasetId=CA_DU_NIORTAIS" in n["url"] and n["requestor"] == "opendata" and NETWORKS["niort"]["rt_trial"]
     assert rt.network_state("niort", NETWORKS["niort"], {}, {}) == ("soon", "trial")  # en direct seulement une fois vu
+
+
+def test_direct_garde_sert_sans_attendre():
+    """V14 (PERF-02) : une réponse de moins de 5 min sert tout de suite, même si le flux met 3 s à répondre."""
+    async def slow(url, headers, params):
+        await asyncio.sleep(3)
+        return b""
+
+    async def go():
+        rt._RT["t_slow"] = (time.time() - rt.RT_TTL - 5, {"c1": {"s1": 1}})
+        t0 = time.time()
+        feed = await rt.trip_updates("t_slow", {"rt": "https://slow/x"}, slow)
+        assert feed == {"c1": {"s1": 1}} and time.time() - t0 < 0.5
+        rt._RT.pop("t_none2", None)
+        t0 = time.time()
+        assert await rt.trip_updates("t_none2", {"rt": "https://slow/y"}, slow) == {}  # rien de gardé : 1,5 s au plus
+        assert time.time() - t0 < 2.0
+    asyncio.run(go())

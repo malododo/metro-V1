@@ -1415,6 +1415,8 @@ const RouteThumb = memo(RouteThumbIn, (p, q) =>
   p.shape === q.shape && p.dark === q.dark && Math.round(p.width) === Math.round(q.width) && p.height === q.height &&
   JSON.stringify([p.a, p.b, p.look]) === JSON.stringify([q.a, q.b, q.look]),
 );
+const THUMB_PHOTOS = new Map<string, string>(); // V14 (MAP-08) : clé du trajet → photo, le temps de la session
+
 function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; height?: number; onPress: () => void }) {
   const s = useStyles();
   const ref = useRef<VectorMapHandle>(null);
@@ -1450,7 +1452,11 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
   // sur sa propre surface, qui ne suit pas le défilement d'une page (même souci que le raccourci Carte en V13). Comme le
   // raccourci : la carte est montée le temps de se dessiner, au bon cadrage, puis on en prend une photo, et c'est la
   // photo qu'on voit (et qui défile avec la page). Un autre trajet : une nouvelle carte, une nouvelle photo.
-  const [photo, setPhoto] = useState<{ key: string; uri: string } | null>(null);
+  // V14 (MAP-08, vidéo du 21/12 à 10 h 28 en 120 i/s : à l'ouverture de Trajet, la vignette passe par une carte vide,
+  // puis le tracé seul, puis les rues qui arrivent par morceaux, avant la photo) : la carte se dessine maintenant sous un
+  // cache uni, et l'on ne voit que la photo finie, d'un coup. Les photos déjà faites sont gardées le temps de la session :
+  // rouvrir le même trajet la montre tout de suite.
+  const [photo, setPhoto] = useState<{ key: string; uri: string } | null>(() => (THUMB_PHOTOS.has(key) ? { key, uri: THUMB_PHOTOS.get(key)! } : null));
   const [prev, setPrev] = useState<string | null>(null); // la photo d'avant, gardée dessous pendant que la nouvelle s'affiche
   const [readyKey, setReadyKey] = useState("");
   const live = !!v && photo?.key !== key;
@@ -1459,14 +1465,22 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
   const press = useRef(onPress);
   press.current = onPress;
   useEffect(() => {
+    // une photo déjà faite pour ce trajet (dans cette session) : tout de suite, sans redessiner la carte
+    if (photo?.key !== key && THUMB_PHOTOS.has(key)) (setPrev(photo?.uri ?? null), setPhoto({ key, uri: THUMB_PHOTOS.get(key)! }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  useEffect(() => {
     if (!v || readyKey !== key || photo?.key === key) return;
     let tries = 0;
     let id: any;
     const take = async () => {
       const raw = await Promise.resolve(ref.current?.snap?.()).catch(() => null);
       if (raw) {
+        const uri = /^(file|data|https?):/.test(raw) ? raw : `file://${raw}`;
+        THUMB_PHOTOS.set(key, uri);
+        if (THUMB_PHOTOS.size > 12) THUMB_PHOTOS.delete(THUMB_PHOTOS.keys().next().value as string);
         setPrev(photo?.uri ?? null);
-        setPhoto({ key, uri: /^(file|data|https?):/.test(raw) ? raw : `file://${raw}` });
+        setPhoto({ key, uri });
       }
       else if (tries++ < 2) id = setTimeout(take, 1500);
     };
@@ -1482,6 +1496,10 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
           <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
         </View>
       ) : null}
+      {live && !prevSrc ? (
+        // le cache uni, au-dessus de la carte qui se dessine (une vue posée dessus la cache, même sur sa propre surface)
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? "#1C1C1E" : "#EFEDE8" }]} pointerEvents="none" testID="journey-thumb-wait" />
+      ) : null}
       {prevSrc ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <ExpoImage source={prevSrc} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} recyclingKey={prevSrc.uri} />
@@ -1489,7 +1507,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
       ) : null}
       {photoSrc ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <ExpoImage source={photoSrc} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} recyclingKey={photoSrc.uri} testID="journey-thumb-photo" />
+          <ExpoImage source={photoSrc} style={StyleSheet.absoluteFill} contentFit="cover" transition={prevSrc ? 0 : 180} recyclingKey={photoSrc.uri} testID="journey-thumb-photo" />
         </View>
       ) : null}
       <View style={s.thumbChip} pointerEvents="none">

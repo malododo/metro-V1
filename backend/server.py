@@ -1874,7 +1874,7 @@ def _gtfs_keep(net: str, entry: tuple[float, Any]):
     _GTFS[net] = entry
     _GTFS.move_to_end(net)
     while len(_GTFS) > GTFS_KEEP:
-        old = next((k for k in _GTFS if k not in GTFS_PINNED), None)
+        old = next((k for k in _GTFS if k not in GTFS_PINNED and k != sncf_net()), None)  # V14 : les trains restent
         if old is None:
             break
         _GTFS.pop(old)
@@ -1918,6 +1918,19 @@ async def gtfs_pin_warm():
     """Au démarrage : les réseaux épinglés, puis ceux servis dans les dernières 24 h, lus une fois, l'un après l'autre
     (sans gêner les réponses)."""
     await asyncio.sleep(40)
+    # V14 (TRAIN-01, 21/12 : « 10 s c'est trop long, 0,5 s max ») : d'abord les trains de toute la France (le fichier
+    # SNCF national est petit : 5 Mo), toutes ses gares d'un coup, gardés en mémoire comme les grandes villes ; la fiche
+    # d'une gare répond alors tout de suite, sans « en chargement »
+    sn = sncf_net()
+    ix = stop_index(sn) if sn else None
+    if ix:
+        try:
+            t0 = time.time()
+            gares = {k for k in ix.stations if any(x.get("mode") == "train" for x in ix.station_lines(k))}
+            await gtfs_net(sn, wait=600, need=gares)
+            logger.info("SNCF prêt d'avance : %d gares (%.0f s)", len(gares), time.time() - t0)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("SNCF d'avance : %s", e)
     for net in GTFS_PINNED + await gtfs_recent_nets():
         if NETWORKS.get(net, {}).get("provider") != "gtfs":
             continue
@@ -3683,6 +3696,26 @@ def _map_station(sid: str, name: str, lat: float, lon: float, lines: list, d: fl
             "lines": [{k: l.get(k) for k in ("id", "code", "color", "text_color", "mode")} for l in lines[:10]]}
 
 
+async def _map_sncf(net: str, lat: float, lon: float, r: float) -> list:
+    """V14 (TRAIN-01) : les gares du fichier SNCF national autour d'un point (seulement celles où passent des trains)."""
+    return [st for st in await _map_gtfs(net, lat, lon, r) if "train" in st["modes"]]
+
+
+def prefer_sncf_gares(stations: list, sn: str) -> list:
+    """V14 (TRAIN-01) : un arrêt d'un autre réseau qui n'a que des trains (une « gare » d'un réseau régional, souvent sans
+    horaires lisibles) à moins de 300 m d'une gare SNCF : c'est la même gare, on garde celle de la SNCF."""
+    gares = [st for st in stations if st["id"].startswith(f"gtfs:{sn}:")]
+    if not gares:
+        return stations
+    out = []
+    for st in stations:
+        if not st["id"].startswith(f"gtfs:{sn}:") and st["modes"] and all(m == "train" for m in st["modes"]) \
+                and any(haversine_m(st["lat"], st["lon"], g["lat"], g["lon"]) <= 300 for g in gares):
+            continue
+        out.append(st)
+    return out
+
+
 async def _map_gtfs(net: str, lat: float, lon: float, r: float) -> list:
     try:
         g = stop_index(net) or await gtfs_net(net, wait=0)
@@ -3894,11 +3927,20 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
             jobs.append(_map_gtfs(net, lat, lon, r))
         elif NETWORKS[net].get("provider") == "ch":
             jobs.append(_map_ch(lat, lon, r))
+    # V14 (TRAIN-01, 21/12, Malo : « Gare de Laval : aucun passage », « pas de passage pour les gares en dehors de
+    # Paris ») : la gare SNCF (TER, Intercités, TGV, avec les retards en direct) est toujours sur la carte hors
+    # d'Île-de-France, même quand le réseau national n'est pas parmi les trois plus proches ; elle remplace les arrêts
+    # « gare » des réseaux de car ou de région à moins de 300 m, qui n'avaient pas les trains
+    sn = sncf_net()
+    if sn and nets[0] != "idf" and sn not in nets[:3] and stop_index(sn):
+        jobs.append(_map_sncf(sn, lat, lon, r))
     res = await asyncio.gather(*[asyncio.wait_for(j, 15) for j in jobs], return_exceptions=True)
     out: list = []
     for x in res:
         if not isinstance(x, Exception):
             out += x
+    if sn:
+        out = prefer_sncf_gares(out, sn)
     out = drop_cross_network_dupes(out)
     # les grandes stations (métro, tram, train) d'abord, puis les arrêts de bus les plus proches
     out.sort(key=lambda st: (0 if any(m != "bus" for m in st["modes"]) else 1, st["distance_m"]))
@@ -4361,6 +4403,7 @@ async def _network_build1(lat: float, lon: float, nets: list, want: tuple, key: 
     await asyncio.to_thread(L.merge_twins, feats)
     await asyncio.to_thread(L.close_gaps, feats)  # V12 (B5) : les trous d'une même ligne refermés, partout
     await asyncio.to_thread(L.fix_hooks, feats)  # V14 : les branches rejoignent leur tronc en Y, sans ergot de travers
+    L.fix_colors(feats)  # V14 (CARTE-02) : plus de tracé blanc (les grandes lignes de certaines régions)
     await asyncio.to_thread(L.snap_stations, feats)
     await asyncio.to_thread(L.add_depths, feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
@@ -4851,6 +4894,7 @@ async def stop_next(station: Station):
     # horaires des arrêts déjà demandés. Au premier toucher d'un nouvel arrêt, on attend son chargement quelques secondes
     # (comme les horaires de Paris, qui arrivent tout de suite), puis on dit « en chargement » : l'appli redemande seule.
     loading = False
+    partial = False
     pairs = [(station, ln) for ln in station.lines[:4]]
     if station.id.startswith("gtfs:"):
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
@@ -4859,7 +4903,24 @@ async def stop_next(station: Station):
         try:
             net, sid, _ = gtfs_ids(station.id)
             if net in NETWORKS:
-                await gtfs_net(net, wait=STOP_NEXT_WAIT, need={sid} | {gtfs_ids(st.id)[1] for st, _ in pairs})
+                need = {sid} | {gtfs_ids(st.id)[1] for st, _ in pairs}
+                hit = _GTFS.get(net)
+                have = None if hit is None else hit[1].keep
+                if hit is not None and have is not None and not need <= have:
+                    # V14 (PERF-02, 21/12, Malo : « 10 s c'est trop long, 0,5 s max » ; mesuré : 8 s à Valmy, Lyon) : le
+                    # réseau est déjà là mais pas tous les arrêts demandés (un bus du même nom à côté) : on répond tout
+                    # de suite avec ce qu'il a, la suite se lit en arrière-plan et l'appli redemande (« partial »).
+                    # Avant : jusqu'à 8 s d'attente de la relecture de tout le réseau.
+                    try:
+                        await gtfs_net(net, wait=0, need=need)
+                    except GtfsLoading:
+                        pass
+                    ready = [(st, ln) for st, ln in pairs if gtfs_ids(st.id)[1] in have]
+                    partial = len(ready) < len(pairs)
+                    pairs = ready
+                    loading = not pairs
+                else:
+                    await gtfs_net(net, wait=STOP_NEXT_WAIT, need=need)
         except GtfsLoading:
             loading = True
         except Exception as e:  # noqa: BLE001
@@ -4892,7 +4953,7 @@ async def stop_next(station: Station):
     if want_alerts:
         alerts = [a for a in raw_alerts if not a.get("upcoming") and a.get("level", 0) >= 1]
         traffic = {"normal": True} if not alerts else {"normal": False, "text": f"{alerts[0]['line_labels'][0]} : {alerts[0]['tiny']}" if alerts[0].get("line_labels") else alerts[0]["tiny"]}
-    return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic}
+    return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic, **({"partial": True} if partial else {})}
 
 
 async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
@@ -5521,6 +5582,10 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             # 8.0 : 36 réseaux. Près de vous (moins de 150 km), ou nommé dans la recherche (« capitole toulouse ») ;
             # sans position, partout
             named = bool(set(query_words(meta.get("city") or "")) & qw)
+            # V14 (TRAIN-01, 21/12) : les gares SNCF (TER, Intercités, TGV) de toute la France, toujours cherchées
+            if net == sncf_net() and stop_index(net):
+                jobs.append(_search_gtfs(net, q))
+                continue
             if lat is not None and not named and haversine_m(lat, lon, *meta["center"]) > 150_000:
                 continue
             # 10.0 : sans position, les centaines de réseaux de toute la France seulement si leur ville est nommée
@@ -5573,6 +5638,8 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     for s in stations:
         s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
     heavy = lambda x: any(m != "bus" for m in (x.get("modes") or []))  # noqa: E731
+    if (sn := sncf_net()):  # V14 (TRAIN-01) : la gare SNCF plutôt que la « gare » d'un réseau de région (sans horaires lisibles)
+        stations = prefer_sncf_gares(stations, sn)
     stations.sort(key=lambda s: search_rank(q, s["name"], s["distance_m"], heavy(s)))
     # la même station trouvée deux fois (la gare SNCF et la station du réseau, à 150 m) : on garde la première
     # V14 (lot 1, 20/12 : « Masséna » à Lyon ne trouvait que l'arrêt de bus, 100 m plus près que la station du métro A,

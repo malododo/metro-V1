@@ -860,14 +860,29 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
     const pin = target ? await getPin(target) : "";
     const tok = await getToken();
     let res: Response;
-    try {
-      res = await fetch(`${BASE}${path}`, {
+    const go = () =>
+      fetch(`${BASE}${path}`, {
         ...init,
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
       });
+    try {
+      try {
+        res = await go();
+      } catch (e) {
+        // V14 (NET-01, 21/12, Malo : « le réseau saute assez souvent… il faut que j'enlève puis que je remette ma
+        // connexion ») : une demande de lecture qui échoue tout de suite (une connexion gardée ouverte mais morte après
+        // un passage Wi-Fi ↔ 4G) est refaite une fois sur une connexion neuve, avant de conclure quoi que ce soit
+        if (ctrl.signal.aborted || (init?.method && init.method !== "GET")) throw e;
+        await new Promise((r) => setTimeout(r, 300));
+        res = await go();
+      }
     } catch (e) {
-      setNetDown(true); // V13, point 7 : pas de réponse du tout (réseau coupé, serveur injoignable)
+      // V14 (NET-01) : une réponse trop lente n'est pas une absence de réseau. Le délai dépassé, on demande au serveur
+      // un simple « ping » : s'il répond, le réseau est là (c'est la demande qui était lente) ; sinon, hors ligne.
+      // Avant, chaque réponse lente affichait « Pas de réseau » sur la carte.
+      if (ctrl.signal.aborted) checkNetSoon();
+      else setNetDown(true); // V13, point 7 : pas de réponse du tout (réseau coupé, serveur injoignable)
       throw e;
     }
     setNetDown(false);
@@ -886,6 +901,18 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   } finally {
     clearTimeout(timer);
   }
+}
+
+// V14 (NET-01) : après une demande trop lente, un « ping » court (un seul à la fois) dit si le réseau est là
+let checking = false;
+function checkNetSoon() {
+  if (checking) return;
+  checking = true;
+  const c = new AbortController();
+  const h = setTimeout(() => c.abort(), 5000);
+  fetch(`${BASE}/ping`, { signal: c.signal })
+    .then(() => setNetDown(false), () => setNetDown(true))
+    .finally(() => ((checking = false), clearTimeout(h)));
 }
 
 // V13, point 7 : une page qui montre l'état du réseau (Réglages › Hors ligne, le bandeau des réglages) le vérifie elle-même

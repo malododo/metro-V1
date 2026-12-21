@@ -17,7 +17,9 @@ maestro --version || { echo "Maestro introuvable"; exit 1; }
 export PARCOURS_EMAIL="parcours@optigo.test" PARCOURS_PW="Parcours-essai-2026"
 curl -s -X POST http://localhost:8001/api/account/signup -H "Content-Type: application/json" \
   -d "{\"email\":\"$PARCOURS_EMAIL\",\"password\":\"$PARCOURS_PW\",\"name\":\"Parcours\"}" -o /dev/null -w "compte d'essai : HTTP %{http_code}\n" || true
-if [ "$WHICH" = "tous" ]; then FLOWS=$(ls "$DIR"/[1-5]-*.yaml); else FLOWS=$(ls "$DIR"/"$WHICH"-*.yaml); fi
+# l'ordre de « tous » : le compte (qui repart de zéro) d'abord, puis le premier réglage (qui laisse un écran réglé),
+# puis les parcours qui partent de cet écran
+if [ "$WHICH" = "tous" ]; then FLOWS="$DIR/2-compte.yaml $DIR/1-premier-reglage.yaml $(ls "$DIR"/[3-5]-*.yaml)"; else FLOWS=$(ls "$DIR"/"$WHICH"-*.yaml); fi
 RC=0
 : > "$OUT/parcours.txt"
 for f in $FLOWS; do

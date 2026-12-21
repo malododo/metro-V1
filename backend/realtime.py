@@ -168,6 +168,26 @@ async def trip_updates(net: str, meta: Mapping, fetch: Optional[Callable] = None
     hit = _RT.get(net)
     if hit and time.time() - hit[0] < RT_TTL:
         return hit[1]
+    # V14 (PERF-02, 21/12 : chaque fiche de Laval ou de La Brigue mettait 1,5 à 2,8 s, le temps de relire le flux en
+    # direct) : une réponse de moins de 5 min sert tout de suite pendant que le flux est relu en arrière-plan ; sans
+    # réponse du tout, on attend le flux 1,5 s au plus (les horaires prévus sinon, le direct arrivera à la demande suivante)
+    task = _RT_TASKS.get(net)
+    if task is None or task.done():
+        task = _RT_TASKS[net] = asyncio.ensure_future(_refresh(net, srcs, fetch))
+    if hit and hit[1] and time.time() - hit[0] < RT_STALE:
+        return hit[1]
+    try:
+        return await asyncio.wait_for(asyncio.shield(task), RT_FIRST_WAIT)
+    except asyncio.TimeoutError:
+        return {}
+
+
+_RT_TASKS: dict = {}
+RT_FIRST_WAIT = 1.5
+
+
+async def _refresh(net: str, srcs: list, fetch: Optional[Callable]) -> dict:
+    hit = _RT.get(net)
     lock = _RT_LOCKS.setdefault(net, asyncio.Lock())
     async with lock:
         hit = _RT.get(net)

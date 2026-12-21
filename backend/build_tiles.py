@@ -53,12 +53,65 @@ def join(parts):
     return parts
 
 
+# V14 (CARTE-02, 21/12, Malo : « pourquoi y a-t-il des tracés en blanc ? », photo de Lyon : « c'est n'importe quoi ») :
+# les grandes lignes (TGV, Intercités) sont publiées en blanc (#FFFFFF) par plusieurs réseaux de région, et une même
+# ligne de train passe dans dix cartes de villes, chacune avec son propre tracé : à Lyon, trois bleus côte à côte et des
+# blancs. Maintenant une ligne n'est dessinée qu'une fois, d'après la carte où son tracé est le plus complet (la même
+# ligne SNCF publiée par deux réseaux est reconnue à son identifiant « FR:Line::… »), et une couleur presque blanche
+# devient le gris des grandes lignes.
+import re as _re  # noqa: E402
+
+GL_GREY = "#5C5F66"
+
+
+def line_key(pr: dict) -> str:
+    lid = pr.get("id") or ""
+    m = _re.search(r"FR:Line::([0-9A-Za-z-]+)", lid)
+    return f"sncf:{m.group(1).lower()}" if m else lid or json.dumps([pr.get("mode"), pr.get("code"), pr.get("color")])
+
+
+def visible_color(c: str) -> str:
+    try:
+        h = (c or "").lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return c
+    return GL_GREY if 0.299 * r + 0.587 * g + 0.114 * b > 225 else c
+
+
+def parts_len(parts) -> float:
+    t = 0.0
+    for p in parts:
+        for a, b in zip(p, p[1:]):
+            t += math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1])
+    return t
+
+
+import math  # noqa: E402
+
 src, out = sys.argv[1], sys.argv[2]
 seen = set()
+best_line: dict = {}  # clé de la ligne → (longueur, fichier) : la carte où son tracé est le plus complet
 n_files = n_feats = n_gaps = n_moved = 0
 lines: dict = {}  # même ligne (mêmes propriétés) → ses morceaux
 others = []
-for p in sorted(glob.glob(os.path.join(src, "*.json.gz"))):
+FILES = sorted(glob.glob(os.path.join(src, "*.json.gz")))
+for p in FILES:  # 1er passage : pour chaque ligne, la carte où elle est la plus longue
+    try:
+        d = json.loads(gzip.decompress(open(p, "rb").read()))
+    except Exception:  # noqa: BLE001
+        continue
+    if not isinstance(d, dict) or d.get("type") != "FeatureCollection" or d.get("loading"):
+        continue
+    for x in d.get("features", []):
+        g, pr = x.get("geometry") or {}, x.get("properties") or {}
+        if pr.get("kind") == "line" and g.get("type") in ("LineString", "MultiLineString"):
+            k = line_key(pr)
+            ln = parts_len([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"])
+            if k not in best_line or ln > best_line[k][0]:
+                best_line[k] = (ln, p)
+n_dropped = 0
+for p in FILES:
     try:
         d = json.loads(gzip.decompress(open(p, "rb").read()))
     except Exception:  # noqa: BLE001 — les arrêts des régions ont un autre format : on les saute
@@ -87,6 +140,11 @@ for p in sorted(glob.glob(os.path.join(src, "*.json.gz"))):
             continue
         seen.add(k)
         if g.get("type") in ("LineString", "MultiLineString"):
+            if pr.get("kind") == "line" and best_line.get(line_key(pr), (0, p))[1] != p:
+                n_dropped += 1  # V14 (CARTE-02) : cette ligne est dessinée d'après une autre carte
+                continue
+            if pr.get("kind") == "line" and pr.get("color"):
+                pr = {**pr, "color": visible_color(pr["color"])}
             pk = json.dumps(pr, sort_keys=True, ensure_ascii=False)
             parts = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
             lines.setdefault(pk, (pr, []))[1].extend(parts)
@@ -166,4 +224,5 @@ with open(out, "w") as f:
         x["tippecanoe"] = {"layer": "net", "minzoom": 6}
         f.write(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n")
         n_feats += 1
+print(f"{n_dropped} doubles de lignes venus d'autres cartes retirés")
 print(f"{n_files} réseaux, {n_gaps} trous refermés, {n_moved} stations posées sur leur tracé, {n_twins} stations en double retirées, {n_parts} morceaux de lignes recollés en {n_feats - len(others)} traits, {n_feats} objets → {out}")

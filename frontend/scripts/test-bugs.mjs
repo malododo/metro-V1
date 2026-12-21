@@ -488,3 +488,18 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(fpsOf(10, 200), null);              // trop court pour dire quelque chose
   console.log("PERF-01 : mesures ok");
 }
+
+// ---- V14 (TRAIN-02) : les RER, Transilien, TER et grandes lignes séparés dans la fiche d'une gare
+{
+  const { trainGroup, lineRank } = await import("../src/trainGroup.ts");
+  assert.equal(trainGroup({ mode: "rer", code: "A", id: "line:IDFM:C01742" }), "rer");
+  assert.equal(trainGroup({ mode: "train", code: "L", id: "line:IDFM:C01740" }), "transilien");
+  assert.equal(trainGroup({ mode: "train", code: "C30", name: "Saint-Étienne - Roanne", id: "gtfs:fr81f6adfdf7:x" }), "ter");
+  assert.equal(trainGroup({ mode: "train", code: "001G", name: "Lille - Alpes TGV", id: "gtfs:fr81f6adfdf7:y" }), "gl");
+  assert.equal(trainGroup({ mode: "train", code: "433H", name: "Paris - La Rochelle" }), "gl");
+  assert.equal(trainGroup({ mode: "metro", code: "6" }), null);
+  const order = [{ mode: "bus", code: "80" }, { mode: "train", code: "433H" }, { mode: "train", code: "C1" }, { mode: "rer", code: "C" }, { mode: "metro", code: "6" }]
+    .sort((a, b) => lineRank(a) - lineRank(b)).map((l) => l.code);
+  assert.deepEqual(order, ["6", "C", "C1", "433H", "80"]);
+  console.log("TRAIN-02 : sortes de trains ok");
+}

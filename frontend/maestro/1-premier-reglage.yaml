@@ -23,8 +23,9 @@ appId: com.emergent.metroeink.cero7c
 - tapOn: { id: "station-option-0" }
 - tapOn: { id: "station-continue-button" }
 - extendedWaitUntil:
-    visible: { id: "direction-continue-button" }
+    visible: { id: "direction-option-0" }   # un sens à choisir avant de continuer
     timeout: 30000
+- tapOn: { id: "direction-option-0" }
 - tapOn: { id: "direction-continue-button" }
 - extendedWaitUntil:
     visible: { id: "walking-finish-button" }
