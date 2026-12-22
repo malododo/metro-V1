@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   site:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:
       mongo:
@@ -27,7 +27,7 @@ jobs:
         with: { node-version: 22 }
       - run: corepack enable
       - name: Le serveur
-        run: pip install -q -r backend/requirements.txt pytest pytest-xdist requests playwright==1.57.0
+        run: pip install -q -r backend/requirements.txt pytest pytest-xdist requests playwright==1.63.0
       - name: Les alertes du navigateur, avec une vraie base
         working-directory: backend
         env: { MONGO_URL: "mongodb://localhost:27017", DB_NAME: essai_push }
