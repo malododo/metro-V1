@@ -151,15 +151,21 @@ export function StopBody(p: {
       <Text style={s.sysText}>{t(label ?? BLOCK_LABEL[f])}</Text>
     </View>
   );
+  // V14 (22/12, vu la nuit à Bordeaux : « 129, 152, 171 min ») : à partir d'1 h 30, l'heure du départ
+  const far = (r: CardDep) => (r.minutes[0] ?? 0) >= 90;
+  const clockIn = (min: number) => {
+    const d = new Date(Date.now() + min * 60000);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
   const dep = (r: CardDep, k: number) => (
-    <Pressable key={`${r.line.id}-${r.destination}-${k}`} onPress={() => p.onRow(r)} style={({ pressed }) => [s.dep, sep, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${r.line.code}, ${r.destination}, ${r.minutes.slice(0, 3).join(", ")} min`}>
+    <Pressable key={`${r.line.id}-${r.destination}-${k}`} onPress={() => p.onRow(r)} style={({ pressed }) => [s.dep, sep, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${r.line.code}, ${r.destination}, ${far(r) ? r.minutes.slice(0, 3).map(clockIn).join(", ") : `${r.minutes.slice(0, 3).join(", ")} min`}`}>
       <RowBadge line={r.line} />
       <Text style={s.dest} numberOfLines={1}>{r.destination}</Text>
       <View style={s.times}>
         {idf ? <Live color={tone.green} /> : null}
         <Text style={[s.min, { color: tone.green }]}>
-          {r.minutes[0]}
-          <Text style={s.then}>{r.minutes.length > 1 ? `, ${r.minutes.slice(1, 3).join(", ")} min` : " min"}</Text>
+          {far(r) ? clockIn(r.minutes[0]) : r.minutes[0]}
+          <Text style={s.then}>{far(r) ? r.minutes.slice(1, 3).map((x) => `, ${clockIn(x)}`).join("") : r.minutes.length > 1 ? `, ${r.minutes.slice(1, 3).join(", ")} min` : " min"}</Text>
         </Text>
       </View>
     </Pressable>

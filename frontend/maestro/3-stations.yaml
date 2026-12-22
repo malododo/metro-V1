@@ -4,10 +4,17 @@ appId: com.emergent.metroeink.cero7c
 - launchApp
 - runFlow: _accueil.yaml
 - openLink: "frontend:///carte"
+# la première fois, la carte propose de garder la ville hors ligne (MAP-07)
+- extendedWaitUntil:
+    visible: { id: "map-rest-search" }
+    timeout: 60000
+- tapOn:
+    text: "Non merci|No thanks|No, thanks"
+    optional: true
+- tapOn: { id: "map-rest-search" }
 - extendedWaitUntil:
     visible: { id: "map-search" }
-    timeout: 60000
-- tapOn: { id: "map-search" }
+    timeout: 20000
 - inputText: "Chatelet"   # sans accent : la saisie de Maestro sur Android ne passe que l'ASCII
 - extendedWaitUntil:
     visible: { id: "map-search-station-0" }
@@ -18,8 +25,10 @@ appId: com.emergent.metroeink.cero7c
     timeout: 30000
 - takeScreenshot: parcours-3a-chatelet
 - tapOn: { id: "map-card-close" }
-- tapOn: { id: "map-search" }
-- eraseText: 30
+- extendedWaitUntil:
+    visible: { id: "map-rest-search" }
+    timeout: 20000
+- tapOn: { id: "map-rest-search" }
 - inputText: "Bellecour"
 - extendedWaitUntil:
     visible: { id: "map-search-station-0" }

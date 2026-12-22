@@ -87,6 +87,7 @@ def _():
 
 @part("cartes")
 def _():
+    set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
     for name, lat, lon, z, note in (
         ("lyon", 45.762, 4.835, 11.6, "CARTE-03/04, MAP-02 · Lyon : les trains à l'ouest, le B, le T3"),
         ("lyon-gorge", 45.7665, 4.805, 13.5, "CARTE-03 · Gorge de Loup et Vaise"),
@@ -177,13 +178,17 @@ def _():
     check("MAP-06 : le refus est dit", refused)
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
         sh(f"pm grant {PKG} android.permission.{p}")
-    sh("cmd location set-location-enabled true; settings put secure location_mode 3")
+    sh("cmd location set-location-enabled true; settings put secure location_mode 3; appops set com.android.shell android:mock_location allow; appops set 2000 android:mock_location allow")
+    for pv in ("gps", "network", "fused"):
+        print(" ", pv, adb("shell", f"cmd location providers add-test-provider {pv} 2>&1; cmd location providers set-test-provider-enabled {pv} true 2>&1")[:160])
     import threading
     stop = threading.Event()
 
     def gps():  # Abbesses ; l'émulateur ne garde pas une position donnée une seule fois
         while not stop.is_set():
             adb("emu", "geo", "fix", "2.3380", "48.8845")
+            for pv in ("gps", "network", "fused"):
+                adb("shell", f"cmd location providers set-test-provider-location {pv} --location 48.8845,2.3380 --accuracy 10")
             stop.wait(1.5)
     threading.Thread(target=gps, daemon=True).start()
     sh(f"am start -W -n {PKG}/.MainActivity")

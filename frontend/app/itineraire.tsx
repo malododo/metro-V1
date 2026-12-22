@@ -149,6 +149,8 @@ export default function JourneyPage() {
         setFrom((f) => f ?? coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
       } catch {
         if (places[0]) setFrom((f) => f ?? placeEnd(places[0]));
+        // V14 (parcours 4) : juste après le premier réglage il n'y a pas encore de « lieu », mais l'adresse, si
+        else if (home) setFrom((f) => f ?? coordEnd(t("Domicile"), home.lat, home.lon, { icon: "house" }));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -293,7 +293,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     find();
     // après le mouvement de la carte vers la station ; depuis la recherche, il peut traverser la France (V14 : deux ronds
     // côte à côte à Hôtel de Ville de Bordeaux et à Gare de Lyon quand on cherchait trop tôt)
-    const ts = [500, 1400, 2800, 5000].map((ms) => setTimeout(() => (ms > 500 && found ? undefined : void find()), ms));
+    const ts = [500, 1400, 2800, 5000, 8000, 12000].map((ms) => setTimeout(() => (ms > 500 && found ? undefined : void find()), ms));
     return () => {
       on = false;
       ts.forEach(clearTimeout);
