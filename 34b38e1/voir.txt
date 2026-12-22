@@ -1,0 +1,49 @@
+RATÉ MAP-03 : la fiche de « Foch Lyon » montre des passages — 127
+OK   MAP-03 : pas de « trafic normal » inventé (Foch Lyon)
+OK   MAP-03 : la fiche de « Massena Lyon » montre des passages — 0, 5 min
+OK   MAP-03 : pas de « trafic normal » inventé (Massena Lyon)
+OK   UX-31 : la fiche de « Place de Clichy » montre des passages — 2
+OK   GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — 1
+OK   GARE-01, TRAIN-02 : les sortes de trains —  Gare de Lyon  A D R 1 14 · RER, métro  Y aller  Suivre  Prévenir  Écran  Partager  Adaptation de l'offre de transport Pendant les vacances  Départs SN
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+OK   FICHE-01 : la fiche de Chatelet Les Halles
+RATÉ MAP-10 : toutes les lignes de Châtelet - Les Halles — map-card-line-A, map-card-line-B, map-card-line-D
+OK   FICHE-02 : en réduit, la moitié de l'écran au plus — 50%
+OK   FICHE-02 : la grande hauteur
+OK   FICHE-01 : la fiche de Louvre Rivoli
+OK   ALERTE-01 : la feuille s'ouvre
+OK   ALERTE-01 : la fiche horaire donne des métros — 13:04
+OK   ALERTE-01 : la confirmation dit l'heure — C’est noté, 13:03
+OK   ALERTE-01 : « Ne plus me prévenir » ferme la feuille
+OK   HOR-07 : aucun faux train — Ermont - Eaubonne Départs Arrivées Heure Provenance Voie 13:03 Montigny - Beauchamp C À l’heure 13:09 Massy - Palaiseau 13:11 Valmondois H Gare Saint-Lazare J +
+RATÉ HOR-08 : le nombre annoncé est celui de la page — None / None
+OK   BUG-21 : la page ne bouge pas — 1439.0 → {1439.0}
+
+voir-fiche-foch : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois (lue en 30 s sur l'émulateur)
+voir-fiche-massena : MAP-03 · Masséna à Lyon (lue en 7 s sur l'émulateur)
+voir-fiche-massena-grand : MAP-03 · Masséna à Lyon (agrandie)
+voir-fiche-blanche : UX-31 · la fiche d'une station (lue en 8 s sur l'émulateur)
+voir-fiche-blanche-grand : UX-31 · la fiche d'une station (agrandie)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 9 s sur l'émulateur)
+voir-fiche-gdl-grand : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (agrandie)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 8 s sur l'émulateur)
+voir-fiche-lazare-grand : UX-31 · le pôle Saint-Lazare (agrandie)
+voir-lot7-carte-chatelet : MAP-10 · chatelet : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-montparnasse : MAP-10 · montparnasse : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-jean-mace : MAP-10 · jean-mace : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-ermont : MAP-10 · ermont : l'anneau du pôle a une couleur par ligne
+voir-lot7-fiche-chatelet : FICHE-01 · Chatelet Les Halles en réduit
+voir-lot7-fiche-grande : FICHE-02 · tirée vers le haut : la grande hauteur
+voir-lot7-fiche-defile : FICHE-02 · le contenu défile, avec ses fondus
+voir-lot7-fiche-louvre : FICHE-01 · Louvre Rivoli en réduit
+voir-lot7-prevenir : ALERTE-01 · Prévenir
+voir-lot7-prevenir-menu : ALERTE-01 · le menu : cinq métros et « Plus tard… »
+voir-lot7-plus-tard : ALERTE-01 · Plus tard : la roue et les vrais horaires
+voir-lot7-prevu : ALERTE-01 · l'horaire prévu choisi
+voir-lot7-note : ALERTE-01 · « C'est noté »
+voir-lot7-map12 : MAP-12 · les stations de la place de Clichy, sans filtre
+voir-lot7-gare : HOR-07, HOR-08 · Ermont - Eaubonne, départs
+voir-lot7-gare-arrivees : HOR-07 · Ermont - Eaubonne, arrivées
+voir-lot7-gare-bas : HOR-08 · en bas : les bus de la gare
+voir-lot7-bus : HOR-08 · la page des bus
+voir-lot7-anniversaires : BUG-21 · la réponse dans la ligne ; UI-01 · l'heure lisible
