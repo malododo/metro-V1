@@ -1,0 +1,6 @@
+RATÉ BUG-20C : tirée à droite, elle s'élargit — 213 → {}
+RATÉ BUG-20C : les trois tuiles sont là, aucune ne se chevauche
+RATÉ taille : la partie est allée au bout — TypeError("'NoneType' object is not subscriptable")
+
+voir-taille-large-tenue : BUG-20C · la tuile Horaires tirée vers la droite (menu ouvert)
+voir-taille-large : BUG-20C · la tuile Horaires tirée vers la droite
