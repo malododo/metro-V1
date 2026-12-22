@@ -1,0 +1,18 @@
+Running on test
+ > Flow 5-message
+Launch app "com.emergent.metroeink.cero7c"... COMPLETED
+Run _accueil.yaml...
+  Assert that id: open-settings|home-tour-skip is visible... COMPLETED
+  Assert that (Optional) id: home-tour-skip is visible... WARNED
+  Run flow when id: home-tour-skip is visible...
+  Run flow when id: home-tour-skip is visible... SKIPPED
+  Assert that id: open-settings is visible... COMPLETED
+Run _accueil.yaml... COMPLETED
+Open frontend:///reglages/envoyer... COMPLETED
+Assert that id: message-input is visible... COMPLETED
+Tap on id: message-input... COMPLETED
+Input text Essai du parcours 5... COMPLETED
+Hide Keyboard... COMPLETED
+Tap on id: message-send... COMPLETED
+Assert that "Essai du parcours 5" is visible... COMPLETED
+Take screenshot parcours-5-message... COMPLETED
