@@ -1,0 +1,10 @@
+OK   MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages — 1
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+OK   GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — 52, 112, 162 min
+OK   TRAIN-01 : la fiche de « Laval » montre des passages — 37, 147 min
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 14 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 11 s sur l'émulateur)
+voir-fiche-laval : TRAIN-01 · la gare de Laval et ses trains (lue en 8 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 8 s sur l'émulateur)
