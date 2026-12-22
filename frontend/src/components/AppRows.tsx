@@ -30,7 +30,7 @@ export function IconRow() {
       <Text style={s.value} numberOfLines={1}>
         {d ? t(d.label) : ""}
       </Text>
-      <Lucide name="chevron-right" size={18} color={colors.border} />
+      <Lucide name="chevron-right" size={18} color={colors.chevron} />
     </Pressable>
   );
 }
@@ -51,7 +51,7 @@ export function AppearanceRow() {
       <Text style={s.value} numberOfLines={1}>
         {t(THEME_SHORT[preference] ?? "Auto")}
       </Text>
-      <Lucide name="chevron-right" size={18} color={colors.border} />
+      <Lucide name="chevron-right" size={18} color={colors.chevron} />
     </Pressable>
   );
 }

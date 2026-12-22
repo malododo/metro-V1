@@ -147,7 +147,7 @@ export default function AlarmSettings() {
               <Text style={[s.stateText, { color: diag.tone }]} numberOfLines={1}>
                 {t(diag.text)}
               </Text>
-              <Lucide name="chevron-right" size={18} color={colors.border} />
+              <Lucide name="chevron-right" size={18} color={colors.chevron} />
             </View>
           }
         />

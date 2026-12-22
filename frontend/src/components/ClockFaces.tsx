@@ -133,7 +133,7 @@ export function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ
                     <Text style={s.rowLabel}>{t(f.label)}</Text>
                     <Text style={s.rowSub}>{`${n} ${t(n > 1 ? "cadrans" : "cadran")}`}</Text>
                   </View>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
               );
             })}

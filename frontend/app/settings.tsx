@@ -37,7 +37,7 @@ function AdminTag() {
       <View style={s.adm}>
         <Text style={s.admText}>ADMIN</Text>
       </View>
-      <Lucide name="chevron-right" size={18} color={colors.border} />
+      <Lucide name="chevron-right" size={18} color={colors.chevron} />
     </View>
   );
 }
@@ -90,7 +90,7 @@ export default function Settings() {
                 <Text style={s.troubleTitle}>{t(trouble.title)}</Text>
                 <Text style={s.accSub} numberOfLines={2}>{trouble.sub}</Text>
               </View>
-              <Lucide name="chevron-right" size={18} color={colors.border} />
+              <Lucide name="chevron-right" size={18} color={colors.chevron} />
             </PressableScale>
           ) : null}
           {/* Compte */}
@@ -110,7 +110,7 @@ export default function Settings() {
                 {acc ? t(`Compte, ${screens.length} écrans et partage`) : t("Vos lieux et vos écrans sur tous vos appareils")}
               </Text>
             </View>
-            <Lucide name="chevron-right" size={18} color={colors.border} />
+            <Lucide name="chevron-right" size={18} color={colors.chevron} />
           </PressableScale>
           {/* V13 (10/12, maquettes v13-reglages-4 et 5, validées) : 10 lignes pour tout le monde ; Horaires et Développeur
               seulement pour l'organisateur, « Vue admin » allumée (Réglages › Compte). Un état (hors ligne, horaires en démo,
@@ -144,7 +144,7 @@ export default function Settings() {
                 {screens.length ? <Text style={s.screensSub} numberOfLines={1}>{screens.map((d) => d.name).join(" · ")}</Text> : null}
               </View>
               <Text style={s.screensValue}>{`${screens.length}`}</Text>
-              <Lucide name="chevron-right" size={18} color={colors.border} />
+              <Lucide name="chevron-right" size={18} color={colors.chevron} />
             </PressableScale>
           </Group>
 
@@ -164,7 +164,7 @@ export default function Settings() {
                   <View style={[s.beta, { backgroundColor: TINT.purple + "22" }]}>
                     <Text style={[s.betaText, { color: TINT.purple }]}>BÊTA</Text>
                   </View>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </View>
               }
               onPress={() => router.push("/reglages/labo")}

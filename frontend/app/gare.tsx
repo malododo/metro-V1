@@ -200,7 +200,7 @@ export default function GarePage() {
                 {buses ? <Text style={s.kind}>{others.some((l) => l.mode !== "bus") ? t(`et ${buses} bus`) : t(`${buses} bus`)}</Text> : null}
               </View>
             </View>
-            <Lucide name="chevron-right" size={18} color={colors.border} />
+            <Lucide name="chevron-right" size={18} color={colors.chevron} />
           </Pressable>
         </>
       ) : null}

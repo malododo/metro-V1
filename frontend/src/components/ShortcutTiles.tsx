@@ -99,6 +99,10 @@ function Big({ text, unit, size = 24, color }: { text: string; unit?: string; si
     </Text>
   );
 }
+/** V14 (UX-09) : la réponse de la tuile quand c'est une phrase : elle rétrécit, puis passe à sa forme courte */
+function BigFit({ text, short, size, color }: { text: string; short?: string[]; size: number; color: string }) {
+  return <FitText fixed min={0.7} text={text} short={short} style={{ fontFamily: fonts.bold, fontSize: size, lineHeight: size * 1.08, includeFontPadding: false, letterSpacing: -size * 0.03, color }} />;
+}
 function Foot({ text, color, bold }: { text: string; color?: string; bold?: boolean }) {
   const { colors } = useTheme();
   return (
@@ -478,7 +482,7 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
           <Wide art={<LinesMark lines={lines} bad={b.color} bg={tileBg(colors, false)} />}>
             <Lab icon="triangle-alert" name={t("Trafic")} color={labC} />
             <Fill />
-            <Big text={b.hits.length ? `${hitCodes.slice(0, 2).join(", ")} ${shortWord.toLowerCase()}` : t("Tout roule")} size={19} color={ans} />
+            <BigFit short={b.hits.length ? undefined : ["Normal"]} text={b.hits.length ? `${hitCodes.slice(0, 2).join(", ")} ${shortWord.toLowerCase()}` : t("Tout roule")} size={19} color={ans} />
             <Foot text={b.hits.length ? `${t("le reste")} : ${t("normal")}` : t(lines.length > 1 ? `Tes ${lines.length} lignes` : "Ta ligne")} color={b.hits.length ? ans : undefined} bold={!!b.hits.length} />
           </Wide>
         );
@@ -486,7 +490,7 @@ export function ShortcutTile({ k, size, d, title }: { k: ShortcutKey; size: numb
         <Col pad={10}>
           <Lab icon="triangle-alert" name={t("Trafic")} color={labC} />
           <View style={{ marginTop: 6 }}>
-            <Big text={b.hits.length ? t(b.hits.length > 1 ? `${b.hits.length} soucis` : "1 souci") : t("Tout roule")} size={21} color={ans} />
+            <BigFit short={b.hits.length ? undefined : ["Normal"]} text={b.hits.length ? t(b.hits.length > 1 ? `${b.hits.length} soucis` : "1 souci") : t("Tout roule")} size={21} color={ans} />
           </View>
           <Fill />
           {lines.slice(0, 3).map((l, i) => {

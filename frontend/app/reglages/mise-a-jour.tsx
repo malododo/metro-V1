@@ -176,7 +176,7 @@ export default function AppUpdatePage() {
             )),
             <Pressable key="all" testID="update-all" onPress={() => router.push("/reglages/nouveautes")} style={({ pressed }: { pressed: boolean }) => [s.allRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
               <Text style={[s.allText, { color: colors.brandPrimary }]}>{t("Tout voir")}</Text>
-              <Lucide name="chevron-right" size={16} color={colors.border} />
+              <Lucide name="chevron-right" size={16} color={colors.chevron} />
             </Pressable>,
           ]}
         </Group>

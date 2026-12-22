@@ -145,7 +145,7 @@ export default function PlacePage() {
                       <Text style={s.lineName} numberOfLines={1}>{l.station.name}</Text>
                       <Text style={s.lineSub} numberOfLines={1}>{[l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`, walk].filter(Boolean).join(" · ")}</Text>
                     </View>
-                    {e && e.state === "ok" && e.minutes != null ? (e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>) : <Lucide name="chevron-right" size={18} color={colors.border} />}
+                    {e && e.state === "ok" && e.minutes != null ? (e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>) : <Lucide name="chevron-right" size={18} color={colors.chevron} />}
                   </Pressable>
                 </React.Fragment>
               );

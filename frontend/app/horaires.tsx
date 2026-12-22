@@ -168,7 +168,7 @@ export default function Timetables() {
               <Lucide name="train-front" size={17} color={ink.white} />
             </View>
             <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Départs et arrivées des trains")}</Text>
-            <Lucide name="chevron-right" size={18} color={colors.border} />
+            <Lucide name="chevron-right" size={18} color={colors.chevron} />
           </Pressable>
         ) : null}
         {busy ? (
@@ -187,7 +187,7 @@ export default function Timetables() {
                 <Pressable testID={`station-line-${c.line.code}`} onPress={() => open(c.line)} style={({ pressed }) => [s.lineHead, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityLabel={`${lineLabel(c.line)} · ${t("horaires prévus")}`}>
                   <LineBadge line={c.line} />
                   <Text style={[s.lineName, { flex: 1 }]} numberOfLines={1}>{lineLabel(c.line)}</Text>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
                 {c.directions.length ? (
                   c.directions.map((d, di) => (
@@ -267,7 +267,7 @@ export default function Timetables() {
           <Text style={s.rowName}>{t("Choisir sur la carte")}</Text>
           <Text style={s.rowSub}>{t("Une station sur la carte, puis ses horaires")}</Text>
         </View>
-        <Lucide name="chevron-right" size={18} color={colors.border} />
+        <Lucide name="chevron-right" size={18} color={colors.chevron} />
       </Pressable>
     </View>
   );
@@ -349,7 +349,7 @@ export default function Timetables() {
                         <Text style={s.rowName} numberOfLines={1}>{l.station.name}</Text>
                         <Text style={s.rowSub} numberOfLines={1}>{l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`}</Text>
                       </View>
-                      <Lucide name="chevron-right" size={18} color={colors.border} />
+                      <Lucide name="chevron-right" size={18} color={colors.chevron} />
                     </Pressable>
                   </React.Fragment>
                 ))}
@@ -391,7 +391,7 @@ export default function Timetables() {
                             </View>
                           ) : null}
                         </View>
-                        <Lucide name="chevron-right" size={18} color={colors.border} />
+                        <Lucide name="chevron-right" size={18} color={colors.chevron} />
                       </Pressable>
                     </View>
                   </React.Fragment>
@@ -472,7 +472,7 @@ export default function Timetables() {
             <Text style={s.rowName}>{t("Les prochains trains")}</Text>
             <Text style={s.rowSub} numberOfLines={1}>{t("Leurs arrêts, train par train")}</Text>
           </View>
-          <Lucide name="chevron-right" size={18} color={colors.border} />
+          <Lucide name="chevron-right" size={18} color={colors.chevron} />
         </Pressable>
       ) : null}
 
@@ -539,7 +539,7 @@ export default function Timetables() {
                 <Lucide name="building-2" size={17} color={colors.brandPrimary} />
               </View>
               <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Toutes les lignes de la gare")}</Text>
-              <Lucide name="chevron-right" size={18} color={colors.border} />
+              <Lucide name="chevron-right" size={18} color={colors.chevron} />
             </Pressable>
           ) : null}
         </>

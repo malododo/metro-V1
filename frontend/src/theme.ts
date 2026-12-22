@@ -38,6 +38,7 @@ const light = {
   onInfo: "#FFFFFF",
 
   border: "#E5E5E5",
+  chevron: "#C4C4C8", // V14 (DS-05) : la flèche « › » des rangées, avant de la couleur des filets : invisible en sombre
   borderStrong: "#0A84FF",
   divider: "#D9D9DE",
 
@@ -75,6 +76,7 @@ const dark: ThemeColors = {
   onBrandTertiary: "#FFFFFF",
   error: "#FF453A",
   border: "#353535",
+  chevron: "#636367",
   divider: "#38383A",
   selectedCard: "#111111",
   selectionEmpty: "#111111",
@@ -319,8 +321,8 @@ export function useAppearance() {
 // séparations et interrupteurs éteints bien visibles. L'aperçu de l'écran à encre ne change pas.
 let highContrast = false;
 const CONTRAST: Record<ColorScheme, Partial<ThemeColors>> = {
-  light: { muted: "#4A4A4A", onSurfaceTertiary: "#4A4A4A", border: "#9E9E9E", divider: "#B8B8B8", toggleOff: "#B8B8B8", surfaceTertiary: "#DADADA" },
-  dark: { muted: "#D0D0D0", onSurfaceTertiary: "#D0D0D0", border: "#7A7A7A", divider: "#5E5E5E", toggleOff: "#6A6A6A" },
+  light: { muted: "#4A4A4A", onSurfaceTertiary: "#4A4A4A", border: "#9E9E9E", chevron: "#7A7A7A", divider: "#B8B8B8", toggleOff: "#B8B8B8", surfaceTertiary: "#DADADA" },
+  dark: { muted: "#D0D0D0", onSurfaceTertiary: "#D0D0D0", border: "#7A7A7A", chevron: "#A0A0A0", divider: "#5E5E5E", toggleOff: "#6A6A6A" },
 };
 export function setHighContrast(on: boolean) {
   if (on === highContrast) return;

@@ -163,7 +163,7 @@ export function Row({
         </View>
       ) : null}
       {right}
-      {onPress && chevron && !right ? <Lucide name="chevron-right" size={18} color={colors.border} /> : null}
+      {onPress && chevron && !right ? <Lucide name="chevron-right" size={18} color={colors.chevron} /> : null}
     </Pressable>
   );
 }

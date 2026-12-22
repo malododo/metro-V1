@@ -93,7 +93,7 @@ export default function Departures() {
                 <Text style={s.placeName} numberOfLines={1}>{pl.name}</Text>
                 <Text style={s.placeSub} numberOfLines={1}>{mine.length ? pl.address.label : `${pl.address.label} · ${t("Aucune ligne")}`}</Text>
               </View>
-              <Lucide name="chevron-right" size={18} color={colors.border} />
+              <Lucide name="chevron-right" size={18} color={colors.chevron} />
             </Pressable>
             {mine.map((l, i) => lineRow(l, i === 0))}
           </View>

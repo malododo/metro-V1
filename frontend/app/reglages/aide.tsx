@@ -51,7 +51,7 @@ export default function Help() {
           <Text style={s.reportTitle}>Signaler un souci</Text>
           <Text style={s.reportSub}>Le journal de l’appli et de l’objet part avec, pour comprendre vite</Text>
         </View>
-        <Lucide name="chevron-right" size={18} color={colors.border} />
+        <Lucide name="chevron-right" size={18} color={colors.chevron} />
       </Pressable>
 
       <Group title="Questions fréquentes">

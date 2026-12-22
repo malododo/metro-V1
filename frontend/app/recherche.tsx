@@ -175,7 +175,7 @@ export default function Search() {
                     <Text style={s.rowTitle} numberOfLines={1}>{l.name || `${MODE_LABEL[l.mode ?? "metro"]} ${l.code}`}</Text>
                     <Text style={s.rowSub}>{l.network_label}</Text>
                   </View>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
                 {i < lines.length - 1 ? <View style={s.sep} /> : null}
               </React.Fragment>
@@ -218,7 +218,7 @@ export default function Search() {
                     <Text style={s.rowTitle} numberOfLines={1}>{a.street || a.label}</Text>
                     <Text style={s.rowSub} numberOfLines={1}>{t("Les stations autour")} · {a.city}</Text>
                   </View>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
                 {i < addresses.length - 1 ? <View style={s.sep} /> : null}
               </React.Fragment>
@@ -265,7 +265,7 @@ const useStyles = makeStyles((c) => ({
   bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   back: { width: 34, height: 40, alignItems: "center", justifyContent: "center" },
   field: { flex: 1, height: 42, borderRadius: radii.chip, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, paddingVertical: 0 },
+  input: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: fs.body, paddingVertical: 0 },
   chips: { paddingHorizontal: 16, gap: 8, alignItems: "center", paddingBottom: 8 },
   chipsLabel: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted, marginRight: 2, flexShrink: 0 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 32, borderRadius: radii.round },

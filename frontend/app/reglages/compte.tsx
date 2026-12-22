@@ -555,7 +555,7 @@ function Profile() {
             <Text style={s.meName} numberOfLines={1}>{acc.name || acc.email}</Text>
             <Text style={s.meSub} numberOfLines={1}>{t("Nom, anniversaire, ville, pas")}</Text>
           </View>
-          <Lucide name="chevron-right" size={18} color={colors.border} />
+          <Lucide name="chevron-right" size={18} color={colors.chevron} />
         </PressableScale>
       </View>
 

@@ -168,7 +168,7 @@ function State({ text, tone, chevron = true }: { text: string; tone: string; che
       <Text style={[s.stateText, { color: tone }]} numberOfLines={1}>
         {t(text)}
       </Text>
-      {chevron ? <Lucide name="chevron-right" size={18} color={colors.border} /> : null}
+      {chevron ? <Lucide name="chevron-right" size={18} color={colors.chevron} /> : null}
     </View>
   );
 }

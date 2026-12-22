@@ -296,7 +296,7 @@ function TripRow({ a, b, icon, onPress }: { a: End; b: End; icon: string; onPres
     <PressableScale onPress={onPress} scaleTo={0.98} style={[s.recent, { backgroundColor: g.card }]} testID={`journey-${icon === "star" ? "fav" : "recent"}-${a.id}-${b.id}`}>
       <Lucide name={icon as any} size={16} color={icon === "star" ? colors.brandPrimary : colors.muted} />
       <Text style={s.recentText} numberOfLines={1}>{a.name} → {b.name}</Text>
-      <Lucide name="chevron-right" size={16} color={colors.border} />
+      <Lucide name="chevron-right" size={16} color={colors.chevron} />
     </PressableScale>
   );
 }

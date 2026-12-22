@@ -50,8 +50,9 @@ export async function fetchAccount(): Promise<Account | null> {
     throw e;
   }
 }
+// V14 (AUTH-03) : une seule relance : « Compte injoignable » arrive en 2 s (avant : l'indicateur tournait plus de 8 s)
 export function useAccount() {
-  return useQuery({ queryKey: ["account"], queryFn: fetchAccount, staleTime: 60000 });
+  return useQuery({ queryKey: ["account"], queryFn: fetchAccount, staleTime: 60000, retry: 1 });
 }
 
 // Après la connexion : les écrans de ce téléphone rejoignent le compte, ceux du compte arrivent sur ce téléphone

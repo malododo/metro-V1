@@ -359,7 +359,7 @@ function AskCard({ q, onPick }: { q: string; onPick: (st: SearchStation) => void
                     </View>
                   ))}
               </View>
-              <Lucide name="chevron-right" size={17} color={colors.border} />
+              <Lucide name="chevron-right" size={17} color={colors.chevron} />
             </Pressable>
           ))}
         </>
