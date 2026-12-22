@@ -6,9 +6,11 @@ on:
   workflow_call:
     inputs:
       label: { type: string, required: true }
+      beta: { type: boolean, default: false }
   workflow_dispatch:
     inputs:
       label: { description: "Le numéro de version à montrer (le même que sur Android)", required: true }
+      beta: { description: "Version bêta : l'appli demande le code des testeurs", type: boolean, default: true }
 permissions:
   contents: write
 concurrency:
@@ -28,6 +30,7 @@ jobs:
         env:
           EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
           EXPO_PUBLIC_WEB_VERSION: ${{ inputs.label }}
+          EXPO_PUBLIC_WEB_BETA: ${{ inputs.beta && '1' || '0' }}
         run: |
           [ -n "$EXPO_PUBLIC_BACKEND_URL" ] || { echo "::error::Variable BACKEND_URL absente"; exit 1; }
           yarn install --ignore-scripts

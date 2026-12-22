@@ -121,6 +121,9 @@ def test_jeton_et_depart_proteges(db):
     run(db.beta_testers.insert_one({"device": "AMI001", "name": "Ami", "token": "tok-ami"}))
     assert run(S.beta_state(None, device="AMI001"))["token"] is None
     assert run(S.beta_state(None, device="AMI001", x_beta_token="tok-ami"))["token"] == "tok-ami"
+    # l'écran suivi a changé : le jeton le reconnaît encore, un faux jeton non
+    assert run(S.beta_state(None, device="AUTRE9", x_beta_token="tok-ami"))["member"] is True
+    assert run(S.beta_state(None, device="AUTRE9", x_beta_token="faux"))["member"] is False
     run(S.beta_leave(S.BetaLeave(device="AMI001")))  # sans jeton : rien
     assert run(db.beta_testers.find_one({"device": "AMI001"}))
     run(S.beta_leave(S.BetaLeave(device="AMI001", token="tok-ami")))

@@ -6506,6 +6506,9 @@ async def beta_state(request: Request, device: str = "", version: str = "", runt
     x_beta_token = _hs(x_beta_token)
     cfg = await db.beta.find_one({"_id": "config"}) or {}
     me = await db.beta_testers.find_one({"device": device}) if device else None
+    if not me and device and x_beta_token:
+        # V14 (22/12) : l'écran suivi a changé (un compte relié, un autre écran) : le jeton suffit à reconnaître le testeur
+        me = await db.beta_testers.find_one({"token": x_beta_token})
     acc = await _beta_account(authorization)
     admin = _beta_key_ok(cfg, device, x_beta_key)
     if cfg.get("admin_account") and not _beta_acc_ok(cfg, acc):
@@ -6569,6 +6572,8 @@ async def beta_join(body: BetaJoin, request: Request = None):
 async def beta_leave(body: BetaLeave):
     """Quitter la bêta : seulement avec son jeton (on ne fait plus partir un autre téléphone avec son identifiant)."""
     me = await db.beta_testers.find_one({"device": body.device})
+    if body.token and (not me or me["token"] != body.token):
+        me = await db.beta_testers.find_one({"token": body.token})
     if me and body.token and hmac.compare_digest(me["token"], body.token):
         await db.beta_testers.delete_one({"_id": me["_id"]})
         _BETA["tok"].pop(me["token"], None)

@@ -16,6 +16,7 @@ import { CarteHost } from "@/src/map/CarteHost";
 import { backInside } from "@/src/backStack";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { IosGuide } from "@/src/components/IosGuide";
+import { WebGate } from "@/src/components/WebGate";
 import { useLabo } from "@/src/labo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/src/components/error-boundary";
@@ -117,6 +118,7 @@ function ThemedStack() {
     <>
       <React.Fragment key={lang}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <WebGate>
         <PinGate>
           <Stack
             screenOptions={({ route }: any) => ({
@@ -141,6 +143,7 @@ function ThemedStack() {
           <GlobalFps />
           {isWeb ? <IosGuide ready={path === "/dashboard"} /> : null}
         </PinGate>
+        </WebGate>
       </React.Fragment>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceSecondary, opacity: veil }]} />
     </>
