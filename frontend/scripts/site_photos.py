@@ -159,7 +159,10 @@ with sync_playwright() as p:
     check("les réglages du téléphone arrivent dans le navigateur", all(local(k) == v for k, v in mine.items()), {k: local(k) for k in mine})
     go("/app/dashboard", "03-accueil-sombre", 7000)
     go("/app/reglages/apparence", "04-apparence", 3500)
-    if tap("theme-auto", 5000):
+    b = page.get_by_test_id("theme-auto").bounding_box()  # à la souris : la ligne autour, sans action, passe pour éteinte
+    if b:
+        page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        page.wait_for_timeout(5000)
         got = post("/account/prefs", {"items": {}, "first": False, "source": "app"}, TOKEN)["prefs"]["theme_pref"]
         check("un réglage changé dans le navigateur part dans le compte", got == json.dumps("auto"), got)
     post("/account/prefs", {"items": {"accent_pref": json.dumps("vert")}, "first": False, "source": "app"}, TOKEN)
