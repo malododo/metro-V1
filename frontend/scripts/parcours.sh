@@ -25,6 +25,11 @@ curl -s -X POST http://localhost:8001/api/account/devices -H "Authorization: Bea
 # l'ordre de « tous » : le compte (qui repart de zéro) d'abord, puis le premier réglage (qui laisse un écran réglé),
 # puis les parcours qui partent de cet écran
 if [ "$WHICH" = "tous" ]; then FLOWS="$DIR/2-compte.yaml $DIR/1-premier-reglage.yaml $(ls "$DIR"/[3-5]-*.yaml)"; else FLOWS=$(ls "$DIR"/"$WHICH"-*.yaml); fi
+# 22/12 : « Pixel Launcher ne répond pas », une fenêtre d'Android par-dessus l'appli, faisait rater les cinq parcours
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+W=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'aerr_wait[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]\+' | tail -4 | tr '\n' ' ')
+[ -n "$W" ] && { set -- $W; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 2; }
 RC=0
 : > "$OUT/parcours.txt"
 for f in $FLOWS; do
