@@ -146,3 +146,20 @@ def test_les_metros_autour_d_une_heure(monkeypatch):
     nuit = (at + timedelta(days=1)).replace(hour=0, minute=30)
     r = asyncio.run(H.line_times("gtfs:test:1", "gtfs:test:L2", int(nuit.timestamp()), "Châtelet"))
     assert [datetime.fromtimestamp(x, S.PARIS).strftime("%H:%M") for x in r["times"]][2] == "00:31"
+
+
+def test_la_recherche_donne_aussi_les_metros_du_pole(monkeypatch):
+    rer = [{"id": f"line:IDFM:{i}", "code": c, "color": "#000", "text_color": "#FFF", "mode": "rer"} for i, c in (("C01742", "A"), ("C01743", "B"), ("C01728", "D"))]
+
+    async def local(q):
+        return [{"id": "idfmap:IDFM:474151", "name": "Châtelet - Les Halles", "lat": 48.86175, "lon": 2.34698, "network": "idf", "modes": ["rer"], "lines": rer}], []
+
+    async def rien(*a, **k):
+        return [], []
+    monkeypatch.setattr(S, "_search_idf_local", local)
+    for f in ("_search_idf", "_search_gtfs", "_search_ch"):
+        monkeypatch.setattr(S, f, rien)
+    st = asyncio.run(H.stations_search("chatelet les halles pole"))["stations"][0]
+    assert {"A", "B", "D", "1", "4", "7", "11", "14"} <= {x["code"] for x in st["lines"]}
+    assert st["modes"][:2] == ["metro", "rer"]
+    assert len(rer) == 3  # la réponse gardée en mémoire ne grossit pas à chaque recherche

@@ -191,7 +191,7 @@ def _():
     # --- trois hauteurs
     if station("Chatelet Les Halles", "chatelet"):
         b = find("map-card", 3)
-        rows = [k for k in nodes() if k.startswith("id:map-card-line-") or "map-card-line-" in k]
+        rows = [k for k in nodes() if k.startswith("id:map-card-line-") or k.startswith("map-card-line-")]
         check("MAP-10 : toutes les lignes de Châtelet - Les Halles", len(set(rows)) >= 7, ", ".join(sorted(set(rows)))[:200])
         if b and "top" in b:
             check("FICHE-02 : en réduit, la moitié de l'écran au plus", H - b["top"] <= H * .56, f"{(H - b['top']) / H:.0%}")
@@ -233,17 +233,24 @@ def _():
             tap_id("map-warn-cancel", 2)
             check("ALERTE-01 : « Ne plus me prévenir » ferme la feuille", not find("map-warn-sheet", 1))
     # --- Suivre, puis retour : les autres stations ne restent pas pâles (MAP-12)
-    open_link("/carte?lat=48.8835&lon=2.3330&z=15", "", 1, 12)
-    shot("voir-lot7-map12", "MAP-12 · les stations de la place de Clichy, sans filtre")
+    if station("Abbesses", "abbesses"):
+        shot("voir-lot7-map12-avant", "MAP-12 · Abbesses, avant « Suivre »")
+        tap_id("map-follow-line", 5)
+        shot("voir-lot7-map12-suivre", "MAP-12 · « Suivre » la 12")
+        back()
+        time.sleep(3)
+        if find("map-card-close", 2):
+            tap_id("map-card-close", 3)
+        shot("voir-lot7-map12", "MAP-12 · de retour : les autres stations comme avant")
     # --- la gare et ses bus
-    L = lambda c, col, m: {"id": "", "code": c, "color": col, "text_color": "#FFFFFF", "mode": m}
-    import urllib.request
     try:
-        q = json.load(urllib.request.urlopen(urllib.request.Request("https://optigoing.fr/api/stations/search?q=ermont%20eaubonne", headers={"User-Agent": "OptiGo-essais/14"}), timeout=30))
-        st = next(x for x in q["stations"] if any(l.get("mode") in ("rer", "train") for l in x.get("lines") or []))
-        st = {k: st.get(k) for k in ("id", "name", "lat", "lon", "lines")}
-        url = "/gare?name=" + quote(st["name"]) + "&station=" + quote(json.dumps(st))
-        open_link(url, "gare-board", 2, 12)
+        open_link("/horaires", "timetable-search", 3, 8)
+        tap_id("timetable-search", 1.5)
+        sh("input text 'ermont%seaubonne'")
+        time.sleep(7)
+        sh("input keyevent KEYCODE_BACK")  # le clavier
+        k, b = text(r"^Ermont - Eaubonne$", 10)
+        tap(b, 10)
         shot("voir-lot7-gare", "HOR-07, HOR-08 · Ermont - Eaubonne, départs")
         tap_id("gare-tab-arrivees", 6)
         shot("voir-lot7-gare-arrivees", "HOR-07 · Ermont - Eaubonne, arrivées")

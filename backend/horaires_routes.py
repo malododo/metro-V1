@@ -1051,6 +1051,13 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             continue
         seen.append(s)
     for s in seen[:12]:
+        # V14 (MAP-10, vu sur l'émulateur le 22/12) : « Châtelet - Les Halles » cherché n'avait que ses trois RER ; la même
+        # station touchée sur la carte a aussi ses métros
+        if heavy(s) and s["id"].startswith(("idfmap:", "gtfs:")):
+            more = S.linked_lines("idf" if s["id"].startswith("idfmap:") else s["id"].split(":")[1], s)
+            if more:
+                s["lines"] = sorted([*s["lines"], *more], key=lambda l: S.MAP_RANK.get(l.get("mode") or "bus", 5))
+                s["modes"] = sorted({l.get("mode") or "bus" for l in s["lines"]}, key=lambda m: S.MAP_RANK.get(m, 5))
         if heavy(s) and (at := drawn_at(s["name"], s["lat"], s["lon"])):
             s["drawn"] = at
     return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": S.prim_key() is None, "partial": bool(hit.get("partial"))}
