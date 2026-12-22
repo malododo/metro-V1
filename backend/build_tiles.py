@@ -152,6 +152,14 @@ if K:
         print(f"::warning::voies d'OpenStreetMap : {e} ; le métro garde le fichier officiel")
 
 
+_transilien: dict = {}
+
+
+def is_grey(pr: dict) -> bool:
+    """Un train sans couleur à lui (TER et grandes lignes, publiés en gris par IDFM et par la SNCF)."""
+    return (pr.get("color") or "").upper() in ("#AAAAAA", "#6E6E73", GL_GREY)
+
+
 def curve_idf(d: dict, name: str) -> bool:
     """V14 (MAP-13) : les lignes d'Île-de-France d'une carte redessinées en courbes. Le fichier est réécrit : les tracés
     d'origine sont gardés à côté (osm/brut-…), pour toujours repartir d'eux quand seules les tuiles sont refaites."""
@@ -168,6 +176,13 @@ def curve_idf(d: dict, name: str) -> bool:
         os.makedirs(os.path.dirname(raw), exist_ok=True)
         with open(raw, "wb") as f:
             f.write(gzip.compress(json.dumps({x["properties"]["id"]: x["geometry"] for x in fs}, separators=(",", ":")).encode(), 6))
+    # V14 (MAP-16) : les Transilien aussi ; gardés de côté, les corrections des trains (plus bas) partent des tracés d'origine
+    for x in fs:
+        if x["properties"].get("mode") == "train" and not is_grey(x["properties"]):
+            g = x["geometry"]
+            ps = [K.to_xy(c) for c in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]) if len(c) > 1]
+            if ps:
+                _transilien[x["properties"]["id"]] = [K.to_ll(K.thin(c)) for c in K.curve_line(ps, "train")]
     print(f"courbes : {name} {K.curve_features(fs, _osm)}")
     d["courbes"] = 1
     return True
@@ -362,10 +377,27 @@ if _side:
     L.snap_stations([{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": _by.get(k, parts)}}
                      for k, (pr, parts) in lines.items() if "IDFM" in str(pr.get("id"))]
                     + [x for x in others if (x.get("properties") or {}).get("kind") == "st" and "IDFM" in str(x["properties"].get("lines"))])
-    _rer = [c for k, c, _ in _pieces if lines[k][0]["mode"] == "rer"]
+    # V14 (MAP-16, photos de Malo du 22/12 : « pourquoi plein de lignes sont en gris ? ») : IDFM publie les TER en gris, au même
+    # rang que les Transilien, et ils passaient par-dessus la J, la L et la H. Ces TER sont déjà dessinés par la SNCF, à leurs
+    # couleurs : en double, ils partent ; un reste sans autre train reste, tout en dessous. Les autres trains passent sous les
+    # RER et les Transilien qui roulent sur les mêmes voies.
     for k, (pr, parts) in list(lines.items()):
-        if _rer and pr.get("mode") == "train":
-            lines[k] = (pr, K.under_rer(parts, _rer))
+        if pr.get("mode") == "train" and pr.get("id") in _transilien:
+            lines[k] = (pr, _transilien[pr["id"]])
+    _ref = [c for k, c, _ in _pieces if lines[k][0]["mode"] == "rer"] + [K.to_xy(c) for ps in _transilien.values() for c in ps if len(c) > 1]
+    _grey = [k for k, (pr, _) in lines.items() if pr.get("mode") == "train" and "IDFM" in str(pr.get("id")) and is_grey(pr)]
+    if _ref:
+        for k, (pr, parts) in list(lines.items()):
+            if pr.get("mode") == "train" and pr.get("id") not in _transilien and k not in _grey:
+                lines[k] = (pr, K.under_rer(parts, _ref, loose=is_grey(pr)))
+        _all_t = _ref + [K.to_xy(c) for k, (pr, parts) in lines.items() if pr.get("mode") == "train" and k not in _grey for c in parts if len(c) > 1]
+        for k in _grey:
+            pr, parts = lines.pop(k)
+            rest, km0, km1 = K.alone(parts, _all_t)
+            print(f"  {pr.get('code')} {pr.get('id')} en gris : {km0:.0f} km, {km1:.1f} km sans autre train")
+            if rest:
+                pr = {**pr, "rank": 0.1}
+                lines[json.dumps(pr, sort_keys=True, ensure_ascii=False)] = (pr, rest)
     _xy = {lines[k][0]["id"]: [K.to_xy(c) for c in v] for k, v in _by.items()}
     for k, (pr, parts) in lines.items():
         if k not in _side and "IDFM" in str(pr.get("id")):

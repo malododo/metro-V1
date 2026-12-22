@@ -70,3 +70,20 @@ def test_une_correspondance_se_pose_au_croisement():
     assert K.place_hubs({"a": [a], "b": [b]}, [st]) == 1
     assert np.hypot(*(K.to_xy([st["geometry"]["coordinates"]])[0] - (500, 0))) < 6
     assert st["properties"]["lon0"] == lon
+
+
+def test_un_train_emmele_au_rer_est_range_dessous_et_son_faux_detour_retire():
+    rer = [np.array([(0, 0), (6000, 0)], float)]
+    train = K.to_ll([(0, 8), (2000, 8), (2300, 90), (2900, 90), (3200, 8), (6000, 8)])
+    out = [K.to_xy(p) for p in K.under_rer([train], rer)]
+    assert max(np.abs(p[:, 1]).max() for p in out) < 35
+    loin = K.to_ll([(0, 900), (6000, 900)])
+    assert K.under_rer([loin], rer) == [loin]
+
+
+def test_un_ter_gris_en_double_part_le_reste_seul_reste():
+    autre = [np.array([(0, 0), (6000, 0)], float)]
+    rest, km0, km1 = K.alone([K.to_ll([(0, 20), (6000, 20)])], autre)
+    assert rest == [] and km0 > 5.9 and km1 == 0
+    rest, _, km1 = K.alone([K.to_ll([(0, 20), (12000, 20)])], autre)
+    assert len(rest) == 1 and 5 < km1 < 7

@@ -25,6 +25,7 @@ RADIUS = {"metro": 150.0, "tram": 50.0, "rer": 280.0, "train": 280.0}  # rayon v
 RADIUS_MIN = {"metro": 70.0, "tram": 30.0, "rer": 150.0, "train": 150.0}  # là où le rayon visé s'écarterait trop des voies
 FAR_M = 22.0                                                     # écart au-delà duquel on préfère un virage plus serré
 SIDE_NEAR_M, SIDE_MIN_M = 38.0, 350.0                            # même couloir : à moins de 38 m, sur au moins 350 m
+DETOUR_M, DETOUR_NEAR_M = 3000.0, 170.0                          # un train qui quitte un RER et y revient sans s'en éloigner
 SIDE_MODES = ("metro", "rer")
 
 
@@ -86,8 +87,9 @@ def smooth(p, radius: float, radius_min: float, lam: float = 400.0) -> np.ndarra
     return best
 
 
-def thin(p, tol: float = 0.5) -> np.ndarray:
-    """Les points inutiles des lignes droites retirés (moins de 50 cm d'écart)."""
+def thin(p, tol: float = 0.12) -> np.ndarray:
+    """Les points inutiles des lignes droites retirés (moins de 12 cm d'écart : on ne voit
+    aucune facette, même de tout près)."""
     p = np.asarray(p)
     keep = np.zeros(len(p), bool)
     keep[[0, -1]] = True
@@ -369,12 +371,19 @@ def place_hubs(lines: dict, stations: list, max_m: float = 350.0) -> int:
     return n
 
 
-def under_rer(parts: list, rer: list, near_m: float = 30.0) -> list:
+_RER: dict = {}
+
+
+def under_rer(parts: list, rer: list, near_m: float = 30.0, loose: bool = False) -> list:
     """Un train sur les mêmes voies qu'un RER passe exactement dessous (avant : un filet gris dépassait le long du RER C).
-    `parts` : ses morceaux en degrés ; `rer` : les tracés des RER en mètres. Ailleurs, rien ne bouge."""
-    ref = np.vstack([resample(p, 5) for p in rer if len(p) > 1])
-    tan = np.vstack([tangents(resample(p, 5)) for p in rer if len(p) > 1])
-    tree, lo, hi, out = cKDTree(ref), ref.min(0) - 100, ref.max(0) + 100, []
+    `parts` : ses morceaux en degrés ; `rer` : les tracés des RER en mètres ; `loose` : une grande ligne ou un TER
+    sans couleur à lui, dont un bout qui finit sur le RER part aussi. Ailleurs, rien ne bouge."""
+    if _RER.get("of") is not rer:  # le même réseau pour des centaines de trains : préparé une seule fois
+        pts = [resample(p, 5) for p in rer if len(p) > 1]
+        _RER.update(of=rer, ref=np.vstack(pts), tan=np.vstack([tangents(p) for p in pts]))
+        _RER["tree"] = cKDTree(_RER["ref"])
+    ref, tan, tree = _RER["ref"], _RER["tan"], _RER["tree"]
+    lo, hi, out = ref.min(0) - 100, ref.max(0) + 100, []
     for part in parts:
         p = to_xy(part)
         if len(p) < 2 or (p.max(0) < lo).any() or (p.min(0) > hi).any():
@@ -383,10 +392,44 @@ def under_rer(parts: list, rer: list, near_m: float = 30.0) -> list:
         q = resample(p)
         d, i = tree.query(q)
         on = (d < near_m) & (np.abs((tan[i] * tangents(q)).sum(1)) > 0.93) if len(q) > 2 else np.zeros(len(q), bool)
-        if on.sum() < 15:
+        if on.sum() < 15 and not (loose and d.max() < DETOUR_NEAR_M):
             out.append(part)
             continue
         w = gaussian_filter1d((uniform_filter1d(on.astype(float), 9) > 0.5).astype(float), 4)[:, None]
         w = np.where(d[:, None] < near_m * 2, w, 0)
-        out.append(to_ll(thin((1 - w) * q + w * ref[i])))
+        q = (1 - w) * q + w * ref[i]
+        # un détour qui quitte le RER et y revient sans s'en éloigner (voies de raccordement que ces trains ne prennent pas :
+        # des traits gris emmêlés dans la Seine, à Kennedy) : pas dessiné
+        cut = np.zeros(len(q), bool)
+        edges = np.flatnonzero(np.diff(np.r_[1, (w[:, 0] > 0.97).astype(int), 1]))
+        for a, b in zip(edges[::2], edges[1::2]):
+            ends = loose and (a > 0 or d[0] < near_m) and (b < len(q) or d[-1] < near_m)
+            if ((a > 0 and b < len(q)) or ends) and (b - a) * STEP < DETOUR_M and d[a:b].max() < DETOUR_NEAR_M:
+                cut[a:b] = True
+        if not cut.any():
+            out.append(to_ll(thin(q)))
+            continue
+        edges = np.flatnonzero(np.diff(np.r_[0, (~cut).astype(int), 0]))
+        out += [to_ll(thin(q[a:b])) for a, b in zip(edges[::2], edges[1::2]) if b - a > 1]
     return out
+
+
+def alone(parts: list, others: list, near_m: float = 250.0, min_m: float = 1500.0) -> tuple:
+    """Ce qui reste d'une ligne là où aucune autre ne passe (à plus de `near_m`), par bouts d'au moins `min_m`.
+    Renvoie (morceaux en degrés, km au départ, km gardés)."""
+    tree = cKDTree(np.vstack([resample(p, 50) for p in others if len(p) > 1]))
+    out, a0, a1 = [], 0.0, 0.0
+    for part in parts:
+        p = to_xy(part)
+        if len(p) < 2:
+            continue
+        a0 += length(p)
+        q = resample(p, 25)
+        far = tree.query(q)[0] > near_m
+        edges = np.flatnonzero(np.diff(np.r_[0, far.astype(int), 0]))
+        for a, b in zip(edges[::2], edges[1::2]):
+            if (b - a) * 25 >= min_m:
+                c = q[max(0, a - 12):b + 12]
+                a1 += length(c)
+                out.append(to_ll(thin(c, 1.0)))
+    return out, a0 / 1000, a1 / 1000

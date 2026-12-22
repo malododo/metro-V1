@@ -403,10 +403,13 @@ def _():
             if i > 2 and not any(ok):
                 break
         elif i < 11:
-            tap_id("map-card-close", 0.3 + 0.3 * (i % 4))
-            at = where() or at
+            tap_id("map-card-close", 2.5)
+        at = where() or at
     check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/{len(ok)}")
     g = find("map-card-grab", 3)
+    if not g:
+        tap(where(), 3)
+        g = find("map-card-grab", 3)
     drag(W // 2, g["y"] + 40, W // 2, g["y"] + 40 + H * .22, 0.6)
     time.sleep(2)
     shot("voir-ouvrir-basse", "FICHE-05 · posée en bas : le nom et les lignes, rien de coupé")
@@ -421,7 +424,7 @@ def _():
 @part("traces")
 def _():
     set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
-    for name, lat, lon, z in (("paris", 48.862, 2.345, 12.3), ("opera", 48.875, 2.338, 13.7), ("chatelet", 48.861, 2.347, 14.3), ("michel", 48.8535, 2.3455, 15.8), ("gdl", 48.846, 2.370, 13.9), ("etoile", 48.874, 2.295, 14.3)):
+    for name, lat, lon, z in (("paris", 48.862, 2.345, 12.3), ("opera", 48.875, 2.338, 13.7), ("chatelet", 48.861, 2.347, 14.3), ("michel", 48.8535, 2.3455, 15.8), ("gdl", 48.846, 2.370, 13.9), ("etoile", 48.874, 2.295, 14.3), ("colombes", 48.913, 2.255, 13.9), ("epinay", 48.958, 2.33, 13.9), ("kennedy", 48.853, 2.2835, 15.3), ("invalides", 48.8622, 2.3146, 16.2)):
         open_link(f"/carte?lat={lat}&lon={lon}&z={z}", "", 1, 12)
         shot(f"voir-traces-{name}", f"MAP-13 · {name} : les courbes, côte à côte")
 

@@ -450,7 +450,9 @@ export class MapEngine {
       });
     }
     // V14 (UX-31, P3) : les anneaux des pôles, à la place de leurs stations
-    const ps = ws + "|" + xs;
+    // V14 (MAP-15, photo de Malo du 22/12 : un anneau seul à côté d'Invalides) : avec ou sans tuiles, ce ne sont pas les mêmes
+    // anneaux. Les tuiles arrivées après le réseau, ceux de l'appli restaient, à l'ancienne place.
+    const ps = `${this.tiles ? 1 : 0}|${ws}|${xs}`;
     if (ps !== this.poleSig) {
       this.poleSig = ps;
       this.emit("qh-pole", { type: "FeatureCollection", features: poleFeatures(this.tiles ? [] : wk.flatMap((k) => this.whole[k].data), extra) as any });
