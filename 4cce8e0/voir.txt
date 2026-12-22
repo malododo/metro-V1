@@ -1,0 +1,17 @@
+OK   MAP-03 : la fiche de « Foch Lyon » montre des passages — 2 min
+OK   MAP-03 : pas de « trafic normal » inventé (Foch Lyon)
+OK   MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages — 2, 12, 22 min
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+OK   GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — 1
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+OK   QA-02 (1) : les roues restent avec le clavier
+OK   QA-02 (2) : la feuille descend par la poignée
+
+voir-fiche-foch : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois (lue en 13 s sur l'émulateur)
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 14 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 10 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 9 s sur l'émulateur)
+voir-map08bis-vignette : MAP-08 bis · la vignette du trajet
+voir-qa02-nouveau : QA-02 · Nouveau réveil
+voir-qa02-clavier : QA-02 (1) · le clavier ouvert : les roues de l'heure restent
+voir-qa02-fermee : QA-02 (2) · la feuille fermée en la glissant
