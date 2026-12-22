@@ -1,20 +1,23 @@
-import time,sys,re,urllib.request
-def get(u,h={}):
-    r=urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"optigo-verif",**h}),timeout=20); return r,r.read().decode("utf8","replace")
-S={"Sec-Fetch-Site":"none"}; t=time.time(); ok=False
-while time.time()-t<600 and not ok:
-    try: ok=get("https://optigoing.fr/")[0].headers.get("Cache-Control")=="no-cache"
+import json,pathlib,sys,time,urllib.request
+from playwright.sync_api import sync_playwright
+U="https://optigoing.fr"; O=pathlib.Path("photos"); O.mkdir(exist_ok=True); bad=0
+def get(p): return urllib.request.urlopen(urllib.request.Request(U+p,headers={"User-Agent":"optigo-verif"}),timeout=20).read().decode()
+def ck(n,ok,x=""):
+    global bad; bad+=not ok; print("OK  " if ok else "NON ",n,x)
+t=time.time(); v=""
+while time.time()-t<600 and v!="13.6.34":
+    try: v=get("/app/version.txt").strip()
     except Exception as e: print(e)
-    if not ok: time.sleep(12)
-print("correction en ligne" if ok else "PAS EN LIGNE",round(time.time()-t),"s"); bad=not ok
-for u in ["https://optigoing.fr/","https://optigoing.fr/objet","https://optigoing.fr/app/","https://optigoing.fr/app/dashboard","https://optigoing.fr/health"]:
-    for n,h in (("1re visite",S),("ensuite",{**S,"Cookie":"optigo_maj=1"}),("appli Android",{})):
-        r,b=get(u,h); print(u[20:],n,r.status,"cache:",r.headers.get("Cache-Control"),"vide:",r.headers.get("Clear-Site-Data"),"cookie:",bool(r.headers.get("Set-Cookie")))
-o=0
-for i in range(40):
-    b=get("https://optigoing.fr/")[1]; c=get("https://optigoing.fr/app/dashboard")[1]; o+=("Ouvrir l’appli" in b)+("index-19220a65" in c)
-print("40 lectures de chaque page, anciennes reçues :",o); bad|=o>0
-for h in ("https://www.optigoing.fr/","http://optigoing.fr/"):
-    try: r,b=get(h); print(h,r.url,r.status,"ancien" if "Ouvrir l’appli" in b else "nouveau")
-    except Exception as e: print(h,e)
+    if v!="13.6.34": time.sleep(12)
+ck("version en ligne",v=="13.6.34",v)
+with sync_playwright() as p:
+    ph=[("pc",p.chromium.launch(),{"viewport":{"width":1440,"height":900}}),("android",p.chromium.launch(),{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"}),("iphone",p.webkit.launch(),{k:v for k,v in p.devices["iPhone 14"].items() if k!="default_browser_type"})]
+    for n,b,o in ph:
+        g=b.new_context(locale="fr-FR",**o).new_page()
+        g.goto(U); g.wait_for_timeout(2500); ck(n+" nouvel accueil ouvert à tous",g.locator("#q input").count()==1); g.screenshot(path=O/f"{n}-1.png")
+        for r in ("/app/","/app/carte","/app/dashboard","/app/settings"):
+            g.goto(U+r); g.wait_for_timeout(5000); ck(f"{n} {r} demande le code",g.get_by_test_id("web-gate").count()==1)
+        g.screenshot(path=O/f"{n}-2.png")
+        g.get_by_test_id("web-gate-code").fill("QUAI-0000"); 
+        if n=="pc": g.get_by_test_id("web-gate-enter").click(); g.wait_for_timeout(3000); ck("mauvais code refusé",g.get_by_test_id("web-gate-error").count()==1)
 sys.exit(bool(bad))
