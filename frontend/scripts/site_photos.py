@@ -20,11 +20,12 @@ bad = 0
 def check(name, ok, why=""):
     global bad
     bad += not ok
-    log.append(f"{'OK  ' if ok else 'NON '} {name}{' : ' + str(why)[:300] if why and not ok else ''}")
+    log.append(f"{'OK  ' if ok else 'NON '} {name}{' : ' + str(why)[:900] if why and not ok else ''}")
     print(log[-1], flush=True)
 
 
 KEEP = {"device_id": CODE, "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "14.0", "home_page": "1"}
+MAPLOG = "addEventListener('message', (e) => { const d = e.data && e.data.__qh; if (typeof d === 'string' && /\"type\":\"(log|error|ready)/.test(d)) console.warn('CARTE ' + d.slice(0, 200)); });"
 INIT = "".join(f"localStorage.getItem({json.dumps(k)}) ?? localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))});" for k, v in KEEP.items())
 st = json.load(urllib.request.urlopen(f"{URL}/api/stations/search?q=chatelet"))["stations"][0]
 Q = urllib.parse.urlencode({"stop": st["id"], "nom": st["name"], "lat": st["lat"], "lon": st["lon"]})
@@ -34,14 +35,30 @@ def session(browser, name, setup=True, **o):
     ctx = browser.new_context(locale="fr-FR", timezone_id="Europe/Paris", geolocation={"latitude": 48.8606, "longitude": 2.3470}, permissions=["geolocation"], **o)
     if setup:
         ctx.add_init_script(f"try{{{INIT}}}catch(e){{}}")
+    ctx.add_init_script(MAPLOG)
     page = ctx.new_page()
     page.on("pageerror", lambda e: (log.append(f"ERREUR {name} {page.url[len(URL):][:60]} : {str(e)[:300]}"), print(log[-1])))
+
+    net = {}
+
+    def seen_net(r):
+        h = urllib.parse.urlsplit(r.url)
+        k = h.netloc + ("/".join(h.path.split("/")[:4]) if "localhost" in h.netloc else "")
+        net.setdefault(k, {}).setdefault(str(r.status), 0)
+        net[k][str(r.status)] += 1
+    page.on("response", seen_net)
+    page.on("requestfailed", lambda r: log.append(f"RATÉ {name} {r.url[:140]} {r.failure}") if len(log) < 400 else None)
+    page.on("console", lambda m: log.append(f"CONSOLE {name} {m.type} {m.text[:260]}") if m.type in ("error", "warning") and len(log) < 400 else None)
+    page.on("close", lambda: log.append(f"RÉSEAU {name} {json.dumps(net)}"))
 
     def go(route, shot=None, wait=3500, full=False):
         try:
             page.goto(URL + route, wait_until="load", timeout=60000)
         except Exception as e:  # noqa: BLE001
             check(f"{name} {route}", False, e)
+        t = page.evaluate("""async () => { const t0 = performance.now(); while (performance.now() - t0 < 20000 && !(document.querySelector('#root')?.innerText || document.querySelector('main')?.innerText || '').trim()) await new Promise((r) => setTimeout(r, 50)); return Math.round(performance.now()); }""")
+        if route.startswith("/app"):
+            log.append(f"     {name} {route[:40]} : premier texte à {t} ms")
         page.wait_for_timeout(wait)
         w = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         check(f"{name} {route[:50]} : rien ne dépasse en largeur", w <= 0, w)
@@ -127,7 +144,7 @@ with sync_playwright() as p:
     check("le guide iPhone se montre", seen("ios-guide"))
     if tap("ios-guide-later", 1200):
         snap("11-connecte")
-    go("/app/dashboard", None, 6000)
+    go("/app/dashboard", "12-connecte", 6000)
     check("le guide ne revient pas", not seen("ios-guide"))
     go(f"/app/carte?{Q}", "20-station", 12000)
     check("iPhone : la fiche d'une station s'ouvre", seen("map-card"))

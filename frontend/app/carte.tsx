@@ -17,7 +17,7 @@ import { type Hit, type Mine, mergeHits } from "@/src/placeSearch";
 import { SearchResults } from "@/src/components/SearchResults";
 import { ActivityIndicator, Animated, Keyboard, Linking, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AddressResult, api, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, api, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, reverseAddress, searchAddress, searchStations, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
 import { useQuery } from "@tanstack/react-query";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
@@ -51,7 +51,7 @@ import { useNetDown } from "@/src/netState";
 import { lineRank } from "@/src/trainGroup";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
-import { useWide } from "@/src/web";
+import { isWeb, useWide } from "@/src/web";
 import { fonts, useTheme, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
@@ -289,10 +289,10 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     if (!onScreen || !params.stop || asked.current === params.stop) return;
     asked.current = params.stop;
     const id = params.stop;
-    api<{ station: { id: string; name: string; lat: number; lon: number }; lines: { line: Line }[] }>(`/site/station?id=${encodeURIComponent(id)}&name=${encodeURIComponent(params.nom ?? "")}`, { timeout: 20000 })
+    stationLines(id, params.lat ? Number(params.lat) : undefined, params.lon ? Number(params.lon) : undefined, params.nom ?? "", params.lat ? { lat: Number(params.lat), lon: Number(params.lon) } : undefined)
       .then((r) => {
-        const lines = r.lines.map((l) => l.line);
-        const st: MapStop = { ...r.station, distance_m: 0, lines, modes: [...new Set(lines.map((l) => l.mode ?? "metro"))] as TransitMode[] };
+        const { lines, lat, lon } = r.station;
+        const st: MapStop = { id: r.station.id, name: r.station.name || params.nom || "", lat, lon, distance_m: 0, lines, modes: [...new Set(lines.map((l) => l.mode ?? "metro"))] as TransitMode[] };
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
         setStops((o) => ({ ...o, [st.id]: o[st.id] ?? st }));
         map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16);
@@ -491,7 +491,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // votre position en arrivant, si elle est déjà permise (sans rien demander)
   useEffect(() => {
     Location.getForegroundPermissionsAsync()
-      .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
+      // un navigateur ne garde pas de dernière position : il faut la demander (V14, SITE-05)
+      .then((p) => (p.status === "granted" ? (isWeb ? freshPosition() : Location.getLastKnownPositionAsync()) : null))
       .then((pos) => pos && setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude }))
       .catch(quiet("carte:466"));
   }, []);

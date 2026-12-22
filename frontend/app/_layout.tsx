@@ -121,7 +121,7 @@ function ThemedStack() {
           <Stack
             screenOptions={({ route }: any) => ({
               headerShown: false,
-              contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },
+              contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" || route.name === "welcome" || route.name.startsWith("setup/") ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },
               // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
               // qui a grandi depuis le raccourci (src/components/OpenFrom.tsx)
               animation: reduce || route.params?.via === "tile" ? "fade" : "ios_from_right", // V13 (point 20) : façon iOS — la page arrive de la droite, l’ancienne recule un peu
@@ -268,7 +268,15 @@ export default function RootLayout() {
     return watchIconChange();
   }, []);
 
-  const ready = (fontsLoaded || !!fontError) && prefLoaded;
+  // V14 (SITE-05) : dans un navigateur, au plus 1,5 s d'attente pour les polices (Safari pouvait laisser une page blanche plusieurs
+  // secondes) ; elles se posent ensuite toutes seules
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!isWeb) return;
+    const h = setTimeout(() => setLate(true), 1500);
+    return () => clearTimeout(h);
+  }, []);
+  const ready = (fontsLoaded || !!fontError || late) && prefLoaded;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(quiet("_layout:splash"));
   }, [ready]);

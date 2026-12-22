@@ -50,6 +50,10 @@ jobs:
           DB_NAME: essai
           GARE_DEMO: "1"
         run: |
+          # les vraies cartes de la semaine (branche « cartes »), comme sur le serveur
+          mkdir -p "$RUNNER_TEMP/cartes" && git fetch -q --depth 1 origin cartes && git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/cartes"
+          export MAP_PREBUILT_DIR="$RUNNER_TEMP/cartes"; du -sh "$MAP_PREBUILT_DIR"; du -sh app-web; ls -la app-web/_expo/static/js/web | head -5
+          curl -s -o /dev/null -w "OpenFreeMap : %{http_code} en %{time_total} s\n" https://tiles.openfreemap.org/planet || true
           cd backend && (nohup python -m uvicorn server:app --port 8000 > server.log 2>&1 &)
           for i in $(seq 1 60); do curl -fs http://localhost:8000/health >/dev/null && break; sleep 1; done
           EXPO_BACKEND_URL=http://localhost:8000 python tests/seed_ui_device.py CAPT01

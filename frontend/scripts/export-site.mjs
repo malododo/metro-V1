@@ -26,5 +26,10 @@ writeFileSync(entry, html.replace("</head>", `
 <meta name="theme-color" content="#EBEBF0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>OptiGo</title>
+<style>
+#root:empty::before{content:"OptiGo";position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 34px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;color:#0A84FF;background:#EBEBF0}
+@media (prefers-color-scheme:dark){#root:empty::before{background:#000}}
+input:focus,textarea:focus{outline:none}
+</style>
 </head>`).replace(/<title>[^<]*<\/title>(?=[\s\S]*<title>)/, "").replace('<html lang="en">', '<html lang="fr">').replace("shrink-to-fit=no", "shrink-to-fit=no, viewport-fit=cover")
   .replace(/<noscript>[^<]*<\/noscript>/, '<noscript>Activez JavaScript pour ouvrir OptiGo.</noscript>'));
