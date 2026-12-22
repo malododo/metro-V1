@@ -280,6 +280,49 @@ def _():
     check("BUG-21 : la page ne bouge pas", seen == {y0}, f"{y0} → {seen}")
 
 
+@part("feuille")
+def _():
+    """FICHE-04 (vidéo du 22/12) : le doigt posé, à mi-chemin : jamais de vide sous la liste, rien ne saute au lâcher."""
+    set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
+    open_link("/carte?lat=48.8762&lon=2.3255&z=14.6", "map-rest-search", 2, 8)
+    shot("voir-feuille-carte", "La largeur des tracés, 15 % plus fine")
+    tap_id("map-rest-search", 1.5, 15)
+    sh("input text 'saint%slazare'")
+    time.sleep(5)
+    tap(find("map-search-station-0", 30), 0)
+    find("map-card-next", 25)
+    time.sleep(5)
+    shot("voir-feuille-1-reduite", "Réduite")
+    x = W // 2
+
+    def hold(y0, ys, name):
+        sh(f"input motionevent DOWN {x} {int(y0)}")
+        y = y0
+        for k, y1 in enumerate(ys):
+            for i in range(1, 7):
+                sh(f"input motionevent MOVE {x} {int(y + (y1 - y) * i / 6)}")
+            y = y1
+            time.sleep(1)
+            shot(f"voir-feuille-{name}-{k + 1}", f"Doigt posé, {name}, étape {k + 1}")
+        sh(f"input motionevent UP {x} {int(y)}")
+        time.sleep(2.5)
+
+    hold(H * .85, [H * .77, H * .68, H * .5], "2-monte")
+    shot("voir-feuille-3-grande", "Lâchée : en grand")
+    check("FICHE-04 : tirer la liste agrandit la feuille", bool(find("map-card-big", 3)))
+    b0 = (find("map-card-grab", 3) or {}).get("y")
+    drag(x, H * .85, x, H * .3, 0.25)
+    drag(x, H * .85, x, H * .3, 0.25)
+    time.sleep(2)
+    b1 = (find("map-card-grab", 3) or {}).get("y")
+    check("FICHE-04 : en grand la liste défile, la feuille ne bouge pas", b0 is not None and b0 == b1, f"{b0} / {b1}")
+    shot("voir-feuille-4-defilee", "En grand, liste défilée")
+    g = find("map-card-grab", 3)
+    hold(g["y"] + 60, [H * .3, H * .45], "5-descend")
+    shot("voir-feuille-6-reduite", "Lâchée : réduite, liste revenue en haut")
+    check("FICHE-04 : redescendue, réduite", bool(find("map-card-mid", 3)))
+
+
 @part("position")
 def _():
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):

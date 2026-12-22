@@ -186,6 +186,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // de saut de hauteur. Même principe pour la feuille du bas au repos (réduite : seule la recherche dépasse).
   const { height: winH } = useWindowDimensions();
   const cardTop = insets.top + 56;
+  const [alertFor, setAlertFor] = useState<string | null>(null); // la station dont l'alerte est dépliée (réduite et en grand)
   const [compactH, setCompactH] = useState(0); // la hauteur réduite (la carte garde la station au-dessus)
   const card = useRef(new Animated.Value(sel?.kind === "pin" ? 1 : 0)).current;
   // V12 suite : les fiches du bas suivent le doigt quand on les tire vers le bas (avant : il fallait toucher la carte)
@@ -722,7 +723,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     const row = bestRow ? nextRows[bestRow.i] : nextRows[0];
     if (row) setWarnRow({ ...row, station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, walk: selWalk?.w ?? 0 });
   };
-  const stopContent = (st: MapStop) => (
+  const stopContent = (st: MapStop, large: boolean) => (
     <>
       {want === "lines" ? (
         <StopActions
@@ -745,7 +746,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               },
             },
             { id: "map-act-warn", icon: "bell", label: "Prévenir", off: !nextRows.length, on: () => warnOf(st) },
-            ...(big
+            ...(large
               ? [
                   { id: "map-act-screen", icon: "monitor", label: "Écran", on: () => chooseStop(st) },
                   { id: "map-act-share", icon: "share", label: "Partager", on: () => shareStop(st) },
@@ -760,7 +761,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       )}
       <StopBody
         stop={st}
-        big={big}
+        big={large}
+        alertOpen={alertFor === st.id}
+        onAlert={() => setAlertFor((x) => (x === st.id ? null : st.id))}
         rows={nextRows}
         loading={next.isLoading || nextLoading}
         answered={!!next.data}
@@ -1232,15 +1235,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           onClose={() => setSel(null)}
           onMid={setCompactH}
           head={<StopHead stop={sheetStop} onClose={() => setSel(null)} />}
-        >
-          {ttMode ? (
+          render={(large) => ttMode ? (
             <PressableScale testID="map-see-times" onPress={() => seeTimes(sheetStop)} scaleTo={0.97} style={[s.cta, { marginTop: 8, backgroundColor: colors.brandPrimary }]}>
               <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Voir les horaires")}</Text>
             </PressableScale>
           ) : (
-            stopContent(sheetStop)
+            stopContent(sheetStop, large)
           )}
-        </StopSheet>
+        />
       ) : null}
       {/* ou l'endroit choisi */}
       <Animated.View

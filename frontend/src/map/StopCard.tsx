@@ -141,6 +141,8 @@ export function StopBody(p: {
   gare: GareInfo; // le tableau de la gare, quand des grandes lignes y passent
   near: MapStop[]; // « À côté »
   onRow: (r: CardDep) => void;
+  alertOpen: boolean; // la même pour les deux hauteurs
+  onAlert: () => void;
   onMore: () => void;
   onBoard: (() => void) | null;
   onNear: (st: MapStop) => void;
@@ -149,8 +151,7 @@ export function StopBody(p: {
   const { colors } = useTheme();
   const tone = useTones();
   const { stop, big, gare } = p;
-  const [alertOpen, setAlertOpen] = React.useState(false);
-  React.useEffect(() => setAlertOpen(false), [stop.id]);
+  const { alertOpen } = p;
   const idf = stop.lines.some((l) => l.id.includes("IDFM"));
   const sep = { borderTopWidth: 1, borderTopColor: tone.sep };
   const heavy = uniq(stop.lines.filter((l) => l.mode !== "bus"));
@@ -218,7 +219,7 @@ export function StopBody(p: {
       </View>
     </View>
   ) : (
-    <Pressable onPress={() => (haptic("select"), setAlertOpen((x) => !x))} style={({ pressed }) => [s.box, s.near, { backgroundColor: tone.box, marginTop: 14, paddingVertical: 9 }, pressed && { opacity: 0.6 }]} testID="map-card-traffic" accessibilityRole="button" accessibilityLabel={tr.text} accessibilityState={{ expanded: alertOpen }}>
+    <Pressable onPress={() => (haptic("select"), p.onAlert())} style={({ pressed }) => [s.box, s.near, { backgroundColor: tone.box, marginTop: 14, paddingVertical: 9 }, pressed && { opacity: 0.6 }]} testID="map-card-traffic" accessibilityRole="button" accessibilityLabel={tr.text} accessibilityState={{ expanded: alertOpen }}>
       <View style={[s.dot, { backgroundColor: tone.orangeHalo }]}>
         <Lucide name="triangle-alert" size={15} color={tone.orange} />
       </View>
