@@ -246,6 +246,50 @@ def _():
         check("UX-20 : « Personnaliser » trouvé", False)
 
 
+@part("taille")
+def _():
+    """BUG-20C : on tire le coin d'une tuile : elle grandit, reste là, ne recouvre personne, puis revient."""
+    set_storage({"phone_shortcuts_v1": json.dumps(["timetables", "alerts", "weather"]), "phone_shortcuts_grand_v1": json.dumps([]),
+                 "phone_shortcuts_wide_v1": json.dumps([]), "map_offline_offer": "1", "news_seen": "14.0"})
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    tap(find("home-tab-telephone", 90), 5)
+    keys = ("phone-timetables", "phone-alerts", "phone-weather")
+
+    def tiles():
+        n = nodes()
+        return {k: pick(n, k) for k in keys if pick(n, k)}
+
+    def overlap(t):
+        v = list(t.values())
+        return any(a["left"] < b["left"] + b["w"] - 6 and b["left"] < a["left"] + a["w"] - 6 and a["top"] < b["top"] + b["h"] - 6 and b["top"] < a["top"] + a["h"] - 6
+                   for i, a in enumerate(v) for b in v[i + 1:])
+
+    def pull(key, dx, dy, name, note):
+        c = find(key, 8)
+        sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
+        arc = find("tile-arc", 8)
+        if not arc:
+            return None
+        drag(arc["x"], arc["y"], arc["x"] + dx, arc["y"] + dy, 0.15)
+        time.sleep(1.5)
+        shot(f"voir-taille-{name}-tenue", note + " (menu ouvert)")
+        sh(f"input tap {W // 2} {int(H * .9)}")
+        time.sleep(2)
+        shot(f"voir-taille-{name}", note)
+        return tiles()
+
+    a = tiles()
+    w0 = a.get("phone-timetables", {}).get("w", 0)
+    b = pull("phone-timetables", w0 * 1.3, 0, "large", "BUG-20C · la tuile Horaires tirée vers la droite")
+    check("BUG-20C : tirée à droite, elle s'élargit", bool(b) and b.get("phone-timetables", {}).get("w", 0) > w0 * 1.5, f"{w0} → {b and b.get('phone-timetables', {}).get('w')}")
+    check("BUG-20C : les trois tuiles sont là, aucune ne se chevauche", bool(b) and len(b) == len(a) and not overlap(b))
+    b = pull("phone-timetables", 0, w0 * 1.3, "grand", "BUG-20C · puis vers le bas")
+    check("BUG-20C : tirée en bas, elle grandit", bool(b) and b.get("phone-timetables", {}).get("h", 0) > a.get("phone-timetables", {}).get("h", 1) * 1.5)
+    check("BUG-20C : toujours aucune tuile perdue ni recouverte", bool(b) and len(b) == len(a) and not overlap(b))
+    b = pull("phone-timetables", -w0 * 1.4, -w0 * 1.4, "retour", "BUG-20C · puis revenue petite")
+    check("BUG-20C : elle revient à sa taille", bool(b) and abs(b.get("phone-timetables", {}).get("w", 0) - w0) < 12 and not overlap(b), f"{b and b.get('phone-timetables', {}).get('w')}")
+
+
 @part("trajet")
 def _():
     sh("rm -f /sdcard/t.mp4")

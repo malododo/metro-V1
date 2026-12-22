@@ -232,14 +232,9 @@ if leave:
     arc = pick(n, "tile-arc")
     if arc:
         sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
-        find("tile-size-minus", 8)
+        time.sleep(2)
         shot("c2-arc", "L'arc tiré à droite : le raccourci devient large")
-        m = find("tile-size-minus", 3)
-        check("L'arc change la taille (« − » apparaît)", m is not None)
-        if m:
-            sh(f"input tap {int(m['x'])} {int(m['y'])}")
-            time.sleep(1)
-            shot("c3-moins", "« − » : il revient à sa taille")
+        # V13 : plus de « − » ; la taille elle-même est vérifiée par voir.py (partie « taille »)
     close_focus()
     gone = not pick(nodes(), "shortcut-menu-change")
     shot("c4-ferme", "Toucher à côté : tout se ferme")
