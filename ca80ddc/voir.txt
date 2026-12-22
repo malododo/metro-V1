@@ -1,0 +1,50 @@
+RATÉ MAP-03 : « Foch Lyon » trouvée
+RATÉ MAP-03 : la fiche de « Massena Lyon » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Massena Lyon)
+RATÉ PERF-03 : la fiche de « Valmy Lyon » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Valmy Lyon)
+RATÉ MAP-03 : la fiche de « Capitole » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Capitole)
+RATÉ MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+RATÉ UX-31 : la fiche de « Place de Clichy » montre des passages — 2
+RATÉ GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — Aucun passage prévu pour le moment
+RATÉ TRAIN-01 : la fiche de « Laval » montre des passages — Aucun passage prévu pour le moment
+RATÉ TRAIN-01 : la fiche de « La Brigue » montre des passages — Aucun passage prévu pour le moment
+RATÉ QA-02 : la fiche de « Gare de Malesherbes » montre des passages — 3454
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+OK   MAP-06 : le refus est dit
+RATÉ MAP-06 : les stations proches, autour d'Abbesses
+RATÉ A11Y-01 : aucun bouton muet pour le lecteur d'écran — {"accueil": ["news-summary-backdrop [0,0][1080,2400]"]}
+
+voir-carte-lyon : CARTE-03/04, MAP-02 · Lyon : les trains à l'ouest, le B, le T3
+voir-carte-lyon-gorge : CARTE-03 · Gorge de Loup et Vaise
+voir-carte-lyon-est : MAP-02 · le T3 et le T7 à Décines
+voir-carte-lille : CARTE-04, MAP-02 · Lille : les TER, le tram de Roubaix et de Tourcoing
+voir-carte-rennes : CARTE-04 · Rennes
+voir-carte-rouen : MAP-02 · Rouen
+voir-carte-montpellier : MAP-02 · Montpellier, le 4
+voir-carte-caen : CARTE-04 · Caen
+voir-carte-nanterre : MAP-01/09 · Nanterre-Préfecture : les fourches du RER
+voir-carte-etoile : MAP-09 · Étoile : le rond au milieu de ses lignes
+voir-carte-becon : MAP-09 · Bécon
+voir-carte-lazare : UX-31 · Saint-Lazare : le pôle P3
+voir-carte-bordeaux : MAP-04 · Bordeaux, Hôtel de Ville : un seul rond
+voir-carte-massena : MAP-04 · Lyon, Masséna : un seul rond
+voir-carte-capitole : MAP-04 · Toulouse, Capitole : un seul rond
+voir-carte-rihour : MAP-04 · Lille, Rihour : un seul rond
+voir-carte-stcharles : MAP-04 · Marseille, Saint-Charles : un seul rond
+voir-fiche-foch-rien : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois
+voir-fiche-massena : MAP-03 · Masséna à Lyon (lue en 27 s sur l'émulateur)
+voir-fiche-valmy : PERF-03 · Valmy à Lyon (lue en 29 s sur l'émulateur)
+voir-fiche-capitole : MAP-03 · Capitole à Toulouse (lue en 44 s sur l'émulateur)
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 37 s sur l'émulateur)
+voir-fiche-blanche : UX-31 · la fiche d'une station (lue en 29 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 28 s sur l'émulateur)
+voir-fiche-laval : TRAIN-01 · la gare de Laval et ses trains (lue en 29 s sur l'émulateur)
+voir-fiche-brigue : TRAIN-01 · La Brigue (lue en 30 s sur l'émulateur)
+voir-fiche-malesherbes : QA-02 · « Partez dans… » selon la marche (lue en 28 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 8 s sur l'émulateur)
+voir-map06-refus : MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »
+voir-map06-ici : MAP-06 · avec l'autorisation : la carte va à ma position (Abbesses)
+voir-map08bis-vignette : MAP-08 bis · la vignette du trajet

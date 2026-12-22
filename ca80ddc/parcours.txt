@@ -1,0 +1,5 @@
+2-compte : réussi en 151 s
+1-premier-reglage : réussi en 80 s
+3-stations : ÉCHEC après 197 s (voir 3-stations.log)
+4-trajet : ÉCHEC après 244 s (voir 4-trajet.log)
+5-message : réussi en 66 s
