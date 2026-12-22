@@ -1,0 +1,30 @@
+Running on test
+ > Flow 1-premier-reglage
+Launch app "com.emergent.metroeink.cero7c" with clear state... COMPLETED
+Assert that id: welcome-get-started-button is visible... COMPLETED
+Tap on id: welcome-get-started-button... COMPLETED
+Assert that id: address-search-input is visible... COMPLETED
+Tap on id: address-search-input... COMPLETED
+Input text 10 rue de Rivoli Paris... COMPLETED
+Assert that id: address-suggestion-0 is visible... COMPLETED
+Tap on id: address-suggestion-0... COMPLETED
+Tap on id: address-continue-button... COMPLETED
+Assert that id: station-option-0 is visible... COMPLETED
+Tap on id: station-option-0... COMPLETED
+Tap on id: station-continue-button... COMPLETED
+Assert that id: direction-option-0 is visible... COMPLETED
+Tap on id: direction-option-0... COMPLETED
+Tap on id: direction-continue-button... COMPLETED
+Assert that id: walking-finish-button is visible... COMPLETED
+Tap on id: walking-finish-button... COMPLETED
+Assert that id: code-later is visible... COMPLETED
+Tap on id: code-later... COMPLETED
+Run _accueil.yaml...
+  Assert that id: open-settings|home-tour-skip is visible... COMPLETED
+  Assert that (Optional) id: home-tour-skip is visible... COMPLETED
+  Run flow when id: home-tour-skip is visible...
+    Tap on id: home-tour-skip... COMPLETED
+  Run flow when id: home-tour-skip is visible... COMPLETED
+  Assert that id: open-settings is visible... COMPLETED
+Run _accueil.yaml... COMPLETED
+Take screenshot parcours-1-premier-reglage... COMPLETED

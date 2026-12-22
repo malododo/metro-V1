@@ -1,0 +1,28 @@
+Running on test
+ > Flow 3-stations
+Launch app "com.emergent.metroeink.cero7c"... COMPLETED
+Run _accueil.yaml...
+  Assert that id: open-settings|home-tour-skip is visible... COMPLETED
+  Assert that (Optional) id: home-tour-skip is visible... WARNED
+  Run flow when id: home-tour-skip is visible...
+  Run flow when id: home-tour-skip is visible... SKIPPED
+  Assert that id: open-settings is visible... COMPLETED
+Run _accueil.yaml... COMPLETED
+Open frontend:///carte... COMPLETED
+Assert that id: map-rest-search is visible... COMPLETED
+Tap on (Optional) "Non merci|No thanks|No, thanks"... COMPLETED
+Tap on id: map-rest-search... COMPLETED
+Assert that id: map-search is visible... COMPLETED
+Input text Chatelet... COMPLETED
+Assert that id: map-search-station-0 is visible... COMPLETED
+Tap on id: map-search-station-0... COMPLETED
+Assert that id: map-card-close is visible... COMPLETED
+Take screenshot parcours-3a-chatelet... COMPLETED
+Tap on id: map-card-close... COMPLETED
+Assert that id: map-rest-search is visible... COMPLETED
+Tap on id: map-rest-search... COMPLETED
+Input text Bellecour... COMPLETED
+Assert that id: map-search-station-0 is visible... COMPLETED
+Tap on id: map-search-station-0... COMPLETED
+Assert that id: map-card-close is visible... COMPLETED
+Take screenshot parcours-3b-bellecour... COMPLETED
