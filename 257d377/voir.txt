@@ -1,0 +1,28 @@
+RATÉ MAP-03 : la fiche de « Foch Lyon » montre des passages — 127
+OK   MAP-03 : pas de « trafic normal » inventé (Foch Lyon)
+OK   MAP-03 : la fiche de « Massena Lyon » montre des passages — 0, 3, 7 min
+OK   MAP-03 : pas de « trafic normal » inventé (Massena Lyon)
+OK   PERF-03 : la fiche de « Valmy Lyon » montre des passages — 1, 3, 5 min
+OK   MAP-03 : pas de « trafic normal » inventé (Valmy Lyon)
+OK   MAP-03 : la fiche de « Capitole » montre des passages — 1, 4, 7 min
+OK   MAP-03 : pas de « trafic normal » inventé (Capitole)
+OK   MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages — 1, 11, 22 min
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+RATÉ UX-31 : la fiche de « Place de Clichy » montre des passages — 2
+OK   GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — 59 min
+OK   TRAIN-01 : la fiche de « Laval » montre des passages — 30 min
+RATÉ TRAIN-01 : la fiche de « La Brigue » montre des passages — Aucun passage prévu pour le moment
+RATÉ QA-02 : la fiche de « Malesherbes » montre des passages — Aucun passage prévu pour le moment
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+
+voir-fiche-foch : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois (lue en 29 s sur l'émulateur)
+voir-fiche-massena : MAP-03 · Masséna à Lyon (lue en 9 s sur l'émulateur)
+voir-fiche-valmy : PERF-03 · Valmy à Lyon (lue en 8 s sur l'émulateur)
+voir-fiche-capitole : MAP-03 · Capitole à Toulouse (lue en 10 s sur l'émulateur)
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 10 s sur l'émulateur)
+voir-fiche-blanche : UX-31 · la fiche d'une station (lue en 28 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 9 s sur l'émulateur)
+voir-fiche-laval : TRAIN-01 · la gare de Laval et ses trains (lue en 9 s sur l'émulateur)
+voir-fiche-brigue : TRAIN-01 · La Brigue (lue en 30 s sur l'émulateur)
+voir-fiche-malesherbes : QA-02 · « Partez dans… » selon la marche (lue en 28 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 8 s sur l'émulateur)
