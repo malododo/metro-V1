@@ -24,8 +24,7 @@ def near(a, b):
 
 def unzig(pts):
     """V14 (22/12, vu sur la photo de Gare de Lyon) : un train ne tourne jamais d'un coup de 35° puis revient. Ces « Z »
-    viennent d'un passage d'une voie à la voie d'à côté, à l'entrée des grandes gares : on enlève les deux points du Z,
-    le trait passe droit entre les voies. 174 endroits en France."""
+    viennent d'un passage d'une voie à la voie d'à côté, à l'entrée des grandes gares : on enlève le coin en trop. 174 endroits en France."""
     import math
     kx = math.cos(math.radians(pts[0][1])) if pts else 1
     head = lambda a, b: math.degrees(math.atan2(b[1] - a[1], (b[0] - a[0]) * kx))  # noqa: E731
@@ -36,7 +35,14 @@ def unzig(pts):
         a, b, c, d = pts[i - 1:i + 3]
         t1, t2 = turn(a, b, c), turn(b, c, d)
         if t1 * t2 < 0 and min(abs(t1), abs(t2)) > 35 and size(b, c) < 400:
-            del pts[i:i + 2]
+            # on garde le côté long : les lignes qui le partagent restent l'une sur l'autre (à Marseille, elles s'ouvraient
+            # en éventail) ; si le coin qui reste est encore trop fort, les deux points partent
+            k = i if size(a, b) <= size(c, d) else i + 1
+            rest = pts[:k] + pts[k + 1:]
+            if abs(turn(*rest[i - 1:i + 2])) < 60:
+                pts = rest
+            else:
+                del pts[i:i + 2]
             i = max(1, i - 2)
         else:
             i += 1

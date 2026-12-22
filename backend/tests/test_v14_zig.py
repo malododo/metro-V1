@@ -10,7 +10,7 @@ unzig = NS["unzig"]
 
 def test_le_z_de_gare_de_lyon_disparait():
     g = [[2.37309, 48.84455], [2.37383, 48.84412], [2.37514, 48.84457], [2.3790, 48.8428], [2.383, 48.841]]
-    assert unzig(g) == [g[0], g[3], g[4]]
+    assert unzig(g) == [g[0], g[2], g[3], g[4]]
 
 
 def test_une_vraie_courbe_reste():
