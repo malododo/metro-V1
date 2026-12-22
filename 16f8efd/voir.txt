@@ -1,0 +1,20 @@
+OK   FICHE-04 : le train réduit a sa destination — 16:08 / Trouville - Deauville / NOMAD RÉSA / À l’heure
+OK   FICHE-04 : tirer la liste agrandit la feuille
+OK   FICHE-04 : en grand la liste défile, la feuille ne bouge pas — 323.5 / 323.5
+OK   FICHE-04 : remonter la liste ne réduit pas la feuille — 323.5 / 323.5
+OK   FICHE-04 : liste en haut, tirer encore réduit la feuille
+OK   FICHE-04 : redescendue, réduite
+
+voir-feuille-carte : La largeur des tracés, 15 % plus fine
+voir-feuille-1-reduite : Réduite
+voir-feuille-2-monte-1 : Doigt posé, 2-monte, étape 1
+voir-feuille-2-monte-2 : Doigt posé, 2-monte, étape 2
+voir-feuille-2-monte-3 : Doigt posé, 2-monte, étape 3
+voir-feuille-3-grande : Lâchée : en grand
+voir-feuille-4-defilee : En grand, liste défilée
+voir-feuille-4b-tout-en-bas : En grand, tout en bas
+voir-feuille-4c-remonte : La liste remonte, la feuille reste en grand
+voir-feuille-4d-remonte-1 : Doigt posé, 4d-remonte, étape 1
+voir-feuille-5-descend-1 : Doigt posé, 5-descend, étape 1
+voir-feuille-5-descend-2 : Doigt posé, 5-descend, étape 2
+voir-feuille-6-reduite : Lâchée : réduite, liste revenue en haut
