@@ -313,6 +313,12 @@ if _laid:  # les gares, reposées sur leur nouveau tracé
               or any((int(x["geometry"]["coordinates"][0] * 250) + i, int(x["geometry"]["coordinates"][1] * 250) + j) in _g for i in (-1, 0, 1) for j in (-1, 0, 1))]
     print(f"{n0 - len(others)} gares sans aucune ligne retirées")
 
+# V14 (MAP-04, 22/12) : où chaque grande station est dessinée (sur ses voies, à quelques dizaines de mètres de sa vraie
+# place) : la recherche la donne à l'appli, qui pose le rond de la station choisie exactement dessus
+with open(os.path.join(src, "stations.json"), "w") as f:
+    json.dump([[x["properties"].get("name"), round(x["geometry"]["coordinates"][0], 5), round(x["geometry"]["coordinates"][1], 5)] for x in others
+               if (x.get("properties") or {}).get("kind") == "st" and x["properties"].get("heavy")], f, ensure_ascii=False)
+
 with open(out, "w") as f:
     n_parts = 0
     for pr, parts in lines.values():
