@@ -15,16 +15,17 @@ export const hm = (ts: number) => {
 const TITLE: Record<WarnWhen, string> = { leave: "C’est l’heure de partir", five: "Votre métro passe dans 5 min", pass: "Votre métro arrive" };
 const OTHER: Record<WarnWhen, string> = { leave: "C’est l’heure de partir", five: "Il passe dans 5 min", pass: "Il arrive" };
 
-async function schedule(w: PassageWatch) {
+async function schedule(w: PassageWatch): Promise<boolean> {
   const mode = (w.line.mode ?? "metro") as TransitMode;
   const body = `${t(MODE_LABEL[mode])} ${w.line.code} · ${w.station.name} → ${w.destination} · ${t(`passe à ${hm(w.pass)}`)}`;
-  await replaceScheduled("passage-", [{ id: "passage-1", title: t((mode === "metro" ? TITLE : OTHER)[w.when]), body, date: new Date(ringAt(w.pass, w.when, w.walk)), channel: "traffic", data: { url: "/carte" } }]);
+  return replaceScheduled("passage-", [{ id: "passage-1", title: t((mode === "metro" ? TITLE : OTHER)[w.when]), body, date: new Date(ringAt(w.pass, w.when, w.walk)), channel: "traffic", data: { url: "/carte" } }]);
 }
 /** Pose l'alerte (elle remplace la précédente) ; `planned` : un horaire prévu, à revérifier. */
-export async function setPassageAlert(w: PassageWatch, planned: boolean) {
-  await schedule(w);
+export async function setPassageAlert(w: PassageWatch, planned: boolean): Promise<boolean> {
+  if (!(await schedule(w))) return false;
   if (planned) await storage.setItem(KEY, JSON.stringify(w));
   else await storage.removeItem(KEY);
+  return true;
 }
 export async function cancelPassageAlert() {
   await replaceScheduled("passage-", []);

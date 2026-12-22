@@ -1,0 +1,44 @@
+# V14 (SITE-01) : la version navigateur (optigoing.fr/app), construite avec le même code et le même numéro que la mise à jour
+# Android. Lancée par « Publier la mise à jour de l'appli » quand elle est pour tout le monde, ou à la main.
+# Elle est rangée sur la branche web-dist ; le serveur la prend dans les 5 minutes (deploy/web-copy.sh).
+name: Publier la version navigateur
+on:
+  workflow_call:
+    inputs:
+      label: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      label: { description: "Le numéro de version à montrer (le même que sur Android)", required: true }
+permissions:
+  contents: write
+concurrency:
+  group: web-publish
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: corepack enable
+      - name: Construire
+        working-directory: frontend
+        env:
+          EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
+          EXPO_PUBLIC_WEB_VERSION: ${{ inputs.label }}
+        run: |
+          [ -n "$EXPO_PUBLIC_BACKEND_URL" ] || { echo "::error::Variable BACKEND_URL absente"; exit 1; }
+          yarn install --ignore-scripts
+          node scripts/export-site.mjs
+          test -s ../app-web/index.html && test -s ../app-web/sw.js && test -d ../app-web/_expo
+      - name: Ranger sur la branche web-dist
+        env:
+          TOKEN: ${{ github.token }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          rm -rf /tmp/w && git clone -q --depth 1 --branch web-dist "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" /tmp/w
+          cd /tmp/w && git rm -rq . && cp -r "$GITHUB_WORKSPACE/app-web/." . && printf '%s\n' "$LABEL" > version.txt
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Version navigateur $LABEL ($(echo "$GITHUB_SHA" | cut -c1-8))" && git push -q origin web-dist

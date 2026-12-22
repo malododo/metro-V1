@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { LaboFlags, LaboId } from "@/src/labo";
 import { storage } from "@/src/utils/storage";
 import { noteQuiet } from "@/src/quiet";
+import { isWeb } from "@/src/web";
 
 // V11 suite, point 6 : Mes transports ne garde que les trajets ; Message, Mode nuit et Réveil sont sur Mon écran, et le
 // mode tableau a été supprimé (D01). Nouveau : Dernier métro.
@@ -34,6 +35,7 @@ export const shortcutMeta = (k: ShortcutKey) => SHORTCUTS.find((x) => x.key === 
 /** Le raccourci peut-il servir ? (ceux du Labo, seulement quand leur fonction est allumée) */
 export const shortcutAvailable = (k: ShortcutKey, labo: LaboFlags) => {
   const m = shortcutMeta(k);
+  if (isWeb && k === "widgets") return false; // V14 (SITE-04) : pas de widgets dans un navigateur
   return !m.labo || labo[m.labo] === true;
 };
 const KEY = "phone_shortcuts_v1";

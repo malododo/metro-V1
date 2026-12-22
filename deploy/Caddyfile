@@ -42,6 +42,12 @@
 	handle_path /app/* {
 		root * /srv/app
 		try_files {path} /index.html
+		# V14 (SITE-01) : la page d'entrée et le petit programme des alertes toujours relus (sinon une version publiée n'arrive
+		# qu'après des heures) ; les fichiers nommés par leur empreinte ne changent jamais
+		@frais path /index.html /sw.js /manifest.json
+		header @frais Cache-Control "no-cache"
+		@fixe path /_expo/static/* /assets/*
+		header @fixe Cache-Control "public, max-age=31536000, immutable"
 		file_server
 	}
 

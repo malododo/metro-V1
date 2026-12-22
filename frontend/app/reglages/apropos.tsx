@@ -24,6 +24,7 @@ import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { COVER_KEY, fetchCover } from "@/src/coverage";
 import { useGold } from "@/src/secrets";
+import { isWeb } from "@/src/web";
 import { fonts, makeStyles, useTheme, fs } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { APP_NAME, VERSION } from "@/src/version";
@@ -86,9 +87,9 @@ export default function About() {
       {said ? <Text style={[s.said, { color: colors.brandPrimary, textAlign: "center" }]}>« {t(said)} »</Text> : null}
 
       {/* V12 (point 27) : la vibe iOS — une petite icône de couleur devant chaque ligne, comme dans les Réglages d'iPhone */}
-      <Group>
+      {isWeb ? null : <Group>
         <Row testID="row-app-update" icon="refresh-cw" tint={TINT.blue} label="Mise à jour de l’appli" value={waiting ? undefined : up.state === "uptodate" ? "À jour" : undefined} badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
-      </Group>
+      </Group>}
       <Group>
         <Row testID="row-whats-new" icon="star" tint={TINT.orange} label="Nouveautés" value={version} onPress={() => router.push("/reglages/nouveautes")} />
         <Row testID="row-help" icon="circle-help" tint={TINT.green} label="Aide et signaler un souci" onPress={() => router.push("/reglages/aide")} />

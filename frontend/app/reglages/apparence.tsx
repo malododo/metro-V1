@@ -11,6 +11,7 @@ import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/componen
 import { IconRow } from "@/src/components/AppRows";
 import { useHomeBg } from "@/src/homeBg";
 import { getLangPref, LANG_LABEL, langOf, phoneLocale, t, useLang } from "@/src/i18n";
+import { isWeb } from "@/src/web";
 import { ACCENTS, fonts, makeStyles, setThemePreference, useAppearance, useTheme, fs, radii } from "@/src/theme";
 
 const BLUE = "#0A84FF";
@@ -41,7 +42,7 @@ export default function Appearance() {
         <Row testID="row-font" icon="type" tint={TINT.gray} label="Police" value={font.label} onPress={() => router.push("/reglages/police-appli" as any)} />
         {/* V14 (maquette « le plan de métro en fond du bleu ») : la seule ligne ajoutée à la page */}
         <Row testID="row-home-bg" icon="map" tint={TINT.teal} label="Fond de l’accueil" value={t(homeBg.mode === "plan" ? "Plan" : "Cercle")} onPress={() => router.push("/reglages/fond-accueil" as any)} />
-        <IconRow />
+        {isWeb ? null : <IconRow />}
         <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue" as any)} />
       </Group>
     </SubPage>

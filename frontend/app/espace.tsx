@@ -10,7 +10,7 @@ import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { askLogout, useAccount } from "@/src/account";
 import { api, DashboardView, switchDevice } from "@/src/api";
 import { AccountForm } from "@/src/components/AccountForm";
-import { isIosWeb } from "@/src/components/InstallHint";
+import { isIosWeb } from "@/src/ios";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";

@@ -2,11 +2,12 @@
   "name": "OptiGo",
   "short_name": "OptiGo",
   "description": "Vos prochains passages, l’heure et votre journée — l’appli de l’écran à encre.",
+  "id": "./",
   "start_url": "./demarrer",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F2F2F7",
+  "background_color": "#EBEBF0",
   "theme_color": "#F2F2F7",
   "lang": "fr",
   "icons": [

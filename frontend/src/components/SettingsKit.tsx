@@ -15,6 +15,7 @@ import { Toggle } from "@/src/components/ui";
 import { Text, TextInput } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { searchSettings, Side, SIDE_LABEL, synonymsHit, whereOf } from "@/src/settingsIndex";
+import { isWeb } from "@/src/web";
 import { fonts, getAccentIcons, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 /** « Régler dans Réglages du téléphone › Notifications », traduit morceau par morceau */
@@ -122,10 +123,13 @@ function SearchField({ q, setQ, testID }: { q: string; setQ: (v: string) => void
   );
 }
 
+// ce qu'un navigateur n'a pas : jamais proposé dans la recherche des réglages
+const WEB_OFF = ["/widgets", "/reglages/reveil-telephone", "/reglages/icone", "/reglages/hors-ligne", "/reglages/mise-a-jour"];
+
 function SearchResults({ q, onGo }: { q: string; onGo: () => void }) {
   const s = useStyles();
   const router = useRouter();
-  const found = searchSettings(q, t);
+  const found = searchSettings(q, t).filter((e) => !(isWeb && WEB_OFF.some((x) => e.go.startsWith(x)))); // V14 (SITE-04)
   const also = synonymsHit(q, found, t);
   return (
     <>

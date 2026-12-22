@@ -3,6 +3,7 @@
 // Bâtiments en 3D ; puis 3 pages : Bouger la carte, Station touchée, Hors ligne. Développeur (le banc d'essai) seulement
 // sur le compte de l'organisateur. Ce qu'on regarde maintenant (le fond, tes lignes, Afficher, les rames, le détail) se
 // règle sur la carte, dans « Sur la carte » : chaque réglage à un seul endroit. Satellite est retiré.
+import { isWeb } from "@/src/web";
 import { router } from "expo-router";
 import React from "react";
 import { View } from "react-native";
@@ -58,7 +59,7 @@ export default function ReglagesCarte() {
       <Group>
         <Row icon="hand" tint={TINT.pink} label={t("Bouger la carte")} onPress={() => router.push("/reglages/carte-bouger" as any)} testID="carte-bouger" />
         <Row icon="bell" tint={TINT.orange} label={t("Station touchée")} onPress={() => router.push("/reglages/carte-station" as any)} testID="carte-station" />
-        <Row icon="wifi-off" tint={TINT.gray} label={t("Hors ligne")} onPress={() => router.push("/reglages/hors-ligne" as any)} testID="carte-offline" />
+        {isWeb ? null : <Row icon="wifi-off" tint={TINT.gray} label={t("Hors ligne")} onPress={() => router.push("/reglages/hors-ligne" as any)} testID="carte-offline" />}
       </Group>
       {showAdmin ? (
         <Group title={t("Développeur")}>

@@ -19,6 +19,8 @@ import { MiniBadge } from "@/src/map/carteParts";
 import { bestWhen, catchable, LEADS, ringAt, tooLate, until, type WarnWhen, wheelStart, wheelTime } from "@/src/map/warnRules";
 import { askNotifications } from "@/src/notify";
 import { cancelPassageAlert, hm, setPassageAlert } from "@/src/passageAlert";
+import { isWeb } from "@/src/web";
+import { pushSupport } from "@/src/webPush";
 import { fonts, fs, ink, makeStyles, radii, useTheme } from "@/src/theme";
 
 export type WarnRow = { line: Line; destination: string; minutes: number[]; station: { id: string; name: string; lat: number; lon: number }; walk: number };
@@ -93,9 +95,10 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
   const ring = pick && when ? ringAt(pick.ts, when, r.walk) : null;
   const go = async () => {
     if (!pick || !when || ring == null) return;
-    if (!(await askNotifications())) return onDone(t("Notifications coupées : autorisez-les dans les réglages du téléphone."));
+    if (!(await askNotifications())) return isWeb && pushSupport() === "install" ? onClose() : onDone(t("Notifications coupées : autorisez-les dans les réglages du téléphone."));
     if (tooLate(ring, Date.now())) return setNow(Date.now()); // l'heure vient de passer : la feuille se remet à jour
-    await setPassageAlert({ station: r.station, line: r.line, destination: r.destination, pass: pick.ts, when, walk: r.walk }, pick.planned);
+    const set = await setPassageAlert({ station: r.station, line: r.line, destination: r.destination, pass: pick.ts, when, walk: r.walk }, pick.planned);
+    if (!set) return onDone(t("L’alerte n’a pas pu être posée. Réessayez."));
     haptic("success");
     setView("done");
   };
@@ -140,7 +143,7 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
             <MiniBadge line={r.line} />
             <Text style={s.subText} numberOfLines={1}>{`${hm(pick.ts)} · ${r.station.name}`}</Text>
           </View>
-          {pick.planned ? <Text style={[s.note, { textAlign: "center" }]}>{t("Horaire prévu, revérifié avant de sonner.")}</Text> : null}
+          {pick.planned ? <Text style={[s.note, { textAlign: "center" }]}>{t(isWeb ? "Horaire prévu, sans le temps réel." : "Horaire prévu, revérifié avant de sonner.")}</Text> : null}
         </View>
         <View style={[s.box, { backgroundColor: box, marginTop: 16 }]}>
           <Pressable onPress={() => (haptic("select"), setNow(Date.now()), setView("main"))} style={({ pressed }) => [s.center, pressed && { opacity: 0.6 }]} testID="map-warn-change" accessibilityRole="button">
@@ -260,7 +263,7 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
         })}
       </View>
       {cta(ring != null ? t(`Me prévenir à ${hm(ring)}`) : t("Trop tard : choisissez-en un autre"), go, "map-warn-go", ring == null)}
-      {pick?.planned ? <Text style={[s.note, { textAlign: "center", marginTop: 8 }]}>{t("Horaire prévu, revérifié avant de sonner.")}</Text> : null}
+      {pick?.planned ? <Text style={[s.note, { textAlign: "center", marginTop: 8 }]}>{t(isWeb ? "Horaire prévu, sans le temps réel." : "Horaire prévu, revérifié avant de sonner.")}</Text> : null}
     </Sheet>
   );
 }

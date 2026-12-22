@@ -4,6 +4,14 @@ import { fonts, makeStyles, fs, radii, ink } from "@/src/theme";
 
 export const useStyles = makeStyles((c) => ({
   page: { flex: 1 },
+  // V14 (SITE-02, maquette 3A) : sur ordinateur, les feuilles du bas deviennent des fiches posées en haut à gauche
+  wide: { left: 24, right: "auto", width: 420, top: 96, bottom: "auto", borderRadius: 28, borderTopLeftRadius: 28, borderTopRightRadius: 28, shadowOpacity: 0.18, shadowRadius: 28, shadowOffset: { width: 0, height: 6 } } as any,
+  wideTop: { position: "absolute", left: 24, top: 24, width: 420, flexDirection: "row", gap: 10 },
+  wideBack: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } },
+  wideSearch: { flex: 1, height: 56, borderRadius: 28, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } },
+  leave: { borderRadius: 20, paddingVertical: 14, paddingHorizontal: 18, marginTop: 14 },
+  leaveBig: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.4 },
+  leaveSub: { fontFamily: fonts.regular, fontSize: fs.text, marginTop: 2 },
   top: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
   bar: { height: 50, borderRadius: radii.round, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },

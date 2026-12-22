@@ -18,6 +18,7 @@ import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBeta } from "@/src/beta";
+import { isWeb } from "@/src/web";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 const BETA = ink.orange;
@@ -70,7 +71,7 @@ export default function Labo() {
       </View>
 
       <Group title="Fonctions en test" footer={n ? (n > 1 ? `${n} allumées` : "1 allumée") : "Tout est éteint : l’appli marche comme d’habitude."}>
-        {LABO_FEATURES.filter((f) => !f.dev).map((f) => (
+        {LABO_FEATURES.filter((f) => !f.dev && !(isWeb && ["live_trip", "auto_depart", "ok_google"].includes(f.id))).map((f) => (
           <SwitchRow key={f.id} testID={`labo-${f.id}`} icon={f.icon} tint={f.tint} label={f.title} sub={f.text} soon={!f.ready} value={f.id === "fireflies" ? !!m.device?.labo_fireflies : f.id === "ink_grain" ? !!m.device?.labo_ink : flags[f.id] === true} onChange={(v) => toggle(f.id, v)} />
         ))}
       </Group>

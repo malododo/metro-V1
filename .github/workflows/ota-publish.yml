@@ -44,6 +44,8 @@ jobs:
     if: ${{ always() && (needs.gestes.result == 'success' || needs.gestes.result == 'skipped') }}
     runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 30
+    outputs:
+      label: ${{ steps.fabriquer.outputs.label }}
     env:
       EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
       GH_TOKEN: ${{ github.token }}
@@ -98,6 +100,7 @@ jobs:
           fi
 
       - name: Fabriquer la mise à jour
+        id: fabriquer
         working-directory: frontend
         env:
           NOTES: ${{ github.event.inputs.notes }}
@@ -122,6 +125,7 @@ jobs:
           if [ -n "$LABEL_IN" ]; then LABEL="$LABEL_IN"; fi
           export LABEL_V="$LABEL"
           echo "LABEL=$LABEL" >> "$GITHUB_ENV"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "SEQ=$SEQ" >> "$GITHUB_ENV"
           # le nom de version montré dans l'appli (À propos, Mise à jour de l'appli) et la date de la mise à jour
           node -e '
@@ -168,3 +172,11 @@ jobs:
             echo "### Mise à jour de l'appli $LABEL publiée"
             echo "Pour l'APK n°$APK_N. Le serveur la sert dans les 5 minutes ; les téléphones la voient dans Réglages › Mise à jour de l'appli."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # V14 (SITE-01) : la version navigateur part avec celle d'Android, sous le même numéro (jamais pour une bêta)
+  navigateur:
+    needs: publier
+    if: ${{ always() && needs.publier.result == 'success' && inputs.canal == 'tous' }}
+    uses: ./.github/workflows/web-publish.yml
+    with:
+      label: ${{ needs.publier.outputs.label }}

@@ -1208,7 +1208,7 @@ export async function forgetEverything() {
 // reconnectant, tout revient du serveur. Avant, un autre compte connecté ensuite reprenait les écrans du précédent.
 export const APP_KEYS_KEPT = [
   "lang_pref", "font_pref", "accent_pref", "accent_icons", "a11y_prefs", "app_icon", "tutorial_seen", "tips_seen",
-  "install_hint_closed", "updates_auto", "updates_checked_at", "map_look", "map_prefs_v1", "map_offline", "map_offline_offer", "labo_flags",
+  "install_hint_closed", "ios_guide_v14", "updates_auto", "updates_checked_at", "map_look", "map_prefs_v1", "map_offline", "map_offline_offer", "labo_flags",
   "admin_view", "beta_admin_key", "beta_token", "news_seen", "seen_alerts_v2", "notif_prefs", "home_page",
   "phone_shortcuts_v1", "phone_home_v1", "board_opts_v1", "glide_params", "journey_margin", "trip_warn_prefs_v1",
   "home_bg_v1", // V14 : Réglages › Apparence › Fond de l'accueil (le plan lui-même, « home_plan_v1 », part avec le compte)

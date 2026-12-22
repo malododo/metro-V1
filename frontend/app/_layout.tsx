@@ -7,7 +7,7 @@ import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, AppState, BackHandler, LogBox, Platform, StyleSheet } from "react-native";
+import { Animated, AppState, BackHandler, LogBox, Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { DialogHost, iosAlert } from "@/src/components/Dialog";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -15,6 +15,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { CarteHost } from "@/src/map/CarteHost";
 import { backInside } from "@/src/backStack";
 import { FpsMeter } from "@/src/map/FpsMeter";
+import { IosGuide } from "@/src/components/IosGuide";
 import { useLabo } from "@/src/labo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/src/components/error-boundary";
@@ -37,6 +38,8 @@ import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
 import { quiet, noteQuiet } from "@/src/quiet";
+import "@/src/webFix"; // V14 (SITE-04) : partager et « ouvrir les réglages » dans un navigateur
+import { isWeb, PAGE_W, useWide } from "@/src/web";
 
 // Disable logbox errors etc so that users can see the app
 // and agent works as expected.
@@ -77,12 +80,17 @@ function GlobalFps() {
   return labo.fps ? <FpsMeter top={insets.top + 64} /> : null;
 }
 
+// les pages qui prennent toute la largeur d'un ordinateur
+const FULL = new Set(["index", "demarrer", "dashboard", "carte", "tableau", "espace"]);
+
 function ThemedStack() {
+  const winW = useWindowDimensions().width;
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
   // 10.0 : les pages glissent ; « Réduire les animations » : elles apparaissent en fondu. V12 (point 18) : au rythme
   // d'Android (glissement depuis la droite, 0,3 s ; le retour au doigt depuis le bord est celui du système)
   const reduce = useReduceMotion();
+  const wide = useWide(); // V14 (SITE-02) : sur ordinateur, les pages simples tiennent dans une colonne au milieu
   useBackGuard();
   // 8.0 : changer de langue redessine toute l'appli, mais garde l'historique (on reste sur la page Langue, un seul retour
   // suffit). Un voile de la couleur de la page cache le redessin, puis s'efface : un fondu au lieu d'un clignotement.
@@ -113,7 +121,7 @@ function ThemedStack() {
           <Stack
             screenOptions={({ route }: any) => ({
               headerShown: false,
-              contentStyle: { backgroundColor: colors.surface },
+              contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },
               // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
               // qui a grandi depuis le raccourci (src/components/OpenFrom.tsx)
               animation: reduce || route.params?.via === "tile" ? "fade" : "ios_from_right", // V13 (point 20) : façon iOS — la page arrive de la droite, l’ancienne recule un peu
@@ -131,6 +139,7 @@ function ThemedStack() {
           {/* V11 (Q06) : la carte, gardée vivante au-dessus de l'appli, visible seulement sur /carte */}
           <CarteHost />
           <GlobalFps />
+          {isWeb ? <IosGuide ready={path === "/dashboard"} /> : null}
         </PinGate>
       </React.Fragment>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceSecondary, opacity: veil }]} />
@@ -181,7 +190,16 @@ function useForegroundSync() {
   useEffect(() => {
     // V12 : le jeton bêta tout de suite (une seule lecture), pour que À propos et la bêta le montrent dès l'ouverture
     const beta = loadBeta().catch(quiet("layout:181"));
-    if (Platform.OS === "web") return;
+    if (isWeb) {
+      // V14 (SITE-04) : une alerte touchée alors qu'OptiGo est déjà ouvert : la bonne page s'ouvre dans cette fenêtre
+      if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+      const on = (e: MessageEvent) => {
+        const url = e.data?.optigo === "open" ? e.data.url : null;
+        if (typeof url === "string" && /^\/(?!\/)/.test(url)) router.push(url as any);
+      };
+      navigator.serviceWorker.addEventListener("message", on);
+      return () => navigator.serviceWorker.removeEventListener("message", on);
+    }
     setupNotifications().then(registerBackground).catch(quiet("layout:183"));
     syncTile().catch(quiet("layout:184")); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(quiet("layout:185")), 1500);

@@ -19,6 +19,9 @@ import { Text } from "@/src/components/TText";
 import { useLabo } from "@/src/labo";
 import { t } from "@/src/i18n";
 import { askNotifications, DEFAULT_NOTIF, NOTIF_PRESET_LABEL, NOTIF_PRESETS, NotifPrefs, NotifPreset, notificationsAllowed, notifPreset, notifyNow } from "@/src/notify";
+import { isWeb } from "@/src/web";
+import { pushSupport } from "@/src/webPush";
+import { openIosGuide } from "@/src/components/IosGuide";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
@@ -30,6 +33,39 @@ const PRESET_TEXT: Record<NotifPreset | "custom", string> = {
   tout: "Tout : tout ce que l’appli sait dire, même le soir et le week-end.",
   custom: "Sur mesure : vos propres choix, ci-dessous.",
 };
+
+function WebNotifications({ allowed, leave, last, onAllow, change }: { allowed: boolean; leave: boolean; last: boolean; onAllow: () => Promise<void>; change: (patch: Partial<NotifPrefs>, ask?: boolean) => void }) {
+  const s = useStyles();
+  const [sent, setSent] = useState(false);
+  const can = pushSupport();
+  const test = async () => {
+    await notifyNow(t("OptiGo · essai"), t("Voici à quoi ressemble une alerte."), "traffic", undefined, { always: true });
+    setSent(true);
+    setTimeout(() => setSent(false), 6000);
+  };
+  return (
+    <SubPage title="Notifications" testID="settings-notifications">
+      {can === "install" ? (
+        <Group footer="L’iPhone n’accepte les alertes que d’une appli gardée sur l’écran d’accueil.">
+          <Row testID="notif-install" icon="square-plus" tint={TINT.blue} label="Garder OptiGo sur l’écran d’accueil" onPress={() => openIosGuide("alerts")} />
+        </Group>
+      ) : can === "no" ? (
+        <Text style={s.presetNote} testID="notif-none">{t("Ce navigateur ne reçoit pas d’alertes.")}</Text>
+      ) : (
+        <>
+          <Group footer={allowed ? undefined : "Si rien ne s’ouvre, autorisez les notifications d’OptiGo dans les réglages de l’appareil."}>
+            <Row testID={allowed ? "notif-allowed" : "notif-allow"} icon="bell" tint={TINT.red} label="Sur cet appareil" value={t(allowed ? "Autorisées" : "Autoriser")} chevron={!allowed} onPress={allowed ? undefined : onAllow} />
+            {allowed ? <Row testID="notif-test" icon="send" tint={TINT.gray} label={sent ? "Envoyée" : "Tester une notification"} chevron={false} onPress={test} /> : null}
+          </Group>
+          <Group title="Mes départs">
+            <ToggleRow testID="notif-leave" icon="bell" tint={TINT.orange} label="Me prévenir de partir" value={leave} onChange={(x) => change({ leave: x }, x)} />
+            <ToggleRow testID="notif-last-metro" icon="moon-star" tint={TINT.indigo} label="Dernier métro" value={last} onChange={(x) => change({ last_metro: x }, x)} />
+          </Group>
+        </>
+      )}
+    </SubPage>
+  );
+}
 
 export default function NotificationSettings() {
   const s = useStyles();
@@ -75,6 +111,8 @@ export default function NotificationSettings() {
   };
 
   const laboOn = !!labo.live_trip;
+  // V14 (SITE-04) : dans un navigateur, seulement ce qui y marche (rien en arrière-plan, pas de trajet en direct)
+  if (isWeb) return <WebNotifications allowed={allowed} leave={p.leave !== false} last={!!p.last_metro} onAllow={turnOn} change={change} />;
   return (
     <SubPage title="Notifications" testID="settings-notifications">
       {/* V11 (D15 · D16 · S08, maquette « notifs-v11 ») : l'autorisation du téléphone en tête */}

@@ -24,6 +24,7 @@ import { t, useLang } from "@/src/i18n";
 import { laboCount, useLabo } from "@/src/labo";
 import { NOTIF_PRESET_LABEL, notifPreset } from "@/src/notify";
 import { PressableScale } from "@/src/components/ui";
+import { isWeb } from "@/src/web";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useNotifPrefs } from "@/src/usePhone";
 import { APP_NAME, VERSION } from "@/src/version";
@@ -152,7 +153,7 @@ export default function Settings() {
             <AppearanceRow />
             {/* V11 (maquettes des réglages) : la langue et l'accessibilité, chacune sa ligne */}
             <Row testID="row-accessibility" icon="accessibility" tint={TINT.blue} label="Accessibilité" onPress={() => router.push("/reglages/accessibilite")} />
-            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
+            {isWeb ? null : <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />}
             <Row
               testID="row-labo"
               icon="flask-conical"

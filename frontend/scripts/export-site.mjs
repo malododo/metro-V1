@@ -7,7 +7,7 @@ const output = fileURLToPath(new URL("../../app-web/", import.meta.url));
 execFileSync(process.execPath, ["node_modules/expo/bin/cli", "export", "--platform", "web", "--output-dir", output], {
   cwd: project,
   stdio: "inherit",
-  env: { ...process.env, EXPO_PUBLIC_WEB_BASE_PATH: "/app", EXPO_NO_TELEMETRY: "1" },
+  env: { ...process.env, EXPO_PUBLIC_WEB_BASE_PATH: "/app", EXPO_NO_TELEMETRY: "1", NODE_ENV: "production" },
 });
 
 // L'export Expo « single » utilise son gabarit HTML et ne passe pas par app/+html.tsx.
@@ -22,5 +22,9 @@ writeFileSync(entry, html.replace("</head>", `
 <meta name="apple-mobile-web-app-title" content="OptiGo">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-</head>`).replace("shrink-to-fit=no", "shrink-to-fit=no, viewport-fit=cover")
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EBEBF0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>OptiGo</title>
+</head>`).replace(/<title>[^<]*<\/title>(?=[\s\S]*<title>)/, "").replace('<html lang="en">', '<html lang="fr">').replace("shrink-to-fit=no", "shrink-to-fit=no, viewport-fit=cover")
   .replace(/<noscript>[^<]*<\/noscript>/, '<noscript>Activez JavaScript pour ouvrir OptiGo.</noscript>'));
