@@ -42,7 +42,7 @@ jobs:
           npx tsc --noEmit | tee /tmp/types.txt; exit ${PIPESTATUS[0]}
       - name: Construire la version navigateur
         working-directory: frontend
-        env: { EXPO_PUBLIC_WEB_VERSION: "essai" }
+        env: { EXPO_PUBLIC_WEB_VERSION: "essai", EXPO_PUBLIC_WEB_BETA: "1" }
         run: node scripts/export-site.mjs
       - name: Lancer le serveur et Caddy
         env:
@@ -58,6 +58,8 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://localhost:8000/health >/dev/null && break; sleep 1; done
           EXPO_BACKEND_URL=http://localhost:8000 python tests/seed_ui_device.py CAPT01
           curl -fsS -X POST http://localhost:8000/api/device/CAPT01/sync -H "Content-Type: application/json" -d '{"wifi_ok": true}' >/dev/null
+          # la bêta : un code, et un testeur déjà entré
+          python -c "import pymongo;d=pymongo.MongoClient('mongodb://localhost:27017').essai;d.beta.update_one({'_id':'config'},{'\$set':{'code':'QUAI-TEST','admin':'AUTRE1','admin_key':'x'}},upsert=True);d.beta_testers.insert_one({'device':'CAPT01','name':'Essai','token':'jeton-essai'})"
           cd ..
           docker run -d --name caddy --network host --add-host api:127.0.0.1 -e DOMAIN=http://localhost:8080 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/site:/srv/site:ro" -v "$PWD/app-web:/srv/app:ro" caddy:2
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done

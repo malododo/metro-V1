@@ -24,7 +24,7 @@ def check(name, ok, why=""):
     print(log[-1], flush=True)
 
 
-KEEP = {"device_id": CODE, "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "14.0", "home_page": "1"}
+KEEP = {"beta_token": "jeton-essai", "device_id": CODE, "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "14.0", "home_page": "1"}
 MAPLOG = "addEventListener('message', (e) => { const d = e.data && e.data.__qh; if (typeof d === 'string' && /\"type\":\"(log|error|ready)/.test(d)) console.warn('CARTE ' + d.slice(0, 200)); });"
 INIT = "".join(f"localStorage.getItem({json.dumps(k)}) ?? localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))});" for k, v in KEEP.items())
 st = json.load(urllib.request.urlopen(f"{URL}/api/stations/search?q=chatelet"))["stations"][0]
@@ -128,7 +128,18 @@ with sync_playwright() as p:
 
     # un visiteur qui n'a rien réglé
     ctx, page, go, snap, tap, seen = session(chrome, "visiteur", False, viewport={"width": 1440, "height": 900})
+    go("/app/", "00-code", 4000)
+    check("bêta : l'appli demande le code", seen("web-gate"))
+    go(f"/app/carte?{Q}", None, 5000)
+    check("bêta : la carte demande le code", seen("web-gate") and not seen("map-card-wide"))
+    page.get_by_test_id("web-gate-code").fill("QUAI-FAUX")
+    tap("web-gate-enter", 2500)
+    check("bêta : un mauvais code est refusé", seen("web-gate-error"))
+    page.get_by_test_id("web-gate-code").fill("quai-test")
+    tap("web-gate-enter", 12000)
+    check("bêta : le bon code ouvre la page demandée", seen("map-card-wide") and not seen("web-gate"))
     go("/app/", "01-bienvenue", 6000)
+    check("bêta : le code n'est demandé qu'une fois", not seen("web-gate"))
     go(f"/app/carte?{Q}", "02-station", 11000)
     check("sans compte, la fiche d'une station s'ouvre", seen("map-card-wide"))
     go("/app/dashboard?info=trafic", "03-sans-ecran", 5000)
