@@ -90,7 +90,7 @@ console.log(`✔ stations : ${ok} vérifications`);
 // ---- V14, lot 7 (22/12) : la fiche réduite et les trois hauteurs de la feuille
 {
   const { lineRows, withLines } = await import("../src/map/cardRows.ts");
-  const { sheetHeight, sheetLand } = await import("../src/map/stopSheetRules.ts");
+  const { bodyPull, sheetHeight, sheetLand } = await import("../src/map/stopSheetRules.ts");
   const L = (mode, code, id = `line:IDFM:${mode}${code}`) => ({ id, code, mode, color: "#000000" });
   const D = (line, destination, ...minutes) => ({ line, destination, minutes });
   // Place des Fêtes : la 11, la 7 bis et deux bus
@@ -109,6 +109,13 @@ console.log(`✔ stations : ${ok} vérifications`);
   assert.equal(withLines(st0, [L("metro", "12")]), st0);
   // les hauteurs : la moitié de l'écran au plus en réduit, jamais de vide en grand
   const S = { winH: 850, full: 760, head: 90, foot: 40, mid: 900, big: 1500 };
+  // en grand, liste descendue : remonter la liste ne réduit jamais la feuille, même au tout premier relevé (0)
+  for (const dy of [0, 1, 30, 300, -30]) assert.equal(bodyPull(2, true, false, dy), "scroll");
+  assert.equal(bodyPull(2, true, true, 0), "wait");
+  assert.equal(bodyPull(2, true, true, 12), "sheet");
+  assert.equal(bodyPull(2, true, true, -12), "scroll");
+  assert.equal(bodyPull(2, false, true, -12), "sheet");
+  assert.equal(bodyPull(1, true, true, -12), "sheet");
   assert.equal(sheetHeight(0, S), 130);
   assert.equal(sheetHeight(1, S), 425);
   assert.equal(sheetHeight(2, S), 760);

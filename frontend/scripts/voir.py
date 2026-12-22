@@ -317,6 +317,28 @@ def _():
     b1 = (find("map-card-grab", 3) or {}).get("y")
     check("FICHE-04 : en grand la liste défile, la feuille ne bouge pas", b0 is not None and b0 == b1, f"{b0} / {b1}")
     shot("voir-feuille-4-defilee", "En grand, liste défilée")
+    # le bug de la vidéo : liste tout en bas, on tire vers le bas pour relire plus haut
+    for _i in range(3):
+        drag(x, H * .85, x, H * .25, 0.2)
+    time.sleep(2)
+    shot("voir-feuille-4b-tout-en-bas", "En grand, tout en bas")
+    drag(x, H * .5, x, H * .68, 0.6)
+    time.sleep(2)
+    b2 = (find("map-card-grab", 3) or {}).get("y")
+    shot("voir-feuille-4c-remonte", "La liste remonte, la feuille reste en grand")
+    check("FICHE-04 : remonter la liste ne réduit pas la feuille", b0 is not None and b0 == b2 and bool(find("map-card-big", 2)), f"{b0} / {b2}")
+    for _i in range(5):
+        drag(x, H * .4, x, H * .55, 0.4)
+        if not find("map-card-big", 1):
+            break
+    time.sleep(2)
+    for _i in range(4):
+        if find("map-card-mid", 1):
+            break
+        drag(x, H * .4, x, H * .75, 0.4)
+        time.sleep(1.5)
+    check("FICHE-04 : liste en haut, tirer encore réduit la feuille", bool(find("map-card-mid", 2)))
+    hold(H * .85, [H * .5], "4d-remonte")
     g = find("map-card-grab", 3)
     hold(g["y"] + 60, [H * .3, H * .45], "5-descend")
     shot("voir-feuille-6-reduite", "Lâchée : réduite, liste revenue en haut")

@@ -13,7 +13,7 @@ import { GestureDetector, useNativeGesture, usePanGesture } from "react-native-g
 import { haptic } from "@/src/a11y";
 import { t } from "@/src/i18n";
 import { DUR, EASE, move, SPRING, spring } from "@/src/motion";
-import { sheetHeight, sheetLand, type SheetSizes, type Snap } from "@/src/map/stopSheetRules";
+import { bodyPull, sheetHeight, sheetLand, type SheetSizes, type Snap } from "@/src/map/stopSheetRules";
 import { ink, radii, useTheme } from "@/src/theme";
 
 const PAD_TOP = 8; // au-dessus de la barre
@@ -49,7 +49,7 @@ export function StopSheet(p: {
   const foot = p.bottom + 14;
   const sizes: SheetSizes = useMemo(() => ({ winH: p.winH, full, head: head ? head + PAD_TOP : 0, foot, mid, big: bigC }), [p.winH, full, head, foot, mid, bigC]);
   const y = useRef(new Animated.Value(full + 40)).current; // 0 : tout en haut
-  const at = useRef({ y: full + 40, to: Number.NaN, base: 0, top: true, scrolls: false, closing: false, on: false });
+  const at = useRef({ y: full + 40, to: Number.NaN, base: 0, top: true, held: true, scrolls: false, closing: false, on: false });
   const live = useRef({ sizes, snap: p.snap, allowBig, onSnap: p.onSnap, onClose: p.onClose });
   live.current = { sizes, snap: p.snap, allowBig, onSnap: p.onSnap, onClose: p.onClose };
   useEffect(() => {
@@ -188,13 +188,15 @@ export function StopSheet(p: {
     simultaneousWith: scrollGesture,
     onBegin: () => {
       from.current = null;
+      at.current.held = at.current.top; // où en était la liste quand le doigt s'est posé
     },
     onUpdate: (e: { translationY: number }) => {
       if (at.current.on) return drag(e.translationY - (from.current ?? 0));
       if (from.current != null) return;
-      const down = e.translationY > 0;
       // en grand, la liste défile ; la feuille ne descend que si elle est tout en haut. Ailleurs, on tire la feuille.
-      if (live.current.snap === 2 && at.current.scrolls && !(down && at.current.top)) {
+      const who = bodyPull(live.current.snap, at.current.scrolls, at.current.held, e.translationY);
+      if (who === "wait") return;
+      if (who === "scroll") {
         from.current = Number.NaN; // ce geste-là est un défilement, jusqu'au bout
         return;
       }

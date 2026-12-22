@@ -36,3 +36,13 @@ export function sheetLand(h: number, vy: number, from: Snap, s: SheetSizes, allo
   }
   return best;
 }
+
+/** Un doigt sur la liste : elle défile, ou il tire la feuille ? `dy` : le chemin du doigt, positif vers le bas ; « wait » :
+ *  pas encore de sens. V14 (22/12, Malo : « je veux juste remonter pour voir les infos, ça me réduit la feuille ») : en grand,
+ *  la liste d'abord ; la feuille ne descend que d'un geste commencé liste tout en haut. Le premier relevé du geste vaut souvent
+ *  0 : lu comme « vers le haut », en bas de la liste, il attrapait la feuille, qui suivait ensuite le doigt vers le bas. */
+export function bodyPull(snap: Snap, scrolls: boolean, atTop: boolean, dy: number): "wait" | "scroll" | "sheet" {
+  if (snap !== 2 || !scrolls) return "sheet";
+  if (!atTop) return "scroll";
+  return Math.abs(dy) < 2 ? "wait" : dy > 0 ? "sheet" : "scroll";
+}
