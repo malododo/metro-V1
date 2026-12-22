@@ -232,8 +232,8 @@ export function StopSheet(p: {
               {p.children}
             </ScrollView>
           </GestureDetector>
-          {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[StyleSheet.absoluteFill, { bottom: undefined, height: FADE_TOP }]} /> : null}
-          {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={[StyleSheet.absoluteFill, { top: undefined, height: FADE_BOTTOM }]} testID="map-card-fade" /> : null}
+          {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[st.fade, { top: 0, height: FADE_TOP }]} /> : null}
+          {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={[st.fade, { bottom: 0, height: FADE_BOTTOM }]} testID="map-card-fade" /> : null}
         </View>
       </GestureDetector>
     </Animated.View>
@@ -242,5 +242,6 @@ export function StopSheet(p: {
 
 const st = StyleSheet.create({
   card: { position: "absolute", left: 0, right: 0, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, elevation: 10, shadowColor: ink.black, shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  fade: { position: "absolute", left: 0, right: 0 },
   grab: { alignSelf: "center", width: 38, height: 5, borderRadius: radii.round },
 });

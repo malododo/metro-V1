@@ -1510,14 +1510,19 @@ String ruleTextFor(JsonDocument& d, bool* music) {
   return t;
 }
 // La pilule du bas : 34 px de haut, les deux bouts entièrement arrondis ; noire (perturbation) ou cerclée (rendez-vous)
-const int BAR_PILL = 34;
+// 34 px de haut, un peu plus quand le texte choisi est grand : les jambages restent dedans
+int barPill(const uint8_t* f) {
+  u8g2.setFont(f);
+  int h = u8g2.getFontAscent() - u8g2.getFontDescent() + 14;
+  return h > 34 ? h : 34;
+}
 // Rendez-vous : l'agenda à gauche, « 20:00 · Titre · partir à 19:41 »
 void drawEventBar(int y, JsonObject ev) {
-  int top = y - 17;
-  display.fillRoundRect(PX, top, W - 2 * PX, BAR_PILL, BAR_PILL / 2, INK);
-  display.fillRoundRect(PX + 2, top + 2, W - 2 * PX - 4, BAR_PILL - 4, BAR_PILL / 2 - 2, PAPER);
+  const int bh = barPill(F_B14), top = y - bh / 2;
+  display.fillRoundRect(PX, top, W - 2 * PX, bh, bh / 2, INK);
+  display.fillRoundRect(PX + 2, top + 2, W - 2 * PX - 4, bh - 4, bh / 2 - 2, PAPER);
   int tx = PX + 18, base = y + 6;
-  glyph('c', tx, top + 9);
+  glyph('c', tx, y - 8);
   tx += 26;
   int right = W - PX - 18;
   String when = String((const char*)(ev["time"] | ""));
@@ -1550,9 +1555,9 @@ void drawAlertBand(int y, JsonObject a) {
   const uint8_t* f1 = F_R14;  // à défaut : la plus courte, coupée à la fin d'un mot
   for (int i = 0; i < 6; i++)
     if (textWidth(cand[i].c_str(), fs[i]) <= tw) { s = cand[i]; f1 = fs[i]; break; }
-  int top = y - 17;
-  display.fillRoundRect(PX, top, W - 2 * PX, BAR_PILL, BAR_PILL / 2, INK);
-  int tx = PX + 18, cy = top + BAR_PILL / 2;
+  const int bh = barPill(f1), top = y - bh / 2;
+  display.fillRoundRect(PX, top, W - 2 * PX, bh, bh / 2, INK);
+  int tx = PX + 18, cy = y;
   display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
   display.fillRect(tx + 8, cy - 3, 2, 6, INK);
   u8g2.setForegroundColor(PAPER);

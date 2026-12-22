@@ -2981,7 +2981,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = open_page(c, url, 4000)
             shot(page, "lot7-gare", "HOR-08 · Ermont : le RER C dit quand il repasse, et « Bus de la gare · Les 13 lignes »")
             tx = text_of(page)
-            ok7("le RER C absent du tableau dit son premier train", "premier à 6:25" in tx)
+            ok7("le RER C absent du tableau dit son premier train", "à 6:25" in tx)
             ok7("« Bus de la gare » et « Les 13 lignes »", "Bus de la gare" in tx and "Les 13 lignes" in tx)
             tap(page, "gare-tab-arrivees", 2500)
             shot(page, "lot7-gare-arrivees", "HOR-07 · les arrivées, sans « de »")
@@ -2995,6 +2995,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             ok7("une heure au lieu de « 355 min »", "355" not in tx)
             page.close()
             down["on"] = True
+            c.close()
+            c = ctx7()
             page = open_page(c, url, 9000)
             shot(page, "lot7-gare-panne", "HOR-07 · la source coupée : « La gare ne répond pas », aucun faux train")
             tx = text_of(page)
@@ -3036,8 +3038,11 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "lot7-fiche", "FICHE-01 · Châtelet - Les Halles en réduit : une rangée par ligne")
             n = page.evaluate("() => document.querySelectorAll('[data-testid^=\"map-card-line-\"]').length")
             ok7("toutes les lignes de Châtelet dans la fiche", n >= 7, str(n))
-            tap(page, "map-card-line-4", 800)
-            page.get_by_test_id("map-card-line-4").first.get_by_role("button").first.click(timeout=5000)
+            row4 = page.get_by_test_id("map-card-line-4").first.get_by_role("button").first
+            row4.evaluate("(e) => e.scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(700)
+            shot(page, "lot7-fiche-bas", "FICHE-02 · la fiche réduite, défilée : un fondu en haut et en bas")
+            row4.click(timeout=5000, force=True)
             page.wait_for_timeout(2000)
             shot(page, "lot7-prevenir", "ALERTE-01 · Prévenir : une ligne et son menu, trois façons, l'heure exacte dans le bouton")
             if tap(page, "map-warn-which", 1200):

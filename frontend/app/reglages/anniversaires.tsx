@@ -152,7 +152,7 @@ export default function BirthdaysSettings() {
         {list.length > soon.length ? (
           <Row testID="birthday-all" icon="list" tint={TINT.pink} label="Tous les anniversaires" value={`${list.length}`} onPress={() => setAll(true)} />
         ) : null}
-        <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} right={
+        <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer mes contacts" oneLine chevron={false} onPress={openImport} right={
           importMsg ? (
             <View style={s.answer} testID="birthday-import-answer">
               {importMsg.ok ? <Lucide name="check" size={17} color={green} /> : null}

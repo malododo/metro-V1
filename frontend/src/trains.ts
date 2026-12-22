@@ -77,11 +77,14 @@ export function useGareBoard(name: string | null | undefined, opts: { id?: strin
     refetchInterval: 60000,
     retry: 1,
   });
+  // V14 (HOR-07) : un tableau gardé de plus de 10 min ne passe pas pour celui d'aujourd'hui (la gare ne répond plus)
+  const old = !!q.data && Date.now() - q.dataUpdatedAt > 600000;
+  const data = old ? null : q.data ?? null;
   // pourquoi il n'y a rien : la gare n'existe pas pour la SNCF (une station de métro…), ou le tableau ne répond pas
   const why: "notfound" | "down" | null =
-    !opts.id && found.isSuccess && !id ? "notfound" : (!opts.id && found.isError) || (q.isError && !q.data) ? "down" : null;
-  const loading = (!opts.id && !!name && found.isLoading) || (!!id && q.isLoading);
-  return { id, data: q.data ?? null, rows: q.data?.rows ?? [], loading, why, refetch: () => (id ? q.refetch() : found.refetch()) };
+    !opts.id && found.isSuccess && !id ? "notfound" : (!opts.id && found.isError) || (!!id && !data && !q.isFetching && (q.isError || old)) ? "down" : null;
+  const loading = (!opts.id && !!name && found.isLoading) || (!!id && !data && (q.isLoading || q.isFetching));
+  return { id, data, rows: data?.rows ?? [], loading, why, refetch: () => (id ? q.refetch() : found.refetch()) };
 }
 
 // ---- la pastille d'un train

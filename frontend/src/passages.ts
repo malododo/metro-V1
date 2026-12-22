@@ -77,6 +77,6 @@ export function absentLine(n: Next | null | undefined, now = Date.now()): string
   const h = new Date(now).getHours();
   const th = Number(n.time.split(":")[0]);
   if (n.days === 0) return h < 4 && th >= 4 ? `Plus de train cette nuit, premier à ${at}` : `Prochain train à ${at}`;
-  if (n.days === 1) return th < 3 ? `Prochain train à ${at}` : h >= 17 ? `Plus de train ce soir, premier à ${at}` : `Plus de train aujourd’hui, premier demain à ${at}`;
+  if (n.days === 1) return th < 3 ? `Prochain train à ${at}` : h >= 17 ? `Plus de train ce soir, premier à ${at}` : `Plus de train aujourd’hui, demain à ${at}`;
   return `Prochain train ${DAYS[new Date(`${n.date}T12:00:00`).getDay()]} à ${at}`;
 }

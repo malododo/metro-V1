@@ -3,7 +3,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 import { Alert, InfoBarItem, ResolvedWidget } from "@/src/api";
-import { BIG, Badge, CAP, CARDS_AIR, CARDS_BLACK, CARDS_DASH, CARDS_FRAME, CARDS_LINES, CARDS_SHADOW, CARDS_TAG, CASE_STYLE, COLS, FRAME_R, FRAME_X, FRAME_Y, GAP, Icon, NextW, PX, S, SCREEN_W, T, TILE_W, TransitW, VG, cellW, cellX, dir, fmtOf, fontStyle, key, leaveText, mode, shrink, stripBase, textW, tileOf, type Ctx, type Fmt, type FontKey, setCaseStyle, setTileW } from "@/src/components/EinkCore";
+import { BIG, Badge, CAP, CARDS_AIR, CARDS_BLACK, CARDS_DASH, CARDS_FRAME, CARDS_LINES, CARDS_SHADOW, CARDS_TAG, CASE_STYLE, COLS, FRAME_R, FRAME_X, FRAME_Y, GAP, Icon, NextW, PX, S, SCREEN_W, T, TILE_W, TransitW, VG, cellW, cellX, dir, fmtOf, fontSize, fontStyle, key, leaveText, mode, shrink, stripBase, textW, tileOf, type Ctx, type Fmt, type FontKey, setCaseStyle, setTileW } from "@/src/components/EinkCore";
 import { box } from "@/src/components/EinkBoards";
 
 type WxItem = { label: string; icon: string; t: string };
@@ -713,14 +713,15 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
 // arrondis (comme drawAlertBand et drawEventBar de l'objet) : noire pour une perturbation, cerclée pour le prochain
 // rendez-vous. La phrase courte vient du serveur ; elle rétrécit un peu plutôt que d'être coupée.
 export type BarItem = Alert | InfoBarItem;
-export const BAR_H = 34;
-const pill = (y: number) => ({ position: "absolute" as const, left: PX, top: y - 21, width: SCREEN_W - 2 * PX, height: BAR_H, borderRadius: BAR_H / 2, flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingHorizontal: 18 });
+// 34 px de haut, un peu plus quand le texte choisi est grand (les jambages restaient dehors), toujours centré au même endroit
+const barH = (f: FontKey) => Math.max(34, Math.round(fontSize(f) * 1.6));
+const pill = (y: number, f: FontKey) => ({ position: "absolute" as const, left: PX, top: y - 4 - barH(f) / 2, width: SCREEN_W - 2 * PX, height: barH(f), borderRadius: barH(f) / 2, flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingHorizontal: 18 });
 function EventBar(c: Ctx, y: number, a: Extract<InfoBarItem, { kind: "event" }>) {
   const late = a.leave_ts != null && Date.now() / 1000 >= a.leave_ts;
   const leave = a.leave ? (late ? "partez maintenant" : `partir à ${a.leave}`) : "";
   const s = [a.time, a.title, leave].filter(Boolean).join("  ·  ");
   return (
-    <View key={key()} style={[pill(y), { borderWidth: 2, borderColor: c.ink, backgroundColor: c.paper }]}>
+    <View key={key()} style={[pill(y, "B14"), { borderWidth: 2, borderColor: c.ink, backgroundColor: c.paper }]}>
       <Lucide name="calendar" size={18} color={c.ink} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[fontStyle("B14", c.ink), { flex: 1, lineHeight: undefined }]}>
         {s}
@@ -738,7 +739,7 @@ export function AlertBand(c: Ctx, y: number, a: BarItem) {
   const cands: [string, FontKey][] = [[head + full, "B14"], [head + full, "R14"], [head + tiny, "B14"], [head + tiny, "R14"], [tiny, "B14"], [tiny, "R14"]];
   const [s, f] = cands.find(([x, k]) => textW(x, k) <= room) ?? [tiny, "R14"];
   return (
-    <View key={key()} style={[pill(y), { backgroundColor: c.ink }]} testID="eink-alert-band">
+    <View key={key()} style={[pill(y, f), { backgroundColor: c.ink }]} testID="eink-alert-band">
       <Lucide name="triangle-alert" size={20} color={c.paper} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[fontStyle(f, c.paper), { flex: 1, lineHeight: undefined }]}>
         {s}

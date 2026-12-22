@@ -58,7 +58,7 @@ export function setInkCards(style?: string | null) {
 }
 export const FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;
 export const capOf = (f: FontKey) => (f[0] === "N" ? CAP[f] : ROLE_PX[ROLES[CAP[f] === 14 ? 0 : CAP[f] === 18 ? 1 : 2]]);
-const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
+export const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
 const GENERIC = new Set(["serif", "monospace", "sans-serif"]);
 export const fontStyle = (f: FontKey, ink: string) => ({
   fontFamily: f[0] === "N" ? "Inter-Bold" : f[0] === "R" ? inkFonts.regular : inkFonts.bold, // grands chiffres : toujours la même police
