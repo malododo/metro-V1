@@ -8,8 +8,8 @@ class H(http.server.BaseHTTPRequestHandler):
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",8000),H).serve_forever,daemon=True).start()
 R=os.getcwd()
 def caddy(d):
-    subprocess.run("docker rm -f c",shell=True,capture_output=True)
-    subprocess.run(f"docker run -d --name c --network host --add-host api:127.0.0.1 -e DOMAIN=http://localhost:8080 -v {R}/{d}/Caddyfile:/etc/caddy/Caddyfile:ro -v {R}/{d}/site:/srv/site:ro -v {R}/{d}/app:/srv/app:ro caddy:2",shell=True,check=True,capture_output=True); time.sleep(4)
+    subprocess.run("docker rm -f caddyt",shell=True,capture_output=True)
+    subprocess.run(f"docker run -d --name caddyt --network host --add-host api:127.0.0.1 -e DOMAIN=http://localhost:8080 -v {R}/{d}/Caddyfile:/etc/caddy/Caddyfile:ro -v {R}/{d}/site:/srv/site:ro -v {R}/{d}/app:/srv/app:ro caddy:2",shell=True,check=True,capture_output=True); time.sleep(4)
 old=lambda g:"Ouvrir l’appli" in g.content() or "index-19220a65" in g.content()
 B="http://localhost:8080"; bad=0
 with sync_playwright() as p:
