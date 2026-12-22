@@ -15,6 +15,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lines as L  # noqa: E402
 
+try:
+    import courbes as K  # V14 (MAP-13) : les courbes d'Île-de-France (numpy et scipy, installés par le workflow)
+except ImportError as e:
+    K = None
+    print(f"::warning::courbes : {e} ; les tracés restent comme avant")
+
 EPS = 0.00025  # ≈ 25 m : deux morceaux d'une même ligne qui se touchent presque sont recollés
 
 
@@ -138,6 +144,35 @@ for p in FILES:  # 1er passage : pour chaque ligne, la carte où elle est la plu
             if k not in best_line or ln > best_line[k][0]:
                 best_line[k] = (ln, p)
 n_dropped = 0
+_osm: dict = {}
+if K:
+    try:
+        _osm = json.loads(gzip.decompress(open(os.environ.get("OSM_ROUTES") or os.path.join(src, "osm", "osm_routes.json.gz"), "rb").read()))
+    except (OSError, ValueError) as e:
+        print(f"::warning::voies d'OpenStreetMap : {e} ; le métro garde le fichier officiel")
+
+
+def curve_idf(d: dict, name: str) -> bool:
+    """V14 (MAP-13) : les lignes d'Île-de-France d'une carte redessinées en courbes. Le fichier est réécrit : les tracés
+    d'origine sont gardés à côté (osm/brut-…), pour toujours repartir d'eux quand seules les tuiles sont refaites."""
+    fs = [x for x in d.get("features", []) if (x.get("properties") or {}).get("kind") == "line" and "IDFM" in str(x["properties"].get("id"))]
+    if not K or not fs:
+        return False
+    raw = os.path.join(src, "osm", "brut-" + name)
+    if d.get("courbes"):
+        with open(raw, "rb") as f:
+            base = json.loads(gzip.decompress(f.read()))
+        for x in fs:
+            x["geometry"] = base.get(x["properties"]["id"], x["geometry"])
+    else:
+        os.makedirs(os.path.dirname(raw), exist_ok=True)
+        with open(raw, "wb") as f:
+            f.write(gzip.compress(json.dumps({x["properties"]["id"]: x["geometry"] for x in fs}, separators=(",", ":")).encode(), 6))
+    print(f"courbes : {name} {K.curve_features(fs, _osm)}")
+    d["courbes"] = 1
+    return True
+
+
 for p in FILES:
     try:
         d = json.loads(gzip.decompress(open(p, "rb").read()))
@@ -150,13 +185,14 @@ for p in FILES:
     # suite, ou au milieu d'un autre morceau) ; le fichier du réseau est réécrit aussi, pour la carte sans tuiles
     gaps = L.close_gaps(d.get("features", []))
     n_gaps += gaps
+    curved = curve_idf(d, os.path.basename(p))
     # V12.0.3 : chaque station posée sur son tracé (jusqu'à 350 m de sa vraie position), partout
     before = [list(x["geometry"]["coordinates"]) for x in d.get("features", []) if (x.get("properties") or {}).get("kind") == "st"]
     L.snap_stations(d.get("features", []))
     after = [x["geometry"]["coordinates"] for x in d.get("features", []) if (x.get("properties") or {}).get("kind") == "st"]
     moved = sum(1 for a, b in zip(before, after) if abs(a[0] - b[0]) + abs(a[1] - b[1]) > 0.00006)  # plus de ≈ 5 m
     n_moved += moved
-    if gaps or moved:
+    if gaps or moved or curved:
         open(p, "wb").write(gzip.compress(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode(), 6))
     for x in d.get("features", []):
         g = x.get("geometry") or {}
@@ -313,6 +349,20 @@ if _laid:  # les gares, reposées sur leur nouveau tracé
               or any((int(x["geometry"]["coordinates"][0] * 250) + i, int(x["geometry"]["coordinates"][1] * 250) + j) in _g for i in (-1, 0, 1) for j in (-1, 0, 1))]
     print(f"{n0 - len(others)} gares sans aucune ligne retirées")
 
+# V14 (MAP-13, maquette 3) : les métros et les RER qui partagent un couloir, côte à côte (« off » : le décalage, en largeurs
+# de trait, que le style de l'appli applique ; une ancienne appli l'ignore et les superpose, comme avant). Puis les stations
+# d'Île-de-France, reposées sur ces tracés-là.
+_side = {k for k, (pr, _) in lines.items() if K and "IDFM" in str(pr.get("id")) and pr.get("mode") in K.SIDE_MODES}
+_pieces: list = []
+if _side:
+    _pieces = K.side_by_side([(k, lines[k][0]["mode"], [K.to_xy(c) for c in lines[k][1] if len(c) > 1]) for k in sorted(_side)])
+    _by: dict = {}
+    for k, c, _ in _pieces:
+        _by.setdefault(k, []).append(K.to_ll(c))
+    L.snap_stations([{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": _by.get(k, parts)}}
+                     for k, (pr, parts) in lines.items() if "IDFM" in str(pr.get("id"))]
+                    + [x for x in others if (x.get("properties") or {}).get("kind") == "st" and "IDFM" in str(x["properties"].get("lines"))])
+
 # V14 (MAP-10, 22/12) : un pôle a les lignes des stations que relie une correspondance officielle (Châtelet - Les Halles :
 # RER A, B, D et métros 1, 4, 7, 11, 14), et son anneau de couleurs voyage avec lui dans la tuile (n, c0 à c5) : l'icône et
 # l'anneau viennent du même point, ils ne peuvent plus se contredire (avant : un rond blanc tant qu'on n'appuyait pas).
@@ -362,8 +412,17 @@ with open(os.path.join(src, "stations.json"), "w") as f:
 
 with open(out, "w") as f:
     n_parts = 0
-    for pr, parts in lines.values():
+    if _side:
+        for k, c, off in _pieces:
+            pr = {**lines[k][0], "off": off} if off else lines[k][0]
+            x = {"type": "Feature", "properties": pr, "geometry": {"type": "LineString", "coordinates": K.to_ll(c)}, "tippecanoe": {"layer": "net", "minzoom": 6}}
+            f.write(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n")
+            n_feats += 1
+        print(f"{len(_side)} métros et RER en {len(_pieces)} morceaux, dont {sum(1 for x in _pieces if x[2])} côte à côte")
+    for k, (pr, parts) in lines.items():
         n_parts += len(parts)
+        if k in _side:
+            continue
         for c in join(parts):
             if pr.get("mode") in ("train", "rer"):
                 c = unzig(c)

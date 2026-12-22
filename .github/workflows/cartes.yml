@@ -18,7 +18,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/lines.py", "backend/tools/osm_overpass.py", ".github/workflows/cartes.yml"]
+    paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/courbes.py", "backend/lines.py", "backend/tools/osm_overpass.py", ".github/workflows/cartes.yml"]
 permissions:
   contents: write
 concurrency:
@@ -96,6 +96,7 @@ jobs:
       - name: Les tuiles de la carte
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y tippecanoe >/dev/null
+          pip install -q numpy scipy || echo "::warning::numpy et scipy : pas installés, tracés d'Île-de-France sans courbes"
           python backend/build_tiles.py "$RUNNER_TEMP/cartes" "$RUNNER_TEMP/net.geojson"
           # V12 (B5) : une marge plus large autour de chaque tuile (les traits épais ne s'arrêtent plus au bord d'une tuile),
           # les points partagés entre deux traits jamais déplacés par la simplification

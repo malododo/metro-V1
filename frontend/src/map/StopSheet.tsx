@@ -47,7 +47,7 @@ export function StopSheet(p: {
   const [mid, setMid] = useState<number | null>(null);
   const [bigC, setBigC] = useState<number | null>(null);
   const foot = p.bottom + 14;
-  const sizes: SheetSizes = useMemo(() => ({ winH: p.winH, full, head: head ? head + PAD_TOP : 0, foot, mid, big: bigC }), [p.winH, full, head, foot, mid, bigC]);
+  const sizes: SheetSizes = useMemo(() => ({ winH: p.winH, full, head, foot, mid, big: bigC }), [p.winH, full, head, foot, mid, bigC]);
   const y = useRef(new Animated.Value(full + 40)).current; // 0 : tout en haut
   const at = useRef({ y: full + 40, to: Number.NaN, base: 0, top: true, held: true, scrolls: false, closing: false, on: false });
   const live = useRef({ sizes, snap: p.snap, allowBig, onSnap: p.onSnap, onClose: p.onClose });
@@ -121,6 +121,10 @@ export function StopSheet(p: {
   const yMid = full - (midH ?? Math.round(p.winH / 2));
   const yBig = Math.min(yMid - 1, full - (bigH ?? full));
   const small = allowBig ? y.interpolate({ inputRange: [yMid - Math.max(1, (yMid - yBig) * 0.18), yMid], outputRange: [0, 1], extrapolate: "clamp" }) : 1;
+  // V14 (FICHE-05, photo de Malo du 22/12) : posée en bas, il ne reste que le nom et les lignes ; les boutons et la liste
+  // apparaissent dès que la feuille monte (avant : le haut des boutons dépassait, coupé net)
+  const yLow = full - (sheetHeight(0, sizes) ?? full);
+  const shown = y.interpolate({ inputRange: [Math.min(yLow - 1, Math.max(yMid, yLow - 70)), yLow], outputRange: [1, 0], extrapolate: "clamp" });
   const midOver = mid != null && midH != null && sizes.head + mid > midH + 1;
   // le fondu du bas suit le bord de l'écran, quelle que soit la hauteur de la feuille
   const fadeY = y.interpolate({ inputRange: [0, full], outputRange: [bodyH - FADE_BOTTOM, bodyH - FADE_BOTTOM - full] });
@@ -249,7 +253,7 @@ export function StopSheet(p: {
         </GestureDetector>
       </View>
       <GestureDetector gesture={bodyGesture}>
-        <View collapsable={false} style={{ height: bodyH, overflow: "hidden" }}>
+        <Animated.View collapsable={false} style={{ height: bodyH, overflow: "hidden", opacity: sizes.head && midH != null && yLow - yMid > 1 ? shown : 1 }}>
           <View {...hide(!big)} style={[st.layer, { height: Math.max(0, (bigH ?? full) - sizes.head) }]}>
               <GestureDetector gesture={scrollGesture}>
                 <ScrollView
@@ -286,7 +290,7 @@ export function StopSheet(p: {
               <LinearGradient colors={[clear, bg]} style={{ flex: 1 }} />
             </Animated.View>
           ) : null}
-        </View>
+        </Animated.View>
       </GestureDetector>
     </Animated.View>
   );

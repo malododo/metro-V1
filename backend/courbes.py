@@ -1,0 +1,341 @@
+"""V14 (MAP-13, 22/12, Malo : « à Paris on voit que des angles », maquettes 1 et 3 choisies) : de beaux tracés en Île-de-France.
+
+1. Le métro suit ses vraies voies (OpenStreetMap, un point tous les 10 à 30 m) et non le fichier officiel, qui n'a qu'un
+   point tous les 50 m environ. Le RER, les trains et les trams gardent le fichier officiel (jonctions plus propres).
+2. Chaque ligne est redessinée d'un seul geste : la courbe la plus proche de ses voies qui ne tourne jamais trop serré.
+   Une branche quitte le tronc en le longeant, sans angle.
+3. Quand des métros et des RER partagent le même couloir, ils sont dessinés côte à côte : ils prennent le même milieu, et
+   chaque morceau porte « off », son décalage en largeurs de trait, que le téléphone applique à tous les zooms.
+
+Seulement pour la fabrication des tuiles (backend/build_tiles.py, sur GitHub) : numpy et scipy ne sont pas sur le serveur.
+"""
+import math
+from collections import defaultdict
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d, uniform_filter1d
+from scipy.sparse import csc_matrix, diags
+from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
+
+KX, KY = 111320 * math.cos(math.radians(48.85)), 110540.0
+STEP = 10.0                                                      # un point tous les 10 m pendant le calcul
+RADIUS = {"metro": 150.0, "tram": 50.0, "rer": 280.0, "train": 280.0}  # rayon visé des virages, en mètres
+RADIUS_MIN = {"metro": 70.0, "tram": 30.0, "rer": 150.0, "train": 150.0}  # là où le rayon visé s'écarterait trop des voies
+FAR_M = 22.0                                                     # écart au-delà duquel on préfère un virage plus serré
+SIDE_NEAR_M, SIDE_MIN_M = 38.0, 350.0                            # même couloir : à moins de 38 m, sur au moins 350 m
+SIDE_MODES = ("metro", "rer")
+
+
+def to_xy(part) -> np.ndarray:
+    a = np.asarray([(p[0], p[1]) for p in part], float)
+    return a * (KX, KY)
+
+
+def to_ll(p) -> list:
+    return [[round(x / KX, 6), round(y / KY, 6)] for x, y in p]
+
+
+def length(p) -> float:
+    return float(np.hypot(*np.diff(p, axis=0).T).sum()) if len(p) > 1 else 0.0
+
+
+def resample(p, step: float = STEP) -> np.ndarray:
+    p = np.asarray(p, float)
+    d = np.hypot(*np.diff(p, axis=0).T)
+    p = p[np.r_[True, d > 0.01]]
+    if len(p) < 2:
+        return p
+    t = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    u = np.linspace(0, t[-1], max(2, int(round(t[-1] / step)) + 1))
+    return np.c_[np.interp(u, t, p[:, 0]), np.interp(u, t, p[:, 1])]
+
+
+def tangents(p) -> np.ndarray:
+    t = np.gradient(p, axis=0)
+    return t / np.maximum(1e-9, np.hypot(*t.T))[:, None]
+
+
+def curvature(p) -> np.ndarray:
+    a = np.diff(p, axis=0)
+    th = np.unwrap(np.arctan2(a[:, 1], a[:, 0]))
+    return np.abs(np.diff(th)) / np.maximum(1e-6, np.hypot(*a[1:].T))
+
+
+def smooth(p, radius: float, radius_min: float, lam: float = 400.0) -> np.ndarray:
+    """La courbe la plus proche de `p` qui ne tourne pas plus serré que `radius` (ou `radius_min` là où elle s'écarterait
+    de plus de FAR_M). Les deux bouts restent en place."""
+    q = resample(p)
+    n = len(q)
+    if n < 6:
+        return q
+    d2 = diags([1.0, -2.0, 1.0], [0, 1, 2], shape=(n - 2, n))
+    d3 = diags([-1.0, 3.0, -3.0, 1.0], [0, 1, 2, 3], shape=(n - 3, n))
+    pen, w = np.full(n - 2, float(lam)), np.ones(n)
+    w[[0, -1]] = 1e7
+    best = q
+    for _ in range(16):
+        a = csc_matrix(diags(w) + d2.T @ diags(pen) @ d2 + d3.T @ d3 * lam * 2)
+        best = np.c_[spsolve(a, w * q[:, 0]), spsolve(a, w * q[:, 1])]
+        off = uniform_filter1d(np.hypot(*(best - q).T), 25)[1:-1] > FAR_M
+        bad = curvature(best) > 1 / np.where(off, radius_min, radius)
+        if not bad.any():
+            break
+        pen[np.convolve(bad, np.ones(13), "same") > 0] *= 2.2
+    return best
+
+
+def thin(p, tol: float = 0.5) -> np.ndarray:
+    """Les points inutiles des lignes droites retirés (moins de 50 cm d'écart)."""
+    p = np.asarray(p)
+    keep = np.zeros(len(p), bool)
+    keep[[0, -1]] = True
+    todo = [(0, len(p) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        v, w = p[b] - p[a], p[a + 1:b] - p[a]
+        ln = math.hypot(*v)
+        d = np.abs(v[0] * w[:, 1] - v[1] * w[:, 0]) / ln if ln > 0.01 else np.hypot(*w.T)
+        i = int(d.argmax())
+        if d[i] > tol:
+            keep[a + 1 + i] = True
+            todo += [(a, a + 1 + i), (a + 1 + i, b)]
+    return p[keep]
+
+
+def join(parts, eps: float = 25.0) -> list:
+    """Les morceaux bout à bout recollés ; à une fourche, celui qui continue le plus droit."""
+    parts = [np.asarray(p, float) for p in parts if len(p) > 1]
+
+    def ahead(a, b):
+        u, v = a[-1] - a[max(-len(a), -4)], b[min(len(b) - 1, 3)] - b[0]
+        return float(np.dot(u, v) / (np.hypot(*u) * np.hypot(*v) + 1e-9))
+
+    while True:
+        best = None
+        for i in range(len(parts)):
+            for j in range(i + 1, len(parts)):
+                for a in (parts[i], parts[i][::-1]):
+                    for b in (parts[j], parts[j][::-1]):
+                        if np.hypot(*(a[-1] - b[0])) < eps:
+                            c = ahead(a, b)
+                            if c > 0.3 and (best is None or c > best[0]):
+                                best = (c, i, j, np.r_[a, b[1:]])
+        if not best:
+            return parts
+        parts = [p for k, p in enumerate(parts) if k not in best[1:3]] + [best[3]]
+
+
+# ---------------------------------------------------------------------- le métro sur ses vraies voies
+def osm_metro(code: str, osm: dict, official: list) -> list:
+    """Les vraies voies d'une ligne de métro parisienne (un seul sens, et ses branches), ou [] si OpenStreetMap ne la
+    couvre pas bien : toute la ligne officielle doit passer à moins de 150 m de ces voies, et l'inverse."""
+    ref = {"3B": "3bis", "7B": "7bis"}.get(code.upper(), code.lower())
+    off = np.vstack([resample(p, 20) for p in official])
+    t_off = cKDTree(off)
+    ways, runs = osm.get("ways") or {}, []
+    for r in osm.get("routes") or []:
+        if r.get("t") != "subway" or str(r.get("ref") or "").lower().replace(" ", "") != ref:
+            continue
+        w = [to_xy(x) for x in (ways.get(str(i)) for i in r.get("w") or []) if x and len(x) > 1]
+        if not w or np.median(t_off.query(np.vstack(w))[0]) > 150:
+            continue  # la même lettre dans une autre ville
+        runs.append(sorted(join(w, 8), key=length, reverse=True))
+    if not runs:
+        return []
+    runs.sort(key=lambda p: -length(p[0]))
+    out = [resample(runs[0][0], 5)]
+    for run in runs:
+        for q in run:
+            q = resample(q, 5)
+            far = cKDTree(np.vstack(out)).query(q)[0] > 28
+            i = 0
+            while i < len(q):
+                if not far[i]:
+                    i += 1
+                    continue
+                j = i
+                while j < len(q) and far[j]:
+                    j += 1
+                s = q[max(0, i - 3):min(len(q), j + 3)]
+                # une branche ou une boucle s'éloigne vraiment ; l'autre sens de la même ligne reste à côté
+                if (j - i) * 5 > 350 and cKDTree(np.vstack(out)).query(s)[0].max() > 200:
+                    out.append(s)
+                i = j
+    # les voies de garage après un terminus (jusqu'à 1 km derrière La Défense et Saint-Denis Pleyel) : pas dessinées
+    for n, q in enumerate(out):
+        ok = np.flatnonzero(t_off.query(q)[0] < 60)
+        out[n] = q[ok[0]:ok[-1] + 1] if len(ok) else q[:0]
+    out = [q for q in out if len(q) > 1]
+    if not out:
+        return []
+    # un terminus que les voies n'atteignent pas tout à fait : le bout de la ligne officielle les prolonge
+    for e in [x for q in join(official) for x in (q[0], q[-1])]:
+        if cKDTree(np.vstack(out)).query(e)[0] < 25:
+            continue
+        ends = [(float(np.hypot(*(q[k] - e))), n, k) for n, q in enumerate(out) for k in (0, -1)]
+        d, n, k = min(ends)
+        if d < 250:
+            q = out[n]
+            u = q[-1] - q[-12] if k else q[0] - q[11]
+            if len(q) > 12 and np.dot(u, e - q[k]) > 0.5 * np.hypot(*u) * d:  # droit devant, pas sur le côté
+                out[n] = np.r_[q, [e]] if k else np.r_[[e], q]
+    got = np.vstack(out)
+    if np.percentile(cKDTree(got).query(off)[0], 99) > 150 or np.percentile(t_off.query(got)[0], 99) > 150:
+        return []
+    return out
+
+
+def branches(parts: list) -> list:
+    """Le tronc d'abord ; chaque branche accrochée est prolongée de 300 m le long du tronc, dans le sens où elle le rejoint :
+    lissée ainsi, elle s'en détache en le longeant. Renvoie [(points, pour chaque bout (rang du tronc, points ajoutés) ou
+    None)]."""
+    parts = sorted((resample(p) for p in parts), key=length, reverse=True)
+    out: list = []
+    for p in parts:
+        ext: list = [None, None]
+        if out and len(p) > 6:
+            for side in (0, 1):
+                q = p[::-1] if side == 0 else p  # le bout regardé est le dernier point
+                best = None
+                for n, (r, _) in enumerate(out):
+                    d = np.hypot(*(r - q[-1]).T)
+                    i = int(d.argmin())
+                    if d[i] < 60 and (best is None or d[i] < best[0]):
+                        best = (d[i], r, i, n)
+                if best:
+                    _, r, i, n = best
+                    u = q[-1] - q[max(-len(q), -8)]
+                    fwd, back = r[i + 1:i + 31], r[max(0, i - 30):i][::-1]
+                    gain = [float(np.dot(u, x[min(7, len(x) - 1)] - r[i])) if len(x) > 5 else -1.0 for x in (fwd, back)]
+                    x = fwd if gain[0] >= gain[1] else back
+                    if max(gain) > 0:
+                        q = np.r_[q, x]
+                        ext[side] = (n, len(x))
+                    else:
+                        q = np.r_[q, r[i:i + 1]]
+                        ext[side] = (n, 1)
+                p = q[::-1] if side == 0 else q
+        out.append((p, tuple(ext)))
+    return out
+
+
+def curve_line(parts: list, mode: str) -> list:
+    """Une ligne entière (tronc et branches) redessinée en courbes, en mètres."""
+    out: list = []
+    for p, ext in branches(join(parts)):
+        c = smooth(p, RADIUS[mode], RADIUS_MIN[mode])
+        for side in (0, 1):  # le prolongement se fond dans le tronc : aucun jour entre les deux
+            if ext[side]:
+                q = c[::-1] if side == 0 else c
+                k, n = ext[side]
+                ref = resample(out[k], 3)
+                m = min(len(q) - 1, n + 6)
+                i = cKDTree(ref).query(q[-m:])[1]
+                w = np.clip(np.linspace(0, 1.6, m), 0, 1)
+                w = (w * w * (3 - 2 * w))[:, None]
+                q[-m:] = (1 - w) * q[-m:] + w * ref[i]
+        out.append(c)
+    return out
+
+
+def curve_features(feats: list, osm: dict) -> dict:
+    """Les lignes d'Île-de-France d'une carte de ville, redessinées sur place. Renvoie un relevé."""
+    n = {"lignes": 0, "voies": 0, "gardees": []}
+    for f in feats:
+        pr = f.get("properties") or {}
+        if pr.get("kind") != "line" or "IDFM" not in str(pr.get("id")) or pr.get("mode") not in ("metro", "rer", "tram"):
+            continue
+        g = f["geometry"]
+        parts = [to_xy(p) for p in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]) if len(p) > 1]
+        if not parts:
+            continue
+        src = osm_metro(str(pr.get("code") or ""), osm, parts) if pr["mode"] == "metro" and osm else []
+        n["voies"] += bool(src)
+        if pr["mode"] == "metro" and not src:
+            n["gardees"].append(pr.get("code"))
+        out = [to_ll(thin(c)) for c in curve_line(src or parts, pr["mode"])]
+        f["geometry"] = {"type": "MultiLineString", "coordinates": [p for p in out if len(p) > 1]}
+        n["lignes"] += 1
+    return n
+
+
+# ---------------------------------------------------------------------- côte à côte
+def side_by_side(lines: list) -> list:
+    """`lines` : [(clé, mode, morceaux en mètres)]. Renvoie [(clé, points, off)] : les morceaux à dessiner ; `off` est le
+    décalage vers la droite du sens du tracé, en largeurs de trait (0 : seule dans son couloir)."""
+    segs = [(k, resample(p)) for k, m, parts in lines if m in SIDE_MODES for p in parts if len(p) > 1]
+    out = [(k, thin(p), 0.0) for k, m, parts in lines if m not in SIDE_MODES for p in parts if len(p) > 1]
+    trees = [cKDTree(p) for _, p in segs]
+    tang = [tangents(p) for _, p in segs]
+    need = int(SIDE_MIN_M / STEP)
+    members: dict = {}
+    side: dict = defaultdict(float)   # (clé a, clé b) → b est à droite de a (> 0) ou à gauche là où elles se séparent
+    vote: dict = defaultdict(float)   # (i, j) → même sens de dessin (> 0) ou sens contraires
+    for i, (k, p) in enumerate(segs):
+        lo, hi = p.min(0) - 60, p.max(0) + 60
+        for j, (k2, q) in enumerate(segs):
+            if k2 == k or (q.max(0) < lo).any() or (q.min(0) > hi).any():
+                continue
+            d, ii = trees[j].query(p)
+            cos = (tang[j][ii] * tang[i]).sum(1)
+            m = uniform_filter1d(((d < SIDE_NEAR_M) & (np.abs(cos) > 0.93)).astype(float), 25) > 0.5
+            edges = np.flatnonzero(np.diff(np.r_[0, m.astype(int), 0]))
+            for a, b in zip(edges[::2], edges[1::2]):
+                if b - a < need:
+                    m[a:b] = False
+                    continue
+                vote[(i, j)] += float(np.sign(cos[a:b]).sum())
+                for t in [x for x in (a - 12, a - 25, b + 12, b + 25) if 0 <= x < len(p)]:
+                    v = q[ii[t]] - p[t]
+                    if 15 < np.hypot(*v) < 400:
+                        side[(i, j)] += float(np.sign(tang[i][t][1] * v[0] - tang[i][t][0] * v[1]))
+            if m.any():
+                members[(i, j)] = (m, ii)
+    # le même sens de dessin pour toutes les lignes d'un couloir, en partant des plus longs parcours communs
+    flip, group = [1] * len(segs), list(range(len(segs)))
+    for (i, j), v in sorted(vote.items(), key=lambda x: -abs(x[1])):
+        if group[i] == group[j]:
+            continue
+        s = flip[i] * flip[j] * (1 if v > 0 else -1)
+        gi, gj = group[i], group[j]
+        for x in range(len(segs)):
+            if group[x] == gj:
+                group[x], flip[x] = gi, flip[x] * s
+    right: dict = defaultdict(float)
+    for (i, j), v in side.items():  # b à droite de a = a à gauche de b : un seul avis par couple de lignes
+        right[(segs[i][0], segs[j][0])] += v * flip[i]
+        right[(segs[j][0], segs[i][0])] -= v * flip[i]
+    for i, (k, p) in enumerate(segs):
+        near = {j: members[(i, j)] for j in range(len(segs)) if (i, j) in members}
+        if not near:
+            out.append((k, thin(p), 0.0))
+            continue
+        n = len(p)
+        mid, off = p.copy(), np.zeros(n)
+        for t in range(n):
+            by = {}
+            for j, (m, ii) in near.items():
+                if m[t]:
+                    c = segs[j][1][ii[t]]
+                    if segs[j][0] not in by or np.hypot(*(c - p[t])) < np.hypot(*(by[segs[j][0]] - p[t])):
+                        by[segs[j][0]] = c
+            if not by:
+                continue
+            keys = [k, *by]
+            # à gauche d'abord : la place de chacune, la même quel que soit celui qui regarde
+            order = sorted(keys, key=lambda a: (-sum(np.sign(right[(a, b)]) for b in keys if b != a), str(a)))
+            off[t] = order.index(k) - (len(order) - 1) / 2
+            mid[t] = np.mean([p[t], *by.values()], axis=0)
+        shift = gaussian_filter1d(mid - p, 9, axis=0)
+        c = p + shift
+        c = smooth(c, 110.0, 70.0, 40.0)
+        off = np.round(gaussian_filter1d(off * flip[i], 7) * 8) / 8  # il se décale en douceur, par huitièmes de trait
+        cut = [0, *(np.flatnonzero(np.diff(off)) + 1), n]
+        for a, b in zip(cut, cut[1:]):
+            piece = c[a:min(n, b + 1)]
+            if len(piece) > 1:
+                out.append((k, thin(piece), float(off[a])))
+    return out

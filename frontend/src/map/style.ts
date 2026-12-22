@@ -96,7 +96,7 @@ const PLANS: Pal = {
   road: "#FFFFFF", roadCase: "#D3C3A6", major: "#FFE08A", majorCase: "#D9A93F", mw: "#FFD36B", mwCase: "#C9962E", path: "#FFFFFF",
   rail: "#D6C7AE", boundary: "#B5ADC6", label: "#3D3020", labelMinor: "#7A6A55", roadLabel: "#6E5E48", waterLabel: "#2E8FB0",
   parkLabel: "#3F7A2A", halo: "rgba(255,251,240,0.95)", lineCase: "#FFFFFF", stLabel: "#2B2B2B", hubStroke: "#2B2B2B",
-  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1.06, roadOpacity: 1, poi: POI_LIGHT,
+  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 0.9, roadOpacity: 1, poi: POI_LIGHT,
   parkLine: "#6FA85A", waterLine: "#4FA9C2", outline: 1, roadW: 1.25, tree: "#7CC46A", treeLine: "#4E8E3E",
 };
 // « Nuit douce » : la version sombre du Cartoon, en bleu nuit plutôt qu'en noir
@@ -106,7 +106,7 @@ const DARK: Pal = {
   road: "#3A4659", roadCase: "#2B3546", major: "#4A5770", majorCase: "#3A465A", mw: "#56647E", mwCase: "#3E4A60", path: "#333F52",
   rail: "#3A4659", boundary: "#5F5A70", label: "#E2E8F2", labelMinor: "#9AA6B8", roadLabel: "#A9B4C4", waterLabel: "#7FB4E0",
   parkLabel: "#8EC283", halo: "rgba(22,29,40,0.92)", lineCase: "#1E2633", stLabel: "#F2F5FA", hubStroke: "#0E131B",
-  busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 1.02, roadOpacity: 1, poi: POI_DARK,
+  busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 0.87, roadOpacity: 1, poi: POI_DARK,
   parkLine: "#2F5A3B", waterLine: "#1F4A70", outline: 1, roadW: 1.15, tree: "#2E5B3B", treeLine: "#18331F",
 };
 const TRANSPORT: Pal = {
@@ -212,6 +212,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
   // V10 : toutes un peu plus fines (−8 %), et le tram nettement plus fin que le métro (≈ 60 %) pour les distinguer.
   // V13 (10/12, Malo : « les tracés prennent beaucoup de place ») : environ 30 % plus fines encore (lineW des palettes).
   // V14 (22/12, Malo : « réduire légèrement la largeur des tracés ») : encore 15 % (1,25 → 1,06 ; de nuit 1,2 → 1,02).
+  // V14 (22/12, MAP-13) : 15 % de moins une 2e fois (1,06 → 0,90 ; de nuit 1,02 → 0,87).
   const lineWidth = (k: number, extra = 0) =>
     lin(
       8.5, ["*", k, ["+", extra * 0.5, ["match", ["get", "mode"], "rer", 1.0, "train", 0.75, "tram", 0.5, "bus", 0.45, 0.85]]],
@@ -219,6 +220,10 @@ export function mapStyle(o: StyleOpts): MapStyle {
       13, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 3.3, "train", 2.4, "tram", 1.8, "bus", 1.3, 3.1]]],
       16, ["*", k, ["+", extra * 1.2, ["match", ["get", "mode"], "rer", 6.0, "train", 4.1, "tram", 3.3, "bus", 2.2, 5.5]]],
     );
+  // V14 (MAP-13, maquette 3) : les métros et les RER d'un même couloir côte à côte. « off » vient de la tuile (en largeurs
+  // de trait, 0 quand la ligne est seule) ; un filet de carte entre les deux.
+  const side = (z: number, px: number): Stop => [z, ["*", ["coalesce", ["get", "off"], 0], px]];
+  const lineOffset = lin(...[side(8.5, 1.0 * w + 0.2), side(11, 2.0 * w + 0.4), side(13, 3.3 * w + 0.6), side(16, 6.0 * w + 1)].flat());
   const road = (id: string, classes: string[], minzoom: number, width: unknown, color: string, opacity = 1, on = true): Layer => ({
     id, type: "line", source: "omt", "source-layer": "transportation", minzoom,
     filter: ["all", ["match", ["get", "class"], classes, true, false], ["!=", ["get", "brunnel"], "ford"]],
@@ -335,15 +340,15 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(11, 0, 12, 0.7) } },
     { id: "qh-line-case", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
-      paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(6.5, 0, 7.5, 1) } },
+      paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-offset": lineOffset, "line-opacity": lin(6.5, 0, 7.5, 1) } },
     { id: "qh-line", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
-      paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(6.5, 0, 7.5, 1) } },
+      paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-offset": lineOffset, "line-opacity": lin(6.5, 0, 7.5, 1) } },
     ...DEPTHS.flatMap((d) => [
       { id: `qh-deep-case-${d}`, type: "line", source: "qh-net", filter: ["all", lineFilter, ["==", ["get", "depth"], d]], layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
-        paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
+        paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-offset": lineOffset, "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
       { id: `qh-deep-${d}`, type: "line", source: "qh-net", filter: ["all", lineFilter, ["==", ["get", "depth"], d]], layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
-        paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
+        paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-offset": lineOffset, "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
       { id: `qh-deep-st-${d}`, type: "circle", source: "qh-net", filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "depth"], d]], layout: { visibility: "none" },
         paint: { "circle-radius": ["case", ["==", ["get", "hub"], 1], 7, 4.5], "circle-color": "#FFFFFF", "circle-stroke-width": 2.2,
           "circle-stroke-color": ["case", ["==", ["get", "hub"], 1], p.hubStroke, ["get", "color"]], "circle-translate": [0, 0], "circle-translate-anchor": "viewport", "circle-pitch-alignment": "viewport" } },
