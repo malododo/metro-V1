@@ -4,49 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>L’objet · OptiGo</title>
-<meta name="description" content="Un écran d’encre de 7,5 pouces qui affiche vos transports en direct, l’horloge et la maison.">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="description" content="Un écran à encre de 7,5 pouces, dans l’entrée : vos transports, l’horloge et la maison.">
+<meta name="theme-color" content="#0B7D4F">
 <meta property="og:title" content="L’objet · OptiGo">
-<meta property="og:description" content="Un écran d’encre de 7,5 pouces qui affiche vos transports en direct, l’horloge et la maison.">
+<meta property="og:description" content="Un écran à encre de 7,5 pouces, dans l’entrée : vos transports, l’horloge et la maison.">
 <meta property="og:image" content="/assets/img/og.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
-<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=16f5e0f1d2">
-<script src="/assets/site.js?v=08b22b4bf5" defer></script>
+<link rel="preload" href="/assets/fonts/Inter-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=71a1e69682">
+<script src="/assets/site.js?v=997f8012dc" defer></script>
 
 </head>
-<body class="page-objet has-mobile-nav">
+<body class="page-objet">
+<div class="hero line">
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<header class="site-header"><div class="W nav">
-<a class="home" href="/" aria-label="OptiGo, accueil"><img src="/assets/img/icon.svg" alt="" width="30" height="30">OptiGo</a>
-<nav class="desktop-links" aria-label="Navigation principale"><a href="/#stations" class=opt>Stations</a><a href="/objet" aria-current=page>L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></nav>
-<a class="nav-app" href="/app/">Ouvrir l’appli</a>
-<details class="mobile-menu"><summary aria-label="Menu de navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg></summary><nav aria-label="Toutes les pages"><a href="/#stations">Stations<span aria-hidden="true">›</span></a><a href="/app/itineraire">Itinéraires<span aria-hidden="true">›</span></a><a href="/app/carte">Carte<span aria-hidden="true">›</span></a><a href="/app/dashboard">Mon écran<span aria-hidden="true">›</span></a><a href="/trafic">Info trafic<span aria-hidden="true">›</span></a><a href="/objet">L’objet<span aria-hidden="true">›</span></a><a href="/compte">Mon compte<span aria-hidden="true">›</span></a><a href="/aide">Aide<span aria-hidden="true">›</span></a></nav></details>
-</div></header>
-<main id="contenu" tabindex="-1" class="W"><div class="g57" style="grid-template-columns:6fr 5fr">
-<div class="hero-obj" style="padding-top:44px"><figure class="objet"><div class="fr"><img src="/assets/img/epure.png" width="800" height="480" alt="L’écran en style Épuré : trois lignes de Nation et Bastille, les minutes restantes, l’heure et la météo"></div><figcaption>Le style « Épuré », tel que l’écran l’affiche.</figcaption></figure></div>
-<div>
-<h1 class="H">L’objet</h1>
-<p class="S">Un écran d’encre de 7,5 pouces, posé dans l’entrée. Il ne brille pas et se lit comme du papier.</p>
-<h2 class="lab">Il change avec la journée</h2>
-<div class="card">
-<div class="row"><span class="dir">Le matin</span><span class="mut">vos transports, en direct</span></div>
-<div class="row"><span class="dir">La journée</span><span class="mut">l’horloge et la météo</span></div>
-<div class="row"><span class="dir">Le soir</span><span class="mut">la maison</span></div>
+<header class="W nav"><a class="home" href="/" aria-label="OptiGo, accueil">OptiGo</a><nav class="links" aria-label="Pages du site" style="display:contents"><a class=only-pc href="/app/carte">Carte</a><a class=only-pc href="/objet" aria-current=page>L’objet</a><a class=only-pc href="/aide#iphone">iPhone</a></nav><a class="in" href="/app/">Se connecter</a></header>
+<div class="W start o"><div><h1>Un coup d’œil avant de sortir</h1><p>Un écran à encre dans l’entrée. Toujours visible, jamais allumé.</p></div></div>
 </div>
-<h2 class="lab">Bon à savoir</h2>
-<div class="card">
-<div class="row"><span class="dir">Mis à jour</span><span class="mut">chaque minute</span></div>
-<div class="row"><span class="dir">Réseaux</span><span class="mut">314 en France, du métro au TER</span></div>
-<div class="row"><span class="dir">Langues</span><span class="mut">22</span></div>
-<div class="row"><span class="dir">Réglages</span><span class="mut">depuis l’appli</span></div>
+<main id="contenu" tabindex="-1" class="W obj-main">
+<div class="shown"><div class="eink"><div role="img" aria-label="L’écran en Transport : ligne 12 à Abbesses, le métro dans 6 minutes, partir dans 2 minutes"><span class="st"><i>12</i>Abbesses</span><span class="mid"><span class="n">6<small>min</small></span><span class="nx">Prochain métro<b>08:13</b></span></span><span class="go"><b>Partir dans 2 min</b>Puis 08:17 · 08:21</span><span class="ft"><span>08:07</span><span>8°</span></span></div></div></div>
+<h2 class="h2 ways">Trois façons de s’en servir</h2>
+<div class="trio">
+<section class="card"><div class="eink"><div role="img" aria-label="L’écran en Transport : ligne 12 à Abbesses, le métro dans 6 minutes, partir dans 2 minutes"><span class="st"><i>12</i>Abbesses</span><span class="mid"><span class="n">6<small>min</small></span><span class="nx">Prochain métro<b>08:13</b></span></span><span class="go"><b>Partir dans 2 min</b>Puis 08:17 · 08:21</span><span class="ft"><span>08:07</span><span>8°</span></span></div></div><h3>Transport</h3><p>Le prochain métro, et quand partir</p></section>
+<section class="card"><div class="eink"><div class="clock" role="img" aria-label="L’écran en Horloge : 14 h 32"><b>14:32</b><span>Samedi 26 décembre</span></div></div><h3>Horloge</h3><p>L’heure, et rien d’autre</p></section>
+<section class="card"><div class="eink"><div class="msg" role="img" aria-label="L’écran en Maison : un message de Maman">Message de Maman<b>Je rentre à 20 h, le gratin est au four</b><strong>18:50</strong></div></div><h3>Maison</h3><p>Un mot envoyé depuis un téléphone</p></section>
 </div>
-<div class="bar"><a class="btn2" href="/aide">Comment l’installer</a></div>
-</div>
-</div></main>
-<footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><a href="/confidentialite">Confidentialité</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
-<nav class="mobile-tabs" aria-label="Navigation mobile"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Accueil</span></a><a href="/app/itineraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v6a3 3 0 0 0 3 3h6a3 3 0 0 0 0-6h-2"/></svg><span>Trajets</span></a><a href="/app/carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><span>Carte</span></a><a href="/compte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Compte</span></a></nav>
+<div class="facts solo"><div class="card set"><div><span class="i" style="background:#0A84FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/></svg></span><span class="x">Écran</span><span class="v">7,5 pouces, encre noire</span></div><div><span class="i" style="background:#8B5E3C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></span><span class="x">Coque</span><span class="v">En bois</span></div><div><span class="i" style="background:#34A853"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2M6 10.5v3M9.5 10.5v3"/></svg></span><span class="x">Batterie</span><span class="v">Rechargée en USB-C</span></div><div><span class="i" style="background:#AF52DE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><span class="x">Réglages</span><span class="v">Depuis l’appli</span></div></div></div>
+<p style="margin:20px 0 0"><a class="pill" href="/aide#ecran">Comment l’installer</a></p>
+</main>
+<footer class="foot"><div class="W"><a class="only-tel" href="/app/carte">Carte</a><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><a href="/confidentialite">Confidentialité</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport. Fond de carte : © contributeurs OpenStreetMap.</span></div></footer>
 </body>
 </html>
