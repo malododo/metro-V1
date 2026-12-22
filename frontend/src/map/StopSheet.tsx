@@ -179,7 +179,7 @@ export function StopSheet(p: {
     at.current.end = fits || !bottom;
     setEdges((e) => (e.top === top && e.bottom === bottom && e.fits === fits ? e : { top, bottom, fits }));
   };
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<any>(null);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
     box.current.y = 0;
