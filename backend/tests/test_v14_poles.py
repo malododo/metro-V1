@@ -174,3 +174,11 @@ def test_saint_lazare_a_aussi_ses_trains():
     les = by[poles.key("Les Halles")][0] if by.get(poles.key("Les Halles")) else None
     assert les is None or not {"A", "B", "D"} & {x["code"] for x in S.linked_lines("idf", les)}  # le métro seul reste seul
     assert all(x["id"].startswith("line:IDFM:") for x in by[poles.key("Gare Saint-Lazare")][0]["lines"])
+
+
+def test_un_bus_au_nom_coupe_qui_finit_ici_n_est_pas_un_depart():
+    assert H.ends_here("Gare d'Ermont Ea", "Gare d'Ermont - Eaubonne")
+    assert H.ends_here("Gare d'Ermont Ea", "Ermont - Eaubonne")
+    assert not H.ends_here("Gare d'Enghien-l", "Ermont - Eaubonne")
+    assert not H.ends_here("Gare d'Ermont Ha", "Ermont - Eaubonne")  # Ermont Halte est une autre gare
+    assert not H.ends_here("Parc des Sources", "Ermont - Eaubonne")

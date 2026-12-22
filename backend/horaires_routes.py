@@ -294,6 +294,9 @@ async def stations_nearby(lat: float, lon: float, mode: S.Mode = "metro"):
         {**s.model_dump(), "walk_minutes": S.walk_minutes(s.distance_m)} for s in stations]}
 
 
+CUT_NAME = 16  # certains réseaux de bus coupent leurs destinations à 16 lettres
+
+
 def ends_here(dest: str, here: str) -> bool:
     """V13 (09/12, Malo à Saint-Lazare) : ce train finit ici (« Paris Saint-Lazare » vu depuis « Saint-Lazare » ou
     « Haussmann Saint-Lazare ») : il arrive, il ne part pas. Les mots distinctifs de la destination sont tous dans le nom
@@ -307,6 +310,10 @@ def ends_here(dest: str, here: str) -> bool:
         x = unicodedata.normalize("NFKD", re.sub(r"\(.*?\)", "", x or "")).encode("ascii", "ignore").decode().lower()
         return {w for w in re.split(r"[^a-z0-9]+", x) if w and w not in S._HERE_GENERIC}
     wa, wb = words(dest), words(here)
+    if len(dest.strip()) == CUT_NAME and len(wa) >= 2 and not wa <= wb:
+        # V14 (HOR-06, les bus d'Ermont) : « Gare d'Ermont Ea », le nom coupé à 16 lettres de « Gare d'Ermont - Eaubonne »
+        last = re.split(r"[^a-z0-9]+", unicodedata.normalize("NFKD", dest).encode("ascii", "ignore").decode().lower().strip())[-1]
+        return wa - {last} <= wb and any(w.startswith(last) for w in wb)
     return bool(wa) and wa <= wb
 
 
