@@ -167,8 +167,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            export RELAI="${{ inputs.voir && '8002' || '8001' }}"
-            SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+            RELAI="${{ inputs.voir && '8002' || '8001' }}" SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
             if [ -n "${{ inputs.voir }}" ]; then STATIONS="${{ inputs.stations }}" VOIR="${{ inputs.voir }}" python3 frontend/scripts/voir.py "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"; fi
             if [ -n "${{ inputs.parcours }}" ]; then bash frontend/scripts/parcours.sh "${{ inputs.parcours }}" "$RUNNER_TEMP/shots"; fi
       - name: Ranger les photos sur la branche « android-tests »

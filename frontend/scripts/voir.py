@@ -416,6 +416,7 @@ def _():
     check("A11Y-01 : aucun bouton muet pour le lecteur d'écran", not bad, json.dumps(bad, ensure_ascii=False)[:600])
 
 
+print("adb reverse :", adb("reverse", "--list").strip(), flush=True)
 with open(os.path.join(OUT, "voir.txt"), "w", encoding="utf-8") as f:
     f.write("\n".join([("OK   " if o else "RATÉ ") + n + (f" — {d}" if d else "") for n, o, d in results] + [""] + [f"{a} : {b}" for a, b in shots]))
 print(f"{sum(1 for r in results if r[1])} vérifications bonnes sur {len(results)}, {len(shots)} photos", flush=True)
