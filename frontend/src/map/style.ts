@@ -187,12 +187,12 @@ const BUS_ICON_FROM = 14.4;
 const ICON_SIZE = ["interpolate", ["linear"], ["zoom"], 12.6, 0.62, 14, 0.8, 15.5, 1];
 const SEL_SIZE = ["interpolate", ["linear"], ["zoom"], 11, 1, 15.5, 1.4];
 /** L'anneau d'un pôle : jusqu'à six morceaux, chacun teinté et tourné à sa place (n, c0 à c5 : src/map/stationKind.ts). */
-const ringLayers = (source: string, id: string, size: unknown, minzoom: number, layout: Record<string, unknown>): Layer[] =>
+const ringLayers = (source: string, id: string, size: unknown, minzoom: number, layout: Record<string, unknown>, only: unknown[] | null = null): Layer[] =>
   [0, 1, 2, 3, 4, 5].map((i) => ({
-    id: `${id}-${i}`, type: "symbol", source, minzoom, filter: ["has", `c${i}`],
+    id: `${id}-${i}`, type: "symbol", source, minzoom, filter: only ? ["all", only, ["has", `c${i}`]] : ["has", `c${i}`],
     layout: { "icon-image": ["concat", "qh-i-ring-", ["to-string", ["get", "n"]]], "icon-size": size, "icon-allow-overlap": true, "icon-ignore-placement": true,
       "icon-rotate": ["*", 360, ["/", i + 0.5, ["get", "n"]]], "icon-rotation-alignment": "viewport", ...layout },
-    paint: { "icon-color": ["get", `c${i}`] },
+    paint: { "icon-color": ["get", `c${i}`], "icon-opacity": 1 },
   }));
 
 export function mapStyle(o: StyleOpts): MapStyle {
@@ -239,7 +239,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
     id: hub ? "qh-hub-i" : "qh-st-i", type: "symbol", source: "qh-net", minzoom: hub ? HUB_ICON_FROM : ST_ICON_FROM,
     filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy), ...stopsOnly],
     layout: { "icon-image": ICON_EXPR, "icon-size": ICON_SIZE, "icon-allow-overlap": true, ...vis(heavy.length > 0) },
-    paint: {},
+    // V14 (MAP-12, 22/12 : après « Suivre », les autres stations restaient pâles) : l'opacité normale toujours écrite. « Suivre »
+    // la baisse pour les stations des autres lignes ; en quittant, un réglage absent ne remettait rien à sa place
+    paint: { "icon-opacity": 1 },
   });
   const stName = (hub: 0 | 1, minzoom: number, size: unknown, offset: number): Layer => ({
     id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,
@@ -404,11 +406,14 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "qh-hub", type: "circle", source: "qh-net", minzoom: 9, maxzoom: HUB_ICON_FROM,
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy), ...stopsOnly], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(9, 3.4, 11, 4.4, 13, 5.6, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
-        "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
+        "circle-stroke-width": lin(9, 1, 13, 2, 17, 3), "circle-opacity": 1, "circle-stroke-opacity": 1 } },
     // V14 (UX-31, maquettes M1 et P3) : de près, le rond laisse la place à l'icône de la station (M, R, T, train), et un
     // pôle à son grand rond avec l'anneau aux couleurs de ses lignes (« qh-pole », rempli par l'appli)
     stIcon(0),
     stIcon(1),
+    // V14 (MAP-10) : avec les tuiles, l'anneau est dans la tuile, sur le même point que l'icône (toujours ensemble) ;
+    // « qh-pole » ne sert plus qu'aux stations ajoutées par l'appli, et à la carte sans tuiles
+    ...ringLayers("qh-net", "qh-ring-t", ICON_SIZE, HUB_ICON_FROM, vis(heavy.length > 0 && !o.stopsOf), ["all", ["==", ["get", "kind"], "st"], anyMode("heavy", heavy)]),
     ...ringLayers("qh-pole", "qh-ring", ICON_SIZE, HUB_ICON_FROM, vis(heavy.length > 0 && !o.stopsOf)),
     // ---------------------------------------------------------------- V11 suite (point 15) : les rames en direct
     // à plat : une gélule liserée de blanc, coupée en voitures, la cabine à l'avant ; de près ou en 3D : chaque voiture

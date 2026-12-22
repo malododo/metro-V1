@@ -35,5 +35,5 @@ function stopsIndexAdd(ix,e){var keep=[e],drop=[];
   for(var i=0;i<ix.length;i++){var x=ix[i];if(x.u===e.u)continue;if(x.k===e.k||keep.length>=STOPS_KEEP)drop.push(x.u);else keep.push(x)}
   return {ix:keep,drop:drop}}
 function stopsStale(e,now){return !e||now-e.t>STOPS_OLD}
-function stopsUrl(api,lat,lon){return api+"/map/stops/region?lat="+lat.toFixed(2)+"&lon="+lon.toFixed(2)+"&split=1"}
+function stopsUrl(api,lat,lon){return api+"/map/stops/region?lat="+lat.toFixed(2)+"&lon="+lon.toFixed(2)+"&split=2"}
 `;

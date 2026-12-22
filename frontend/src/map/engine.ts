@@ -453,7 +453,7 @@ export class MapEngine {
     const ps = ws + "|" + xs;
     if (ps !== this.poleSig) {
       this.poleSig = ps;
-      this.emit("qh-pole", { type: "FeatureCollection", features: poleFeatures(wk.flatMap((k) => this.whole[k].data), extra) as any });
+      this.emit("qh-pole", { type: "FeatureCollection", features: poleFeatures(this.tiles ? [] : wk.flatMap((k) => this.whole[k].data), extra) as any });
     }
     this.pushBusLines();
   }

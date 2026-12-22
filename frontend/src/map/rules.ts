@@ -127,4 +127,4 @@ export function stopsIndexAdd(ix: StopsEntry[], e: StopsEntry) {
   return { ix: keep, drop };
 }
 export const stopsStale = (e: StopsEntry | null | undefined, now: number) => !e || now - e.t > STOPS_OLD;
-export const stopsUrl = (api: string, lat: number, lon: number) => `${api}/map/stops/region?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&split=1`; // split (V14, UX-31) : les arrêts de bus à part des stations
+export const stopsUrl = (api: string, lat: number, lon: number) => `${api}/map/stops/region?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&split=2`; // split (V14, UX-31) : les arrêts de bus à part des stations ; 2 (lot 7) : les stations reliées ensemble, toutes les lignes

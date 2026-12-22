@@ -28,10 +28,12 @@ import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
-import { StopActions, StopBody, StopHead } from "@/src/map/StopCard";
+import { StopActions, StopBody, StopHead, type StopTraffic } from "@/src/map/StopCard";
 import { useOfflineOffer } from "@/src/map/offlineOffer";
 import { ringColors, stationKind } from "@/src/map/stationKind";
-import { beside } from "@/src/map/cardRows";
+import { StopSheet } from "@/src/map/StopSheet";
+import type { Snap } from "@/src/map/stopSheetRules";
+import { beside, withLines } from "@/src/map/cardRows";
 import { trainLine, useGareBoard } from "@/src/trains";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { getLang, t } from "@/src/i18n";
@@ -174,24 +176,23 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [prefs] = useMapPrefs();
   const mapDark = prefs.dark === "auto" ? scheme === "dark" : prefs.dark === "on";
   const [layersOpen, setLayersOpen] = useState(false);
-  const [big, setBig] = useState(false);
+  // V14 (FICHE-02, lot 7) : les trois hauteurs de la feuille d'une station (src/map/StopSheet.tsx)
+  const [snap, setSnap] = useState<Snap>(1);
+  const big = snap === 2;
+  const setBig = (on: boolean) => setSnap(on ? 2 : 1);
   // V13 (Malo : « les transitions des feuilles sont moches ») : la fiche d'une station est une seule feuille, de la
   // hauteur de l'écran, qui glisse (sur le fil de l'affichage) entre sa taille courte (mesurée) et l'écran entier ; plus
   // de saut de hauteur. Même principe pour la feuille du bas au repos (réduite : seule la recherche dépasse).
   const { height: winH } = useWindowDimensions();
   const cardTop = insets.top + 56;
-  const cardFull = winH - cardTop;
-  const [compactH, setCompactH] = useState(0);
-  const bigY = useRef(new Animated.Value(winH)).current;
-  const placed = useRef<string | null>(null);
-  const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
+  const [compactH, setCompactH] = useState(0); // la hauteur réduite (la carte garde la station au-dessus)
+  const card = useRef(new Animated.Value(sel?.kind === "pin" ? 1 : 0)).current;
   // V12 suite : les fiches du bas suivent le doigt quand on les tire vers le bas (avant : il fallait toucher la carte)
   // V13 : la fiche se tire vers le haut (la station en grand) et vers le bas (plus petite, puis fermée)
   const stDrag = useSheetDrag({
-    onUp: () => sel?.kind === "stop" && setBig(true),
-    onDown: () => (big ? setBig(false) : setSel(null)),
-    closeOnDown: () => !big,
-    shown: sel ? (sel.kind === "stop" ? `s:${sel.stop.id}` : `p:${sel.at.lat},${sel.at.lon}`) : null,
+    onDown: () => setSel(null),
+    closeOnDown: () => true,
+    shown: sel?.kind === "pin" ? `p:${sel.at.lat},${sel.at.lon}` : null,
   });
   // V13 (11/12, Malo : la feuille tirée vers le haut se décollait du bas, la carte passait dessous) : elle part de là où
   // le doigt l'a laissée (pas de petit retour en arrière), et ne monte jamais au-dessus de sa hauteur pleine
@@ -376,7 +377,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
   // la carte de sélection monte d'en bas
   useEffect(() => {
-    spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
+    spring(card, { toValue: sel?.kind === "pin" ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
   }, [sel, card]);
 
   // recherche : stations et lieux, au fil de la frappe
@@ -565,6 +566,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       setStops((o) => ({ ...o, [id]: o[id] ?? keep }));
     }
     if (!st) return;
+    // V14 (MAP-11, 22/12, Jean Macé : on touche le M, la fiche ne montrait que le tram) : la carte réunit le métro et le tram
+    // sous un seul point ; la fiche prend toutes les lignes de ce point, pas seulement celles de l'arrêt dont il a le numéro
+    if (tapped) st = withLines(st, tapped.lines);
     haptic("select");
     setPop(null);
     setFollowed(null);
@@ -579,32 +583,28 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   };
 
   const selStop = sel?.kind === "stop" ? sel.stop : null;
+  // la feuille garde sa station le temps de redescendre (croix, retour, toucher la carte)
+  const [leavingStop, setLeavingStop] = useState<MapStop | null>(null);
+  const lastStop = useRef<MapStop | null>(null);
   useEffect(() => {
-    setBig(false);
-    placed.current = null;
-  }, [selStop?.id]);
-  useEffect(() => {
-    if (!selStop || !compactH) return;
-    const off = big ? 0 : Math.max(0, cardFull - (compactH + 18 + insets.bottom + 16));
-    if (placed.current !== selStop.id) {
-      placed.current = selStop.id; // première mesure de cette station : posée d'emblée (la fiche monte déjà par elle-même)
-      bigY.setValue(off);
-      return;
-    }
-    spring(bigY, { toValue: off, useNativeDriver: true, ...SPRING }).start();
+    setSnap(1);
+    if (!selStop && lastStop.current && sel?.kind !== "pin") setLeavingStop(lastStop.current);
+    if (selStop || sel?.kind === "pin") setLeavingStop(null);
+    lastStop.current = selStop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [big, compactH, selStop?.id, cardFull]);
+  }, [selStop?.id, sel?.kind]);
+  const sheetStop = selStop ?? leavingStop;
   // V11 (C08) : les prochains départs de la station touchée (même lecture qu'« Autour de moi »)
   // V14 (HOR-04, maquette 8A) : en mode « choisir une station » (depuis Fiches horaires), la fiche ne montre pas les
   // passages : le nom, les lignes, la distance et « Voir les horaires »
   const ttMode = want === "lines" && params.for === "timetable";
   const next = useQuery({
-    queryKey: ["stop-next", selStop?.id ?? ""],
-    enabled: !!selStop && !ttMode,
+    queryKey: ["stop-next", "carte", sheetStop?.id ?? "", (sheetStop?.lines ?? []).map((l) => l.id).join(",")],
+    enabled: !!sheetStop && !ttMode,
     queryFn: () =>
-      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean; partial?: boolean }>("/stop/next?split=1", {
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: StopTraffic | null; loading?: boolean; partial?: boolean }>("/stop/next?split=2", {
         method: "POST",
-        body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
+        body: JSON.stringify({ id: sheetStop!.id, name: sheetStop!.name, lat: sheetStop!.lat, lon: sheetStop!.lon, distance_m: 0, lines: sheetStop!.lines }),
         timeout: 20000,
       }),
     staleTime: 30000,
@@ -623,14 +623,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     .map((x) => x.r);
   // V14 (UX-31, G2) : le tableau de la gare (heure, état, voie), pour une gare ou un pôle ; pour une station de RER,
   // seulement si on l'agrandit (le lien vers son tableau)
-  const selKind = selStop ? stationKind(selStop.lines) : null;
-  const gb = useGareBoard(selStop?.name, { at: selStop, enabled: !!selStop && !ttMode && want === "lines" && (selKind === "pole" || selKind === "train" || (selKind === "rer" && big)) });
+  const selKind = sheetStop ? stationKind(sheetStop.lines) : null;
+  const gb = useGareBoard(sheetStop?.name, { at: sheetStop, enabled: !!sheetStop && !ttMode && want === "lines" && (selKind === "pole" || selKind === "train" || (selKind === "rer" && big)) });
   const board = gb.data && !gb.data.demo && gb.rows.length ? gb.data : null;
   // les grandes lignes manquent aux stations d'Île-de-France : c'est le tableau de la gare qui les montre
-  const gare = board && selStop?.lines.some((l) => l.id.includes("IDFM")) && gb.rows.some((r) => (r.group ? r.group === "gl" : !trainLine(r.type)))
+  const gare = board && sheetStop?.lines.some((l) => l.id.includes("IDFM")) && gb.rows.some((r) => (r.group ? r.group === "gl" : !trainLine(r.type)))
     ? { rows: gb.rows.map((r) => (r.group ? r : { ...r, group: trainLine(r.type) ? ("local" as const) : ("gl" as const) })), updated: board.updated, source: board.source }
     : null;
-  const nearStops = useMemo(() => (selStop ? beside(selStop, Object.values(stops)) : []), [selStop, stops]);
+  const nearStops = useMemo(() => (sheetStop ? beside(sheetStop, Object.values(stops)) : []), [sheetStop, stops]);
   // V13 : la marche jusqu'à la station touchée (depuis ma position), et le meilleur passage : celui qu'on attrape en partant le plus tôt
   const walkTo = (p: { lat: number; lon: number } | null) => {
     if (!me || !p) return null;
@@ -958,7 +958,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           look={look}
           satHere={satHere}
           stops={vstops}
-          selected={selStop ? { lat: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lat, lon: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lon, exact: sel?.kind === "stop" && !!sel.at, name: selStop.name, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, icon: selStop.lines.length ? `qh-i-${stationKind(selStop.lines)}` : undefined, ring: stationKind(selStop.lines) === "pole" ? ringColors(selStop.lines) : undefined, hide: (ttMode ? 220 : Math.max(420, Math.min(Math.round(winH * 0.62), Math.round(compactH / 20) * 20 + 34))) + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
+          selected={selStop ? { lat: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lat, lon: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lon, exact: sel?.kind === "stop" && !!sel.at, name: selStop.name, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, icon: selStop.lines.length ? `qh-i-${stationKind(selStop.lines)}` : undefined, ring: stationKind(selStop.lines) === "pole" ? ringColors(selStop.lines) : undefined, hide: Math.max(220, Math.round((compactH || winH / 2) / 20) * 20), hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
           me={me}
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}
@@ -1216,37 +1216,40 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           </ScrollView>
         </Animated.View>
       ) : null}
-      {/* en bas : la station ou l'endroit choisi */}
+      {/* en bas : la station choisie, à trois hauteurs (V14, FICHE-02) */}
+      {sheetStop ? (
+        <StopSheet
+          id={sheetStop.id}
+          open={!!selStop}
+          onGone={() => setLeavingStop(null)}
+          top={cardTop}
+          winH={winH}
+          bottom={insets.bottom}
+          snap={snap}
+          allowBig={!ttMode}
+          onSnap={setSnap}
+          onClose={() => setSel(null)}
+          onMid={setCompactH}
+          head={<StopHead stop={sheetStop} onClose={() => setSel(null)} />}
+        >
+          {ttMode ? (
+            <PressableScale testID="map-see-times" onPress={() => seeTimes(sheetStop)} scaleTo={0.97} style={[s.cta, { marginTop: 8, backgroundColor: colors.brandPrimary }]}>
+              <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Voir les horaires")}</Text>
+            </PressableScale>
+          ) : (
+            stopContent(sheetStop)
+          )}
+        </StopSheet>
+      ) : null}
+      {/* ou l'endroit choisi */}
       <Animated.View
-        pointerEvents={sel ? "auto" : "none"}
-        style={[s.card, selStop && { top: cardTop }, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: Animated.add(Animated.add(card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }), stDrag.y), selStop ? bigY : 0) }] }]}
+        pointerEvents={sel?.kind === "pin" ? "auto" : "none"}
+        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: Animated.add(card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }), stDrag.y) }] }]}
         onLayout={stDrag.onLayout}
-        {...(big && selStop ? {} : stDrag.panHandlers)}
-        testID="map-card"
+        {...stDrag.panHandlers}
+        testID="map-pin-card"
       >
-        {selStop ? (
-          <View style={big ? { flex: 1 } : null} onLayout={(e) => !big && setCompactH(e.nativeEvent.layout.height)}>
-            {/* V14 (UX-31, maquettes F6 et G2) : la fiche façon Plans (src/map/StopCard.tsx). L'en-tête reste en place et
-                porte le geste ; agrandie, le reste défile */}
-            <View {...(big ? stDrag.panHandlers : {})} style={{ gap: 8 }}>
-              <Pressable onPress={() => (haptic("select"), setBig((x) => !x))} hitSlop={14} testID="map-card-grab" accessibilityRole="button" accessibilityLabel={t(big ? "Réduire" : "Agrandir")}>
-                <View style={[s.grab, { backgroundColor: colors.divider }]} />
-              </Pressable>
-              <StopHead stop={selStop} onClose={() => setSel(null)} />
-            </View>
-            {ttMode ? (
-              <PressableScale testID="map-see-times" onPress={() => seeTimes(selStop)} scaleTo={0.97} style={[s.cta, { marginTop: 14, backgroundColor: colors.brandPrimary }]}>
-                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Voir les horaires")}</Text>
-              </PressableScale>
-            ) : big ? (
-              <ScrollView style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 12 }} showsVerticalScrollIndicator={false} testID="map-card-big">
-                {stopContent(selStop)}
-              </ScrollView>
-            ) : (
-              stopContent(selStop)
-            )}
-          </View>
-        ) : sel?.kind === "pin" ? (
+        {sel?.kind === "pin" ? (
           <>
             <Text style={s.cardTitle} numberOfLines={1}>{sel.address?.label ?? t("Cet endroit")}</Text>
             <Text style={s.cardSub} numberOfLines={1}>{sel.address ? sel.address.city || " " : t("Recherche de l’adresse…")}</Text>

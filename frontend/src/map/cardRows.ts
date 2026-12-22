@@ -33,6 +33,30 @@ export function cardBlocks<T extends L>(rows: Dep<T>[], big: boolean): { blocks:
   return { blocks: all.map((b, i) => ({ ...b, rows: b.rows.slice(0, n[i]) })), more: all.some((b, i) => n[i] < b.rows.length) };
 }
 
+/** V14 (FICHE-01, maquette A validée le 22/12) : la fiche réduite, une rangée par ligne de métro, de RER, de train ou de tram,
+ *  toutes là, avec ses deux sens ; les bus tiennent ensemble sur une seule rangée. Une ligne sans passage reste écrite. */
+export type LineRow<T extends L = L> = { line: T; dirs: Dep<T>[] };
+const same = (a: L, b: L) => (a.mode || "metro") === (b.mode || "metro") && a.code === b.code;
+export function lineRows<T extends L>(lines: T[], rows: Dep<T>[]): { heavy: LineRow<T>[]; bus: T[]; busRows: Dep<T>[] } {
+  const all: T[] = [];
+  for (const l of [...lines, ...rows.map((r) => r.line)]) if (!all.some((x) => same(x, l))) all.push(l);
+  const heavy = all
+    .map((l, i) => ({ l, i }))
+    .filter((x) => family(x.l))
+    .sort((a, b) => ORDER.indexOf(family(a.l) as BlockKey) - ORDER.indexOf(family(b.l) as BlockKey) || lineRank(a.l) - lineRank(b.l) || byCode(a.l, b.l) || a.i - b.i)
+    .map(({ l }) => ({ line: l, dirs: rows.filter((r) => same(r.line, l)) }));
+  return { heavy, bus: all.filter((l) => !family(l)).sort(byCode), busRows: rows.filter((r) => !family(r.line)) };
+}
+export const byCode = (a: L, b: L) => a.code.localeCompare(b.code, "fr", { numeric: true });
+
+/** V14 (MAP-11) : la station touchée, avec toutes les lignes du point de la carte (celles qui lui manquent s'ajoutent). */
+export function withLines<S0 extends { lines: any[]; modes?: any[] }>(st: S0, more: L[] | null | undefined): S0 {
+  const add = (more ?? []).filter((l) => family(l) && !st.lines.some((x: L) => same(x, l)));
+  if (!add.length) return st;
+  const lines = [...st.lines, ...add];
+  return { ...st, lines, modes: [...new Set([...add.map((l) => l.mode || "metro"), ...(st.modes ?? [])])] };
+}
+
 type S = { id: string; name: string; lat: number; lon: number; lines: L[] };
 const plain = (s: string) =>
   (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(metro|gare|station|tram|de|du|des|la|le|les|d|l)\b/g, " ").replace(/[^a-z0-9]+/g, "");

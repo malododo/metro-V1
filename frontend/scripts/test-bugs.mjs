@@ -128,7 +128,7 @@ assert.equal(ix.ix.length, R.STOPS_KEEP);
 assert.deepEqual(ix.drop, ["u4"]);
 assert.equal(R.stopsStale({ t: 0 }, 8 * 86400000), true);
 assert.equal(R.stopsStale({ t: 0 }, 6 * 86400000), false);
-assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/stops/region?lat=48.85&lon=2.40&split=1");
+assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/stops/region?lat=48.85&lon=2.40&split=2");
 
 // ---- Relecture : le code de l'écran tiré une seule fois au premier lancement, même avec des appels simultanés
 {

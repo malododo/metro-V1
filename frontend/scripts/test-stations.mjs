@@ -86,3 +86,46 @@ t("à côté : les arrêts du même nom, les plus proches d'abord", () => {
   assert.equal(C.lineCodes([l("bus", "N01"), l("bus", "N02")]), "N01, N02");
 });
 console.log(`✔ stations : ${ok} vérifications`);
+
+// ---- V14, lot 7 (22/12) : la fiche réduite et les trois hauteurs de la feuille
+{
+  const { lineRows, withLines } = await import("../src/map/cardRows.ts");
+  const { sheetHeight, sheetLand } = await import("../src/map/stopSheetRules.ts");
+  const L = (mode, code, id = `line:IDFM:${mode}${code}`) => ({ id, code, mode, color: "#000000" });
+  const D = (line, destination, ...minutes) => ({ line, destination, minutes });
+  // Place des Fêtes : la 11, la 7 bis et deux bus
+  const pdf = [L("metro", "11"), L("metro", "7B"), L("bus", "48"), L("bus", "60")];
+  let r = lineRows(pdf, [D(pdf[0], "Châtelet", 2, 5), D(pdf[0], "Rosny", 4, 6), D(pdf[2], "Gare du Nord", 6)]);
+  assert.deepEqual(r.heavy.map((x) => [x.line.code, x.dirs.length]), [["7B", 0], ["11", 2]]);
+  assert.deepEqual(r.bus.map((l) => l.code), ["48", "60"]);
+  // Châtelet - Les Halles : les RER, puis les cinq métros, tous là, une seule fois
+  const ch = [...["1", "4", "7", "11", "14"].map((c) => L("metro", c)), ...["A", "B", "D"].map((c) => L("rer", c)), L("metro", "4", "line:autre")];
+  assert.deepEqual(lineRows(ch, []).heavy.map((x) => x.line.code), ["A", "B", "D", "1", "4", "7", "11", "14"]);
+  // Jean Macé : on touche le M, l'arrêt connu n'a que le tram
+  const jm = withLines({ id: "gtfs:lyon:11853", name: "Jean Macé", modes: ["tram", "bus"], lines: [L("tram", "T2"), L("bus", "35")] }, [L("tram", "T2"), L("metro", "B"), L("bus", "99")]);
+  assert.deepEqual(jm.lines.map((l) => l.code), ["T2", "35", "B"]);
+  assert.deepEqual(jm.modes, ["metro", "tram", "bus"]);
+  const st0 = { lines: [L("metro", "12")] };
+  assert.equal(withLines(st0, [L("metro", "12")]), st0);
+  // les hauteurs : la moitié de l'écran au plus en réduit, jamais de vide en grand
+  const S = { winH: 850, full: 760, head: 90, foot: 40, mid: 900, big: 1500 };
+  assert.equal(sheetHeight(0, S), 130);
+  assert.equal(sheetHeight(1, S), 425);
+  assert.equal(sheetHeight(2, S), 760);
+  assert.equal(sheetHeight(1, { ...S, mid: 200 }), 290);
+  assert.equal(sheetHeight(2, { ...S, big: 400 }), 490);
+  assert.equal(sheetHeight(1, { ...S, mid: null }), null);
+  // le doigt : vers le bas de la réduite à posée, encore vers le bas : fermée ; vers le haut : en grand
+  assert.equal(sheetLand(350, 0.9, 1, S), 0);
+  assert.equal(sheetLand(100, 0.9, 0, S), -1);
+  assert.equal(sheetLand(60, 0, 0, S), -1);
+  assert.equal(sheetLand(480, -0.9, 1, S), 2);
+  assert.equal(sheetLand(430, 0, 1, S), 1);
+  assert.equal(sheetLand(330, 0, 1, S), 0);
+  assert.equal(sheetLand(560, 0, 1, S), 2);
+  assert.equal(sheetLand(600, 0, 2, S), 1);
+  assert.equal(sheetLand(150, 0, 2, S), 0);
+  assert.equal(sheetLand(700, 0.9, 2, S), 1);
+  assert.equal(sheetLand(500, -0.9, 1, S, false), 1);
+  console.log("Lot 7 : fiche réduite et hauteurs de la feuille ok");
+}
