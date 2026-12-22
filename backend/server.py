@@ -4239,6 +4239,22 @@ def partial_ends(station: Station, line: Line, names: List[str]) -> List[str]:
         return []
 
 
+async def shown_direction(station: Station, line: Line, direction: Optional[str], both: bool, group: Optional[List[str]],
+                          deps: list[dict], demo: bool = False) -> Optional[str]:
+    """V14 (22/12, demande de Malo : la 12 coupée après Porte de Versailles) : le terminus à écrire. Tant qu'un seul passage
+    va au terminus choisi, c'est lui ; quand tous s'arrêtent avant, c'est le leur. Le réglage, lui, ne change pas : dès que
+    la ligne repart en entier, « Mairie d'Issy » revient tout seul."""
+    if both or not direction or demo or not deps:
+        return None if both else direction
+    ends = [direction]  # pas le groupe : il peut déjà contenir les terminus partiels
+    if any(matches_direction(d["destination"], ends) for d in deps):
+        return direction
+    ahead = [a for a in partial_ends(station, line, ends) if not matches_direction(a, ends)]
+    dest = deps[0].get("destination") or ""
+    n = norm(dest)
+    return dest if n and any(n == norm(a) or (len(n) > 6 and norm(a).startswith(n)) for a in ahead) else direction
+
+
 async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
                                 now: datetime, group: Optional[List[str]] = None) -> tuple[List[dict], bool]:
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""

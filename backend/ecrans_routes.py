@@ -1532,7 +1532,7 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
         wt = xw + p.margin
         xdeps, xdemo = await S.fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now, x.direction_group)
         xs = summarize_departures(xdeps, now, wt, use_walk and on_foot, 4)
-        return {**S.transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible,
+        return {**S.transit_entry(x.id, x.station, x.line, await S.shown_direction(x.station, x.line, x.direction, x.both_directions, x.direction_group, xdeps, xdemo), x.both_directions, xs, wt, xdemo), "visible": x.visible,
                 "place_id": x.place_id, "place": place_names.get(x.place_id or ""), "too_far": not on_foot,
                 "delay_hint": None if xdemo else await S.delay_hint(x.station, x.line, now)}
 
@@ -1575,7 +1575,10 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
         view["following_all"] = summ["following"]
         view["skipped"] = summ["skipped"]
 
-    main_entry = {**S.transit_entry(MAIN_ID, p.station, p.line, p.direction, p.both_directions, summ, walk_total, demo),
+    main_dir = await S.shown_direction(p.station, p.line, p.direction, p.both_directions, p.direction_group, deps, demo) if needs_transit else p.direction
+    if needs_transit and not p.both_directions:
+        view["direction"] = main_dir
+    main_entry = {**S.transit_entry(MAIN_ID, p.station, p.line, main_dir, p.both_directions, summ, walk_total, demo),
                   "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or ""), "too_far": not main_on_foot,
                   "delay_hint": None if demo or not needs_transit else await S.delay_hint(p.station, p.line, now)}
     view["transit"] = order_entries([main_entry, *extras], p.stop_order)

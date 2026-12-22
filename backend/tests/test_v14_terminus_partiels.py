@@ -51,3 +51,29 @@ def test_un_rer_ne_change_que_s_il_n_y_a_rien(monkeypatch):
     d = S.Line(id="line:IDFM:C01728", code="D", mode="rer")
     assert departs(monkeypatch, gdl, d, "Melun", ["Villeneuve-Saint-Georges", "Melun"]) == ["Melun"]
     assert departs(monkeypatch, gdl, d, "Melun", ["Villeneuve-Saint-Georges", "Creil"]) == ["Villeneuve-Saint-Georges"]
+
+
+def sens(direction, dests, line=M12, station=ABBESSES, **k):
+    return asyncio.run(S.shown_direction(station, line, direction, k.get("both", False), [], [{"destination": d} for d in dests]))
+
+
+def test_le_terminus_ecrit_est_celui_des_metros():
+    assert sens("Mairie d'Issy", ["Porte de Versailles", "Porte de Versailles"]) == "Porte de Versailles"
+
+
+def test_un_seul_metro_jusqu_au_bout_garde_le_terminus_choisi():
+    assert sens("Mairie d'Issy", ["Porte de Versailles", "Mairie d'Issy"]) == "Mairie d'Issy"
+    assert sens("Mairie d'Issy", []) == "Mairie d'Issy"
+
+
+def test_les_deux_sens_n_ecrivent_pas_de_terminus():
+    assert sens(None, ["Porte de Versailles"], both=True) is None
+
+
+def test_un_nom_inconnu_ne_remplace_rien():
+    assert sens("Mairie d'Issy", ["Métro"]) == "Mairie d'Issy"
+
+
+def test_un_terminus_partiel_deja_dans_le_groupe_s_ecrit_aussi():
+    got = asyncio.run(S.shown_direction(ABBESSES, M12, "Mairie d'Issy", False, ["Mairie d'Issy", "Porte de Versailles"], [{"destination": "Porte de Versailles"}]))
+    assert got == "Porte de Versailles"
