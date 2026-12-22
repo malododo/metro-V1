@@ -53,6 +53,18 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   echo "Serveur mis à jour : $(git rev-parse --short HEAD)"
 fi
 cd /opt/quai
+# V14 (NET-02, 22/12) : Caddy voit le Caddyfile par un montage de ce seul fichier ; « git reset » en écrit un nouveau, et le
+# conteneur gardait l'ancien (« reload » relisait donc l'ancien : les en-têtes de sécurité n'étaient jamais arrivés). On
+# compare, on vérifie le nouveau, et on recrée Caddy (2 à 3 s). S'il est refusé, l'ancien continue.
+caddy_refresh() {
+  cd /opt/quai/deploy
+  docker compose exec -T caddy cat /etc/caddy/Caddyfile </dev/null 2>/dev/null | cmp -s - Caddyfile && return 0
+  if ! docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null >/tmp/caddy-validate.txt 2>&1; then
+    echo "Caddyfile refusé, l'ancien reste :"; tail -3 /tmp/caddy-validate.txt; return 0
+  fi
+  docker compose up -d --no-deps --force-recreate caddy </dev/null && echo "Caddy : nouvelle configuration"
+}
+(caddy_refresh) || true
 bash deploy/web-copy.sh
 # V12 (1/12) : la veille du serveur (mémoire, temps de réponse, e-mail d'alerte) ; elle mesure toutes les 10 minutes
 bash deploy/veille.sh || true

@@ -2,6 +2,16 @@
 # puis « ton-domaine.com, www.ton-domaine.com ». Le site et le serveur sont à la même adresse :
 #   /api/…, /health, /t/…  → le serveur (l'appli, l'écran, le site)
 #   tout le reste          → le site (dossier site/ du dépôt, mis à jour avec lui)
+{
+	# V14 (NET-02, 22/12, Malo : « hors ligne » en Wi-Fi alors que les données mobiles marchent) : HTTP/1.1 seulement. En
+	# HTTP/2, l'appli Android garde une seule connexion pour tout ; si le Wi-Fi l'oublie, chaque demande y reste coincée
+	# sans fin (essai du 22/12 : 0 demande sur 8 aboutit). En HTTP/1.1, une demande annulée ferme sa connexion et la
+	# suivante en ouvre une neuve (7 sur 8). À remettre quand tous les téléphones auront l'APK avec le « battement ».
+	servers {
+		protocols h1
+	}
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 

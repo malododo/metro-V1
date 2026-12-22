@@ -827,12 +827,15 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
     const pin = target ? await getPin(target) : "";
     const tok = await getToken();
     let res: Response;
-    const go = () =>
+    const once = (signal: AbortSignal) =>
       fetch(`${BASE}${path}`, {
         ...init,
-        signal: ctrl.signal,
+        signal,
         headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
       });
+    // V14 (NET-02, 22/12, Malo : « hors ligne » en Wi-Fi, ça ne remarche qu'en données mobiles) : une lecture sans réponse au
+    // bout de 5 s est peut-être coincée sur une connexion morte. On la redemande sur une autre ; la première réponse gagne.
+    const go = () => (!init?.method || init.method === "GET" ? hedged(once, ctrl.signal) : once(ctrl.signal));
     try {
       try {
         res = await go();
@@ -870,16 +873,56 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   }
 }
 
+const HEDGE_MS = 5000;
+export function hedged(once: (s: AbortSignal) => Promise<Response>, outer: AbortSignal, wait = HEDGE_MS): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const ctrls: AbortController[] = [];
+    let pending = 0;
+    let done = false;
+    const start = () => {
+      const c = new AbortController();
+      ctrls.push(c);
+      pending++;
+      once(c.signal).then(
+        (r) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          // celle qui n'a pas répondu est annulée ; celle qui a répondu garde son signal pour la lecture de son contenu
+          ctrls.forEach((x) => x !== c && x.abort());
+          resolve(r);
+        },
+        (e) => {
+          if (--pending > 0 || done) return;
+          done = true;
+          clearTimeout(timer);
+          reject(e);
+        },
+      );
+    };
+    const timer = setTimeout(() => !done && start(), wait);
+    // le délai dépassé, ou la page quittée : tout s'arrête, même la lecture du contenu
+    if (outer.aborted) ctrls.forEach((x) => x.abort());
+    outer.addEventListener("abort", () => (clearTimeout(timer), ctrls.forEach((x) => x.abort())));
+    start();
+  });
+}
+
 // V14 (NET-01) : après une demande trop lente, un « ping » court (un seul à la fois) dit si le réseau est là
 let checking = false;
 function checkNetSoon() {
   if (checking) return;
   checking = true;
-  const c = new AbortController();
-  const h = setTimeout(() => c.abort(), 5000);
-  fetch(`${BASE}/ping`, { signal: c.signal })
+  const ping = () => {
+    const c = new AbortController();
+    const h = setTimeout(() => c.abort(), 5000);
+    return fetch(`${BASE}/ping`, { signal: c.signal }).finally(() => clearTimeout(h));
+  };
+  // V14 (NET-02) : deux essais, le premier peut encore tomber sur une connexion morte
+  ping()
+    .catch(ping)
     .then(() => setNetDown(false), () => setNetDown(true))
-    .finally(() => ((checking = false), clearTimeout(h)));
+    .finally(() => (checking = false));
 }
 
 // V13, point 7 : une page qui montre l'état du réseau (Réglages › Hors ligne, le bandeau des réglages) le vérifie elle-même
