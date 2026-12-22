@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reduceMotionNow } from "@/src/a11y";
 import { DUR, EASE, SPRING, stillFrame } from "@/src/motion";
 import { MONTHS } from "@/src/birthdays";
+import { useWide } from "@/src/web";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 
 // Hauteur dont une feuille doit monter pour rester au-dessus du clavier (0 quand le système fait déjà la place :
@@ -413,6 +414,7 @@ export function Sheet({
   // pas toujours comptée (insets.bottom = 0) et la feuille faisait 560 points quoi qu'il arrive : sur un téléphone plus
   // petit, le bas de la liste restait sous l'écran et on ne pouvait plus l'atteindre. La hauteur suit maintenant l'écran.
   const win = useWindowDimensions();
+  const wide = useWide(); // V14 (SITE-02) : une feuille de 520 points au milieu, pas toute la largeur d'un ordinateur
   const navBar = Platform.OS === "android" && insets.bottom === 0 ? Math.max(0, Dimensions.get("screen").height - win.height - (StatusBar.currentHeight ?? 0)) : 0;
   const fullMax = Math.max(220, Math.min(560, win.height - insets.top - navBar - 200));
   const listMax = half ? Math.max(200, Math.min(fullMax, win.height * 0.5 - 96)) : fullMax;
@@ -456,7 +458,7 @@ export function Sheet({
             </Animated.View>
           ) : null}
           <SheetBody drag={drag}>
-            <View style={[s.sheet, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
+            <View style={[s.sheet, wide && { width: 520, alignSelf: "center" }, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <GestureDetector gesture={drag.headGesture}>
                 <View collapsable={false}>
                   <View style={s.grabZone}>

@@ -65,7 +65,7 @@ caddy_refresh() {
   docker compose up -d --no-deps --force-recreate caddy </dev/null && echo "Caddy : nouvelle configuration"
 }
 (caddy_refresh) || true
-bash deploy/web-copy.sh
+bash deploy/web-copy.sh || echo "Version navigateur : copie ratée, l'ancienne reste"  # V14 (SITE-01) : n'arrête plus la suite (sauvegardes…)
 # V12 (1/12) : la veille du serveur (mémoire, temps de réponse, e-mail d'alerte) ; elle mesure toutes les 10 minutes
 bash deploy/veille.sh || true
 # V14 (STAB-04) : une fois par mois, la dernière sauvegarde est relue dans une base d'essai (résultat daté)

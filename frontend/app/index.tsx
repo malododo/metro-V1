@@ -4,7 +4,7 @@ import { Platform, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { showCachedDevice, useDevice, useFreshDevice } from "@/src/api";
-import { isStandalone } from "@/src/components/InstallHint";
+import { isStandalone } from "@/src/ios";
 import { Intro } from "@/src/components/Intro";
 import { Landing } from "@/src/site/Landing";
 import { PrimaryButton } from "@/src/components/ui";

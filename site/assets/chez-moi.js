@@ -1,5 +1,6 @@
 "use strict";
-/* Compte : connexion par code reçu par e-mail (le même compte que l'appli), écrans, stations, page « Chez moi ». */
+/* « Chez moi » : connexion par code reçu par e-mail (le même compte que l'appli), puis la page à donner à ses invités.
+   Le reste du compte (écrans, sauvegarde, mot de passe) est dans l'appli (V14, SITE-02). */
 let ME = null, picked = null, pages = [];
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -20,7 +21,7 @@ async function start() {
   try { ME = await api("/account", { auth: true }); }
   catch (e) {
     if (e.status === 401) { store.del("token"); store.del("me"); $("#out").hidden = false; return; }
-    $("#in").hidden = false; $("#hello").textContent = "Compte"; $("#screens").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return;
+    $("#in").hidden = false; $("#chezList").innerHTML = `<div class="card pad mut">${esc(e.message)}</div>`; return;
   }
   store.set("me", { name: ME.name });
   paintIn();
@@ -60,27 +61,10 @@ async function sendCode(ev) {
 
 function paintIn() {
   $("#in").hidden = false;
-  $("#hello").textContent = ME.name ? "Bonjour " + ME.name : "Bonjour";
   $("#mail").textContent = ME.email;
-  $("#openApp").href = APP_URL;
-  const nav = $(".nav a[href='/compte']");
-  if (nav) { nav.textContent = ME.name || "Mon compte"; nav.classList.remove("in"); }
-  const screens = [...(ME.devices || []), ...(ME.shared || [])];
-  $("#screens").innerHTML = screens.length
-    ? screens.map((d) => `<div class="row"><span class="dir">${esc(d.name)}</span><span class="mut" style="font-size:14px">${d.by ? "partagé par " + esc(d.by) : "relié à ce compte"}</span></div>`).join("")
-    : `<div class="empty">Aucun écran relié. Reliez-en un depuis l’appli.</div>`;
   $("#cScreen").innerHTML = (ME.devices || []).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   $("#cName").value = ME.name || "";
-  paintFavs();
   loadPages();
-}
-
-function paintFavs() {
-  const list = favs.all();
-  $("#favs").innerHTML = list.length
-    ? list.map((s) => `<div class="row"><a class="dir" href="${esc(stationUrl(s))}" style="color:inherit">${esc(s.name)}</a><button class="link" type="button" data-id="${esc(s.id)}">Retirer</button></div>`).join("")
-    : `<div class="empty">Aucune station. Ouvrez une station et touchez « Ajouter à mes stations ».</div>`;
-  for (const b of $("#favs").querySelectorAll("button")) b.addEventListener("click", () => { favs.toggle({ id: b.dataset.id }); paintFavs(); });
 }
 
 async function loadPages() {

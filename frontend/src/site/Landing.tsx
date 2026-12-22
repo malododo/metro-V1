@@ -10,7 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { api } from "@/src/api";
-import { isIosWeb } from "@/src/components/InstallHint";
+import { isIosWeb } from "@/src/ios";
 import { Text } from "@/src/components/TText";
 import { LiveBoard } from "@/src/site/LiveBoard";
 import { fonts, makeStyles, useTheme } from "@/src/theme";

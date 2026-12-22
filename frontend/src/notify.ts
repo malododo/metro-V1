@@ -8,6 +8,7 @@ import * as Notifications from "expo-notifications";
 import { accentHex, ACCENTS, Accent } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 import { noteQuiet } from "@/src/quiet";
+import { askWebPush, planWebPush, pushSupport, webAllowed } from "@/src/webPush";
 
 /** V11 (Q04) : la couleur des notifications (petite icône, nom de l'appli) suit la couleur choisie dans l'appli (ou
  *  celle de l'icône), lue dans les réglages gardés : juste aussi quand l'appli n'est pas ouverte (tâche de fond). */
@@ -53,8 +54,17 @@ export async function setupNotifications() {
 }
 
 // Demande l'autorisation une seule fois, au moment où l'on active une option qui en a besoin
+// V14 (SITE-04) : dans un navigateur, c'est le serveur qui envoie (src/webPush.ts). Sur un iPhone où OptiGo n'est pas encore
+// gardé sur l'écran d'accueil, on montre comment faire, au lieu d'un refus sans explication.
 export async function askNotifications(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+  if (Platform.OS === "web") {
+    if (pushSupport() === "install") {
+      const { openIosGuide } = await import("@/src/components/IosGuide");
+      openIosGuide("alerts");
+      return false;
+    }
+    return askWebPush();
+  }
   try {
     await setupNotifications();
     const cur = await Notifications.getPermissionsAsync();
@@ -68,7 +78,7 @@ export async function askNotifications(): Promise<boolean> {
 }
 
 export async function notificationsAllowed() {
-  if (Platform.OS === "web") return false;
+  if (Platform.OS === "web") return webAllowed();
   try {
     return (await Notifications.getPermissionsAsync()).granted;
   } catch {
@@ -78,12 +88,17 @@ export async function notificationsAllowed() {
 
 // Remplace toutes les notifications d'une famille (« agenda-… », « bday-… ») par la nouvelle liste
 export type Planned = { id: string; title: string; body: string; date: Date; channel: Channel; data?: Record<string, any> };
-export async function replaceScheduled(prefix: string, list: Planned[]) {
-  if (Platform.OS === "web") return;
+/** Vrai si les alertes sont bien posées (sur le web : prises par le serveur). */
+export async function replaceScheduled(prefix: string, list: Planned[]): Promise<boolean> {
   // heures de silence : seules les familles automatiques se taisent (« Me prévenir », l'itinéraire, le dernier métro passent)
   if (SILENCEABLE.includes(prefix)) {
     const prefs = await loadNotifPrefs();
     list = list.filter((p) => !inQuiet(p.date, prefs));
+  }
+  if (Platform.OS === "web") {
+    // les familles tenues à jour toutes seules à chaque ouverture (agenda, anniversaires) restent à l'appli Android
+    if (SILENCEABLE.includes(prefix)) return true;
+    return planWebPush(prefix, list.filter((p) => p.date.getTime() > Date.now()).map((p) => ({ id: p.id, title: p.title, body: p.body, at: p.date.getTime(), url: String(p.data?.url ?? "/dashboard") })));
   }
   try {
     await setupNotifications();
@@ -99,15 +114,19 @@ export async function replaceScheduled(prefix: string, list: Planned[]) {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.date, channelId: p.channel },
       });
     }
+    return true;
   } catch {
-    // jamais bloquant
+    return false; // jamais bloquant
   }
 }
 
 // always : une notification demandée par vous (l'essai) passe même pendant les heures de silence.
 // Pendant le silence, une alerte n'est pas perdue : elle attend la fin du silence (« 7:00 ») pour s'afficher.
 export async function notifyNow(title: string, body: string, channel: Channel, data?: Record<string, any>, opts?: { always?: boolean }) {
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web") {
+    await planWebPush("now-", [{ id: "now-1", title, body, at: Date.now() + 1000, url: String(data?.url ?? "/dashboard") }]);
+    return;
+  }
   const prefs = opts?.always ? null : await loadNotifPrefs();
   if (prefs && inQuiet(new Date(), prefs)) {
     try {

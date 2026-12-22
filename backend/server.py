@@ -106,6 +106,8 @@ async def lifespan(_app):
     await account_secret()
     await db.pin_fails.create_index("at", expireAfterSeconds=86400)  # V14 (point 11) : les erreurs de code PIN, 24 h
     await load_pin_fails()
+    await db.push_jobs.create_index("at", expireAfterSeconds=86400)  # V14 (SITE-04) : les alertes du navigateur
+    await db.push_jobs.create_index("own")
     # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
     import sys as _sys
@@ -122,7 +124,11 @@ async def lifespan(_app):
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)
     pin_task = asyncio.create_task(gtfs_pin_warm()) if os.environ.get("GTFS_PIN_WARM", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None
+    import push_routes as _pr
+    push_task = asyncio.create_task(_pr.push_loop()) if not os.environ.get("PYTEST_CURRENT_TEST") else None  # V14 (SITE-04)
     yield
+    if push_task:
+        push_task.cancel()
     if pin_task:
         pin_task.cancel()
     if sweep_task:
@@ -6777,6 +6783,9 @@ from horaires_routes import (  # noqa: E402,F401 (lus par `S` : les autres domai
     safety_of, same_name_stops, search_rank, station_directions, station_lines, stations_nearby,
     stations_search, stop_next, stop_warm, trip_plan_preview,
 )
+
+import push_routes  # noqa: E402  V14 (SITE-04)
+api_router.include_router(push_routes.router)
 
 try:  # les routes du site (/api/site/…) : si elles cassaient, l'appli et l'objet continuent de marcher
     import site_routes  # noqa: E402,F401

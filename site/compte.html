@@ -2,69 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Compte · OptiGo</title>
-<meta name="description" content="Votre compte : vos écrans, vos stations et votre page « Chez moi ».">
-<meta name="theme-color" content="#F2F2F7">
-<meta property="og:title" content="Compte · OptiGo">
-<meta property="og:description" content="Votre compte : vos écrans, vos stations et votre page « Chez moi ».">
-<meta property="og:image" content="/assets/img/og.png">
-<meta property="og:type" content="website">
-<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
-<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=16f5e0f1d2">
-<script src="/assets/site.js?v=08b22b4bf5" defer></script>
-<script src="/assets/compte.js?v=961fdc9387" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OptiGo</title>
+<link rel="stylesheet" href="/assets/site.css?v=71a1e69682">
+<script src="/assets/ancien.js?v=1b2780b393"></script>
 </head>
-<body class="page-compte has-mobile-nav">
-<a class="skip-link" href="#contenu">Aller au contenu</a>
-<header class="site-header"><div class="W nav">
-<a class="home" href="/" aria-label="OptiGo, accueil"><img src="/assets/img/icon.svg" alt="" width="30" height="30">OptiGo</a>
-<nav class="desktop-links" aria-label="Navigation principale"><a href="/#stations" class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte" aria-current=page>Se connecter</a></nav>
-<a class="nav-app" href="/app/">Ouvrir l’appli</a>
-<details class="mobile-menu"><summary aria-label="Menu de navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg></summary><nav aria-label="Toutes les pages"><a href="/#stations">Stations<span aria-hidden="true">›</span></a><a href="/app/itineraire">Itinéraires<span aria-hidden="true">›</span></a><a href="/app/carte">Carte<span aria-hidden="true">›</span></a><a href="/app/dashboard">Mon écran<span aria-hidden="true">›</span></a><a href="/trafic">Info trafic<span aria-hidden="true">›</span></a><a href="/objet">L’objet<span aria-hidden="true">›</span></a><a href="/compte">Mon compte<span aria-hidden="true">›</span></a><a href="/aide">Aide<span aria-hidden="true">›</span></a></nav></details>
-</div></header>
-<main id="contenu" tabindex="-1" class="W">
-<section id="out" hidden><div class="g2"><div>
-<h1 class="H">Se connecter</h1>
-<p class="S">Avec votre e-mail : on vous envoie un code. C’est le même compte que dans l’appli.</p>
-<form id="f1" class="card pad"><label class="sr" for="email">E-mail</label>
-<input class="field" id="email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" inputmode="email">
-<button class="btn" type="submit" style="margin-top:10px">Recevoir un code</button><p class="err" hidden></p></form>
-<form id="f2" class="card pad" hidden><p style="margin:0 0 12px">Code envoyé à <b id="sentTo"></b>.</p>
-<label class="sr" for="code">Code</label><div class="code"><input class="field" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="······"></div>
-<label class="sr" for="fname">Prénom</label><input class="field" id="fname" maxlength="40" placeholder="Votre prénom" autocomplete="given-name" style="margin-top:8px" hidden>
-<button class="btn" type="submit" style="margin-top:10px">Valider</button><p class="err" hidden></p>
-<p class="note" style="margin:10px 0 0"><button class="link" type="button" id="again">Changer d’e-mail</button></p></form>
-</div></div></section>
-<section id="in" hidden>
-<div class="head" style="justify-content:space-between"><h1 class="H" id="hello">Bonjour</h1><a class="btn auto" id="openApp" href="/app/">Ouvrir l’appli</a></div>
-<div class="g2">
-<div>
-<h2 class="lab">Mes écrans</h2><div class="card" id="screens"></div>
-<h2 class="lab">Page « Chez moi »</h2>
-<div id="chezList"></div>
-<form id="chezForm" class="card pad" hidden>
-<p style="margin:0 0 12px">Un lien pour vos invités : venir, rentrer, et un mot sur votre écran.</p>
-<label class="lab" style="margin:0 0 6px;display:block" for="cScreen">Écran</label><select class="field" id="cScreen"></select>
-<label class="lab" style="margin:14px 0 6px;display:block" for="cName">Votre prénom</label><input class="field" id="cName" maxlength="30" required>
-<span class="lab" style="margin:14px 0 6px;display:block">Votre station</span>
-<div class="search" id="cSearch"><label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Rechercher une station</span><input type="search" placeholder="Une station près de chez vous" autocomplete="off" enterkeyhint="search" spellcheck="false"></label><div class="results" role="listbox" hidden></div></div>
-<p class="note" id="cPicked" hidden></p>
-<label class="lab" style="margin:14px 0 6px;display:block" for="cWalk">Minutes à pied jusqu’à la station</label><input class="field" id="cWalk" type="number" min="0" max="40" value="5" style="width:120px">
-<div class="bar"><button class="btn2" type="submit">Créer la page</button></div><p class="err" hidden></p>
-</form>
-</div>
-<div>
-<h2 class="lab">Mes stations</h2><div class="card" id="favs"></div>
-<h2 class="lab">Compte</h2>
-<div class="card"><div class="row"><span class="dir mut" id="mail"></span><button class="link" id="logout" type="button">Se déconnecter</button></div></div>
-</div>
-</div>
-</section>
-</main>
-<footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><a href="/confidentialite">Confidentialité</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
-<nav class="mobile-tabs" aria-label="Navigation mobile"><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Accueil</span></a><a href="/app/itineraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v6a3 3 0 0 0 3 3h6a3 3 0 0 0 0-6h-2"/></svg><span>Trajets</span></a><a href="/app/carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><span>Carte</span></a><a href="/compte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Compte</span></a></nav>
-</body>
+<body data-to="/app/reglages/compte?mode=connexion"><main class="W" style="padding-top:40px"><a class="pill go" href="/app/reglages/compte?mode=connexion">Ouvrir mon compte dans OptiGo</a></main></body>
 </html>

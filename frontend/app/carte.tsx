@@ -17,7 +17,7 @@ import { type Hit, type Mine, mergeHits } from "@/src/placeSearch";
 import { SearchResults } from "@/src/components/SearchResults";
 import { ActivityIndicator, Animated, Keyboard, Linking, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AddressResult, api, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, api, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, reverseAddress, searchAddress, searchStations, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
 import { useQuery } from "@tanstack/react-query";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
@@ -51,6 +51,7 @@ import { useNetDown } from "@/src/netState";
 import { lineRank } from "@/src/trainGroup";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
+import { isWeb, useWide } from "@/src/web";
 import { fonts, useTheme, ink } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { useBackInside } from "@/src/backStack";
@@ -78,7 +79,8 @@ let lastView: { center: LatLon; zoom: number } | null = null;
 // V11 (Q06) : la carte reste vivante. La route /carte n'affiche qu'une place vide ; la vraie carte (CarteView) est posée
 // au-dessus de l'appli par CarteHost (src/map/CarteHost.tsx), une seule fois, puis cachée quand on la quitte et montrée
 // de nouveau quand on revient : pas de page de carte à relancer, les lignes sont déjà là, même endroit, même zoom.
-export type CarteParams = { z?: string; want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string; pick?: string };
+// V14 (SITE-02) : `stop` (et `nom`) : une station à ouvrir tout de suite (le site, un ancien lien) ; `near` : me placer d'abord
+export type CarteParams = { stop?: string; nom?: string; near?: string; z?: string; want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string; pick?: string };
 
 export default function CartePlaceholder() {
   const { colors } = useTheme();
@@ -91,6 +93,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   // V13 (11/12, Malo : « Choisir sur la carte » doit faire seulement ce qu'on a demandé) : la carte ouverte pour choisir
   // (une ligne à ajouter, une station pour les horaires, un lieu, un départ ou une arrivée) n'a plus les boutons de la
@@ -145,7 +148,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [restFull, setRestFull] = useState(0);
   const [restTop, setRestTop] = useState(0);
   const restY = useRef(new Animated.Value(0)).current;
-  const restOff = !pick && restSmall && restFull && restTop ? Math.max(0, restFull - restTop - insets.bottom - 14) : 0;
+  const restOff = !wide && !pick && restSmall && restFull && restTop ? Math.max(0, restFull - restTop - insets.bottom - 14) : 0;
   const restH = restFull - restOff;
   useEffect(() => {
     spring(restY, { toValue: restOff, useNativeDriver: true, ...SPRING }).start();
@@ -279,6 +282,32 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   useEffect(() => () => {
     if (!answered.current) answerPick(null);
   }, []);
+
+  // V14 (SITE-02) : la station demandée par le site : lue par son numéro, montrée avec sa fiche
+  const asked = useRef("");
+  useEffect(() => {
+    if (!onScreen || !params.stop || asked.current === params.stop) return;
+    asked.current = params.stop;
+    const id = params.stop;
+    stationLines(id, params.lat ? Number(params.lat) : undefined, params.lon ? Number(params.lon) : undefined, params.nom ?? "", params.lat ? { lat: Number(params.lat), lon: Number(params.lon) } : undefined)
+      .then((r) => {
+        const { lines, lat, lon } = r.station;
+        const st: MapStop = { id: r.station.id, name: r.station.name || params.nom || "", lat, lon, distance_m: 0, lines, modes: [...new Set(lines.map((l) => l.mode ?? "metro"))] as TransitMode[] };
+        if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+        setStops((o) => ({ ...o, [st.id]: o[st.id] ?? st }));
+        map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16);
+        setSel({ kind: "stop", stop: st });
+      })
+      .catch(() => setToast(t("Cette station ne répond pas pour l’instant")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onScreen, params.stop]);
+  const nearAsked = useRef(false);
+  useEffect(() => {
+    if (!onScreen || params.near !== "1" || nearAsked.current) return;
+    nearAsked.current = true;
+    locate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onScreen, params.near]);
 
   // V13 : « Ouvrir sur » (Réglages › Carte) — ma position (si elle est permise), ou la maison ; sinon là où on l'a laissée
   const openWhere = () => {
@@ -462,7 +491,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // votre position en arrivant, si elle est déjà permise (sans rien demander)
   useEffect(() => {
     Location.getForegroundPermissionsAsync()
-      .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
+      // un navigateur ne garde pas de dernière position : il faut la demander (V14, SITE-05)
+      .then((p) => (p.status === "granted" ? (isWeb ? freshPosition() : Location.getLastKnownPositionAsync()) : null))
       .then((pos) => pos && setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude }))
       .catch(quiet("carte:466"));
   }, []);
@@ -473,6 +503,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const leave = () => {
     if (leaving.current) return;
     leaving.current = true;
+    // V14 (SITE-02) : ouverte par un lien (le site), la carte n'a pas de page d'avant
+    if (!router.canGoBack()) return router.replace("/");
     router.back();
   };
   const finish = (r: MapPick) => {
@@ -627,7 +659,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // V14 (UX-31, G2) : le tableau de la gare (heure, état, voie), pour une gare ou un pôle ; pour une station de RER,
   // seulement si on l'agrandit (le lien vers son tableau)
   const selKind = sheetStop ? stationKind(sheetStop.lines) : null;
-  const gb = useGareBoard(sheetStop?.name, { at: sheetStop, enabled: !!sheetStop && !ttMode && want === "lines" && (selKind === "pole" || selKind === "train" || (selKind === "rer" && big)) });
+  const gb = useGareBoard(sheetStop?.name, { at: sheetStop, enabled: !!sheetStop && !ttMode && want === "lines" && (selKind === "pole" || selKind === "train" || (selKind === "rer" && (big || wide))) });
   const board = gb.data && !gb.data.demo && gb.rows.length ? gb.data : null;
   // les grandes lignes manquent aux stations d'Île-de-France : c'est le tableau de la gare qui les montre
   const gare = board && sheetStop?.lines.some((l) => l.id.includes("IDFM")) && gb.rows.some((r) => (r.group ? r.group === "gl" : !trainLine(r.type)))
@@ -760,6 +792,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
         </PressableScale>
       )}
+      {wide && bestRow && nextRows[bestRow.i] ? (
+        <View style={[s.leave, { backgroundColor: colors.brandHalo }]} testID="map-card-leave">
+          <Text style={[s.leaveBig, { color: colors.brandPrimary }]}>{t(bestRow.leave <= 0 ? "Partez maintenant" : `Partez dans ${bestRow.leave} min`)}</Text>
+          <Text style={[s.leaveSub, { color: colors.onSurface }]} numberOfLines={2}>{`${t(MODE_LABEL[(nextRows[bestRow.i].line.mode ?? "metro") as TransitMode])} ${nextRows[bestRow.i].line.code} ${t("de")} ${new Date((next.dataUpdatedAt || Date.now()) + bestRow.m * 60000).toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" })} ${t("vers")} ${nextRows[bestRow.i].destination}`}</Text>
+        </View>
+      ) : null}
       <StopBody
         stop={st}
         big={large}
@@ -1031,7 +1069,18 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         </View>
       ) : null}
       {/* V13 (refonte de la carte) : en haut, seulement le bouton retour en verre ; chercher se fait dans la feuille du bas */}
-      {!riding && !panel && !followed ? (
+      {wide && !riding && !panel && !followed ? (
+        <View style={s.wideTop}>
+          <Pressable onPress={leave} style={[s.wideBack, { backgroundColor: colors.surface }]} testID="map-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
+            <Lucide name="chevron-left" size={24} color={colors.onSurface} />
+          </Pressable>
+          <Pressable onPress={() => (setSel(null), setPop(null), setPanel(true))} style={[s.wideSearch, { backgroundColor: colors.surface }]} testID="map-wide-search" accessibilityRole="search">
+            <Lucide name="search" size={22} color={colors.brandPrimary} />
+            <Text style={[s.restSearchText, { color: colors.muted }]} numberOfLines={1}>{want === "lines" && params.for !== "timetable" ? t("Où allez-vous ?") : title}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!wide && !riding && !panel && !followed ? (
         <Pressable onPress={leave} style={[s.glass, { top: insets.top + 8, left: 12, backgroundColor: colors.surface }]} testID="map-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
           <Lucide name="chevron-left" size={23} color={colors.onSurface} />
         </Pressable>
@@ -1039,7 +1088,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* V11 suite n°2, point 6 (maquette « 8-carte-cote ») : à droite, la colonne qui reste la même — Calques, Lignes, 3D,
           Position ; Calques et Lignes ouvrent une bulle à côté. Plus rien en bas au repos. */}
       {!panel && !riding ? (
-        <View style={[s.side, { top: insets.top + 8 + (followed ? 56 + 12 : 0), backgroundColor: colors.surface }]}>
+        <View style={[s.side, { top: insets.top + (wide ? 24 : 8) + (followed ? 56 + 12 : 0), backgroundColor: colors.surface }, wide && { right: 24 }]}>
           {vector && !pick ? (
             <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setSel(null), setPop(null), setLayersOpen(true))} style={[s.sideBtn, s.sideTop]} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Sur la carte")}>
               <Lucide name="layers" size={21} color={colors.onSurface} />
@@ -1089,7 +1138,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* V13 · 1 « La carte au repos » : la feuille basse — chercher, tes lieux, la station la plus proche. On touche la
           barre pour la réduire à la recherche. */}
       {pick && !panel && !sel && !bottomSheet && !riding ? (
-        <View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, paddingTop: 14 }]} onLayout={(e) => setRestFull(e.nativeEvent.layout.height)} testID="map-pick-bar">
+        <View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, paddingTop: 14 }, wide && s.wide]} onLayout={(e) => setRestFull(e.nativeEvent.layout.height)} testID="map-pick-bar">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={s.pickTitle} numberOfLines={1}>{title}</Text>
@@ -1108,8 +1157,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         </View>
       ) : null}
       {!pick && !panel && !sel && !bottomSheet && !riding && !followed ? (
-        <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: restShift }] }]} onLayout={(e) => (setRestFull(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...restDrag.panHandlers} testID="map-rest">
-          <View onLayout={(e) => setRestTop(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+        <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: wide ? 0 : restShift }] }, wide && [s.wide, { paddingTop: 0 }]]} onLayout={(e) => (setRestFull(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...(wide ? {} : restDrag.panHandlers)} testID="map-rest">
+          {wide ? null : <View onLayout={(e) => setRestTop(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Pressable onPress={() => (haptic("select"), setRestSmall((x) => !x))} hitSlop={10} style={{ paddingVertical: 6 }} accessibilityLabel={t(restSmall ? "Agrandir" : "Réduire")}>
             <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
           </Pressable>
@@ -1117,7 +1166,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             <Lucide name="search" size={18} color={colors.muted} />
             <Text style={[s.restSearchText, { color: colors.muted }]} numberOfLines={1}>{want === "lines" && params.for !== "timetable" ? t("Où allez-vous ?") : title}</Text>
           </Pressable>
-          </View>
+          </View>}
           {want === "lines" && places.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ marginHorizontal: -16 }}>
               {places.map((p) => (
@@ -1173,7 +1222,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* V13 · 2 « Chercher » : la feuille monte en entier ; stations d'abord (avec leurs lignes), puis les adresses ;
           sans texte, l'info trafic et les calques rapides (l'ancien panneau du haut) */}
       {panel ? (
-        <Animated.View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: Animated.add(panelY, searchDrag.y) }] }]} onLayout={searchDrag.onLayout} testID="map-search-sheet">
+        <Animated.View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: wide ? 0 : Animated.add(panelY, searchDrag.y) }] }, wide && [s.wide, { top: 24, bottom: 24 }]]} onLayout={searchDrag.onLayout} testID="map-search-sheet">
           <View {...searchDrag.panHandlers} style={{ paddingTop: 8, paddingBottom: 8 }}>
             <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
           </View>
@@ -1222,7 +1271,24 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         </Animated.View>
       ) : null}
       {/* en bas : la station choisie, à trois hauteurs (V14, FICHE-02) */}
-      {sheetStop ? (
+      {wide && selStop ? (
+        // V14 (SITE-02, maquette 3A) : sur ordinateur, la fiche entière, posée sur la carte ; elle défile si elle dépasse
+        <View style={[s.card, { backgroundColor: colors.surface, maxHeight: winH - 96 - 24, paddingTop: 20, paddingHorizontal: 0, paddingBottom: 0 }, s.wide]} testID="map-card-wide">
+          <View style={{ paddingHorizontal: 22 }}>
+            <StopHead stop={selStop} onClose={() => setSel(null)} />
+          </View>
+          <ScrollView key={selStop.id} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 22 }}>
+            {ttMode ? (
+              <PressableScale testID="map-see-times" onPress={() => seeTimes(selStop)} scaleTo={0.97} style={[s.cta, { marginTop: 8, backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Voir les horaires")}</Text>
+              </PressableScale>
+            ) : (
+              stopContent(selStop, true)
+            )}
+          </ScrollView>
+        </View>
+      ) : null}
+      {sheetStop && !wide ? (
         <StopSheet
           id={sheetStop.id}
           open={!!selStop}
@@ -1248,7 +1314,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* ou l'endroit choisi */}
       <Animated.View
         pointerEvents={sel?.kind === "pin" ? "auto" : "none"}
-        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: Animated.add(card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }), stDrag.y) }] }]}
+        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: Animated.add(card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }), stDrag.y) }] }, wide && [s.wide, { transform: [] }]]}
         onLayout={stDrag.onLayout}
         {...stDrag.panHandlers}
         testID="map-pin-card"
@@ -1292,7 +1358,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       </Animated.View>
 
       {bottomSheet ? (
-        <Animated.View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22, transform: [{ translateY: btDrag.y }] }]} onLayout={btDrag.onLayout} {...btDrag.panHandlers} testID="map-rame-card">
+        <Animated.View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22, transform: [{ translateY: btDrag.y }] }, wide && s.wide]} onLayout={btDrag.onLayout} {...btDrag.panHandlers} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
           {bottomSheet === "rame" && rame ? (
             <RameSheet

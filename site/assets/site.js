@@ -66,11 +66,18 @@ function skeleton(n = 3) { return Array.from({ length: n }, () => `<div class="s
 
 /* ---------- stations ---------- */
 function stationUrl(st) {
-  const p = new URLSearchParams({ id: st.id });
-  if (st.name) p.set("n", st.name);
+  // V14 (SITE-02) : une station s'ouvre sur la carte de l'appli, avec sa fiche
+  const p = new URLSearchParams({ stop: st.id });
+  if (st.name) p.set("nom", st.name);
   if (st.lat != null) { p.set("lat", (+st.lat).toFixed(5)); p.set("lon", (+st.lon).toFixed(5)); }
-  return "/station?" + p.toString();
+  return "/app/carte?" + p.toString();
 }
+/* une adresse : le trajet jusque-là, dans l'appli */
+function placeUrl(a) {
+  const to = { id: `${(+a.lon).toFixed(5)};${(+a.lat).toFixed(5)}`, name: a.label, icon: "map-pin", sub: a.city || "" };
+  return "/app/itineraire?" + new URLSearchParams({ here: "1", to: JSON.stringify(to) });
+}
+const PIN = '<span class="pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11.5A7 7 0 0 0 5 9.5C5 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>';
 const favs = {
   all() { return store.get("stations", []); },
   has(id) { return favs.all().some((s) => s.id === id); },
@@ -84,15 +91,16 @@ const favs = {
 };
 
 /* ---------- recherche ---------- */
-function attachSearch(root, { onPick, near } = {}) {
+function attachSearch(root, { onPick, near, places = false } = {}) {
   const input = $("input", root);
   const box = $(".results", root);
   let timer = 0, seq = 0, items = [], sel = -1;
   const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); sel = -1; };
-  const pick = (st) => { close(); if (onPick) onPick(st); else location.href = stationUrl(st); };
+  const pick = (st) => { close(); if (onPick) onPick(st); else location.href = st.place ? placeUrl(st) : stationUrl(st); };
   const paint = () => {
-    if (!items.length) { box.innerHTML = `<div class="empty">Aucune station trouvée</div>`; return; }
+    if (!items.length) { box.innerHTML = `<div class="empty">${places ? "Rien trouvé à ce nom" : "Aucune station trouvée"}</div>`; return; }
     box.innerHTML = items.map((s, i) => {
+      if (s.place) return `<a class="res" role="option" id="r${i}" aria-selected="${i === sel}" href="${esc(placeUrl(s))}" data-i="${i}">${PIN}<span class="t">${esc(s.label)}<small>${esc(s.city || "")}</small></span></a>`;
       const ls = (s.lines || []).slice(0, 6).map(badge).join("");
       const where = [...new Set([s.city, ...(s.network_label || "").split(" · ")].filter(Boolean))].join(" · ");
       return `<a class="res" role="option" id="r${i}" aria-selected="${i === sel}" href="${esc(stationUrl(s))}" data-i="${i}"><span class="t">${esc(s.name)}<small>${esc(where)}</small></span><span class="ls">${ls}</span></a>`;
@@ -110,12 +118,18 @@ function attachSearch(root, { onPick, near } = {}) {
       const p = new URLSearchParams({ q });
       const at = near && near();
       if (at) { p.set("lat", at.lat); p.set("lon", at.lon); }
-      try {
-        const r = await api("/stations/search?" + p);
+      // les stations dès qu'elles arrivent, puis les adresses à la suite ; une seule des deux suffit
+      let st = null, pl = places && q.length > 2 ? null : [], why = "";
+      const show = () => {
         if (my !== seq) return;
-        items = (r.stations || []).slice(0, 8);
-      } catch (e) { if (my !== seq) return; items = []; box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.hidden = false; return; }
-      sel = -1; paint(); box.hidden = false; input.setAttribute("aria-expanded", "true");
+        items = [...(st || []).slice(0, places ? 5 : 8), ...(pl || []).slice(0, 4).map((a) => ({ ...a, place: true }))];
+        if (!items.length && (st === null || pl === null)) return;
+        sel = -1;
+        if (!items.length && why) box.innerHTML = `<div class="empty">${esc(why)}</div>`; else paint();
+        box.hidden = false; input.setAttribute("aria-expanded", "true");
+      };
+      api("/stations/search?" + p).then((r) => { st = r.stations || []; }, (e) => { st = []; why = e.message; }).then(show);
+      if (pl === null) api("/geo/search?fast=1&" + p).then((r) => { pl = r.results || []; }, () => { pl = []; }).then(show);
     }, 220);
   });
   input.addEventListener("keydown", (e) => {
@@ -159,21 +173,9 @@ function everyVisible(fn, ms) {
 }
 function hhmm(d = new Date()) { return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }); }
 
-/* l'en-tête : « Se connecter » devient le prénom une fois connecté */
+/* l'en-tête : « Se connecter » devient « Mes transports » quand OptiGo est déjà réglé dans ce navigateur (même adresse que
+   l'appli : le code de l'écran y est gardé) */
 document.addEventListener("DOMContentLoaded", () => {
   const a = $(".nav .in");
-  const me = store.get("me");
-  if (a && store.get("token") && me) { a.textContent = me.name || "Mon compte"; a.classList.remove("in"); a.style.fontWeight = "600"; }
-  const menu = $(".mobile-menu");
-  if (menu) {
-    document.addEventListener("click", (event) => {
-      if (!menu.contains(event.target) || event.target.closest(".mobile-menu a")) menu.open = false;
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && menu.open) {
-        menu.open = false;
-        $("summary", menu).focus();
-      }
-    });
-  }
+  if (a && store.get("device_id")) { a.textContent = "Mes transports"; a.href = APP_URL; }
 });

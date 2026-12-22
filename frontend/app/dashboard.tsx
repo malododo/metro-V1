@@ -7,7 +7,7 @@
 // 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
 import { GUIMARD, lineBand } from "@/src/guimard";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
 import { Animated, BackHandler, Platform, Pressable, StatusBar as RNStatusBar, useWindowDimensions, View } from "react-native";
@@ -17,7 +17,8 @@ import { planPaths, useHomeBg, useHomePlan } from "@/src/homeBg";
 import { FitText } from "@/src/components/FitText";
 import { Text } from "@/src/components/TText";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
-import { InstallHint } from "@/src/components/InstallHint";
+import { WideHome } from "@/src/home/WideHome";
+import { useWide } from "@/src/web";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { OpenFromLayer } from "@/src/components/OpenFrom";
@@ -29,7 +30,7 @@ import { usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useFreshDevice, useMyDevices } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
@@ -38,7 +39,7 @@ import { dayWink } from "@/src/easter";
 import { followAvailable, followingPhone, setFollowingPhone } from "@/src/phoneAlarm";
 import { Sheet } from "@/src/components/Sheet";
 import { locale, t } from "@/src/i18n";
-import { PressableScale, Toggle } from "@/src/components/ui";
+import { PressableScale, Segmented, Toggle } from "@/src/components/ui";
 import { HomeHScroll, type Scroller } from "@/src/components/HomeSwipe";
 import { lucideOf } from "@/src/places";
 import { HomeTabs, PILL_TOP } from "@/src/components/HomeTabs";
@@ -159,7 +160,10 @@ export default function Dashboard() {
     setSeenAlerts(next);
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
-  const [alertsOpen, setAlertsOpen] = useState(false);
+  const wide = useWide(); // V14 (SITE-02) : un ordinateur
+  const fresh = useFreshDevice().data;
+  const { info: asked } = useLocalSearchParams<{ info?: string }>();
+  const [alertsOpen, setAlertsOpen] = useState(asked === "trafic"); // l'ancienne page « Info trafic » du site mène ici
   const [homeSheet, setHomeSheet] = useState(false); // « Personnaliser cette page »
   const [phoneHome] = usePhoneHome();
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
@@ -694,80 +698,25 @@ export default function Dashboard() {
         )}
       </View>
   );
-  const screenPage = (
+  // les lignes « Affichage, Mes lieux, Programme, L'objet » : les mêmes sur le téléphone et sur l'ordinateur
+  const screenList = (
+            <Group testID="home-list">
+              {/* V11 (C03, maquette « ecran-v11 ») : chaque ligne porte sa valeur ; « Écran » devient « L'objet » */}
+              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={affValue} onPress={() => router.push(aff.route as any)} />
+              <Row
+                testID="open-departures"
+                icon="map-pin"
+                tint={TINT.teal}
+                label="Mes lieux"
+                value={[...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))][0] || profile?.station?.name || undefined}
+                onPress={() => router.push("/departs")}
+              />
+              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme" value={schValue} onPress={() => router.push("/reglages/planning?from=home")} />
+              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="L’objet" value={objValue} onPress={() => router.push("/mon-ecran")} />
+            </Group>
+  );
+  const screenNotes = (
     <>
-          <ScreenPager
-            onBandLayout={(h) => {
-              bandH.current[0] = h;
-            }}
-            pullGate={pullGate}
-            palette={bandPalette}
-            header={
-              <>
-                {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
-                <View style={{ marginHorizontal: -16 }}>{header(ink.white, false, true)}</View>
-                {wink ? (
-                  <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
-                    {t(wink)}
-                  </Text>
-                ) : null}
-              </>
-            }
-            topInset={insets.top}
-            mode={m.mode}
-            onChange={(to) => {
-              // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
-              if (to === "home" && !homeOn) return;
-              // V12.5.6 : plus de bulle « Horloge choisie · Annuler » (Malo : inutile) — la pilule suffit
-              m.setScreen(to, m.clockStyle);
-            }}
-            renderPage={(p) => (
-              // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
-              <View style={{ paddingBottom: 14 }}>
-                {/* l'objet tel qu'il est au mur : son cadre en noyer ; un toucher ouvre le réglage de cet écran */}
-                <View ref={p === m.mode ? tourRef("preview") : undefined} collapsable={false}>
-                <Pressable
-                  testID={`frame-${p}`}
-                  onPress={() => router.push(AFFICHAGE[p].route as any)}
-                  accessibilityRole="button"
-                  style={({ pressed }: { pressed: boolean }) => [s.walnut, { opacity: pressed ? 0.92 : 1 }]}
-                >
-                  <View style={{ opacity: scheme === "dark" ? 0.94 : 1 }}>
-                  <EinkPreview
-                    showPicture
-                    view={views[p]}
-                    fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-                    unavailableStatus={p === "transport" || offline ? previewStatus : undefined}
-                  />
-                  </View>
-                </Pressable>
-                </View>
-                {p === "home" && !homeOn ? (
-                  <View style={s.homeOffer} testID="home-offer">
-                    <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
-                      <View style={[s.allIcon, { backgroundColor: TINT.green }]}>
-                        <Lucide name="house" size={17} color={ink.white} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.allTitle}>{t("L’écran Maison")}</Text>
-                        <Text style={s.allSub} numberOfLines={2}>{t("Agenda, météo, tâches, mails et messages")}</Text>
-                      </View>
-                      <PressableScale
-                        testID="home-offer-on"
-                        scaleTo={0.94}
-                        onPress={() => updateDevice({ home_enabled: true }).then(() => (m.setScreen("home", m.clockStyle), m.refresh())).catch(() => flash("Impossible pour le moment"))}
-                        style={[s.offerBtn, { backgroundColor: colors.brandPrimary }]}
-                      >
-                        <Text style={[s.offerBtnText, { color: colors.onBrandPrimary }]}>{t("Activer")}</Text>
-                      </PressableScale>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            )}
-            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} onBand /> : offline ? <OfflineLine onBand /> : null}
-          />
-
       {banner ? (
         <Appear key={`screen-alert-${banner.id}`} delay={0}>
           <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
@@ -809,27 +758,9 @@ export default function Dashboard() {
           </View>
         </View>
       ) : null}
-        <Appear delay={135}>
-          {/* V11 (C01) : la liste suit la pilule (ou la carte du dessus) sans grand vide. V13 (point 10) : les 30 points
-              d'un groupe d'iPhone annulés en entier ; il ne reste que l'écart de la page (14 points) sous la pilule */}
-          <View style={{ marginTop: -30 }}>
-            <Group testID="home-list">
-              {/* V11 (C03, maquette « ecran-v11 ») : chaque ligne porte sa valeur ; « Écran » devient « L'objet » */}
-              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={affValue} onPress={() => router.push(aff.route as any)} />
-              <Row
-                testID="open-departures"
-                icon="map-pin"
-                tint={TINT.teal}
-                label="Mes lieux"
-                value={[...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))][0] || profile?.station?.name || undefined}
-                onPress={() => router.push("/departs")}
-              />
-              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme" value={schValue} onPress={() => router.push("/reglages/planning?from=home")} />
-              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="L’objet" value={objValue} onPress={() => router.push("/mon-ecran")} />
-            </Group>
-          </View>
-        </Appear>
-
+    </>
+  );
+  const screenTilesBlock = (
         <Appear delay={160}>
           {/* V11 (D18, maquette « sc3-ec ») : les tuiles de Mon écran, à votre main — appui long : Changer, Déplacer,
               Retirer, et le coin à tirer pour une tuile en grand (le Réveil montre alors l'heure et son interrupteur) */}
@@ -916,6 +847,91 @@ export default function Dashboard() {
             testID="screen-tile-picker"
           />
         </Appear>
+  );
+  const screenPage = (
+    <>
+          <ScreenPager
+            onBandLayout={(h) => {
+              bandH.current[0] = h;
+            }}
+            pullGate={pullGate}
+            palette={bandPalette}
+            header={
+              <>
+                {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
+                <View style={{ marginHorizontal: -16 }}>{header(ink.white, false, true)}</View>
+                {wink ? (
+                  <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
+                    {t(wink)}
+                  </Text>
+                ) : null}
+              </>
+            }
+            topInset={insets.top}
+            mode={m.mode}
+            onChange={(to) => {
+              // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
+              if (to === "home" && !homeOn) return;
+              // V12.5.6 : plus de bulle « Horloge choisie · Annuler » (Malo : inutile) — la pilule suffit
+              m.setScreen(to, m.clockStyle);
+            }}
+            renderPage={(p) => (
+              // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
+              <View style={{ paddingBottom: 14 }}>
+                {/* l'objet tel qu'il est au mur : son cadre en noyer ; un toucher ouvre le réglage de cet écran */}
+                <View ref={p === m.mode ? tourRef("preview") : undefined} collapsable={false}>
+                <Pressable
+                  testID={`frame-${p}`}
+                  onPress={() => router.push(AFFICHAGE[p].route as any)}
+                  accessibilityRole="button"
+                  style={({ pressed }: { pressed: boolean }) => [s.walnut, { opacity: pressed ? 0.92 : 1 }]}
+                >
+                  <View style={{ opacity: scheme === "dark" ? 0.94 : 1 }}>
+                  <EinkPreview
+                    showPicture
+                    view={views[p]}
+                    fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+                    unavailableStatus={p === "transport" || offline ? previewStatus : undefined}
+                  />
+                  </View>
+                </Pressable>
+                </View>
+                {p === "home" && !homeOn ? (
+                  <View style={s.homeOffer} testID="home-offer">
+                    <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
+                      <View style={[s.allIcon, { backgroundColor: TINT.green }]}>
+                        <Lucide name="house" size={17} color={ink.white} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.allTitle}>{t("L’écran Maison")}</Text>
+                        <Text style={s.allSub} numberOfLines={2}>{t("Agenda, météo, tâches, mails et messages")}</Text>
+                      </View>
+                      <PressableScale
+                        testID="home-offer-on"
+                        scaleTo={0.94}
+                        onPress={() => updateDevice({ home_enabled: true }).then(() => (m.setScreen("home", m.clockStyle), m.refresh())).catch(() => flash("Impossible pour le moment"))}
+                        style={[s.offerBtn, { backgroundColor: colors.brandPrimary }]}
+                      >
+                        <Text style={[s.offerBtnText, { color: colors.onBrandPrimary }]}>{t("Activer")}</Text>
+                      </PressableScale>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            )}
+            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} onBand /> : offline ? <OfflineLine onBand /> : null}
+          />
+
+      {screenNotes}
+        <Appear delay={135}>
+          {/* V11 (C01) : la liste suit la pilule (ou la carte du dessus) sans grand vide. V13 (point 10) : les 30 points
+              d'un groupe d'iPhone annulés en entier ; il ne reste que l'écart de la page (14 points) sous la pilule */}
+          <View style={{ marginTop: -30 }}>
+            {screenList}
+          </View>
+        </Appear>
+
+        {screenTilesBlock}
 
     </>
   );
@@ -928,7 +944,7 @@ export default function Dashboard() {
   const hasLines = phoneLineRows(v, phoneHome).length > 0;
   // V14 (« le plan de métro en fond du bleu ») : Réglages › Apparence › Fond de l'accueil (src/homeBg.ts)
   const homeBg = useHomeBg();
-  const planOn = band && homeBg.mode === "plan";
+  const planOn = (band || wide) && homeBg.mode === "plan";
   const planQ = useHomePlan(homeAddress(device), homeBg.net, planOn);
   const myCodes = homeBg.mine ? phoneLineRows(v, phoneHome).map((e: any) => String(e.line.code)).join(",") : "";
   const planDraw = useMemo(() => {
@@ -1036,7 +1052,6 @@ export default function Dashboard() {
   // la première carte, pour que le bandeau reste en haut de la page
   const phoneExtras = (
     <>
-        <InstallHint />
         {newAlert ? (
           <Appear key={`alert-${newAlert.id}`} delay={0}>
             <PhoneAlert a={newAlert} more={allAlerts.length - 1} v={v} onOpen={() => setAlertsOpen(true)} onDismiss={() => dismissAlert(newAlert.id)} onRoute={() => router.push("/itineraire" as any)} />
@@ -1112,16 +1127,96 @@ export default function Dashboard() {
           <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
           <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
         </Pressable>
-        <PhoneHomeSheet
-          visible={homeSheet}
-          onClose={() => setHomeSheet(false)}
-          lines={(() => {
-            const seen = new Set<string>();
-            return ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code)).map((e) => ({ code: e.line.code, line: e.line, station: e.station }));
-          })()}
-        />
     </>
   );
+
+  // ---------------------------------------------------------------- V14 (SITE-02, maquette 2A) : sur un ordinateur
+  const wideHome = wide ? (
+    <WideHome
+      page={g.page}
+      card={g.card}
+      onMap={() => router.push("/carte?want=lines" as any)}
+      band={
+        <View
+          style={{ height: 300, overflow: "hidden", borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card, backgroundColor: colors.brandPrimary }}
+          onLayout={(e) => {
+            const { width: bw, height: bh } = e.nativeEvent.layout;
+            if (Math.round(bw) !== bandBox.w || Math.round(bh) !== bandBox.h) setBandBox({ w: Math.round(bw), h: Math.round(bh) });
+          }}
+          testID="wide-band"
+        >
+          <ArcBand id="qh-band-wide" flat width={bandBox.w} height={bandBox.h} top={mixHex(colors.brandPrimary, ink.white, 0.2)} bottom={mixHex(colors.brandPrimary, ink.black, 0.1)} plan={planDraw} />
+          <View style={{ width: "100%", maxWidth: 1280, alignSelf: "center", paddingHorizontal: 40, paddingTop: 12 }}>
+            <View style={{ marginHorizontal: -18 }}>{header(colors.onBrandPrimary, false, true, "Mes transports")}</View>
+            <Text style={[s.goTitle, { color: colors.onBrandPrimary, marginTop: 14 }]}>{t("Où allez-vous ?")}</Text>
+            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.99} style={[s.goField, { backgroundColor: ink.white, height: 56, maxWidth: 760 }]}>
+              <Lucide name="search" size={22} color={colors.brandPrimary} />
+              <Text style={s.goFieldText} numberOfLines={1}>{t("Une adresse, une station…")}</Text>
+            </PressableScale>
+          </View>
+        </View>
+      }
+      lines={hasLines ? <PhoneLines v={v} prefs={phoneHome} onOpen={() => setAlertsOpen(true)} footer={<Around embedded />} offlineAt={offline ? dash.dataUpdatedAt : null} /> : <Around />}
+      notes={phoneExtras}
+      places={
+        <View style={{ marginTop: -30 }}>
+          <Group testID="wide-places">
+            {myPlaces.slice(0, 5).map((p: any) => (
+              <Row
+                key={p.id}
+                testID={`wide-place-${p.id}`}
+                icon={lucideOf(p.icon)}
+                tint={TINT.blue}
+                label={p.name}
+                sub={p.address?.label}
+                onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${p.address.lon.toFixed(5)};${p.address.lat.toFixed(5)}`, name: p.name, icon: p.icon, sub: p.address.label }) } } as any)}
+              />
+            ))}
+            <Row testID="wide-places-all" icon="map-pin" tint={TINT.teal} label="Mes lieux" onPress={() => router.push("/departs")} />
+          </Group>
+        </View>
+      }
+      shortcuts={shortcutsBlock(0, null)}
+      customize={
+        <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
+          <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
+          <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
+        </Pressable>
+      }
+      screen={
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <Pressable testID="screen-title" ref={titleRef} onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))} style={[s.titleBtn, { flex: 1 }]} hitSlop={6}>
+              <Text style={[s.title, { fontSize: fs.title }]} numberOfLines={1}>{screenName}</Text>
+              <Lucide name="chevron-down" size={18} color={colors.muted} />
+            </Pressable>
+            <Text style={{ fontSize: fs.small, color: v?.device.paired && v.device.online !== false ? ink.greenText : colors.muted }} testID="wide-screen-state">{`● ${objValue}`}</Text>
+          </View>
+          <Pressable testID={`frame-${m.mode}`} onPress={() => router.push(aff.route as any)} accessibilityRole="button" style={({ pressed }: { pressed: boolean }) => [s.walnut, { opacity: pressed ? 0.92 : 1 }]}>
+            <EinkPreview
+              showPicture
+              view={views[m.mode]}
+              fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+              unavailableStatus={m.mode === "transport" || offline ? previewStatus : undefined}
+            />
+          </Pressable>
+          {/* au-dessus de la liste, dont la marge remontée couvrait les trois onglets */}
+          <View style={{ zIndex: 2 }}>
+            <Segmented
+              testID="mode-switch"
+              options={[{ value: "transport", label: "Transport" }, { value: "clock", label: "Horloge" }, { value: "home", label: "Maison" }] as { value: DisplayMode; label: string }[]}
+              value={m.mode}
+              onChange={(to) => m.setScreen(to, m.clockStyle)}
+            />
+          </View>
+          {screenNotes}
+          <View style={{ marginTop: -36, marginHorizontal: -16 }}>{screenList}</View>
+          {screenTilesBlock}
+        </View>
+      }
+    />
+  ) : null;
+  if (fresh === true) return <Redirect href="/welcome" />; // V14 (SITE-02) : un lien vers l'accueil sans écran réglé
 
   return (
     <View style={[s.screen, { backgroundColor: g.page }]} testID="dashboard-screen">
@@ -1146,7 +1241,7 @@ export default function Dashboard() {
       {/* collapsable={false} : la vue existe toujours sur le téléphone ; sinon, le flou qui arrive la créait et déplaçait
           les raccourcis dessous, ce qui coupait l'appui en cours (Android) */}
       <View collapsable={false} style={[{ flex: 1 }, tileEdit.focus && (tileEdit.focus.phase === "lift" || tileEdit.focus.phase === "menu") ? ({ filter: [{ blur: 9 }] } as any) : null]}>
-      <HomeTabs
+      {wideHome ?? <HomeTabs
         tabs={[
           { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? ink.white : ink.black, halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
           { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
@@ -1197,7 +1292,7 @@ export default function Dashboard() {
             </View>
           );
         }}
-      />
+      />}
       </View>
       <TileFocusLayer />
       <OpenFromLayer />
@@ -1251,7 +1346,15 @@ export default function Dashboard() {
           <Text style={[s.newsBtnText, { color: colors.brandPrimary }]}>{t("Fermer")}</Text>
         </Pressable>
       </Sheet>
-      <HomeTour visible={tour} onDone={() => setTour(false)} onStep={onTourStep} />
+        <PhoneHomeSheet
+          visible={homeSheet}
+          onClose={() => setHomeSheet(false)}
+          lines={(() => {
+            const seen = new Set<string>();
+            return ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code)).map((e) => ({ code: e.line.code, line: e.line, station: e.station }));
+          })()}
+        />
+      <HomeTour visible={tour && !wide} onDone={() => setTour(false)} onStep={onTourStep} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (

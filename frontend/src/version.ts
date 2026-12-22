@@ -6,5 +6,5 @@ import { CHANGELOG } from "@/src/changelog";
 
 export const INTERFACE_NAME = "Quai";
 export const APP_NAME = `OptiGo ${INTERFACE_NAME}`;
-const raw = Constants.expoConfig?.version;
+const raw = process.env.EXPO_PUBLIC_WEB_VERSION || Constants.expoConfig?.version; // V14 (SITE-01) : le navigateur a le numéro de la version publiée
 export const VERSION: string = raw && raw !== "1.0.0" ? raw : (CHANGELOG[0]?.version ?? "14.0");
