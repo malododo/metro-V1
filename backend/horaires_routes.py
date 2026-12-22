@@ -838,8 +838,12 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
                 local = await S._search_idf_local(q)
                 rest = re.sub(r"^paris\s+(?=\S)", "", q, flags=re.I)
                 if rest != q and not any("train" in (x.get("modes") or []) for x in local[0]):  # V14 (GARE-01) : « Paris Gare de Lyon », « Paris Est » : le pôle s'y appelle sans « Paris »
-                    more = await S._search_idf_local(rest if re.search(r"gare", rest, re.I) else f"gare {rest}")
-                    local = (list(local[0]) + [x for x in more[0] if "train" in (x.get("modes") or [])][:3], local[1])
+                    more: list = []
+                    for w in dict.fromkeys((rest if re.search(r"gare", rest, re.I) else f"gare {rest}", rest)):
+                        more = [x for x in (await S._search_idf_local(w))[0] if "train" in (x.get("modes") or [])]
+                        if more:
+                            break
+                    local = (list(local[0]) + more[:3], local[1])
                 local_hits = bool(local[0])
             except Exception as e:  # noqa: BLE001
                 S.logger.info("search local: %s", e)
