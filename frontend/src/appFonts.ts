@@ -1,4 +1,5 @@
 // Polices de l'appli (Réglages › Apparence › Police) : chargées seulement quand on les choisit.
+import { onPrefs } from "@/src/prefsBus";
 import * as Font from "expo-font";
 import { AppFont, setAppFontApplied, storedAppFont } from "@/src/theme";
 
@@ -86,6 +87,7 @@ export async function chooseAppFont(f: AppFont) {
   }
 }
 // Au démarrage : la police choisie, si ce n'est pas Inter
+onPrefs(["font_pref"], () => void storedAppFont().then(chooseAppFont).catch(() => undefined));
 export async function restoreAppFont() {
   const f = await storedAppFont();
   if (f !== "inter") await chooseAppFont(f);

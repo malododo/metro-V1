@@ -6,13 +6,16 @@ import { View } from "react-native";
 
 import { useServerStatus } from "@/src/api";
 import { login, mailCode, mailCodeConfirm, resetConfirm, resetRequest, signup } from "@/src/account";
+import { joinBeta, useBetaToken } from "@/src/beta";
+import { isIosWeb } from "@/src/ios";
+import { isWeb } from "@/src/web";
 import { Group, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 
 export const errText = (e: any) =>
-  e?.status === 401 ? "E-mail ou mot de passe incorrect" : e?.status ? String(e.message) : "Pas de connexion au serveur : réessayez dans un instant (il se réveille parfois en 30 secondes).";
+  e instanceof Error && e.message === "Ce code ne marche pas." ? "Ce code d’invitation ne marche pas." : e?.status === 401 ? "E-mail ou mot de passe incorrect" : e?.status ? String(e.message) : "Pas de connexion au serveur : réessayez dans un instant (il se réveille parfois en 30 secondes).";
 
 export function Field({ icon, value, onChange, placeholder, secure, testID, keyboard, auto }: { icon: string; value: string; onChange: (t: string) => void; placeholder: string; secure?: boolean; testID: string; keyboard?: "email-address" | "number-pad"; auto?: "email" | "password" | "new-password" | "name" | "one-time-code" }) {
   const s = useStyles();
@@ -46,8 +49,14 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
   const { colors } = useTheme();
   const status = useServerStatus();
   const mailOn = !!(status.data as any)?.keys?.mail;
-  const [mode, setMode] = useState<"login" | "signup" | "reset" | "code">(start);
+  const [mode, setMode] = useState<"login" | "signup" | "reset" | "code">(isWeb ? "login" : start);
   const [code, setCode] = useState("");
+  // V14 (SITE-02, 22/12, Malo) : dans un navigateur on se connecte seulement ; sur iPhone (pas d'appli à installer), on peut
+  // créer son compte avec le code donné par Malo. Le serveur le vérifie aussi.
+  const canCreate = !isWeb || isIosWeb();
+  const invited = useBetaToken();
+  const needInvite = isWeb && !invited;
+  const [invite, setInvite] = useState("");
   const [sent, setSent] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -60,7 +69,7 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
       ? mailOk && (!sent || (code.trim().length >= 6 && pw.length >= 8))
       : mode === "code"
         ? mailOk && (!sent || code.trim().length >= 6)
-        : mailOk && pw.length >= (mode === "signup" ? 8 : 1) && (mode === "login" || name.trim().length > 0);
+        : mailOk && pw.length >= (mode === "signup" ? 8 : 1) && (mode === "login" || (name.trim().length > 0 && (!needInvite || invite.trim().length >= 4)));
   const go = async () => {
     setErr(null);
     setBusy(true);
@@ -80,8 +89,10 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
       // 8.0 : connecté, la page montre le compte (et la confirmation de l'e-mail) au lieu de se fermer
       if (mode === "reset") await resetConfirm(email, code, pw);
       else if (mode === "code") await mailCodeConfirm(email, code, name);
-      else if (mode === "signup") await signup(email.trim(), pw, name.trim());
-      else await login(email.trim(), pw);
+      else if (mode === "signup") {
+        if (needInvite) await joinBeta(invite, name);
+        await signup(email.trim(), pw, name.trim());
+      } else await login(email.trim(), pw);
       onDone?.(); // V14 (AUTH-02) : depuis Bienvenue, on repart sur l'accueil du dernier écran du compte
     } catch (e) {
       setErr(errText(e));
@@ -112,16 +123,17 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
           ))}
         </View>
       </View>}
-      {mode !== "code" && mode !== "reset" ? (
+      {canCreate && mode !== "code" && mode !== "reset" ? (
         <View style={{ marginTop: 18 }}>
           <Segmented
             testID="account-mode"
             value={mode}
             onChange={(m) => switchTo(m)}
-            options={[
-              { value: "signup", label: "Créer un compte" },
-              { value: "login", label: "Se connecter" },
-            ]}
+            options={
+              isWeb
+                ? [{ value: "login", label: "Se connecter" }, { value: "signup", label: "Créer un compte" }]
+                : [{ value: "signup", label: "Créer un compte" }, { value: "login", label: "Se connecter" }]
+            }
           />
         </View>
       ) : null}
@@ -137,14 +149,15 @@ export function AccountForm({ site = false, start = "signup", onDone }: { site?:
       ) : mode === "code" ? (
         <Group
           title="Avec un code par e-mail"
-          footer={err ?? (sent ? "Entrez le code à 6 chiffres reçu. Il vaut 30 minutes." : "Pas de mot de passe à retenir : un code arrive par e-mail à chaque connexion. Le compte est créé s’il n’existe pas.")}
+          footer={err ?? (sent ? "Entrez le code à 6 chiffres reçu. Il vaut 30 minutes." : isWeb ? "Pas de mot de passe à retenir : un code arrive par e-mail à chaque connexion." : "Pas de mot de passe à retenir : un code arrive par e-mail à chaque connexion. Le compte est créé s’il n’existe pas.")}
         >
-          {!sent ? <Field icon="user" value={name} onChange={(t) => setName(t.slice(0, 40))} placeholder="Prénom (si nouveau compte)" auto="name" testID="account-name" /> : null}
+          {!sent && !isWeb ? <Field icon="user" value={name} onChange={(t) => setName(t.slice(0, 40))} placeholder="Prénom (si nouveau compte)" auto="name" testID="account-name" /> : null}
           <Field icon="mail" value={email} onChange={(t) => (setEmail(t), setSent(false))} placeholder="E-mail" keyboard="email-address" auto="email" testID="account-email" />
           {sent ? <Field icon="hash" value={code} onChange={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="Code reçu" keyboard="number-pad" auto="one-time-code" testID="account-code" /> : null}
         </Group>
       ) : (
         <Group footer={err ?? (mode === "signup" ? (mailOn ? "8 caractères minimum. Un code de confirmation arrive par e-mail." : "8 caractères minimum.") : undefined)}>
+          {mode === "signup" && needInvite ? <Field icon="ticket" value={invite} onChange={(t) => setInvite(t.toUpperCase().slice(0, 20))} placeholder="Code d’invitation" testID="account-invite" /> : null}
           {mode === "signup" ? <Field icon="user" value={name} onChange={(t) => setName(t.slice(0, 40))} placeholder="Prénom" auto="name" testID="account-name" /> : null}
           <Field icon="mail" value={email} onChange={setEmail} placeholder="E-mail" keyboard="email-address" auto="email" testID="account-email" />
           <Field icon="lock" value={pw} onChange={setPw} placeholder="Mot de passe" secure auto={mode === "signup" ? "new-password" : "password"} testID="account-password" />

@@ -1,6 +1,7 @@
 // V10.5 · « Personnaliser cette page » (accueil, partie Téléphone) : quels blocs on voit et dans quel ordre, quelles
 // lignes et dans quel ordre, les minutes à droite ou rien. Gardé sur ce téléphone seulement. Les raccourcis gardent leur
 // propre réglage (src/shortcuts.ts) ; la couleur du bandeau est celle de l'appli (Réglages › Apparence et langue).
+import { onPrefs } from "@/src/prefsBus";
 import { useEffect, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
@@ -48,22 +49,22 @@ export function orderLines<T>(rows: T[], codeOf: (r: T) => string, p: PhoneHome)
 let mem: PhoneHome | null = null;
 const subs = new Set<(p: PhoneHome) => void>();
 
+const read = () =>
+  storage.getItem(KEY, "").then((raw) => {
+    let p = DEFAULT_PHONE_HOME;
+    try {
+      if (raw) p = normalizePhoneHome(JSON.parse(String(raw)));
+    } catch (err) { noteQuiet("phoneHome:useEffect", err); }
+    mem = p;
+    subs.forEach((f) => f(p));
+  });
+onPrefs([KEY], () => void read().catch(() => undefined));
+
 export function usePhoneHome(): [PhoneHome, (p: PhoneHome) => void] {
   const [v, setV] = useState<PhoneHome>(mem ?? DEFAULT_PHONE_HOME);
   useEffect(() => {
     subs.add(setV);
-    if (!mem)
-      storage
-        .getItem(KEY, "")
-        .then((raw) => {
-          let p = DEFAULT_PHONE_HOME;
-          try {
-            if (raw) p = normalizePhoneHome(JSON.parse(String(raw)));
-          } catch (err) { noteQuiet("phoneHome:useEffect", err); }
-          mem = p;
-          subs.forEach((f) => f(p));
-        })
-        .catch(() => undefined);
+    if (!mem) read().catch(() => undefined);
     return () => {
       subs.delete(setV);
     };

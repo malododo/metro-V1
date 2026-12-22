@@ -2,6 +2,7 @@
 // qu'on montre (Métro, RER, Tram, Bus, Vélib') en pastilles qu'on allume ou éteint, et le niveau de détail (Simple,
 // Normal, Tout). Les choix sont gardés dans le téléphone (useMapLook) et s'appliquent tout de suite, sans recharger la
 // carte (src/map/mapHtml.ts compare le style). Satellite : les photos de l'IGN, en France seulement (sans clé).
+import { onPrefs } from "@/src/prefsBus";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -59,6 +60,13 @@ export function parseLook(raw: unknown): MapLook {
  *  et Réglages › Carte. */
 let lookNow: MapLook | null = null;
 const lookSubs = new Set<(l: MapLook) => void>();
+onPrefs([KEY], () =>
+  void storage.getItem(KEY, "").then((raw) => {
+    if (!raw) return;
+    lookNow = parseLook(raw);
+    lookSubs.forEach((f) => f(lookNow!));
+  }),
+);
 export function useMapLook(): [MapLook, (l: MapLook) => void] {
   const [look, setLook] = useState<MapLook>(() => (globalThis as any).__MAPLOOK ?? lookNow ?? DEFAULT_LOOK);
   useEffect(() => {

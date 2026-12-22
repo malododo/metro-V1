@@ -1,4 +1,5 @@
 // Le contenu du mode tableau (voir app/tableau.tsx) : réutilisé en grand, et en aperçu dans Réglages › Mode tableau.
+import { onPrefs } from "@/src/prefsBus";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
@@ -37,6 +38,7 @@ export async function loadBoardOpts(): Promise<BoardOpts> {
   }
 }
 
+onPrefs([KEY], () => void loadBoardOpts().then((o) => queryClient.setQueryData(["boardOpts"], o)));
 /** Les réglages du mode tableau, gardés sur l'appareil ; partagés entre la page de réglages et le tableau. */
 export function useBoardOpts(): [BoardOpts, (p: Partial<BoardOpts>) => void, boolean] {
   const q = useQuery({ queryKey: ["boardOpts"], queryFn: loadBoardOpts, staleTime: Infinity });
