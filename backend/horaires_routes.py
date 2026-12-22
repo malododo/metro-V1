@@ -898,7 +898,7 @@ def search_rank(q: str, name: str, dist: Optional[int], heavy: bool = False) -> 
     city = 0 if dist is None or dist <= 40000 else 1  # l'agglomération (Marne-la-Vallée – Chessy est à 32 km de Paris)
     # le même nom ou qui commence pareil : la station avant l'arrêt de bus (« Montparnasse » : le métro, pas le bus)
     # V14 (22/12) : loin mais du même nom (« Rihour » depuis Paris) avant un arrêt d'ici qui ne ressemble qu'un peu
-    near = (0 if text <= 2 else 2) if not far else (1 if text <= 1 else 3)
+    near = (0 if text <= 2 else 2) if not far else (1 if text == 0 else 3)
     return (near, 0 if text <= 2 else 1, city, 0 if text <= 1 else 1, 0 if heavy else 1, text, dist if dist is not None else 0)
 
 
