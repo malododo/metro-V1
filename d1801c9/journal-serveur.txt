@@ -1,0 +1,244 @@
+INFO:     Started server process [2547]
+INFO:     Waiting for application startup.
+2026-12-22 12:23:46,214 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59926 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59928 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59928 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59928 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-22 12:23:46,702 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:59928 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59942 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59952 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59960 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59968 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59974 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59982 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59992 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-22 12:23:51,104 - server - INFO - Recherche de loin : 1853 noms de stations
+2026-12-22 12:24:27,077 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-22 12:24:27,641 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-22 12:24:30,238 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.7 s (21 Mo)
+2026-12-22 12:24:30,503 - server - INFO - GTFS fr81f6adfdf7 : 2804 stations, 672 lignes (2804 demandées), lu en 0.3 s
+2026-12-22 12:24:30,574 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
+2026-12-22 12:24:31,295 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-22 12:24:32,139 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-22 12:24:39,121 - server - INFO - GTFS lyon découpé en 5.2 s (53 Mo)
+2026-12-22 12:24:39,419 - server - INFO - GTFS lyon : 160 stations, 679 lignes (160 demandées), lu en 0.3 s
+2026-12-22 12:24:39,419 - server - INFO - GTFS lyon prêt d'avance (9 s)
+2026-12-22 12:24:40,230 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-22 12:24:43,416 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 2.0 s
+2026-12-22 12:24:43,416 - server - INFO - GTFS marseille prêt d'avance (4 s)
+2026-12-22 12:24:44,034 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 12:24:48,583 - server - INFO - GTFS lille découpé en 3.5 s (38 Mo)
+2026-12-22 12:24:48,834 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.3 s
+2026-12-22 12:24:48,834 - server - INFO - GTFS lille prêt d'avance (5 s)
+2026-12-22 12:24:50,091 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-22 12:24:54,005 - server - INFO - GTFS toulouse découpé en 2.7 s (28 Mo)
+2026-12-22 12:24:54,186 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.2 s
+2026-12-22 12:24:54,186 - server - INFO - GTFS toulouse prêt d'avance (5 s)
+2026-12-22 12:24:55,296 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-22 12:25:02,565 - server - INFO - GTFS bordeaux découpé en 5.4 s (44 Mo)
+2026-12-22 12:25:02,680 - server - INFO - GTFS bordeaux : 139 stations, 202 lignes (140 demandées), lu en 0.1 s
+2026-12-22 12:25:02,680 - server - INFO - GTFS bordeaux prêt d'avance (8 s)
+2026-12-22 12:25:03,234 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-22 12:25:04,165 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-22 12:25:14,719 - server - INFO - GTFS nantes découpé en 8.8 s (73 Mo)
+2026-12-22 12:25:15,093 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.4 s
+2026-12-22 12:25:15,093 - server - INFO - GTFS nantes prêt d'avance (12 s)
+2026-12-22 12:25:15,816 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-22 12:25:20,169 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 2.9 s
+2026-12-22 12:25:20,169 - server - INFO - GTFS strasbourg prêt d'avance (5 s)
+2026-12-22 12:25:20,756 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-22 12:25:28,003 - server - INFO - GTFS rennes découpé en 6.0 s (33 Mo)
+2026-12-22 12:25:28,134 - server - INFO - GTFS rennes : 28 stations, 154 lignes (28 demandées), lu en 0.1 s
+2026-12-22 12:25:28,134 - server - INFO - GTFS rennes prêt d'avance (8 s)
+2026-12-22 12:25:30,107 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-22 12:25:32,706 - server - INFO - GTFS montpellier découpé en 2.1 s (14 Mo)
+2026-12-22 12:25:32,877 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.2 s
+2026-12-22 12:25:32,877 - server - INFO - GTFS montpellier prêt d'avance (5 s)
+INFO:     127.0.0.1:36461 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40939 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40939 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40939 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39467 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32839 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36461 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39467 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32839 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33277 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45343 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47371 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32839 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39467 - "GET /api/status HTTP/1.1" 200 OK
+2026-12-22 12:28:54,250 - server - WARNING - e-mail NON envoyé par aucun : Aucun envoi d'e-mails réglé : reliez le compte Gmail expéditeur (Réglages › Bêta › E-mails de l'appli)
+INFO:     127.0.0.1:52256 - "POST /api/account/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33277 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45343 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52264 - "POST /api/account/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40939 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52276 - "POST /api/account/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55245 - "GET /api/map/tiles/13/4149/2818.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58201 - "GET /api/map/tiles/9/259/176.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55245 - "GET /api/map/tiles/13/4149/2817.pbf?v=1797942219 HTTP/1.1" 200 OK
+2026-12-22 12:28:56,892 - realtime - WARNING - SIRI marseille : liste des arrêts indisponible ()
+2026-12-22 12:28:57,561 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-aix?apiKey=020c7c326b6c5e750b168064336e344c61213521 "HTTP/1.1 200 OK"
+2026-12-22 12:28:59,241 - server - INFO - GTFS aix : 509 stations, 63 lignes, lu en 0.8 s
+2026-12-22 12:28:59,955 - realtime - WARNING - SIRI aix : liste des arrêts indisponible ()
+2026-12-22 12:29:00,697 - httpx - INFO - HTTP Request: GET https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery "HTTP/1.1 401 Unauthorized"
+2026-12-22 12:29:00,698 - realtime - WARNING - SIRI strasbourg : liste des arrêts indisponible (Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401)
+2026-12-22 12:29:01,636 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs/SEM "HTTP/1.1 200 OK"
+2026-12-22 12:29:04,865 - server - INFO - GTFS grenoble : 1028 stations, 131 lignes, lu en 2.0 s
+2026-12-22 12:29:05,031 - httpx - INFO - HTTP Request: GET https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update "HTTP/1.1 403 Forbidden"
+2026-12-22 12:29:05,828 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update "HTTP/1.1 404 Not Found"
+2026-12-22 12:29:05,828 - realtime - WARNING - GTFS-RT grenoble : https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update : HTTPStatusError ; https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update : HTTPStatusError
+2026-12-22 12:29:06,320 - httpx - INFO - HTTP Request: POST https://ara-api.enroute.mobi/transvilles/siri "HTTP/1.1 200 OK"
+2026-12-22 12:29:06,731 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:09,637 - server - INFO - GTFS valenciennes : 829 stations, 118 lignes, lu en 1.7 s
+2026-12-22 12:29:09,962 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/transvilles/gtfs "HTTP/1.1 200 OK"
+2026-12-22 12:29:10,802 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/mulhouse/TRANSPORT_GTFS/SOLEA.GTFS_current.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:13,435 - server - INFO - GTFS mulhouse : 480 stations, 49 lignes, lu en 1.7 s
+2026-12-22 12:29:14,314 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/solea-mulhouse-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-22 12:29:16,365 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+2026-12-22 12:29:20,009 - server - INFO - GTFS perpignan : 672 stations, 174 lignes, lu en 2.4 s
+2026-12-22 12:29:20,763 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+2026-12-22 12:29:22,157 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:23,848 - server - INFO - GTFS larochelle : 539 stations, 123 lignes, lu en 0.8 s
+2026-12-22 12:29:24,484 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo "HTTP/1.1 301 Moved Permanently"
+2026-12-22 12:29:24,645 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo/ "HTTP/1.1 502 Bad Gateway"
+2026-12-22 12:29:24,646 - realtime - WARNING - GTFS-RT larochelle : https://gtfs.bus-tracker.fr/gtfs-rt/yelo : HTTPStatusError
+2026-12-22 12:29:25,634 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 301 Moved Permanently"
+2026-12-22 12:29:26,706 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 200 OK"
+2026-12-22 12:29:30,150 - server - INFO - GTFS chambery : 433 stations, 26 lignes, lu en 2.5 s
+2026-12-22 12:29:30,785 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 301 Moved Permanently"
+2026-12-22 12:29:31,382 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 200 OK"
+2026-12-22 12:29:32,416 - httpx - INFO - HTTP Request: GET https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:33,813 - server - INFO - GTFS lorient : 1181 stations, 132 lignes, lu en 0.4 s
+2026-12-22 12:29:34,746 - httpx - INFO - HTTP Request: GET https://feed-rdla-lorient.ratpdev.com/GTFS-RT "HTTP/1.1 200 OK"
+2026-12-22 12:29:35,781 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:36,326 - httpx - INFO - HTTP Request: POST https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS "HTTP/1.1 200 OK"
+2026-12-22 12:29:36,977 - server - INFO - GTFS niort : 316 stations, 23 lignes, lu en 0.4 s
+2026-12-22 12:29:37,771 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:39,846 - server - INFO - GTFS arras : 431 stations, 53 lignes, lu en 1.0 s
+2026-12-22 12:29:40,516 - httpx - INFO - HTTP Request: GET https://api.pysae.com/api/v4/groups/keolis-arras-8H8k/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-22 12:29:43,593 - httpx - INFO - HTTP Request: GET https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:44,687 - server - INFO - GTFS blois : 407 stations, 73 lignes, lu en 0.3 s
+2026-12-22 12:29:45,294 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/realtime/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04 "HTTP/1.1 200 OK"
+2026-12-22 12:29:45,976 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:47,067 - server - INFO - GTFS carcassonne : 391 stations, 54 lignes, lu en 0.2 s
+2026-12-22 12:29:47,514 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-22 12:29:48,238 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip "HTTP/1.1 404 Not Found"
+2026-12-22 12:29:48,239 - server - WARNING - GTFS tarbes : https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip injoignable (Client error '404 Not Found' for url 'https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)
+2026-12-22 12:29:48,784 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b "HTTP/1.1 302 FOUND"
+2026-12-22 12:29:49,430 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/84f7501c-de7b-46d9-8e0c-14c30d9fa58b/20261208-085055/gtfs-aero-l5-07122026.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:51,052 - server - INFO - GTFS tarbes : 398 stations, 26 lignes, lu en 0.7 s
+2026-12-22 12:29:51,496 - httpx - INFO - HTTP Request: GET https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites "HTTP/1.1 200 OK"
+2026-12-22 12:29:52,710 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip "HTTP/1.1 200 OK"
+2026-12-22 12:29:53,566 - server - INFO - GTFS auxerre : 227 stations, 36 lignes, lu en 0.3 s
+2026-12-22 12:29:54,016 - httpx - INFO - HTTP Request: GET https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:37357 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37357 - "PUT /api/devices/WJT8TM HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:37357 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39747 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37357 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42361 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39747 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58011 - "GET /api/map/tiles/10/518/352.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53317 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58011 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52629 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58011 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53317 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52629 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37357 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55861 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55861 - "PUT /api/devices/9YK4K2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:32853 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43703 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32853 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44961 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35897 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50981 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51529 - "GET /api/map/tiles/10/518/352.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50981 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39175 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50981 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39175 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50981 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32853 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58455 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58455 - "PUT /api/devices/EX5SGV HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58455 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43631 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58455 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43631 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37349 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34835 - "GET /api/map/tiles/10/518/352.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34331 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39175 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43131 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34333 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39175 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34331 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58455 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56235 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56235 - "PUT /api/devices/LEP49G HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56235 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37087 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60585 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56235 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47027 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49095 - "GET /api/map/tiles/10/518/352.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40437 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49095 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40437 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49095 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40437 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43669 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797942219 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56235 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48807 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48807 - "PUT /api/devices/FPHYZ8 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:48807 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48807 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55775 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48807 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33431 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33431 - "PUT /api/devices/4LQVQD HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33431 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33431 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35269 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33431 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44673 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44673 - "PUT /api/devices/UU8HL7 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:44673 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35655 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38749 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44673 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33159 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33159 - "PUT /api/devices/MHWGUQ HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33159 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33159 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33159 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33159 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55545 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55545 - "PUT /api/devices/KAAW57 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:55545 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38101 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55545 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55545 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33479 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33479 - "PUT /api/devices/NE7YQ2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33479 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56235 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37725 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33479 - "GET /api/stop/warm?lat=48.85660&lon=2.35220&r=1500 HTTP/1.1" 200 OK

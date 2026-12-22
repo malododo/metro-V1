@@ -1,0 +1,19 @@
+Running on test
+ > Flow 5-message
+Launch app "com.emergent.metroeink.cero7c"... COMPLETED
+Run _accueil.yaml...
+  Assert that id: open-settings|home-tour-skip is visible... FAILED
+Run _accueil.yaml... FAILED
+
+Assertion is false: id: open-settings|home-tour-skip is visible
+
+Assertion 'id: open-settings|home-tour-skip is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/.maestro/tests/2026-12-22_124108

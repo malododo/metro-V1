@@ -1,0 +1,160 @@
+Starting project at /home/runner/work/metro-V1/metro-V1/frontend
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+
+Waiting on http://localhost:8081
+
+Logs for your project will appear below.
+Android Bundled 19832ms index.js (2757 modules)
+Android Bundled 33154ms index.js (2789 modules)
+Android Bundled 519ms index.js (1 module)
+Android Bundled 36337ms index.js (2915 modules)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+Android Bundled 143ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
+Android Bundled 213ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
+Android Bundled 224ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+Android Bundled 207ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 1}[General]: Invalid geometry in line layer
+Android Bundled 165ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+Android Bundled 270ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+Android Bundled 196ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 2}[General]: Invalid geometry in line layer
+Android Bundled 178ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+Android Bundled 142ms index.js (1 module)
+ WARN  TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+ WARN  Require cycle: src/appUpdates.ts -> src/beta.ts -> src/appUpdates.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ WARN  Require cycle: src/journey/styles.ts -> src/journey/RouteEditor.tsx -> src/journey/styles.ts
+
+Require cycles are allowed, but can result in uninitialized values. Consider refactoring to remove the need for a cycle.
+ LOG  [quiet] agenda:syncAgenda: [Error: Device not found]
+ WARN  MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
