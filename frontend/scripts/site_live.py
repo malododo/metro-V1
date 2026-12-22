@@ -1,18 +1,20 @@
-import pathlib,sys,urllib.request
-from playwright.sync_api import sync_playwright
-U="https://optigoing.fr"; O=pathlib.Path("photos"); O.mkdir(exist_ok=True); L=[]
-for p in ["/","/app","/app/","/app/index.html","/app/dashboard","/app/carte","/app/demarrer","/app/station-carte","/app/version.txt","/compte","/station"]:
-    try:
-        r=urllib.request.urlopen(urllib.request.Request(U+p,headers={"User-Agent":"Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile"}),timeout=20); b=r.read().decode("utf8","replace"); import re
-        L.append(f"{p} -> {r.url} {r.status} {len(b)} js={re.findall(r'entry-[0-9a-f]+',b)[:1]} {({k:v for k,v in r.headers.items() if k.lower() in ('cache-control','etag','last-modified','age','clear-site-data')})}")
-    except Exception as e: L.append(f"{p} {e}")
-with sync_playwright() as p:
-    b=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]); c=b.new_context(locale="fr-FR",**p.devices["Pixel 7"]); g=c.new_page()
-    g.on("pageerror",lambda e:L.append("ERREUR "+str(e)[:200]))
-    g.goto(U+"/app/"); g.wait_for_timeout(6000); g.screenshot(path=O/"android-1.png"); L.append(g.url)
-    try:
-        g.get_by_text("Commencer").first.click(timeout=5000); g.wait_for_timeout(5000); g.screenshot(path=O/"android-2.png"); L.append(g.url+" "+g.inner_text("body")[:300].replace("\n"," | "))
-    except Exception as e: L.append(str(e)[:200])
-    g.goto(U+"/app/carte"); g.wait_for_timeout(12000); g.screenshot(path=O/"android-3.png")
-    b.close()
-(O/"compte-rendu.txt").write_text("\n".join(L)); print("\n".join(L))
+import time,sys,re,urllib.request
+def get(u,h={}):
+    r=urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"optigo-verif",**h}),timeout=20); return r,r.read().decode("utf8","replace")
+S={"Sec-Fetch-Site":"none"}; t=time.time(); ok=False
+while time.time()-t<600 and not ok:
+    try: ok=get("https://optigoing.fr/")[0].headers.get("Cache-Control")=="no-cache"
+    except Exception as e: print(e)
+    if not ok: time.sleep(12)
+print("correction en ligne" if ok else "PAS EN LIGNE",round(time.time()-t),"s"); bad=not ok
+for u in ["https://optigoing.fr/","https://optigoing.fr/objet","https://optigoing.fr/app/","https://optigoing.fr/app/dashboard","https://optigoing.fr/health"]:
+    for n,h in (("1re visite",S),("ensuite",{**S,"Cookie":"optigo_maj=1"}),("appli Android",{})):
+        r,b=get(u,h); print(u[20:],n,r.status,"cache:",r.headers.get("Cache-Control"),"vide:",r.headers.get("Clear-Site-Data"),"cookie:",bool(r.headers.get("Set-Cookie")))
+o=0
+for i in range(40):
+    b=get("https://optigoing.fr/")[1]; c=get("https://optigoing.fr/app/dashboard")[1]; o+=("Ouvrir l’appli" in b)+("index-19220a65" in c)
+print("40 lectures de chaque page, anciennes reçues :",o); bad|=o>0
+for h in ("https://www.optigoing.fr/","http://optigoing.fr/"):
+    try: r,b=get(h); print(h,r.url,r.status,"ancien" if "Ouvrir l’appli" in b else "nouveau")
+    except Exception as e: print(h,e)
+sys.exit(bool(bad))
