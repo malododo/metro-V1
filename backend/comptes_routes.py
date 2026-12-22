@@ -20,9 +20,54 @@ import server as S
 router = APIRouter()
 
 
+# V14 (SITE-02, 22/12, Malo : « on ne peut pas créer de compte sur le site pour le moment ») : depuis un navigateur, un compte ne
+# se crée qu'avec le jeton d'un code d'invitation (les iPhone). L'appli Android, elle, n'envoie ni Origin ni Sec-Fetch-Site.
+async def may_create(request: Optional[Request], beta_token: Optional[str]) -> bool:
+    h = getattr(request, "headers", None) or {}
+    if not (h.get("origin") or h.get("sec-fetch-site")):
+        return True
+    return isinstance(beta_token, str) and bool(beta_token) and await S.beta_token_ok(beta_token)
+
+NO_CREATE = "Pas de compte avec cette adresse. Pour en créer un, il faut un code d’invitation."
+
+# Les réglages de l'appli gardés dans le compte (la même liste que frontend/src/prefsSync.ts)
+APP_PREFS = frozenset((
+    "theme_pref", "accent_pref", "accent_icons", "font_pref", "lang_pref", "a11y_prefs", "home_bg_v1",
+    "phone_home_v1", "phone_shortcuts_v1", "phone_shortcuts_wide_v1", "phone_shortcuts_grand_v1", "phone_shortcuts_full_v1", "phone_shortcuts_huge_v1", "phone_shortcuts_pos_v1",
+    "screen_tiles_v1", "screen_tiles_wide_v1", "my_stations_v1", "timetable_tile_gare_v1",
+    "map_look", "map_prefs_v1", "board_opts_v1", "journey_favs_v1", "journey_margin", "trip_warn_prefs_v1"))
+
+
+class PrefsIn(BaseModel):
+    items: dict[str, str] = Field(default_factory=dict, max_length=60)
+    first: bool = False  # la première fois de cet appareil : il propose, il n'écrase pas
+    source: str = Field(default="app", pattern="^(app|web)$")
+
+
+@router.post("/account/prefs")
+async def account_prefs(body: PrefsIn, authorization: Optional[str] = Header(default=None)):
+    """Range les réglages changés sur un appareil et rend ceux du compte. Une ligne par réglage : le dernier changé gagne."""
+    acc = await S.current_account(authorization)
+    have = dict(acc.get("app_prefs") or {})
+    new = {}
+    for k, v in body.items.items():
+        if k not in APP_PREFS or len(v) > 24000:
+            continue
+        old = have.get(k)
+        if body.first and old and not (body.source == "app" and old.get("by") == "web"):
+            continue
+        new[k] = {"v": v, "by": body.source, "at": datetime.now(timezone.utc)}
+    if new:
+        await S.db.accounts.update_one({"_id": acc["_id"]}, {"$set": {f"app_prefs.{k}": x for k, x in new.items()}})
+        have.update(new)
+    return {"prefs": {k: x["v"] for k, x in have.items() if k in APP_PREFS}}
+
+
 @router.post("/account/signup")
-async def signup(body: S.SignupIn):
+async def signup(body: S.SignupIn, request: Request = None, x_beta_token: Optional[str] = Header(default=None)):
     await S.account_secret()
+    if not await may_create(request, x_beta_token):
+        raise HTTPException(403, "Pour créer un compte ici, il faut un code d’invitation.")
     email = S.clean_email(body.email)
     if await S.db.accounts.find_one({"email": email}):
         raise HTTPException(409, "Un compte existe déjà avec cette adresse")
@@ -128,7 +173,7 @@ class MailCodeConfirmIn(BaseModel):
 
 
 @router.post("/account/code")
-async def mail_code_request(body: MailCodeIn, request: Request = None):
+async def mail_code_request(body: MailCodeIn, request: Request = None, x_beta_token: Optional[str] = Header(default=None)):
     """8.0 : se connecter (ou créer son compte) avec un code reçu par e-mail, sans mot de passe à retenir."""
     await S.account_secret()
     email = S.clean_email(body.email)
@@ -142,6 +187,8 @@ async def mail_code_request(body: MailCodeIn, request: Request = None):
         raise HTTPException(429, "Trop de codes demandés : réessayez dans une heure")
     S._mail_codes_mail.hit(email)
     S._mail_codes_ip.hit(ip)
+    if not await S.db.accounts.find_one({"email": email}, {"_id": 1}) and not await may_create(request, x_beta_token):
+        raise HTTPException(403, NO_CREATE)
     c = S.new_code()
     await S.db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
     acc = await S.db.accounts.find_one({"email": email})
@@ -155,7 +202,7 @@ async def mail_code_request(body: MailCodeIn, request: Request = None):
 
 
 @router.post("/account/code/confirm")
-async def mail_code_confirm(body: MailCodeConfirmIn):
+async def mail_code_confirm(body: MailCodeConfirmIn, request: Request = None, x_beta_token: Optional[str] = Header(default=None)):
     await S.account_secret()
     email = S.clean_email(body.email)
     rec = await S.db.mail_codes.find_one({"_id": email})
@@ -166,6 +213,8 @@ async def mail_code_confirm(body: MailCodeConfirmIn):
         raise HTTPException(400, "Code incorrect ou expiré")
     await S.db.mail_codes.delete_one({"_id": email})
     acc = await S.db.accounts.find_one({"email": email})
+    if not acc and not await may_create(request, x_beta_token):
+        raise HTTPException(403, NO_CREATE)
     if not acc:  # premier passage : le compte est créé (l'e-mail est confirmé, puisque le code y est arrivé)
         doc = {"email": email, "name": (body.name or email.split("@")[0]).strip()[:40], "pw": S.hash_password(secrets.token_urlsafe(24)),
                "ver": 0, "verified": True, "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}

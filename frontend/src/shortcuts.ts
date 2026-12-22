@@ -1,6 +1,7 @@
 // Raccourcis de la page Téléphone (V10, point 15) : quatre places, au départ Me prévenir, Trafic, Carte et Horaires.
 // Un appui long sur une tuile de l'accueil les change, les déplace ou les retire (src/components/PhoneShortcuts.tsx).
 // Le choix est gardé sur ce téléphone ; un choix d'avant (jusqu'à six) garde ses quatre premiers.
+import { onPrefs } from "@/src/prefsBus";
 import { useEffect, useState } from "react";
 
 import type { LaboFlags, LaboId } from "@/src/labo";
@@ -55,22 +56,22 @@ export function normalizeShortcuts(list: unknown): ShortcutKey[] {
   return out.slice(0, MAX_SHORTCUTS);
 }
 
+const readShortcuts = () =>
+  storage.getItem(KEY, "").then((raw) => {
+    let v = DEFAULT_SHORTCUTS;
+    try {
+      if (raw) v = normalizeShortcuts(JSON.parse(String(raw)));
+    } catch (err) { noteQuiet("shortcuts:useEffect", err); }
+    mem = v;
+    subs.forEach((f) => f(v));
+  });
+onPrefs([KEY], () => void readShortcuts().catch(() => undefined));
+
 export function useShortcuts(): [ShortcutKey[], (k: ShortcutKey[]) => void] {
   const [list, setList] = useState<ShortcutKey[]>(mem ?? DEFAULT_SHORTCUTS);
   useEffect(() => {
     subs.add(setList);
-    if (!mem)
-      storage
-        .getItem(KEY, "")
-        .then((raw) => {
-          let v = DEFAULT_SHORTCUTS;
-          try {
-            if (raw) v = normalizeShortcuts(JSON.parse(String(raw)));
-          } catch (err) { noteQuiet("shortcuts:useEffect", err); }
-          mem = v;
-          subs.forEach((f) => f(v));
-        })
-        .catch(() => undefined);
+    if (!mem) readShortcuts().catch(() => undefined);
     return () => {
       subs.delete(setList);
     };
@@ -87,26 +88,25 @@ export function useShortcuts(): [ShortcutKey[], (k: ShortcutKey[]) => void] {
 // Un raccourci agrandi (tiré par son coin, dans l'appui long) prend deux places. Gardé sur ce téléphone, par page.
 const lists: Record<string, string[] | undefined> = {};
 const listSubs: Record<string, Set<(v: string[]) => void>> = {};
+const readList = (key: string, def: string[]) =>
+  storage.getItem(key, "").then((raw) => {
+    let x = def;
+    try {
+      if (raw) {
+        const p = JSON.parse(String(raw));
+        if (Array.isArray(p)) x = p.filter((k) => typeof k === "string");
+      }
+    } catch (err) { noteQuiet("shortcuts:useEffect", err); }
+    lists[key] = x;
+    (listSubs[key] ?? new Set()).forEach((f) => f(x));
+  });
 export function useStoredList(key: string, def: string[]): [string[], (v: string[]) => void] {
   const [v, setV] = useState<string[]>(lists[key] ?? def);
   useEffect(() => {
     const subs = (listSubs[key] ??= new Set());
     subs.add(setV);
-    if (!lists[key])
-      storage
-        .getItem(key, "")
-        .then((raw) => {
-          let x = def;
-          try {
-            if (raw) {
-              const p = JSON.parse(String(raw));
-              if (Array.isArray(p)) x = p.filter((k) => typeof k === "string");
-            }
-          } catch (err) { noteQuiet("shortcuts:useEffect", err); }
-          lists[key] = x;
-          subs.forEach((f) => f(x));
-        })
-        .catch(() => undefined);
+    onPrefs([key], () => void readList(key, def).catch(() => undefined));
+    if (!lists[key]) readList(key, def).catch(() => undefined);
     return () => {
       subs.delete(setV);
     };

@@ -1,6 +1,7 @@
 // V13 (refonte de la carte, écrans 9 et 10) : les réglages de la carte gardés sur ce téléphone — où elle s'ouvre, son
 // mode sombre, et ce que fait « Prévenir » d'une station touchée. Partagés en direct : la carte ouverte (gardée vivante
 // au-dessus de l'appli) suit tout de suite un changement fait dans Réglages › Carte.
+import { onPrefs } from "@/src/prefsBus";
 import { useEffect, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
@@ -42,6 +43,11 @@ export async function loadMapPrefs(): Promise<MapPrefs> {
   subs.forEach((f) => f(cur));
   return cur;
 }
+
+onPrefs([KEY], () => {
+  loaded = false;
+  loadMapPrefs().catch(() => undefined);
+});
 
 export function saveMapPrefs(p: MapPrefs) {
   cur = p;

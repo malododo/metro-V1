@@ -24,7 +24,16 @@ def check(name, ok, why=""):
     print(log[-1], flush=True)
 
 
-KEEP = {"beta_token": "jeton-essai", "device_id": CODE, "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "14.0", "home_page": "1"}
+def post(path, body, token=None):
+    """Comme l'appli Android : sans Origin."""
+    h = {"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})}
+    return json.load(urllib.request.urlopen(urllib.request.Request(URL + "/api" + path, json.dumps(body).encode(), h)))
+
+
+MAIL, MDP = "essai@optigoing.fr", "motdepasse1"
+TOKEN = post("/account/signup", {"email": MAIL, "password": MDP, "name": "Malo"})["token"]
+post("/account/devices", {"device_id": CODE, "name": "Mon écran"}, TOKEN)
+KEEP = {"account_token_b": TOKEN, "account_token": TOKEN, "device_id": CODE, "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "14.0", "home_page": "1"}
 MAPLOG = "addEventListener('message', (e) => { const d = e.data && e.data.__qh; if (typeof d === 'string' && /\"type\":\"(log|error|ready)/.test(d)) console.warn('CARTE ' + d.slice(0, 200)); });"
 INIT = "".join(f"localStorage.getItem({json.dumps(k)}) ?? localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))});" for k, v in KEEP.items())
 st = json.load(urllib.request.urlopen(f"{URL}/api/stations/search?q=chatelet"))["stations"][0]
@@ -128,25 +137,58 @@ with sync_playwright() as p:
 
     # un visiteur qui n'a rien réglé
     ctx, page, go, snap, tap, seen = session(chrome, "visiteur", False, viewport={"width": 1440, "height": 900})
-    go("/app/", "00-code", 4000)
-    check("bêta : l'appli demande le code", seen("web-gate"))
-    go(f"/app/carte?{Q}", None, 5000)
-    check("bêta : la carte demande le code", seen("web-gate") and not seen("map-card-wide"))
-    page.get_by_test_id("web-gate-code").fill("QUAI-FAUX")
-    tap("web-gate-enter", 2500)
-    check("bêta : un mauvais code est refusé", seen("web-gate-error"))
-    page.get_by_test_id("web-gate-code").fill("quai-test")
-    tap("web-gate-enter", 12000)
-    check("bêta : le bon code ouvre la page demandée", seen("map-card-wide") and not seen("web-gate"))
-    go("/app/", "01-bienvenue", 6000)
-    check("bêta : le code n'est demandé qu'une fois", not seen("web-gate"))
-    go(f"/app/carte?{Q}", "02-station", 11000)
-    check("sans compte, la fiche d'une station s'ouvre", seen("map-card-wide"))
-    go("/app/dashboard?info=trafic", "03-sans-ecran", 5000)
+    go("/app/", "00-connexion", 4000)
+    check("ordinateur : il faut se connecter", seen("web-gate"))
+    check("ordinateur : pas de création de compte", not seen("account-mode-signup") and page.get_by_text("Créer un compte").count() == 0)
+    refused = page.evaluate("""async () => (await fetch('/api/account/signup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: 'intrus@essai.fr', password: 'motdepasse', name: 'X'})})).status""")
+    check("le serveur refuse aussi la création depuis un navigateur", refused == 403, refused)
+    go(f"/app/carte?{Q}", None, 4000)
+    check("ordinateur : la carte demande la connexion", seen("web-gate") and not seen("map-card-wide"))
+    page.get_by_test_id("account-email").fill(MAIL)
+    page.get_by_test_id("account-password").fill("mauvais-mdp")
+    tap("account-go", 2500)
+    check("mauvais mot de passe refusé", seen("web-gate"))
+    # le téléphone a rangé ses réglages dans le compte : sombre, et l'accueil arrangé
+    mine = {"theme_pref": json.dumps("dark"), "phone_shortcuts_v1": json.dumps(json.dumps(["map", "timetables"]))}
+    post("/account/prefs", {"items": mine, "first": True, "source": "app"}, TOKEN)
+    page.get_by_test_id("account-password").fill(MDP)
+    tap("account-go", 13000)
+    check("connecté : la page demandée s'ouvre", seen("map-card-wide") and not seen("web-gate"))
+    snap("02-station")
+    local = lambda k: page.evaluate("(k) => localStorage.getItem(k)", k)  # noqa: E731
+    check("les réglages du téléphone arrivent dans le navigateur", all(local(k) == v for k, v in mine.items()), {k: local(k) for k in mine})
+    go("/app/dashboard", "03-accueil-sombre", 7000)
+    go("/app/reglages/apparence", "04-apparence", 3500)
+    b = page.get_by_test_id("theme-auto").bounding_box()  # à la souris : la ligne autour, sans action, passe pour éteinte
+    if b:
+        page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        page.wait_for_timeout(5000)
+        got = post("/account/prefs", {"items": {}, "first": False, "source": "app"}, TOKEN)["prefs"]["theme_pref"]
+        check("un réglage changé dans le navigateur part dans le compte", got == json.dumps("auto"), got)
+    post("/account/prefs", {"items": {"accent_pref": json.dumps("vert")}, "first": False, "source": "app"}, TOKEN)
+    go("/app/dashboard", "05-accueil-vert", 7000)
+    check("un changement du téléphone arrive à l'ouverture suivante", local("accent_pref") == json.dumps("vert"), local("accent_pref"))
+    post("/account/prefs", {"items": {"accent_pref": json.dumps("bleu")}, "first": False, "source": "app"}, TOKEN)
     ctx.close()
 
     # ---------------------------------------------------------------- iPhone (moteur de Safari)
     phone = {k: v for k, v in p.devices["iPhone 14"].items() if k != "default_browser_type"}
+    ctx, page, go, snap, tap, seen = session(safari, "iphone-neuf", False, **phone)
+    go("/app/", "00-connexion", 5000)
+    check("iPhone : la connexion d'abord", seen("web-gate"))
+    page.get_by_text("Créer un compte").first.click()
+    page.wait_for_timeout(1000)
+    for f, v in (("account-invite", "QUAI-FAUX"), ("account-name", "Ami"), ("account-email", "ami@essai.fr"), ("account-password", "motdepasse2")):
+        page.get_by_test_id(f).fill(v)
+    tap("account-go", 3000)
+    snap("01-creer")
+    check("iPhone : un mauvais code ne crée rien", seen("web-gate") and page.get_by_text("Ce code d’invitation ne marche pas.").count() > 0)
+    page.get_by_test_id("account-invite").fill("quai-test")
+    tap("account-go", 8000)
+    snap("02-cree")
+    check("iPhone : le bon code crée le compte et ouvre l'appli", not seen("web-gate"))
+    ctx.close()
+
     ctx, page, go, snap, tap, seen = session(safari, "iphone", **phone)
     go("/", "01-accueil", 1500, True)
     check("sur iPhone, la ligne iPhone ouvre l'appli", "/app/?iphone=1" in (page.locator("#poche .set > :first-child").get_attribute("href") or ""))

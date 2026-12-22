@@ -2,6 +2,7 @@
 // qu'on a ajoutées, gardées sur ce téléphone, dans l'ordre d'ajout. Une gare (des trains ou des RER) ouvre son tableau
 // des départs et des arrivées ; une station de métro, de tram ou de bus ouvre ses prochains passages, ligne par ligne.
 // V14 (HOR-05, maquettes A1 à A5) : la tuile Horaires de l'accueil montre la gare choisie ici (ou la première gare).
+import { onPrefs } from "@/src/prefsBus";
 import { useEffect, useState } from "react";
 
 import type { Line } from "@/src/api";
@@ -50,6 +51,11 @@ function load() {
     .catch(() => (mem ??= []));
   return loading;
 }
+onPrefs([KEY], () => {
+  mem = null;
+  loading = null;
+  load().catch(() => undefined);
+});
 function write(v: MyStation[]) {
   mem = clean(v);
   subs.forEach((f) => f(mem!));
@@ -87,18 +93,17 @@ export function useMyStations() {
 // ---- la gare de la tuile Horaires (l'identifiant d'une gare de la liste ; vide = la première gare)
 let tileMem: string | null | undefined;
 const tileSubs = new Set<(v: string | null) => void>();
+const readTile = () =>
+  storage.getItem(TILE_KEY, "").then((raw) => {
+    tileMem = typeof raw === "string" && raw ? raw : null;
+    tileSubs.forEach((f) => f(tileMem!));
+  });
+onPrefs([TILE_KEY], () => void readTile().catch(() => undefined));
 export function useTileGare(): [string | null, (id: string | null) => void] {
   const [v, setV] = useState<string | null>(tileMem ?? null);
   useEffect(() => {
     tileSubs.add(setV);
-    if (tileMem === undefined)
-      storage
-        .getItem(TILE_KEY, "")
-        .then((raw) => {
-          tileMem = typeof raw === "string" && raw ? raw : null;
-          tileSubs.forEach((f) => f(tileMem!));
-        })
-        .catch(() => undefined);
+    if (tileMem === undefined) readTile().catch(() => undefined);
     return () => {
       tileSubs.delete(setV);
     };

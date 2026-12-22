@@ -1,5 +1,6 @@
 // Design tokens extracted from the Metro Figma file (light + dark).
 // A plain key is a background; its `on` partner is the text/icon color on it.
+import { onPrefs } from "@/src/prefsBus";
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { ImageStyle, StyleSheet, TextStyle, useColorScheme, ViewStyle } from "react-native";
 
@@ -296,6 +297,7 @@ export async function loadThemePreference() {
   accentIcons = String(await storage.getItem("accent_icons", "0")) === "1";
   notify();
 }
+onPrefs([PREF_KEY, "accent_pref", "accent_icons"], () => void loadThemePreference());
 export async function storedAppFont(): Promise<AppFont> {
   const f = (await storage.getItem("font_pref", "inter")) as string | null;
   return f && f in FONT_PREFIX ? (f as AppFont) : "inter";

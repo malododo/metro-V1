@@ -8,6 +8,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { wrote } from "@/src/prefsBus";
 import { AssertNoExtras, StorageBase, StorageItemValue } from "./storage-base";
 
 export class Storage extends StorageBase {
@@ -31,6 +32,7 @@ export class Storage extends StorageBase {
   ): Promise<boolean> {
     try {
       await AsyncStorage.setItem(key, JSON.stringify(value));
+      wrote(key);
       return true;
     } catch (e) {
       this.warn("setItem", key, e);

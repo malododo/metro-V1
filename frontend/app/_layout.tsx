@@ -17,6 +17,7 @@ import { backInside } from "@/src/backStack";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { IosGuide } from "@/src/components/IosGuide";
 import { WebGate } from "@/src/components/WebGate";
+import { watchPrefs } from "@/src/prefsSync";
 import { useLabo } from "@/src/labo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/src/components/error-boundary";
@@ -247,6 +248,7 @@ function useForegroundSync() {
 
 export default function RootLayout() {
   const [prefLoaded, setPrefLoaded] = useState(false);
+  useEffect(() => (prefLoaded ? watchPrefs() : undefined), [prefLoaded]); // V14 (SITE-02) : les réglages suivent le compte
   useForegroundSync();
   const [fontsLoaded, fontError] = useFonts({
     "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),

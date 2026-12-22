@@ -8,7 +8,9 @@ import { Linking, Platform } from "react-native";
 
 import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, forgetAccountData, forgetMyDevice, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken, switchDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
+import { betaToken } from "@/src/beta";
 import { getLang, t } from "@/src/i18n";
+import { syncPrefs } from "@/src/prefsSync";
 
 // « 3 lieux », « 1 réveil » : le nombre et le mot, traduits ensemble (gabarits de src/i18n10/compte.ts). Une espace
 // insécable les sépare : la typographie le veut, et les gabarits ne visent ainsi que des nombres. Zéro prend le
@@ -87,13 +89,17 @@ async function syncDevices(acc: Account): Promise<Account> {
 }
 
 async function enter(path: string, body: Record<string, string>) {
-  const r = await api<{ token: string; account: Account }>(path, { method: "POST", body: JSON.stringify(body) });
+  // V14 (SITE-02) : dans un navigateur, créer un compte demande d'être invité : le jeton du code part avec la demande
+  const tok = betaToken();
+  const r = await api<{ token: string; account: Account }>(path, { method: "POST", body: JSON.stringify(body), headers: tok ? { "X-Beta-Token": tok } : {} });
   await setToken(r.token);
-  return syncDevices(r.account);
+  const acc = await syncDevices(r.account);
+  syncPrefs(); // V14 (SITE-02) : les réglages de l'appli arrivent avec le compte
+  return acc;
 }
 export const signup = (email: string, password: string, name: string) => enter("/account/signup", { email, password, name });
 // 8.0 : sans mot de passe — un code arrive par e-mail ; le compte est créé au premier passage
-export const mailCode = (email: string) => api<{ sent: boolean; exists: boolean }>("/account/code", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+export const mailCode = (email: string) => api<{ sent: boolean; exists: boolean }>("/account/code", { method: "POST", body: JSON.stringify({ email: email.trim() }), headers: betaToken() ? { "X-Beta-Token": betaToken()! } : {} });
 export const mailCodeConfirm = (email: string, code: string, name = "") => enter("/account/code/confirm", { email: email.trim(), code: code.trim(), name: name.trim() });
 export const login = (email: string, password: string) => enter("/account/login", { email, password });
 

@@ -5,6 +5,7 @@
 // Le texte français sert de clé : t("Réglages") → « Settings ». Une phrase sans traduction reste en français.
 // Les composants communs (listes, boutons, fenêtres, bulles d'aide) traduisent leurs textes tout seuls.
 // L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin : pas de devanagari, de cyrillique ni de chinois).
+import { onPrefs } from "@/src/prefsBus";
 import { useSyncExternalStore } from "react";
 import { AppState, NativeModules, Platform } from "react-native";
 
@@ -320,6 +321,7 @@ export function setLangPref(p: LangPref) {
   subs.forEach((f) => f());
   storage.setItem("lang_pref", p).catch(() => undefined);
 }
+onPrefs(["lang_pref"], () => void loadLang().then(() => subs.forEach((f) => f())));
 export async function loadLang() {
   const p = String((await storage.getItem("lang_pref", "auto")) || "auto") as LangPref;
   pref = p in LANG_LABEL ? p : "auto";

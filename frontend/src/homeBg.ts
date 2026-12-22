@@ -3,6 +3,7 @@
 // lignes autour de chez soi (serveur : /home/plan), en traits blancs très légers ; « Mes lignes en avant » (les lignes
 // de l'accueil plus marquées, avec leurs stations), l'Intensité (Discrète / Marquée) et la Ville (celle de chez soi, ou
 // une autre). Le dernier plan reçu est gardé sur le téléphone : il reste là hors ligne.
+import { onPrefs, wrote } from "@/src/prefsBus";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -17,20 +18,23 @@ const DEFAULT: HomeBg = { mode: "plan", net: null, mine: true, intensity: "discr
 let cur: HomeBg = DEFAULT;
 let version = 0;
 const subs = new Set<() => void>();
-AsyncStorage.getItem(HOME_BG_KEY)
-  .then((raw) => {
-    if (!raw) return;
-    cur = { ...DEFAULT, ...JSON.parse(raw) };
-    version++;
-    subs.forEach((f) => f());
-  })
-  .catch(() => undefined);
+const read = () =>
+  AsyncStorage.getItem(HOME_BG_KEY)
+    .then((raw) => {
+      if (!raw) return;
+      cur = { ...DEFAULT, ...JSON.parse(raw) };
+      version++;
+      subs.forEach((f) => f());
+    })
+    .catch(() => undefined);
+read();
+onPrefs([HOME_BG_KEY], () => void read());
 
 export function setHomeBg(patch: Partial<HomeBg>) {
   cur = { ...cur, ...patch };
   version++;
   subs.forEach((f) => f());
-  AsyncStorage.setItem(HOME_BG_KEY, JSON.stringify(cur)).catch(() => undefined);
+  AsyncStorage.setItem(HOME_BG_KEY, JSON.stringify(cur)).then(() => wrote(HOME_BG_KEY)).catch(() => undefined);
 }
 export function useHomeBg(): HomeBg {
   useSyncExternalStore(

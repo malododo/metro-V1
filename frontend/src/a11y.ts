@@ -5,6 +5,7 @@
 //  - vibrations : haptic() ne vibre que si elles sont permises ;
 //  - lire les départs en phrases : departureSentence() donne « Ligne 12, Abbesses, dans 4 minutes » au lecteur d'écran.
 // Les pages et composants des autres chantiers lisent ces réglages avec useA11y(), useReduceMotion() ou haptic().
+import { onPrefs } from "@/src/prefsBus";
 import * as Haptics from "expo-haptics";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo } from "react-native";
@@ -92,6 +93,7 @@ export function setA11y(patch: Partial<A11yPrefs>) {
 
 // Lu une fois, dès que le module est importé (la page d'accueil importe le Text de l'appli, donc ce module)
 if (!loaded) loadA11y().catch(() => undefined);
+onPrefs([KEY], () => void loadA11y());
 
 /** Les réglages d'accessibilité et de quoi les changer : const [a11y, setA11y] = useA11y(); */
 export function useA11y(): [A11yPrefs, (patch: Partial<A11yPrefs>) => void] {
