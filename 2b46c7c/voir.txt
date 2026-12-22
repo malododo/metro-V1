@@ -1,0 +1,36 @@
+OK   FICHE-01 : la fiche de Chatelet Les Halles
+RATÉ MAP-10 : toutes les lignes de Châtelet - Les Halles — map-card-line-A, map-card-line-B, map-card-line-D
+OK   FICHE-02 : en réduit, la moitié de l'écran au plus — 50%
+OK   FICHE-02 : la grande hauteur
+OK   FICHE-01 : la fiche de Louvre Rivoli
+OK   ALERTE-01 : la feuille s'ouvre
+OK   ALERTE-01 : la fiche horaire donne des métros — 13:18
+OK   ALERTE-01 : la confirmation dit l'heure — C’est noté, 13:16
+OK   ALERTE-01 : « Ne plus me prévenir » ferme la feuille
+OK   FICHE-01 : la fiche de Abbesses
+OK   HOR-07 : aucun faux train — Ermont - Eaubonne C H J Départs Arrivées Heure Provenance Voie 13:24 Pont de Rungis Aéroport d'Orly +1 min · 13:25 13:26 Gare Saint-Lazare +1 min · 13:27 Pontoi
+OK   HOR-08 : le nombre annoncé est celui de la page — Les 13 lignes / Ermont - Eaubonne · 13 lignes
+OK   BUG-21 : la page ne bouge pas — 1439.0 → {1439.0}
+
+voir-lot7-carte-chatelet : MAP-10 · chatelet : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-montparnasse : MAP-10 · montparnasse : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-jean-mace : MAP-10 · jean-mace : l'anneau du pôle a une couleur par ligne
+voir-lot7-carte-ermont : MAP-10 · ermont : l'anneau du pôle a une couleur par ligne
+voir-lot7-fiche-chatelet : FICHE-01 · Chatelet Les Halles en réduit
+voir-lot7-fiche-grande : FICHE-02 · tirée vers le haut : la grande hauteur
+voir-lot7-fiche-defile : FICHE-02 · le contenu défile, avec ses fondus
+voir-lot7-fiche-louvre : FICHE-01 · Louvre Rivoli en réduit
+voir-lot7-prevenir : ALERTE-01 · Prévenir
+voir-lot7-prevenir-menu : ALERTE-01 · le menu : cinq métros et « Plus tard… »
+voir-lot7-plus-tard : ALERTE-01 · Plus tard : la roue et les vrais horaires
+voir-lot7-prevu : ALERTE-01 · l'horaire prévu choisi
+voir-lot7-note : ALERTE-01 · « C'est noté »
+voir-lot7-fiche-abbesses : FICHE-01 · Abbesses en réduit
+voir-lot7-map12-avant : MAP-12 · Abbesses, avant « Suivre »
+voir-lot7-map12-suivre : MAP-12 · « Suivre » la 12
+voir-lot7-map12 : MAP-12 · de retour : les autres stations comme avant
+voir-lot7-gare : HOR-07, HOR-08 · Ermont - Eaubonne, départs
+voir-lot7-gare-arrivees : HOR-07 · Ermont - Eaubonne, arrivées
+voir-lot7-gare-bas : HOR-08 · en bas : les bus de la gare
+voir-lot7-bus : HOR-08 · la page des bus
+voir-lot7-anniversaires : BUG-21 · la réponse dans la ligne ; UI-01 · l'heure lisible
