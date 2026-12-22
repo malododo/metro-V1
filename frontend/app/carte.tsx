@@ -791,7 +791,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
       setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
       if (pick && (want === "any" || (want === "lines" && params.for !== "timetable"))) chooseStop(ms);
-      else setSel({ kind: "stop", stop: ms });
+      else setSel({ kind: "stop", stop: ms, at: st.drawn ? { lat: st.drawn[1], lon: st.drawn[0] } : undefined }); // V14 (MAP-04) : posé là où la carte la dessine
       return;
     }
     const a: AddressResult = h.type === "place" ? h.p : { id: h.mine.id, label: h.mine.name, street: h.mine.name, city: h.mine.sub ?? "", lat: h.mine.lat ?? center.lat, lon: h.mine.lon ?? center.lon, kind: "place" };

@@ -1805,7 +1805,7 @@ export async function orderLines(order: string[]) {
 }
 
 // ---------------------------------------------------------------- recherche, lignes d'une station, itinéraire
-export type SearchStation = { id: string; name: string; city: string; lat: number; lon: number; network: string; network_label: string; modes: TransitMode[]; lines: Line[]; distance_m: number | null };
+export type SearchStation = { drawn?: [number, number] | null; id: string; name: string; city: string; lat: number; lon: number; network: string; network_label: string; modes: TransitMode[]; lines: Line[]; distance_m: number | null };
 export type SearchLine = Line & { name: string; network: string; network_label: string };
 // V11 suite n°2 (fluidité) : une même recherche (même texte, même coin à ~100 m) ne repart pas au serveur pendant 5 min ;
 // deux écrans qui demandent la même chose en même temps partagent la même réponse

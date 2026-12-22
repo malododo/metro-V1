@@ -703,6 +703,32 @@ def _near_city(lat: float, lon: float, max_m: float = 20000) -> str:
     return city
 
 
+_DRAWN: dict = {"mtime": None, "cells": {}}  # stations.json des cartes : les grandes stations, par case de 0,01°
+
+
+def drawn_at(name: str, lat: float, lon: float) -> Optional[list]:
+    """Où la carte dessine cette station : le même nom à moins de 400 m, ou un nom contenu dans l'autre à moins de 200 m."""
+    import json
+    f = S.NET_PREBUILT / "stations.json"
+    try:
+        mt = f.stat().st_mtime
+        if mt != _DRAWN["mtime"]:
+            cells: dict = {}
+            for nm, x, y in json.loads(f.read_text()):
+                cells.setdefault((int(x * 100), int(y * 100)), []).append((S.norm(nm or ""), x, y))
+            _DRAWN.update(mtime=mt, cells=cells)
+    except (OSError, ValueError):
+        return None
+    n, best, bd = S.norm(name), None, 400.0
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for m, x, y in _DRAWN["cells"].get((int(lon * 100) + i, int(lat * 100) + j), ()):
+                d = S.haversine_m(lat, lon, y, x)
+                if d < bd and m and (m == n or (d < 200 and len(m) > 4 and (m in n or n in m))):
+                    best, bd = [x, y], d
+    return best
+
+
 _FAR: dict = {}  # nom (norm) d'une station de métro, tram ou train → les grands réseaux qui en ont une
 
 
@@ -810,6 +836,10 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             # pour les arrêts (il ne l'est plus que pour les lignes, ou quand l'index ne trouve rien)
             try:
                 local = await S._search_idf_local(q)
+                rest = re.sub(r"^paris\s+(?=\S)", "", q, flags=re.I)
+                if rest != q and not any("train" in (x.get("modes") or []) for x in local[0]):  # V14 (GARE-01) : « Paris Gare de Lyon », « Paris Est » : le pôle s'y appelle sans « Paris »
+                    more = await S._search_idf_local(rest if re.search(r"gare", rest, re.I) else f"gare {rest}")
+                    local = (list(local[0]) + [x for x in more[0] if "train" in (x.get("modes") or [])][:3], local[1])
                 local_hits = bool(local[0])
             except Exception as e:  # noqa: BLE001
                 S.logger.info("search local: %s", e)
@@ -901,6 +931,9 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
                 seen[i] = s
             continue
         seen.append(s)
+    for s in seen[:12]:
+        if heavy(s) and (at := drawn_at(s["name"], s["lat"], s["lon"])):
+            s["drawn"] = at
     return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": S.prim_key() is None, "partial": bool(hit.get("partial"))}
 
 

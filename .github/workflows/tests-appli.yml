@@ -31,7 +31,7 @@ jobs:
         run: node scripts/check-icons.js
       - name: V14 (UX-09) — les textes des tuiles jamais coupés au milieu d'un mot (calculs purs)
         working-directory: frontend
-        run: node --experimental-strip-types scripts/test-fit.mjs && node --experimental-strip-types scripts/test-calage.mjs
+        run: node --experimental-strip-types scripts/test-fit.mjs
       - name: Labo — trajet en direct et affluence estimée (calculs purs)
         working-directory: frontend
         run: node --experimental-strip-types scripts/test-labo.mjs

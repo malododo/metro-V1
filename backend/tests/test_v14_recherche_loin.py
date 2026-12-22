@@ -27,3 +27,15 @@ def test_un_pole_remplace_la_gare_seule():
     assert S.prefer_sncf_gares([g, p], "sncf") == [p]
     seul = {**p, "modes": ["bus"]}
     assert S.prefer_sncf_gares([g, seul], "sncf") == [g, seul]
+
+
+def test_la_station_se_pose_la_ou_la_carte_la_dessine(tmp_path, monkeypatch):
+    import json
+    import horaires_routes as H
+    import server as S
+    (tmp_path / "stations.json").write_text(json.dumps([["Laval", -0.76112, 48.07635], ["Gare de Lyon", 2.37275, 48.84511], ["Hôtel de Ville", -0.57626, 44.83733]]))
+    monkeypatch.setattr(S, "NET_PREBUILT", tmp_path)
+    assert H.drawn_at("Laval", 48.07626, -0.76093) == [-0.76112, 48.07635]
+    assert H.drawn_at("Hôtel de Ville", 44.83766, -0.57638) == [-0.57626, 44.83733]
+    assert H.drawn_at("Paris Gare de Lyon Hall 1 - 2", 48.84495, 2.37348) == [2.37275, 48.84511]
+    assert H.drawn_at("Bercy", 48.8451, 2.3728) is None
