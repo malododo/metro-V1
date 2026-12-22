@@ -293,6 +293,11 @@ def _():
     find("map-card-next", 25)
     time.sleep(5)
     shot("voir-feuille-1-reduite", "Réduite")
+    tr = [k for k in nodes() if re.search(r"^text:\d\d:\d\d$", k)]
+    after = [k[5:] for k in nodes() if k.startswith("text:")]
+    if tr:  # la ligne d'un train dit où il va
+        i = after.index(tr[0][5:])
+        check("FICHE-04 : le train réduit a sa destination", any(len(w) > 3 and not w.isupper() and "heure" not in w for w in after[i + 1:i + 3]), " / ".join(after[i:i + 4]))
     x = W // 2
 
     def hold(y0, ys, name):

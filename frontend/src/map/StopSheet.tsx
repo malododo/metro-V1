@@ -117,10 +117,10 @@ export function StopSheet(p: {
 
   const bodyH = Math.max(0, full - sizes.head);
   const bigH = sheetHeight(2, sizes);
-  // la place réduite et la grande, puis le fondu : le contenu réduit s'efface dans le premier tiers du chemin
+  // la place réduite et la grande, puis le fondu : le contenu réduit s'efface au tout début du chemin
   const yMid = full - (midH ?? Math.round(p.winH / 2));
   const yBig = Math.min(yMid - 1, full - (bigH ?? full));
-  const small = allowBig ? y.interpolate({ inputRange: [yMid - Math.max(1, (yMid - yBig) * 0.35), yMid], outputRange: [0, 1], extrapolate: "clamp" }) : 1;
+  const small = allowBig ? y.interpolate({ inputRange: [yMid - Math.max(1, (yMid - yBig) * 0.18), yMid], outputRange: [0, 1], extrapolate: "clamp" }) : 1;
   const midOver = mid != null && midH != null && sizes.head + mid > midH + 1;
   // le fondu du bas suit le bord de l'écran, quelle que soit la hauteur de la feuille
   const fadeY = y.interpolate({ inputRange: [0, full], outputRange: [bodyH - FADE_BOTTOM, bodyH - FADE_BOTTOM - full] });
@@ -273,9 +273,13 @@ export function StopSheet(p: {
             </View>
           {/* le contenu réduit, par-dessus, opaque : il s'efface et laisse voir le grand déjà en place */}
           <Animated.View {...hide(big)} style={[st.layer, { height: bodyH, backgroundColor: bg, opacity: small }]} testID={big ? undefined : "map-card-mid"}>
-            <View key={p.id} style={{ paddingHorizontal: 20, paddingBottom: p.bottom + 18 }} onLayout={(e) => setMid(Math.ceil(e.nativeEvent.layout.height))}>
-              {p.render(false)}
-            </View>
+            {/* une ScrollView qui ne défile pas : son contenu garde sa vraie hauteur (dans une vue bornée, la destination
+                d'un train se réduisait à rien) */}
+            <ScrollView scrollEnabled={false} showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+              <View key={p.id} style={{ paddingHorizontal: 20, paddingBottom: p.bottom + 18 }} onLayout={(e) => setMid(Math.ceil(e.nativeEvent.layout.height))}>
+                {p.render(false)}
+              </View>
+            </ScrollView>
           </Animated.View>
           {held || (big ? edges.bottom : midOver) ? (
             <Animated.View pointerEvents="none" style={[st.fade, { top: 0, height: FADE_BOTTOM, transform: [{ translateY: fadeY }] }]} testID="map-card-fade">
