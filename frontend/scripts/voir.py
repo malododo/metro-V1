@@ -279,6 +279,8 @@ def _():
         print("  arc", arc, "menu", {k: v for k, v in n.items() if k.startswith("shortcut-menu")}, "tuile", pick(n, key), flush=True)
         if not arc:
             return None
+        tl = pick(n, key)  # uiautomator se trompe sur l'arc (vue déplacée par une transformation) : il est au coin de la tuile
+        arc = {"x": tl["left"] + tl["w"] - 6, "y": tl["top"] + tl["h"] - 6}
         shot(f"voir-taille-{name}-avant", note + " (avant)")
         p1 = subprocess.Popen(["adb", "shell", f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + dx)} {int(arc['y'] + dy)} 3500"])
         time.sleep(2.2)
