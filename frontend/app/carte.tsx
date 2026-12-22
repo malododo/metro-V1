@@ -958,7 +958,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           look={look}
           satHere={satHere}
           stops={vstops}
-          selected={selStop ? { lat: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lat, lon: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lon, name: selStop.name, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, icon: selStop.lines.length ? `qh-i-${stationKind(selStop.lines)}` : undefined, ring: stationKind(selStop.lines) === "pole" ? ringColors(selStop.lines) : undefined, hide: (ttMode ? 220 : Math.max(420, Math.min(Math.round(winH * 0.62), Math.round(compactH / 20) * 20 + 34))) + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
+          selected={selStop ? { lat: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lat, lon: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lon, exact: sel?.kind === "stop" && !!sel.at, name: selStop.name, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, icon: selStop.lines.length ? `qh-i-${stationKind(selStop.lines)}` : undefined, ring: stationKind(selStop.lines) === "pole" ? ringColors(selStop.lines) : undefined, hide: (ttMode ? 220 : Math.max(420, Math.min(Math.round(winH * 0.62), Math.round(compactH / 20) * 20 + 34))) + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
           me={me}
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}

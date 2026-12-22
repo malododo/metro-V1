@@ -259,7 +259,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const selKey = sel ? `${sel.lat},${sel.lon}` : "";
   const [snap, setSnap] = useState<{ key: string; at: number[] } | null>(null);
   useEffect(() => {
-    if (!sel) return;
+    if (!sel || sel.exact) return; // la place dessinée est déjà connue (touchée, ou donnée par le serveur)
     let on = true;
     let found = false;
     const find = async () => {

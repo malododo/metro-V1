@@ -127,11 +127,14 @@ def _():
         ("malesherbes", "Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
         ("lazare", "Saint-Lazare", "UX-31 · le pôle Saint-Lazare", None),
     ):
+        if os.environ.get("STATIONS") and name not in os.environ["STATIONS"].split(","):
+            continue
         c0 = "48.2957&lon=2.4120" if name == "malesherbes" else "48.8566&lon=2.3522"
         open_link(f"/carte?lat={c0}&z=14.{len(shots) % 9}", "map-rest-search", 2, 6)
         if not tap_id("map-rest-search", 1.5, 15):
             tap_id("map-search", 1)
         sh("input text '" + q.replace(" ", "%s") + "'")
+        time.sleep(4)  # la saisie de l'émulateur est lente : la liste de tout le texte, pas celle de ses premières lettres
         r = find("map-search-station-0", 35) or find("map-search-place-0", 2)
         if not r:
             shot(f"voir-fiche-{name}-rien", note)

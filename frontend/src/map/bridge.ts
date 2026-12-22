@@ -56,7 +56,7 @@ export type VectorMapProps = {
   stops: VectorStop[];
   /** `hide` : la hauteur cachée par la fiche en bas ; la carte se décale si la station serait dessous */
   // name : pour poser le rond de la station choisie sur la station dessinée le long du tracé
-  selected: (LatLon & { color?: string; hide?: number; hl?: string[]; name?: string; icon?: string; ring?: string[] }) | null;
+  selected: (LatLon & { color?: string; hide?: number; hl?: string[]; name?: string; exact?: boolean; icon?: string; ring?: string[] }) | null;
   me: LatLon | null;
   pin: LatLon | null;
   pinColor?: string;

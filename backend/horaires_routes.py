@@ -921,6 +921,16 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     for s in stations:
         s["distance_m"] = round(S.haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
     heavy = lambda x: any(m != "bus" for m in (x.get("modes") or []))  # noqa: E731
+    if (sn := S.sncf_net()) and (ix := S.stop_index("idf")):
+        # V14 (GARE-01) : une gare SNCF de Paris trouvée seule (« Paris Gare de L… ») : son pôle, qui a aussi le RER et le métro
+        for g in [x for x in stations if x["id"].startswith(f"gtfs:{sn}:") and S.haversine_m(x["lat"], x["lon"], 48.8566, 2.3522) < 8000]:
+            for st in list(ix.stations.values()):
+                if abs(st["lat"] - g["lat"]) < 0.0032 and abs(st["lon"] - g["lon"]) < 0.0048 and S.haversine_m(st["lat"], st["lon"], g["lat"], g["lon"]) <= 350:
+                    modes = {r["mode"] for r in ix.station_lines(st["id"])}
+                    if "train" in modes and modes & {"rer", "metro", "tram"} and not any(x["id"] == f"idfmap:{st['id']}" for x in stations):
+                        pole = next((x for x in (await S._search_idf_local(st["name"]))[0] if x["id"] == f"idfmap:{st['id']}"), None)
+                        if pole:
+                            stations.append({**pole, "distance_m": round(S.haversine_m(lat, lon, pole["lat"], pole["lon"])) if lat is not None else None})
     if (sn := S.sncf_net()):  # V14 (TRAIN-01) : la gare SNCF plutôt que la « gare » d'un réseau de région (sans horaires lisibles)
         stations = S.prefer_sncf_gares(stations, sn)
     stations.sort(key=lambda s: S.search_rank(q, s["name"], s["distance_m"], heavy(s)))
