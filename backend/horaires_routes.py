@@ -613,7 +613,7 @@ async def stop_next(station: S.Station, split: int = 0):
     # l'agglomération et les trains SNCF (A, K1, P4, P8) ; les lignes SNCF étaient cherchées à l'arrêt du tram, sans
     # rien trouver, en attendant le réseau d'Orléans. Chaque ligne est maintenant lue à l'arrêt de son propre réseau
     # (le plus proche, à moins de 500 m), et une gare montre jusqu'à six lignes.
-    pairs = S.dedupe_lines([(S.line_stop(station, ln), ln) for ln in station.lines[:24 if split >= 2 else 8]])
+    pairs = S.dedupe_lines([(S.line_stop(station, ln), ln) for ln in station.lines[:48 if split >= 2 else 8]])
     if station.id.startswith("gtfs:") and not split:  # V14 (UX-31) : la nouvelle fiche a les bus dans leur propre arrêt
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
         # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
@@ -666,7 +666,7 @@ async def stop_next(station: S.Station, split: int = 0):
     if loading:
         return {"id": station.id, "name": station.name, "lines": [], "traffic": None, "loading": True}
 
-    # V14 (HOR-08) : une gare et ses bus (jusqu'à 24 lignes) : les passages de tout l'arrêt lus en une seule demande, puis
+    # V14 (HOR-08) : une gare et ses bus (jusqu'à 48 lignes) : les passages de tout l'arrêt lus en une seule demande, puis
     # rangés par ligne (une demande par ligne sinon : le quota d'Île-de-France Mobilités n'y tiendrait pas)
     if split >= 2 and sum(1 for _, ln in pairs if ln.id.startswith("line:")) > 4:
         await S.prim_stop_all(pairs)

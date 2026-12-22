@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
+import { fetchDirections, homeAddress, Line, lineNextPassage, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
 import { GlassButton } from "@/src/components/GlassButton";
 import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
 import { SmallBadge } from "@/src/components/SmallBadge";
@@ -18,6 +18,7 @@ import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
+import { clockIn, FAR_MIN, passageGroups, placeTitle, uniqueLines, whenText } from "@/src/passages";
 import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -46,7 +47,7 @@ export default function Timetables() {
   const dirs = useQuery({
     queryKey: ["directions", picked?.station.id ?? "", picked?.line.id ?? ""],
     enabled: !!picked,
-    queryFn: () => fetchDirections(picked!.station.id, picked!.line.id, picked!.station.lat, picked!.station.lon),
+    queryFn: () => fetchDirections(picked!.station.id, picked!.line.id, picked!.station.lat, picked!.station.lon, picked!.station.name),
     staleTime: 3600000,
   });
   const groups = dirs.data?.groups ?? (dirs.data?.directions ?? []).map((n) => ({ name: n, names: [n], partial: [] as string[] }));
@@ -90,20 +91,27 @@ export default function Timetables() {
   // V10, point 17 : une page par gare, avec toutes ses lignes (RER et trains, métro, tram, bus)
   const station = useMemo(() => {
     try {
-      return stationParam ? (JSON.parse(stationParam) as { id: string; name: string; lat?: number; lon?: number }) : null;
+      return stationParam ? (JSON.parse(stationParam) as { id: string; name: string; lat?: number; lon?: number; lines?: Line[] }) : null;
     } catch {
       return null;
     }
   }, [stationParam]);
+  // V14 (HOR-08) : la page d'une gare a déjà donné ses lignes (métro, tram, bus : les trains sont dans le tableau)
+  const given = station?.lines?.length && station.lat != null && station.lon != null ? station.lines : null;
   const stLines = useQuery({
     queryKey: ["station-lines", station?.id ?? ""],
-    enabled: !!station,
+    enabled: !!station && !given,
     queryFn: () => stationLines(station!.id, undefined, undefined, station!.name, station!.lat != null && station!.lon != null ? { lat: station!.lat, lon: station!.lon } : undefined),
     staleTime: 3600000,
   });
   // V14 (HOR-02, maquette F3) : les prochains passages de la station, ligne par ligne, sens par sens
-  const stFull = station && stLines.data?.station ? { ...station, lat: stLines.data.station.lat ?? station.lat, lon: stLines.data.station.lon ?? station.lon, lines: stLines.data.station.lines ?? [] } : null;
+  const stFull = given ? { ...station!, lines: given } : station && stLines.data?.station ? { ...station, lat: stLines.data.station.lat ?? station.lat, lon: stLines.data.station.lon ?? station.lon, lines: stLines.data.station.lines ?? [] } : null;
   const next = useStopNext(stFull, !!stFull);
+  // une ligne sans rien d'annoncé : son prochain passage de la fiche horaire (demain matin, le plus souvent)
+  const quiet = given && next.data && !next.data.loading && !next.data.partial ? uniqueLines(given).filter((l) => !next.data!.lines.some((x) => x.line.code === l.code && (x.line.mode ?? "metro") === (l.mode ?? "metro") && x.directions.some((d) => d.minutes.length))) : [];
+  const laters = useQueries({
+    queries: quiet.slice(0, 24).map((l) => ({ queryKey: ["next-passage", station!.id, l.id, ""], queryFn: () => lineNextPassage(station!.id, l.id, ""), staleTime: 5 * 60000, retry: 1 })),
+  });
   // V14 (HOR-02, maquette F1) : mes gares et stations ; « Ajouter » cherche une gare ou une station à mettre dans la liste
   const my = useMyStations();
   // ?add=1 (depuis le réglage de la tuile Horaires) : la page s'ouvre prête à ajouter une gare
@@ -126,6 +134,50 @@ export default function Timetables() {
     staleTime: 60000,
     placeholderData: keepPreviousData, // V11 suite n°2 : la liste reste pendant qu'on tape (pas de clignotement)
   });
+  if (station && given) {
+    const later = Object.fromEntries(quiet.map((l, i) => [l.id, laters[i]?.data?.minutes]));
+    const waiting = laters.some((x) => x.isLoading || x.data?.loading);
+    const groups = next.data && !next.data.loading ? passageGroups<Line>(given, next.data.lines, later) : [];
+    const n = uniqueLines(given).length;
+    const at = next.dataUpdatedAt ? new Date(next.dataUpdatedAt) : null;
+    return (
+      <SubPage title={placeTitle(given)} back="Gare" testID="timetable-station">
+        <Text style={s.under} testID="station-count">{`${station.name} · ${t(n > 1 ? `${n} lignes` : "1 ligne")}`}</Text>
+        {next.isLoading || next.data?.loading ? (
+          <View style={s.wait}>
+            <ActivityIndicator color={colors.muted} />
+          </View>
+        ) : null}
+        {next.isError && !next.data ? <Text style={s.lead}>{t("Passages indisponibles pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {groups.map((gr) => (
+          <React.Fragment key={gr.key}>
+            <Text style={s.groupHead}>{t(gr.title)}</Text>
+            <View style={[s.card, { backgroundColor: g.card }]} testID={`station-group-${gr.key}`}>
+              {gr.rows.map((r, i) => {
+                const far = !!r.first && r.first.min >= FAR_MIN;
+                return (
+                  <React.Fragment key={r.line.id}>
+                    {i ? <View style={[s.sep, { marginLeft: 16 }]} /> : null}
+                    <Pressable testID={`station-line-${r.line.code}`} onPress={() => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: { id: station.id, name: station.name, lat: station.lat, lon: station.lon }, line: r.line }))}&via=station` as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                      <View style={{ width: 48, alignItems: "flex-start" }}>
+                        <SmallBadge line={r.line} size={24} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <Text style={s.rowName} numberOfLines={1}>{r.first?.destination || lineLabel(r.line)}</Text>
+                        {r.other ? <Text style={s.rowSub} numberOfLines={1}>{`${r.other.destination} · ${whenText(r.other.min)}`}</Text> : null}
+                      </View>
+                      {r.first ? <Text style={[s.when, { color: far ? colors.muted : colors.success }]}>{whenText(r.first.min)}</Text> : gr.key === "none" && waiting ? <ActivityIndicator size="small" color={colors.muted} /> : null}
+                    </Pressable>
+                  </React.Fragment>
+                );
+              })}
+            </View>
+          </React.Fragment>
+        ))}
+        {at && groups.length ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${at.getHours()}:${pad(at.getMinutes())}`}</Text> : null}
+      </SubPage>
+    );
+  }
   if (station) {
     const ls = stLines.data?.station.lines ?? [];
     const st0 = { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) };
@@ -194,11 +246,11 @@ export default function Timetables() {
                     <View key={`${d.destination}-${di}`} style={s.dirRow}>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={s.dirName} numberOfLines={1}>{d.destination}</Text>
-                        {d.minutes.length > 1 ? <Text style={s.rowSub} numberOfLines={1}>{t(`puis ${d.minutes.slice(1, 3).join(" et ")} min`)}</Text> : null}
+                        {d.minutes.length > 1 ? <Text style={s.rowSub} numberOfLines={1}>{d.minutes[1] >= FAR_MIN ? t(`puis ${d.minutes.slice(1, 3).map((x) => clockIn(x)).join(" et ")}`) : t(`puis ${d.minutes.slice(1, 3).filter((x) => x < FAR_MIN).join(" et ")} min`)}</Text> : null}
                       </View>
                       <Text style={[s.dirMin, { color: colors.success }]} numberOfLines={1}>
-                        {String(d.minutes[0])}
-                        <Text style={s.dirUnit}> min</Text>
+                        {d.minutes[0] >= FAR_MIN ? clockIn(d.minutes[0]) : String(d.minutes[0])}
+                        {d.minutes[0] >= FAR_MIN ? null : <Text style={s.dirUnit}> min</Text>}
                       </Text>
                     </View>
                   ))
@@ -706,6 +758,8 @@ const useStyles = makeStyles((c) => ({
   addIcon: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, paddingHorizontal: 4 },
   traffic: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19.5 },
+  under: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  when: { fontFamily: fonts.semibold, fontSize: fs.body, fontVariant: ["tabular-nums"] },
   lineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 56 },
   lineName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   dirRow: { flexDirection: "row", alignItems: "center", gap: 12, marginLeft: 16, paddingRight: 16, minHeight: 62, paddingVertical: 9, borderTopWidth: 0.5, borderTopColor: c.divider },

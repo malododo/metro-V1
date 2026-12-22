@@ -25,7 +25,7 @@ export default function FamilyJoin() {
   const [pinErr, setPinErr] = useState<string | null>(null);
 
   const join = async (code = joinCode, pin = "") => {
-    setMsg(null);
+    // V14 (BUG-21) : l'ancien message reste jusqu'à la réponse (effacé puis réécrit, il faisait sauter la page)
     try {
       const n = String((await storage.getItem("member_name", "").catch(() => "")) || "").trim() || "Moi";
       await joinDevice(code, n, pin);
@@ -38,6 +38,7 @@ export default function FamilyJoin() {
         if ((e as any).locked) setPinErr(t("Trop d’essais. Réessayez dans 10 minutes."));
         else if (pin) setPinErr(t("Code incorrect"));
         setNeedPin(code);
+        setMsg(null);
         return false;
       }
       setMsg(t("Code introuvable. Vérifiez les 6 caractères."));

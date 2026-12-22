@@ -57,7 +57,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
     queryKey: ["directions", line?.station.id, line?.line.id],
     enabled: !!line,
     staleTime: 3600_000,
-    queryFn: () => fetchDirections(line!.station.id, line!.line.id, line!.station.lat, line!.station.lon),
+    queryFn: () => fetchDirections(line!.station.id, line!.line.id, line!.station.lat, line!.station.lon, line!.station.name),
   });
   if (!line) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
   // la marche mesurée par le serveur, depuis le lieu de départ de la ligne (« Trop loin à pied » au-delà de 2,5 km)

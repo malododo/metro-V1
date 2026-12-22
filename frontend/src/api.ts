@@ -1949,9 +1949,9 @@ export const fetchJourney = (fromId: string, toId: string, fromName = "", toName
     { timeout: 30000 },
   );
 export type DirectionGroup = { name: string; names: string[]; partial: string[] };
-export const fetchDirections = (stationId: string, lineId: string, lat?: number, lon?: number) =>
+export const fetchDirections = (stationId: string, lineId: string, lat?: number, lon?: number, name?: string) =>
   api<{ demo: boolean; directions: string[]; groups?: DirectionGroup[] }>(
-    `/stations/directions?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`,
+    `/stations/directions?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}${name ? `&name=${encodeURIComponent(name)}` : ""}`,
     { timeout: 30000 },
   );
 

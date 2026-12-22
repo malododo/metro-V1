@@ -26,7 +26,7 @@ export default function DirectionStep() {
   const q = useQuery({
     queryKey: ["directions", station?.id, line?.id],
     enabled: !!station && !!line,
-    queryFn: () => fetchDirections(station!.id, line!.id, station!.lat, station!.lon),
+    queryFn: () => fetchDirections(station!.id, line!.id, station!.lat, station!.lon, station!.name),
   });
   // 4.0 : un choix par sens (la 12 : deux, pas trois) ; « Jules Joffrin » s'ajoute au sens « Mairie d'Aubervilliers »
   const [branch, setBranch] = useState<string | null>(null);

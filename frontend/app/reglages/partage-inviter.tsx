@@ -21,17 +21,21 @@ export default function FamilyInvite() {
   const code = device?.device_id ?? "";
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [qrSent, setQrSent] = useState(false);
   const ok = /\S+@\S+\.\S+/.test(email);
 
   const byEmail = async () => {
-    setMsg(null);
+    // V14 (BUG-21) : l'ancien message reste jusqu'à la réponse (effacé puis réécrit, il faisait sauter la page)
+    setBusy(true);
     try {
       await shareByEmail(email.trim());
       setMsg(`${t("Partagé avec")} ${email.trim()}`);
       setEmail("");
     } catch (e: any) {
       setMsg(e?.status ? String(e.message) : t("Pas de connexion : réessayez."));
+    } finally {
+      setBusy(false);
     }
   };
   const sendCode = async () => {
@@ -56,7 +60,7 @@ export default function FamilyInvite() {
               keyboardType="email-address"
               style={s.input}
             />
-            <Pressable testID="share-email-button" onPress={byEmail} disabled={!ok} style={[s.go, !ok && { opacity: 0.4 }]}>
+            <Pressable testID="share-email-button" onPress={byEmail} disabled={!ok || busy} style={[s.go, (!ok || busy) && { opacity: 0.4 }]}>
               <Text style={s.goText}>{t("Partager")}</Text>
             </Pressable>
           </View>

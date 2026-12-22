@@ -3,7 +3,7 @@
 // 10.0 : le rappel du matin sur le téléphone se règle dans Réglages du téléphone › Notifications (un lien ici).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
@@ -40,7 +40,8 @@ const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi",
 export default function BirthdaysSettings() {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const green = scheme === "dark" ? ink.greenNight : ink.greenText;
   const m = useMetro();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
   const [edit, setEdit] = useState<Birthday | null>(null);
@@ -51,7 +52,9 @@ export default function BirthdaysSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.add]);
   const [importing, setImporting] = useState<ContactBirthday[] | null>(null);
-  const [importMsg, setImportMsg] = useState<string | null>(null);
+  // V14 (BUG-21, maquette A) : la réponse s'écrit dans la ligne, à la même place : la page ne change jamais de hauteur
+  const [importMsg, setImportMsg] = useState<{ text: string; ok?: boolean } | null>(null);
+  const reading = useRef(false);
 
   const save = (next: Birthday[]) => {
     m.patchDevice({ birthdays: next }, { birthdays: next });
@@ -67,16 +70,18 @@ export default function BirthdaysSettings() {
     setEdit(null);
   };
   const openImport = async () => {
-    setImportMsg(null);
-    const found = await contactBirthdays();
+    if (reading.current) return; // un appui à la fois
+    reading.current = true;
+    const found = await contactBirthdays().finally(() => (reading.current = false));
     if (found === "denied") {
-      setImportMsg("Accès aux contacts refusé : autorisez-le dans les réglages du téléphone (Autorisations › Contacts).");
+      setImportMsg({ text: "Accès refusé" });
       return Linking.openSettings().catch(() => undefined);
     }
-    if (found === "error") return setImportMsg("Le téléphone n’a pas pu lire vos contacts. Réessayez dans un instant.");
+    if (found === "error") return setImportMsg({ text: "Réessayez" });
     const have = new Set((m.device?.birthdays ?? []).map((b) => `${b.name.toLowerCase()}|${b.day}|${b.month}`));
     const fresh = found.filter((c) => !have.has(`${c.name.toLowerCase()}|${c.day}|${c.month}`));
-    if (!fresh.length) return setImportMsg(found.length ? "Tous les anniversaires de vos contacts sont déjà là." : "Aucun contact n’a de date d’anniversaire.");
+    if (!fresh.length) return setImportMsg(found.length ? { text: "À jour", ok: true } : { text: "Aucune date" });
+    setImportMsg(null);
     setImporting(fresh);
   };
 
@@ -140,14 +145,21 @@ export default function BirthdaysSettings() {
         </View>
       )}
 
-      <Group title={soon.length ? "Bientôt" : undefined} footer={importMsg ?? undefined}>
+      <Group title={soon.length ? "Bientôt" : undefined}>
         {soon.map((b) => (
           <BirthdayRow key={b.id} b={b} onPress={() => setEdit(b)} />
         ))}
         {list.length > soon.length ? (
           <Row testID="birthday-all" icon="list" tint={TINT.pink} label="Tous les anniversaires" value={`${list.length}`} onPress={() => setAll(true)} />
         ) : null}
-        <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} />
+        <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} right={
+          importMsg ? (
+            <View style={s.answer} testID="birthday-import-answer">
+              {importMsg.ok ? <Lucide name="check" size={17} color={green} /> : null}
+              <Text style={[s.answerText, { color: importMsg.ok ? green : colors.muted }]} numberOfLines={1}>{t(importMsg.text)}</Text>
+            </View>
+          ) : undefined
+        } />
       </Group>
 
       <Group title="Le jour venu" footer="Sur l’écran, l’anniversaire passe avant un rendez-vous de l’agenda. Les rappels sont programmés sur ce téléphone : chaque personne qui partage l’objet choisit les siens.">
@@ -315,6 +327,8 @@ function ImportSheet({ list, onClose, onAdd }: { list: ContactBirthday[] | null;
 }
 
 const useStyles = makeStyles((c) => ({
+  answer: { flexDirection: "row", alignItems: "center", gap: 5 },
+  answerText: { fontFamily: fonts.semibold, fontSize: fs.text },
   monthSection: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 6, fontFamily: fonts.semibold, fontSize: fs.text, color: c.muted },
   monthCard: { borderRadius: radii.card, overflow: "hidden" },
   hero: { marginTop: 20, borderRadius: radii.card, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },

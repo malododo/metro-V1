@@ -14,6 +14,7 @@ import { StationIcon } from "@/src/components/StationIcon";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
+import { clockIn } from "@/src/passages";
 import { families, ringColors, stationKind, type StationKind } from "@/src/map/stationKind";
 import { type BlockKey, cardBlocks, type Dep, lineCodes, lineRows } from "@/src/map/cardRows";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
@@ -162,12 +163,8 @@ export function StopBody(p: {
   );
   // V14 (22/12, vu la nuit à Bordeaux : « 129, 152, 171 min ») : à partir d'1 h 30, l'heure du départ
   const far = (r: CardDep) => (r.minutes[0] ?? 0) >= 90;
-  const clockIn = (min: number) => {
-    const d = new Date(Date.now() + min * 60000);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
   const dep = (r: CardDep, k: number) => (
-    <Pressable key={`${r.line.id}-${r.destination}-${k}`} onPress={() => p.onRow(r)} style={({ pressed }) => [s.dep, sep, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${r.line.code}, ${r.destination}, ${far(r) ? r.minutes.slice(0, 3).map(clockIn).join(", ") : `${r.minutes.slice(0, 3).join(", ")} min`}`}>
+    <Pressable key={`${r.line.id}-${r.destination}-${k}`} onPress={() => p.onRow(r)} style={({ pressed }) => [s.dep, sep, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${r.line.code}, ${r.destination}, ${far(r) ? r.minutes.slice(0, 3).map((x) => clockIn(x)).join(", ") : `${r.minutes.slice(0, 3).join(", ")} min`}`}>
       <RowBadge line={r.line} />
       <Text style={s.dest} numberOfLines={1}>{r.destination}</Text>
       <View style={s.times}>

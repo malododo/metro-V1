@@ -14,6 +14,7 @@ import { MapSnapshot } from "@/src/components/MapSnapshot";
 import { FitText } from "@/src/components/FitText";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
+import { clockIn, FAR_MIN, whenText } from "@/src/passages";
 import type { ShortcutKey } from "@/src/shortcuts";
 import type { TimetableTile } from "@/src/timetableTile";
 import { addMinutes, trainLine } from "@/src/trains";
@@ -418,7 +419,7 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
       <Col>
         {head()}
         <Fill />
-        <Big text={`${r.minutes[0]}`} unit="min" size={22} />
+        <Big text={r.minutes[0] >= FAR_MIN ? clockIn(r.minutes[0]) : `${r.minutes[0]}`} unit={r.minutes[0] >= FAR_MIN ? undefined : "min"} size={22} />
         <Foot text={r.destination} />
       </Col>
     );
@@ -436,8 +437,8 @@ function TimetablesTile({ size, d }: { size: number; d: TileData }) {
               <FitText fixed min={0.75} text={r.destination} short={[shortName(r.destination)]} style={{ fontFamily: fonts.semibold, fontSize: fs.small, color: colors.onSurface }} />
               {size > 1 ? (
                 <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: fs.micro, color: colors.muted }}>
-                  <Text style={{ fontFamily: fonts.bold, color: green }}>{`${r.minutes[0]} min`}</Text>
-                  {r.minutes.length > 1 ? `  ${t("puis")} ${r.minutes.slice(1, 3).join(" · ")}` : ""}
+                  <Text style={{ fontFamily: fonts.bold, color: green }}>{whenText(r.minutes[0])}</Text>
+                  {r.minutes.length > 1 ? `  ${t("puis")} ${r.minutes.slice(1, 3).map((x) => (x >= FAR_MIN ? clockIn(x) : x)).join(" · ")}` : ""}
                 </Text>
               ) : null}
             </View>

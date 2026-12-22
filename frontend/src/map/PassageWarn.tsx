@@ -132,8 +132,8 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
     return (
       <Sheet visible={!!row} title="" header={<View />} onClose={onClose} testID="map-warn-sheet">
         <View style={{ alignItems: "center", gap: 4, paddingTop: 4 }} testID="map-warn-done">
-          <View style={[s.big, { backgroundColor: scheme === "dark" ? "rgba(48,209,88,0.18)" : "#E3F4E7" }]}>
-            <Lucide name="bell-ring" size={28} color={scheme === "dark" ? ink.greenNight : "#1E8A3E"} />
+          <View style={[s.big, { backgroundColor: scheme === "dark" ? "rgba(48,209,88,0.18)" : ink.greenPale }]}>
+            <Lucide name="bell-ring" size={28} color={scheme === "dark" ? ink.greenNight : ink.greenText} />
           </View>
           <Text style={[s.title, { flex: 0, marginTop: 8, textAlign: "center" }]}>{t(`C’est noté, ${hm(ring)}`)}</Text>
           <View style={s.sub}>

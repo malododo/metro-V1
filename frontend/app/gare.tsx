@@ -6,17 +6,19 @@
 // Un état inconnu ne devient jamais une heure. Données : /gares/board (SNCF en direct, ou CFF en Suisse).
 // V14 (HOR-03) : la gare se retrouve aussi par la position de la station ; un échec dit pourquoi, avec « Réessayer ».
 import Lucide from "@react-native-vector-icons/lucide";
+import { useQueries } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import type { Line } from "@/src/api";
+import { Line, lineNextPassage } from "@/src/api";
 import { GlassButton } from "@/src/components/GlassButton";
 import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
 import { SmallBadge } from "@/src/components/SmallBadge";
 import { Text } from "@/src/components/TText";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
+import { absentLine, placeTitle, uniqueLines } from "@/src/passages";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { addMinutes, Board, GareRow, sortLines, TrainFilter, trainLine, useGareBoard } from "@/src/trains";
 
@@ -87,10 +89,19 @@ export default function GarePage() {
   // les lignes de la gare : les trains sous le titre, puis le métro, le tram et les bus en bas de la page
   const lines = sortLines((station?.lines ?? []).map((l) => ({ line: l }))).map((x) => x.line);
   const heavy = lines.filter((l) => l.mode !== "bus");
-  const others = lines.filter((l) => l.mode !== "rer" && l.mode !== "train");
-  const buses = others.filter((l) => l.mode === "bus").length;
+  const others = uniqueLines(lines.filter((l) => l.mode !== "rer" && l.mode !== "train"));
+  const shownOthers = others.slice(0, others.some((l) => l.mode !== "bus") ? 6 : 3);
+  // les lignes elles-mêmes sont données à la page : le nombre annoncé ici est celui qu'elle montre (HOR-08)
   const openPassages = () =>
-    station && router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: station.id, name: station.name, lat: station.lat, lon: station.lon }))}&via=gare` as any);
+    station && router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: station.id, name: station.name, lat: station.lat, lon: station.lon, lines: others }))}&via=gare` as any);
+  // V14 (HOR-08, Ermont à 23 h 35 : pas de RER C) : une ligne de la gare absente du tableau dit quand elle repasse
+  const absent = !arr && trains === "tous" && gb.data && !gb.data.demo && station
+    ? uniqueLines(heavy.filter((l) => (l.mode === "rer" || l.mode === "train") && !rows.some((r) => { const x = trainLine(r.type); return !!x && x.code === l.code && x.mode === l.mode; }) && !!trainLine(l.mode === "rer" ? `RER ${l.code}` : l.code))).slice(0, 4)
+    : [];
+  const nexts = useQueries({
+    queries: absent.map((l) => ({ queryKey: ["next-passage", station!.id, l.id, ""], queryFn: () => lineNextPassage(station!.id, l.id, ""), staleTime: 5 * 60000, retry: 1 })),
+  });
+  const gone = absent.map((l, i) => ({ line: l, text: absentLine(nexts[i]?.data) })).filter((x) => x.text);
 
   return (
     <SubPage title={title} back="Horaires" testID="gare-board" right={filter}>
@@ -112,11 +123,24 @@ export default function GarePage() {
           ]}
         />
       </View>
-      <View style={s.head}>
+      {gone.length ? (
+        <View style={[s.card, { backgroundColor: g.card, marginTop: 14 }]} testID="gare-absent">
+          {gone.map((x, i) => (
+            <View key={x.line.id} style={[s.gone, i > 0 && { borderTopWidth: 1, borderTopColor: colors.divider }]} testID={`gare-absent-${x.line.code}`}>
+              <SmallBadge line={x.line} size={26} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.linkTitle}>{x.line.mode === "rer" ? `RER ${x.line.code}` : `${t("Ligne")} ${x.line.code}`}</Text>
+                <Text style={s.goneText}>{t(x.text!)}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {gb.why && !rows.length ? null : <View style={s.head}>
         <Text style={[s.headText, { width: TIME_W }]}>{t("Heure")}</Text>
         <Text style={[s.headText, { flex: 1, marginLeft: GAP }]} numberOfLines={1}>{t(arr ? "Provenance" : "Destination")}</Text>
         <Text style={[s.headText, { width: VOIE_W, textAlign: "center" }]}>{t("Voie")}</Text>
-      </View>
+      </View>}
       {gb.loading ? (
         <View style={s.wait}>
           <ActivityIndicator color={colors.muted} />
@@ -124,8 +148,9 @@ export default function GarePage() {
       ) : null}
       {!gb.loading && gb.why && !rows.length ? (
         <View style={[s.card, s.fail, { backgroundColor: g.card }]} testID="gare-fail">
+          <Text style={s.failTitle}>{t(gb.why === "notfound" ? "Pas de tableau pour cette gare" : "La gare ne répond pas")}</Text>
           <Text style={s.failText}>
-            {t(gb.why === "notfound" ? "Pas de tableau des trains pour cette gare : la SNCF ne la connaît pas sous ce nom." : "Le tableau de la gare ne répond pas pour l’instant.")}
+            {t(gb.why === "notfound" ? "La SNCF ne la connaît pas sous ce nom." : arr ? "Les arrivées ne sont pas disponibles pour l’instant." : "Les départs ne sont pas disponibles pour l’instant.")}
           </Text>
           <Pressable testID="gare-retry" onPress={() => gb.refetch()} hitSlop={8} style={({ pressed }) => [s.retry, pressed && { opacity: 0.6 }]}>
             <Text style={[s.retryText, { color: colors.brandPrimary }]}>{t("Réessayer")}</Text>
@@ -154,7 +179,7 @@ export default function GarePage() {
                   <Text style={[s.time, r.cancelled && s.struck]}>{r.time}</Text>
                   <View style={{ flex: 1, minWidth: 0, marginLeft: GAP }}>
                     <Text style={[s.dest, r.cancelled && s.struck]} numberOfLines={1}>
-                      {arr ? `${t("de")} ${r.dest}` : r.dest}
+                      {r.dest}
                     </Text>
                     <View style={s.subRow}>
                       {tl ? <SmallBadge line={tl} size={17} /> : r.type ? <Text style={s.kind} numberOfLines={1}>{r.type}</Text> : null}
@@ -189,15 +214,15 @@ export default function GarePage() {
       ) : null}
       {station && others.length ? (
         <>
-          <Text style={s.group}>{t("Métro et bus de la gare")}</Text>
+          <Text style={s.group}>{t(placeTitle(others))}</Text>
           <Pressable testID="gare-passages" onPress={openPassages} style={({ pressed }) => [s.card, s.link, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-              <Text style={s.linkTitle}>{t("Prochains passages")}</Text>
+              <Text style={s.linkTitle}>{t(others.length > 1 ? `Les ${others.length} lignes` : "Prochains passages")}</Text>
               <View style={s.linkBadges}>
-                {others.filter((l) => l.mode !== "bus").slice(0, 8).map((l) => (
+                {shownOthers.map((l) => (
                   <SmallBadge key={l.id} line={l} size={20} />
                 ))}
-                {buses ? <Text style={s.kind}>{others.some((l) => l.mode !== "bus") ? t(`et ${buses} bus`) : t(`${buses} bus`)}</Text> : null}
+                {others.length > shownOthers.length ? <Text style={s.kind}>{t(others.length - shownOthers.length > 1 ? `et ${others.length - shownOthers.length} autres` : "et 1 autre")}</Text> : null}
               </View>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.chevron} />
@@ -226,9 +251,12 @@ const useStyles = makeStyles((c) => ({
   voieHint: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 16, color: c.muted, textAlign: "center" },
   dash: { width: 12, height: 2, borderRadius: radii.round, opacity: 0.6 },
   wait: { paddingVertical: 30, alignItems: "center" },
-  fail: { padding: 16, gap: 10 },
-  failText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.onSurface },
-  retry: { alignSelf: "flex-start" },
+  gone: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },
+  goneText: { marginTop: 1, fontFamily: fonts.regular, fontSize: fs.small, color: c.muted },
+  fail: { marginTop: 22, padding: 20, gap: 8, alignItems: "center" },
+  failTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface, textAlign: "center" },
+  failText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, textAlign: "center" },
+  retry: { marginTop: 4 },
   retryText: { fontFamily: fonts.semibold, fontSize: fs.body },
   foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   group: { marginTop: 30, paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },

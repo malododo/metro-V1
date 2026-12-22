@@ -52,7 +52,7 @@ export function FollowSheet({ target, place, followed, onClose, onAdded, addLabe
   const q = useQuery({
     queryKey: ["directions", st?.id, line?.id],
     enabled: !!st && !!line,
-    queryFn: () => fetchDirections(st!.id, line!.id, st!.lat, st!.lon),
+    queryFn: () => fetchDirections(st!.id, line!.id, st!.lat, st!.lon, st!.name),
     staleTime: 3600000,
   });
   const groups = (q.data?.groups ?? (q.data?.directions ?? []).map((n) => ({ name: n, names: [n], partial: [] }))).slice(0, 2);

@@ -133,7 +133,7 @@ export function useStopNext(st: { id: string; name: string; lat?: number; lon?: 
     queryKey: ["stop-next", st?.id ?? "", (st?.lines ?? []).map((l) => l.id).sort().join(",")],
     enabled: enabled && !!st && st.lat != null && st.lon != null,
     queryFn: () =>
-      api<StopNext>("/stop/next", {
+      api<StopNext>("/stop/next?split=2", {
         method: "POST",
         body: JSON.stringify({ id: st!.id, name: st!.name, lat: st!.lat, lon: st!.lon, distance_m: 0, lines: st!.lines ?? [] }),
         timeout: 20000,

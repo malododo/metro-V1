@@ -5,8 +5,8 @@
 // On touche la carte pour déplacer l'épingle (l'entrée de l'immeuble) ; « Garder ce lieu » enregistre le nouveau point.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -36,6 +36,8 @@ const norm = (x: string) => x.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").
 
 export default function PlacePage() {
   const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
+  const [focused, setFocused] = useState(true); // V14 (UI-01) : le blanc de la barre du haut, seulement sur cette page
+  useFocusEffect(useCallback(() => (setFocused(true), () => setFocused(false)), []));
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
@@ -100,7 +102,7 @@ export default function PlacePage() {
   // fondue dans la page ; le lieu posé dessus ; puis les lignes suivies et les arrêts autour, à suivre d'un « + »
   return (
     <View style={[s.page, { backgroundColor: g.page }]} testID="place-page">
-      <StatusBar style="light" />
+      {focused ? <StatusBar style="light" /> : null}
       <Animated.ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
         showsVerticalScrollIndicator={false}

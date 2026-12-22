@@ -123,11 +123,11 @@ function VerifyCard({ acc }: { acc: Account }) {
         ? t(`Le mail est parti à ${hhmm(last.at)}. Pensez à regarder dans les indésirables.`)
         : t("Un code à 6 chiffres vous a été envoyé.");
   const resend = () => {
-    setMsg(null);
+    // V14 (BUG-21) : l'ancien message reste jusqu'à la réponse (effacé puis réécrit, il faisait sauter la page)
     resendVerify()
       .then((r) => {
         if (r.verified) return setMsg(t("Votre adresse est déjà confirmée."));
-        if (r.retry_after) return setWait(r.retry_after);
+        if (r.retry_after) return setMsg(null), setWait(r.retry_after);
         setMsg(r.sent ? t(`Nouveau code envoyé à ${hhmm(r.sent_at ?? new Date().toISOString())}.`) : t("Envoi impossible pour le moment."));
         setWait(60);
       })

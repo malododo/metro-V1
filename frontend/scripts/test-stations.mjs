@@ -156,3 +156,29 @@ console.log(`✔ stations : ${ok} vérifications`);
   assert.equal(W.watchDue(w, T(11, 45)), true);
   console.log("Lot 7 : Prévenir ok");
 }
+{
+  const P = await import("../src/passages.ts");
+  const now = new Date(2026, 11, 21, 23, 35).getTime();
+  const bus = (code) => ({ id: `b${code}`, code, mode: "bus" });
+  const lines = ["138", "1440", "14", "37", "95", "N51", "14"].map(bus);
+  const g = P.passageGroups(lines, [
+    { line: bus("14"), directions: [{ destination: "Mairie", minutes: [26] }, { destination: "Gare", minutes: [12, 40] }] },
+    { line: bus("138"), directions: [{ destination: "Général Leclerc", minutes: [355] }] },
+    { line: bus("N51"), directions: [{ destination: "Saint-Lazare", minutes: [95] }] },
+  ], { b37: 365, b95: null, b1440: undefined }, now);
+  assert.deepEqual(g.map((x) => [x.title, x.rows.map((r) => r.line.code)]), [["Bientôt", ["14"]], ["Demain matin", ["N51", "138", "37"]], ["Pas de passage annoncé", ["95", "1440"]]]);
+  assert.equal(g.flatMap((x) => x.rows).length, 6); // toutes les lignes, une seule fois
+  assert.deepEqual([g[0].rows[0].first, g[0].rows[0].other], [{ destination: "Gare", min: 12 }, { destination: "Mairie", min: 26 }]);
+  assert.equal(P.whenText(355, now), "5:30");
+  assert.equal(P.whenText(89, now), "89 min");
+  assert.equal(P.placeTitle(lines), "Bus de la gare");
+  assert.equal(P.placeTitle([{ id: "1", code: "4", mode: "metro" }, ...lines]), "Métro et bus de la gare");
+  assert.equal(P.placeTitle([{ id: "1", code: "4" }, { id: "2", code: "T3a", mode: "tram" }, ...lines]), "Métro, tram et bus de la gare");
+  // Ermont à 23 h 35 : le RER C repasse à 6 h 25
+  assert.equal(P.absentLine({ time: "06:25", days: 1, minutes: 410 }, now), "Plus de train ce soir, premier à 6:25");
+  assert.equal(P.absentLine({ time: "0:20", days: 1, minutes: 45 }, now), "Prochain train à 0:20");
+  assert.equal(P.absentLine({ time: "6:25", days: 0 }, new Date(2026, 11, 22, 0, 40).getTime()), "Plus de train cette nuit, premier à 6:25");
+  assert.equal(P.absentLine({ time: "18:10", days: 0 }, new Date(2026, 11, 22, 14, 0).getTime()), "Prochain train à 18:10");
+  assert.equal(P.absentLine({ unknown: true }, now), null);
+  console.log("Lot 7 : gares et bus ok");
+}

@@ -1125,7 +1125,9 @@ export default function Dashboard() {
 
   return (
     <View style={[s.screen, { backgroundColor: g.page }]} testID="dashboard-screen">
-      {homePage === 0 || (band && homePage === 1) ? <StatusBar style="light" /> : null}
+      {/* V14 (UI-01, 22/12) : l'heure et la batterie en blanc seulement quand l'accueil est vraiment à l'écran : une page ouverte
+          par-dessus gardait le blanc, illisible sur fond clair */}
+      {focused && (homePage === 0 || (band && homePage === 1)) ? <StatusBar style="light" /> : null}
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
