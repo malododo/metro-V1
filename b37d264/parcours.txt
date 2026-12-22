@@ -1,0 +1,5 @@
+2-compte : réussi en 170 s
+1-premier-reglage : réussi en 98 s
+3-stations : réussi en 115 s
+4-trajet : réussi en 81 s
+5-message : réussi en 77 s
