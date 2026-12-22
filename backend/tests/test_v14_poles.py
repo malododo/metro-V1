@@ -127,3 +127,22 @@ def test_l_alerte_dit_la_ligne_une_fois():
     t = H.traffic_line([a, {**a, "level": 3, "tiny": "Trafic interrompu"}])
     assert t["text"] == "RER A : Trafic interrompu" and t["n"] == 2
     assert H.traffic_line([a])["text"] == "RER A : Adaptation de l'offre"
+
+
+def test_les_metros_autour_d_une_heure(monkeypatch):
+    from datetime import timedelta
+    now = datetime.now(S.PARIS)
+    at = (now + timedelta(days=1)).replace(hour=12, minute=30, second=0, microsecond=0)
+
+    async def fiche(station_id, line_id, day):
+        assert day == at.date()
+        return [(h * 3600 + m * 60, d) for h in range(6, 25) for m in range(1, 60, 3) for d in ("Châtelet", "Rosny-Bois-Perrier")], "gtfs"
+    monkeypatch.setattr(S, "_timetable_secs", fiche)
+    r = asyncio.run(H.line_times("gtfs:test:1", "gtfs:test:L", int(at.timestamp()), "Châtelet"))
+    got = [datetime.fromtimestamp(x, S.PARIS).strftime("%H:%M") for x in r["times"]]
+    assert got == ["12:25", "12:28", "12:31", "12:34", "12:37", "12:40"]
+    assert asyncio.run(H.line_times("ch:1", "ch:2", int(at.timestamp())))["unsupported"]
+    # minuit et demi : la fin de la journée de la veille
+    nuit = (at + timedelta(days=1)).replace(hour=0, minute=30)
+    r = asyncio.run(H.line_times("gtfs:test:1", "gtfs:test:L2", int(nuit.timestamp()), "Châtelet"))
+    assert [datetime.fromtimestamp(x, S.PARIS).strftime("%H:%M") for x in r["times"]][2] == "00:31"

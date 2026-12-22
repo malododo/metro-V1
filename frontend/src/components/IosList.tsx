@@ -194,7 +194,7 @@ export function CheckRow({ label, sub, selected, onPress, testID }: { label: str
 }
 
 // Menu déroulant façon iOS : la valeur à droite avec ⌃⌄ ; un toucher ouvre une petite carte juste sous la ligne.
-export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string; /** à droite, en gris (« 9:00 – 18:00 ») */ detail?: string };
+export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string; /** en bleu : une action, pas un choix (« Plus tard… ») */ accent?: boolean; /** à droite, en gris (« 9:00 – 18:00 ») */ detail?: string };
 export function MenuRow<T extends string | number>({
   icon,
   tint,
@@ -255,8 +255,11 @@ export function PopMenu<T extends string | number>({
   onSelect,
   onClose,
   testID,
+  over,
 }: {
   anchor: { x: number; y: number; w: number; h: number } | null;
+  /** V14 (ALERTE-01) : ce que le menu ne doit pas recouvrir (le haut du bouton, en dessous) : il remonte s'il le faut */
+  over?: number | null;
   options: MenuOption<T>[];
   value?: T;
   onSelect: (v: T) => void;
@@ -288,7 +291,7 @@ export function PopMenu<T extends string | number>({
   // il ne défile que si tout ne tient vraiment pas
   const scrolls = measured !== null && measured > H + 1;
   const left = Math.max(12, Math.min(anchor.x + anchor.w - W - 12, win.width - W - 12));
-  const top = below ? anchor.y + anchor.h - 6 : Math.max(24, anchor.y - H + 6);
+  const top = over != null ? Math.max(24, Math.min(anchor.y + anchor.h - 6, over - H - 10)) : below ? anchor.y + anchor.h - 6 : Math.max(24, anchor.y - H + 6);
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <Pressable style={{ flex: 1 }} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined}>
@@ -321,7 +324,7 @@ export function PopMenu<T extends string | number>({
               >
                 <View style={{ width: 22 }}>{o.value === value ? <Lucide name="check" size={17} color={colors.onSurface} /> : null}</View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.menuLabel} numberOfLines={2}>
+                  <Text style={[s.menuLabel, o.accent && { color: colors.brandPrimary }]} numberOfLines={2}>
                     {t(o.label)}
                   </Text>
                   {o.sub ? (
@@ -331,7 +334,7 @@ export function PopMenu<T extends string | number>({
                   ) : null}
                 </View>
                 {o.detail ? <Text style={[s.menuSub, { marginTop: 0, fontSize: fs.text }]} numberOfLines={1}>{o.detail}</Text> : null}
-                {o.icon ? <Lucide name={o.icon as any} size={18} color={colors.onSurface} /> : null}
+                {o.icon ? <Lucide name={o.icon as any} size={18} color={o.accent ? colors.brandPrimary : colors.onSurface} /> : null}
               </Pressable>
             ))}
           </ScrollView>

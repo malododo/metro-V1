@@ -31,6 +31,7 @@ import { LineBadge, PressableScale } from "@/src/components/ui";
 import { StopActions, StopBody, StopHead, type StopTraffic } from "@/src/map/StopCard";
 import { useOfflineOffer } from "@/src/map/offlineOffer";
 import { ringColors, stationKind } from "@/src/map/stationKind";
+import { PassageWarn, type WarnRow } from "@/src/map/PassageWarn";
 import { StopSheet } from "@/src/map/StopSheet";
 import type { Snap } from "@/src/map/stopSheetRules";
 import { beside, withLines } from "@/src/map/cardRows";
@@ -58,7 +59,7 @@ import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 import { quiet } from "@/src/quiet";
 import { useStyles } from "@/src/map/carteStyles";
 import { useMovingTrains } from "@/src/map/movingTrains";
-import { MeDot, MiniBadge, PassageWarn, Pin, StopDot, useDragToClose, useSheetDrag } from "@/src/map/carteParts";
+import { MeDot, MiniBadge, Pin, StopDot, useDragToClose, useSheetDrag } from "@/src/map/carteParts";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
@@ -160,7 +161,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   }, [toast, act]);
   // V14 (MAP-07) : au premier usage, « Garder Nantes hors ligne ? », une seule fois
   useOfflineOffer(homeAddress(device), onScreen && !pick && !sel && !q && !searching && !panel && !followed, setToast);
-  const [warnRow, setWarnRow] = useState<{ line: Line; destination: string; minutes: number[]; station: string; walk: number } | null>(null);
+  const [warnRow, setWarnRow] = useState<WarnRow | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
   const [savedLook, saveLook] = useMapLook();
@@ -719,7 +720,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   // V14 (UX-31, F6) : trois boutons, puis cinq quand la fiche est agrandie
   const warnOf = (st: MapStop) => {
     const row = bestRow ? nextRows[bestRow.i] : nextRows[0];
-    if (row) setWarnRow({ ...row, station: st.name, walk: selWalk?.w ?? 0 });
+    if (row) setWarnRow({ ...row, station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, walk: selWalk?.w ?? 0 });
   };
   const stopContent = (st: MapStop) => (
     <>
@@ -767,7 +768,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         clock={new Date(next.dataUpdatedAt || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
         gare={gare}
         near={nearStops}
-        onRow={(row) => setWarnRow({ ...row, station: st.name, walk: selWalk?.w ?? 0 })}
+        onRow={(row) => setWarnRow({ ...row, station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, walk: selWalk?.w ?? 0 })}
         onMore={() => (haptic("select"), setBig(true))}
         onBoard={board ? () => seeTimes(st) : null}
         onNear={(x) => pressStop(x.id)}

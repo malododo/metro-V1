@@ -13,6 +13,7 @@ import { alertLabels, api, DashboardView, Device, ensureDeviceId, fetchJourney, 
 import { scheduleBirthdays } from "@/src/birthdays";
 import { loadLang, t } from "@/src/i18n";
 import { loadNotifPrefs, notifyNow } from "@/src/notify";
+import { checkPassageAlert } from "@/src/passageAlert";
 import { syncPhoneAlarm } from "@/src/phoneAlarm";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
@@ -182,6 +183,7 @@ export function syncAll(view?: DashboardView | null, fromTask = false) {
       await morningTraffic(dev, v).catch(quiet("background:181"));
       await tripWakeAlert(v).catch(quiet("background:182"));
       await tripWatch().catch(quiet("background:183"));
+      await checkPassageAlert().catch(quiet("background:passage")); // V14 (ALERTE-01) : « Plus tard » : l'horaire prévu, revérifié
       await eveningTraffic(v).catch(quiet("background:184"));
       if (v) await refreshWidget(v).catch(quiet("background:185"));
     } finally {

@@ -129,3 +129,30 @@ console.log(`✔ stations : ${ok} vérifications`);
   assert.equal(sheetLand(500, -0.9, 1, S, false), 1);
   console.log("Lot 7 : fiche réduite et hauteurs de la feuille ok");
 }
+{
+  const W = await import("../src/map/warnRules.ts");
+  const T = (h, m, d = 22) => new Date(2026, 11, d, h, m).getTime();
+  const now = T(23, 12);
+  // Louvre - Rivoli, 4 min à pied : le métro dans 2 min n'est plus proposé
+  assert.deepEqual(W.catchable([2, 7, 11, 16, 20], 4, now, now).map((x) => (x - now) / 60000), [7, 11, 16, 20]);
+  assert.deepEqual(W.catchable([1, 2], 9, now, now).length, 2); // aucun à temps : ceux qui viennent, pour choisir quand même
+  assert.equal(W.catchable([1, 2, 3, 4, 5, 6, 7], 0, now, now).length, 5);
+  // « 5 min avant » un métro dans 2 min : impossible, jamais « à 23:12 » quand il est 23:12
+  assert.equal(W.bestWhen("five", T(23, 14), 0, now), "pass");
+  assert.equal(W.bestWhen("leave", T(23, 19), 4, now), "leave");
+  assert.equal(W.bestWhen("leave", T(23, 19), 0, now), "five");
+  assert.equal(W.bestWhen("five", T(23, 12), 0, now), null);
+  assert.deepEqual(W.until(T(12, 31), T(10, 27)), { h: 2, m: 4 });
+  assert.equal(W.wheelTime(now, 0, 0, 30), T(0, 30, 23)); // minuit et demi, ce soir
+  assert.equal(W.wheelTime(now, 1, 8, 15), T(8, 15, 23));
+  assert.deepEqual(W.wheelStart(T(10, 27)), { day: 0, h: 11, min: 30 });
+  assert.deepEqual(W.wheelStart(T(23, 12)), { day: 0, h: 0, min: 15 });
+  // l'horaire prévu bouge de 2 min : l'alerte aussi ; d'un quart d'heure : ce n'est pas le même métro
+  const w = { station: {}, line: {}, destination: "Châtelet", pass: T(12, 31), when: "leave", walk: 4 };
+  assert.equal(W.shifted(w, [T(12, 28), T(12, 33)], T(12, 0)), T(12, 33));
+  assert.equal(W.shifted(w, [T(12, 31)], T(12, 0)), null);
+  assert.equal(W.shifted(w, [T(12, 46)], T(12, 0)), null);
+  assert.equal(W.watchDue(w, T(10, 27)), false);
+  assert.equal(W.watchDue(w, T(11, 45)), true);
+  console.log("Lot 7 : Prévenir ok");
+}

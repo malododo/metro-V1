@@ -1347,6 +1347,50 @@ async def line_timetable(station_id: str, line_id: str, direction: str = "", gro
     return {"day": day, "date": d.isoformat(), "demo": demo, "source": src, **timetable_view(secs, now_sec)}
 
 
+def times_around(rows: List[tuple], base: datetime, at: datetime, after: datetime, before: int = 2, count: int = 6) -> List[datetime]:
+    """Les passages d'une journée de service (secondes depuis `base`, minuit) autour de `at`, jamais avant `after`."""
+    ts = sorted({base + timedelta(seconds=int(x) // 60 * 60) for x, _ in rows})
+    ts = [x for x in ts if x >= after]
+    k = next((i for i, x in enumerate(ts) if x >= at), len(ts))
+    i = max(0, min(k - before, len(ts) - count))
+    return ts[i:i + count]
+
+
+@router.get("/lines/times")
+async def line_times(station_id: str, line_id: str, at: int, direction: str = "", group: str = ""):
+    """V14 (ALERTE-01, « Plus tard… », 22/12) : les passages prévus d'une ligne autour d'une heure (`at`, en secondes), d'après
+    la fiche horaire de ce jour-là. {"times": [secondes, …]} ; {"unsupported": true} : ce réseau n'a pas de fiche horaire ;
+    {"loading": true} : elle se lit encore. Jamais d'heure inventée."""
+    station_id = stop_id_for(station_id, line_id)
+    now = datetime.now(S.PARIS)
+    when = datetime.fromtimestamp(at, S.PARIS)
+    if when < now - timedelta(hours=1) or when > now + timedelta(days=8):
+        raise HTTPException(400, "Heure hors de la semaine à venir")
+    if station_id.startswith(("ch:", "mock:")) or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
+        return {"times": [], "unsupported": True}
+    # la journée de service : les passages de 0 h à 3 h du matin finissent celle de la veille
+    day = (when - timedelta(hours=3)).date()
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    out: list = []
+    try:
+        for d in (day, day + timedelta(days=1)) if when.hour in (1, 2, 3, 4) else (day,):
+            key = f"tt:{station_id}:{line_id}:{d.isoformat()}"
+            rows = S.cache_get(key)
+            if rows is None:
+                rows, _ = await S._timetable_secs(station_id, line_id, d)
+                S.cache_set(key, rows, 86400 if rows else 600)
+            mine = [r for r in rows if not names or matches_direction(r[1], names)]
+            out += [(datetime(d.year, d.month, d.day, tzinfo=S.PARIS) + timedelta(seconds=int(x)), "") for x, _ in mine]
+    except S.GtfsLoading:
+        return {"times": [], "loading": True}
+    except Exception as e:  # noqa: BLE001
+        S.logger.warning("passages autour de %s, %s %s : %s", at, station_id, line_id, e)
+        raise HTTPException(502, "Fiche horaire indisponible") from e
+    ref = datetime(day.year, day.month, day.day, tzinfo=S.PARIS)
+    ts = times_around([((x - ref).total_seconds(), "") for x, _ in out], ref, when, now)
+    return {"times": [int(x.timestamp()) for x in ts]}
+
+
 def _nav_dt(s: str) -> datetime:
     return datetime.strptime(s, "%Y%m%dT%H%M%S").replace(tzinfo=S.PARIS)
 
