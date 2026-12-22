@@ -1,0 +1,84 @@
+OK   MAP-07 : la carte propose de garder la ville — Garder Paris hors ligne ?
+OK   MAP-07 : « Non merci » ferme la question
+OK   MAP-07 : elle ne revient pas
+RATÉ MAP-03 : la fiche de « Foch Lyon » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Foch Lyon)
+RATÉ MAP-03 : la fiche de « Massena Lyon » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Massena Lyon)
+RATÉ PERF-03 : la fiche de « Valmy Lyon » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Valmy Lyon)
+RATÉ MAP-03 : la fiche de « Capitole Toulouse » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Capitole Toulouse)
+RATÉ MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages — Aucun passage prévu pour le moment
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+RATÉ UX-31 : la fiche de « Blanche » montre des passages
+RATÉ GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — Aucun passage prévu pour le moment
+RATÉ TRAIN-01 : la fiche de « Gare de Laval » montre des passages
+RATÉ TRAIN-01 : la fiche de « La Brigue » montre des passages — Aucun passage prévu pour le moment
+RATÉ QA-02 : la fiche de « Malesherbes » montre des passages — 3454
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 3
+RATÉ MAP-06 : le refus est dit
+OK   UX-09 : le prénom en titre
+OK   BUG-20D : l'appui long n'ouvre pas la page
+OK   NAV-01 : la ligne ouvre sa page
+OK   MAP-08 : l'aperçu ne bouge plus — 0 points changés
+OK   BUG-20A/B : /reglages/carte-station ne bouge pas (rien à faire défiler) — 0 points
+OK   BUG-20A/B : /reglages/ecran-veille ne bouge pas (rien à faire défiler) — 0 points
+OK   BUG-20A/B : une page longue défile bien — 260 points
+OK   QA-02 (1) : les roues restent avec le clavier
+OK   QA-02 (2) : la feuille descend par la poignée
+RATÉ A11Y-01 : aucun bouton muet pour le lecteur d'écran — {"réveils": ["alarm-toggle-0 [862,648][996,774]"], "envoyer": ["quote-toggle [862,2162][996,2287]"], "mes lieux": ["away-alarms [862,1993][996,2119]"]}
+
+voir-map07-question : MAP-07 · première ouverture de la carte : la question
+voir-carte-lyon : CARTE-03/04, MAP-02 · Lyon : les trains à l'ouest, le B, le T3
+voir-carte-lyon-gorge : CARTE-03 · Gorge de Loup et Vaise
+voir-carte-lyon-est : MAP-02 · le T3 et le T7 à Décines
+voir-carte-lille : CARTE-04, MAP-02 · Lille : les TER, le tram de Roubaix et de Tourcoing
+voir-carte-rennes : CARTE-04 · Rennes
+voir-carte-rouen : MAP-02 · Rouen
+voir-carte-montpellier : MAP-02 · Montpellier, le 4
+voir-carte-caen : CARTE-04 · Caen
+voir-carte-nanterre : MAP-01/09 · Nanterre-Préfecture : les fourches du RER
+voir-carte-etoile : MAP-09 · Étoile : le rond au milieu de ses lignes
+voir-carte-becon : MAP-09 · Bécon
+voir-carte-lazare : UX-31 · Saint-Lazare : le pôle P3
+voir-carte-bordeaux : MAP-04 · Bordeaux, Hôtel de Ville : un seul rond
+voir-carte-massena : MAP-04 · Lyon, Masséna : un seul rond
+voir-carte-capitole : MAP-04 · Toulouse, Capitole : un seul rond
+voir-carte-rihour : MAP-04 · Lille, Rihour : un seul rond
+voir-carte-stcharles : MAP-04 · Marseille, Saint-Charles : un seul rond
+voir-fiche-foch : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois (lue en 29 s sur l'émulateur)
+voir-fiche-massena : MAP-03 · Masséna à Lyon (lue en 28 s sur l'émulateur)
+voir-fiche-valmy : PERF-03 · Valmy à Lyon (lue en 27 s sur l'émulateur)
+voir-fiche-capitole : MAP-03 · Capitole à Toulouse (lue en 42 s sur l'émulateur)
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 30 s sur l'émulateur)
+voir-fiche-blanche : UX-31 · la fiche d'une station (lue en 42 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 30 s sur l'émulateur)
+voir-fiche-laval : TRAIN-01 · la gare de Laval et ses trains (lue en 42 s sur l'émulateur)
+voir-fiche-brigue : TRAIN-01 · La Brigue (lue en 28 s sur l'émulateur)
+voir-fiche-malesherbes : QA-02 · « Partez dans… » selon la marche (lue en 30 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 7 s sur l'émulateur)
+voir-map06-refus : MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »
+voir-map06-ici : MAP-06 · avec l'autorisation : la carte va à ma position (Abbesses)
+voir-ux09-tuile : UX-09 · la tuile Anniversaire : le prénom, puis quand
+voir-telephone : Mes transports : les tuiles
+voir-bug20d-appui-long : BUG-20D · l'appui long ouvre le menu, pas Fiches horaires
+voir-ux30-taille : UX-30 · la feuille de la tuile : l'aperçu, les quatre tailles, la gare
+voir-ux20-personnaliser : UX-20, NAV-04 · Personnaliser cette page, le fondu de la feuille
+voir-nav04-fondu : NAV-04 · le fondu quand la feuille défile
+voir-map08bis-vignette : MAP-08 bis · la vignette du trajet
+voir-page-notifications : NAV-03, DS-06 · l'en-tête et les titres de groupe
+voir-nav01-ligne : NAV-01 · en touchant la ligne depuis Notifications
+voir-page-reveil-telephone : NAV-01 · Réveil du téléphone s'ouvre
+voir-page-objet : UX-04 · L'objet
+voir-page-hors-ligne : UX-04 · Hors ligne, sans « Supprimer » quand il n'y a rien
+voir-page-mes-cadrans : B9 · Mes cadrans, sans +
+voir-page-carte-reglages : MAP-08 · l'aperçu de Réglages › Carte
+voir-page-mesures : PERF-01 · les trois mesures
+voir-page-horaires : HOR-02 · Fiches horaires
+voir-page-reglages : DS-01 · un seul nom, un seul numéro
+voir-map08-a : MAP-08 · l'aperçu
+voir-map08-b : MAP-08 · l'aperçu, 6 s plus tard
+voir-qa02-nouveau : QA-02 · Nouveau réveil
+voir-qa02-clavier : QA-02 (1) · le clavier ouvert : les roues de l'heure restent
+voir-qa02-fermee : QA-02 (2) · la feuille fermée en la glissant

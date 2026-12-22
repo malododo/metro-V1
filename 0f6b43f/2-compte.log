@@ -1,0 +1,62 @@
+Running on test
+ > Flow 2-compte
+Launch app "com.emergent.metroeink.cero7c" with clear state... COMPLETED
+Assert that id: welcome-login is visible... COMPLETED
+Run _connexion.yaml...
+  Tap on id: welcome-login... COMPLETED
+  Assert that id: account-email is visible... COMPLETED
+  Tap on id: account-email... COMPLETED
+  Input text ${PARCOURS_EMAIL}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: account-password... COMPLETED
+  Input text ${PARCOURS_PW}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: account-go... COMPLETED
+  Run _accueil.yaml...
+    Assert that id: open-settings|home-tour-skip is visible... COMPLETED
+    Assert that (Optional) id: home-tour-skip is visible... COMPLETED
+    Run flow when id: home-tour-skip is visible...
+      Tap on id: home-tour-skip... COMPLETED
+    Run flow when id: home-tour-skip is visible... COMPLETED
+    Assert that id: open-settings is visible... COMPLETED
+  Run _accueil.yaml... COMPLETED
+Run _connexion.yaml... COMPLETED
+Take screenshot parcours-2a-connecte... COMPLETED
+Tap on id: open-settings... COMPLETED
+Tap on id: row-account... COMPLETED
+Scrolling DOWN until id: account-logout is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on id: account-logout... COMPLETED
+Tap on "Se déconnecter|Log out|Sign out"... COMPLETED
+Assert that id: welcome-get-started-button is visible... COMPLETED
+Take screenshot parcours-2b-deconnecte... COMPLETED
+Run _connexion.yaml...
+  Tap on id: welcome-login... COMPLETED
+  Assert that id: account-email is visible... COMPLETED
+  Tap on id: account-email... COMPLETED
+  Input text ${PARCOURS_EMAIL}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: account-password... COMPLETED
+  Input text ${PARCOURS_PW}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: account-go... COMPLETED
+  Run _accueil.yaml...
+    Assert that id: open-settings|home-tour-skip is visible... COMPLETED
+    Assert that (Optional) id: home-tour-skip is visible... WARNED
+    Run flow when id: home-tour-skip is visible...
+    Run flow when id: home-tour-skip is visible... SKIPPED
+    Assert that id: open-settings is visible... FAILED
+  Run _accueil.yaml... FAILED
+Run _connexion.yaml... FAILED
+
+Assertion is false: id: open-settings is visible
+
+Assertion 'id: open-settings is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/.maestro/tests/2026-12-22_004154
