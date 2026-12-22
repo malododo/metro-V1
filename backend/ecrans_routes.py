@@ -1630,12 +1630,14 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     tz = ZoneInfo(p.timezone)
     shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
     view["day_band"] = S.day_band(dev, now, tz, shown)
-    # 10.0 : la barre d'info (perturbation grave, prochain rendez-vous dans l'heure) ; pas de perturbation si une case
+    # 10.0 : la barre d'info (V14, OBJ-02 : une seule info, la plus urgente ; le mot du jour quand il n'y en a pas) ; pas de perturbation si une case
     # « Info trafic » est déjà là, ni de rendez-vous si une case Agenda le montre (comme le mot du jour)
     events = [e.model_dump() for e in dev.agenda] if dev.agenda_on_screen and "agenda" not in shown else []
+    # V14 (OBJ-02) : une ligne coupée dit où elle s'arrête : le terminus du moment, quand ce n'est pas celui choisi
+    ends = {ln.id: e["direction"] for e, ln, want in [(main_entry, p.line, p.direction), *((e, x.line, x.direction) for e, x in zip(extras, p.extras))]
+            if want and e.get("direction") and e["direction"] != want}
     bar = info_bar(line_alerts if not has_alert_widget and not home else [], events, now, tz,
-                   alerts_on=dev.info_alerts, lead=dev.info_lead)
-    bar["band"] = S.day_band(dev, now, tz, shown + ("agenda",)) if any(i["kind"] == "event" for i in bar["items"]) else view["day_band"]
+                   alerts_on=dev.info_alerts, lead=dev.info_lead, band=view["day_band"], ends=ends)
     for it in bar["items"]:  # les polices de l'objet n'ont ni émoji ni tiret long : « 14–15 » devient « 14-15 »
         for k in ("title", "text", "short", "tiny"):
             if isinstance(it.get(k), str):

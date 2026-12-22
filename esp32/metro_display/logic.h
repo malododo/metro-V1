@@ -712,6 +712,10 @@ inline int infoBarIndex(long now, int n, int period) {
   if (period < 60) period = 60;
   return (int)((now / period) % n);
 }
+// V14 (OBJ-02) : le bas de l'écran n'a qu'une place. Le message du téléphone d'abord (il vient d'être envoyé), sinon l'info la
+// plus urgente du serveur, sinon la musique ou le mot du jour sur le trait.
+enum FootPlace : uint8_t { FOOT_RULE = 0, FOOT_BAR = 1 };
+inline FootPlace footPlace(bool phoneMessage, bool barItem) { return barItem && !phoneMessage ? FOOT_BAR : FOOT_RULE; }
 // Rendez-vous : « partir à 19:41 » tant qu'il est temps, « partez maintenant » une fois l'heure passée (0 : pas d'heure)
 inline bool leaveNow(long now, long leaveTs) { return leaveTs > 0 && now >= leaveTs; }
 

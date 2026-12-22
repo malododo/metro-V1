@@ -34,18 +34,33 @@ class InfoBar(unittest.TestCase):
         self.assertEqual(bar["items"], [])
         self.assertEqual(bar["period"], 300)
 
-    def test_grave_first_then_event(self):
-        bar = t.info_bar([alert(1), alert(3)], [event(40)], NOW, PARIS)
-        self.assertEqual([i["kind"] for i in bar["items"]], ["alert", "event"])
-        self.assertEqual(bar["items"][0]["level"], 3)
-        ev = bar["items"][1]
-        self.assertEqual(ev["time"], "20:00")
-        self.assertEqual(ev["leave"], "19:40")  # 20 min pour y aller (réglage par défaut)
-        self.assertEqual(ev["leave_ts"], ev["start"] - 20 * 60)
+    def test_une_seule_place_le_plus_urgent_gagne(self):
+        """V14 (OBJ-02) : ligne coupée, puis rendez-vous dans l'heure, puis autre perturbation, puis l'agenda sur le trait."""
+        def got(al, ev, **k):
+            bar = t.info_bar(al, ev, NOW, PARIS, band="13:30 · Révision", **k)
+            self.assertLessEqual(len(bar["items"]), 1)
+            return (bar["items"][0]["kind"], bar["items"][0].get("level")) if bar["items"] else bar["band"]
+        self.assertEqual(got([alert(1), alert(3)], [event(40)]), ("alert", 3))
+        self.assertEqual(got([alert(1), alert(2)], [event(40)]), ("event", None))
+        self.assertEqual(got([alert(1), alert(2)], []), ("alert", 2))
+        self.assertEqual(got([alert(1)], []), ("alert", 1))
+        self.assertEqual(got([alert(0)], []), "13:30 · Révision")
+        self.assertIsNone(t.info_bar([alert(3)], [], NOW, PARIS, band="13:30 · Révision")["band"])
+        ev = t.info_bar([], [event(40)], NOW, PARIS)["items"][0]
+        self.assertEqual((ev["time"], ev["leave"], ev["leave_ts"]), ("20:00", "19:40", ev["start"] - 20 * 60))
 
-    def test_light_disruption_never_in_bar(self):
-        bar = t.info_bar([alert(1), alert(0)], [], NOW, PARIS)
-        self.assertEqual(bar["items"], [])
+    def test_la_phrase_tient_toujours(self):
+        cut = alert(3, lines=("l12",), text="Le trafic est interrompu entre Mairie d'Issy et Porte de Versailles en raison d'un incident technique.")
+        self.assertEqual(t.info_bar([cut], [], NOW, PARIS, ends={"l12": "Porte de Versailles"})["items"][0]["short"], "Interrompu après Porte de Versailles")
+        long = alert(3, text="Trafic interrompu entre Aéroport Charles de Gaulle 2 TGV et Aulnay-sous-Bois jusqu'à 18h")
+        self.assertEqual(t.info_bar([long], [], NOW, PARIS)["items"][0]["short"], "Trafic interrompu")
+        court = alert(3, text="Trafic interrompu entre Nation et Bastille, reprise à 18h")
+        self.assertEqual(t.info_bar([court], [], NOW, PARIS)["items"][0]["short"], "Interrompu entre Nation et Bastille")
+        for lv in (1, 2, 3):
+            for txt in ("", "x" * 90, "Bagage oublié " * 9):
+                a = {**alert(lv), "text": txt, "tiny": txt, "short": txt}
+                got = t.info_bar([a], [], NOW, PARIS)["items"][0]["short"]
+                self.assertTrue(0 < len(got) <= t.BAR_CHARS, got)
 
     def test_upcoming_works_not_in_bar(self):
         bar = t.info_bar([alert(3, upcoming=True, kind="travaux")], [], NOW, PARIS)

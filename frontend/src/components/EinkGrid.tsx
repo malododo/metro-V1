@@ -20,22 +20,23 @@ export function bandText(view?: DashboardView | null): string | null {
   if (view?.music?.text && view.music.until * 1000 > Date.now()) return `♪ ${view.music.text}`;
   return view?.day_band ?? null;
 }
-// 10.0 : l'info de la barre à cet instant (même choix que l'objet, infoBarIndex : toutes les 5 min, calé sur l'heure),
-// avec son rang pour le repère « • 1/2 ». Sans barre d'info (ancien serveur) : le bandeau de perturbation.
-export function infoBarNow(view?: DashboardView | null, now = Date.now()): BarItem | null {
+const phoneMessage = (view?: DashboardView | null) => !!(view?.message?.text && (view.message.minutes_left ?? 1) > 0);
+// V14 (OBJ-02, maquette A validée le 22/12) : une seule place en bas de l'écran. Le message qu'on vient d'envoyer depuis le
+// téléphone passe devant pendant sa durée ; sinon l'info la plus urgente (choisie par le serveur) ; sinon la musique ou le
+// mot du jour, sur le trait. Même règle que l'objet (infoBarItem, ruleTextFor). `trip` : l'écran « En route » n'a pas de
+// message, la perturbation y reste.
+export function infoBarNow(view?: DashboardView | null, now = Date.now(), trip = false): BarItem | null {
+  if (!trip && phoneMessage(view)) return null;
   const ib = view?.info_bar;
   if (!ib) return view?.alert_banner ?? null;
   const n = ib.items?.length ?? 0;
   if (!n) return null;
-  const i = n <= 1 ? 0 : Math.floor(now / 1000 / Math.max(60, ib.period || 300)) % n;
-  return { ...ib.items[i], _i: i, _n: n };
+  return { ...ib.items[n <= 1 ? 0 : Math.floor(now / 1000 / Math.max(60, ib.period || 300)) % n] };
 }
-// Le texte du trait sur l'écran Transport : avec la barre d'info, le mot du jour vient d'elle (sans le rendez-vous
-// déjà dans la barre) ; le message du téléphone et la musique gardent la priorité (ruleTextFor de l'objet)
 export function ruleText(view?: DashboardView | null): string | null {
-  const msg = !!(view?.message?.text && (view.message.minutes_left ?? 1) > 0);
-  const music = !msg && !!(view?.music?.text && view.music.until * 1000 > Date.now());
-  if (view?.info_bar && !msg && !music) return view.info_bar.band ?? null;
+  if (!phoneMessage(view) && infoBarNow(view)) return null;
+  const music = !phoneMessage(view) && !!(view?.music?.text && view.music.until * 1000 > Date.now());
+  if (view?.info_bar && !phoneMessage(view) && !music) return view.info_bar.band ?? null;
   return bandText(view);
 }
 
@@ -152,8 +153,8 @@ export function EinkGrid({
   const items: ResolvedWidget[] = slotOrder((view?.widgets ?? []).filter((w) => !w.hidden));
   const k = width / SCREEN_W;
   const order = new Map(items.map((w, i) => [w.id, i + 1]));
-  // en bas, comme sur l'objet : la perturbation (bandeau noir) et le message ou le mot du jour (sur un trait), ensemble
-  const banner = infoBarNow(view);
+  // en bas, comme sur l'objet : une seule chose à la fois (OBJ-02)
+  const banner = infoBarNow(view, Date.now(), !!(view as any)?.trip);
   const message = ruleText(view);
 
   // ---- gestes de l'éditeur : une case tenue, sa place visée, où vont les autres

@@ -12,7 +12,7 @@ const bandsReserve = (b: Bands) => (b.banner ? 44 : 0) + (b.message ? 38 : 0);
 function BandsNodes(c: Ctx, b: Bands): React.ReactNode[] {
   const bottom = SCREEN_H - 14;
   const out: React.ReactNode[] = [];
-  if (b.banner) out.push(AlertBand(c, bottom - 12, b.banner, false));
+  if (b.banner) out.push(AlertBand(c, bottom - 13, b.banner));
   if (b.message) {
     const ry = b.banner ? bottom - 52 : bottom - 16;
     out.push(Rule(c, ry), MessageOnRule(c, ry, b.message));

@@ -1411,7 +1411,6 @@ void drawSkyW(JsonObject d, Fmt f, int x, int y, int w, int h) {
 
 const int VG = 12;  // demi-espace vertical entre deux cases superposées
 int gShiftY = 0;    // décalage vertical de tout le contenu (pied de page vide)
-int gFootShift = 0; // pied de page descendu (message + perturbation au-dessus de l'heure et de la météo)
 
 const int FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;  // cadre des cases (style « cadres »)
 void drawWidgetIn(JsonObject wd, bool footer);
@@ -1422,7 +1421,7 @@ void drawWidget(JsonObject wd, bool footer) {
 }
 void drawWidgetIn(JsonObject wd, bool footer) {
   int gx = wd["x"], gy = wd["y"], gw = wd["w"], gh = wd["h"];
-  int x = PX + gx * (CW + GAP), y = rowTop(gy) + gShiftY + (footer && gy == 3 ? gFootShift : 0);
+  int x = PX + gx * (CW + GAP), y = rowTop(gy) + gShiftY;
   int w = gw * CW + (gw - 1) * GAP, h = rowsH(gy, gh);
   if (gy > 0) { y += VG; h -= VG; }
   if (gy + gh < 4) h -= VG;
@@ -1477,60 +1476,50 @@ bool messageActive(time_t now);  // défini dans clock_alarm.h
 String bandText(bool* music);
 void noteGlyph(int x, int base, uint16_t c);
 
-// ---------------------------------------------------------------- 10.0 : la barre d'info, avec des priorités
-// Une seule barre, au pied de l'écran. Le serveur y range ce qui compte (« info_bar ») :
-//   1. une perturbation grave sur une de mes lignes : bandeau noir, texte blanc (comme avant) ;
-//   2. sinon le prochain rendez-vous dans l'heure : bandeau cerclé, « 20:00 · Cours de chimie · partir à 19:41 » ;
-//   3. une perturbation légère n'y va pas : c'est le petit ⚠ dans la case de la ligne (warnMark).
-// Si les deux premiers comptent, ils alternent toutes les 5 min (infoBarIndex), repère « • 1/2 » à droite.
+// ---------------------------------------------------------------- V14 (OBJ-02) : une seule place en bas de l'écran
+// Le serveur choisit l'info la plus urgente (« info_bar ») : ligne coupée, rendez-vous dans l'heure, autre perturbation ;
+// à défaut, l'agenda ou le mot du jour va sur le trait (« band »). Le message envoyé depuis le téléphone passe devant
+// pendant sa durée. Jamais deux choses à la fois : le bandeau mordait sur l'agenda. L'appli suit la même règle.
 // Ancien serveur (pas d'« info_bar ») : le bandeau de perturbation tel quel (« alert_banner »).
-int gBarIdx = 0, gBarCount = 0;
-JsonObject infoBarItem(JsonDocument& d) {
-  gBarIdx = 0;
-  gBarCount = 0;
+JsonObject infoBarAny(JsonDocument& d) {
   JsonObject ib = d["info_bar"];
   if (ib.isNull()) return d["alert_banner"];
   JsonArray items = ib["items"];
-  gBarCount = items.size();
-  if (gBarCount <= 0) return JsonObject();
-  gBarIdx = infoBarIndex((long)time(nullptr), gBarCount, ib["period"] | 300);
-  return items[gBarIdx];
+  int n = items.size();
+  if (n <= 0) return JsonObject();
+  return items[infoBarIndex((long)time(nullptr), n, ib["period"] | 300)];
+}
+JsonObject infoBarItem(JsonDocument& d) {
+  JsonObject it = infoBarAny(d);
+  return footPlace(messageActive(time(nullptr)), !it.isNull()) == FOOT_BAR ? it : JsonObject();
 }
 // Ce qui change le dessin de la barre d'une minute à l'autre (pour l'empreinte de l'écran) : l'info montrée, et
 // « partir à » devenu « partez maintenant »
 String barState(JsonDocument& d) {
   JsonObject it = infoBarItem(d);
   if (it.isNull()) return String("");
-  return String(gBarIdx) + (leaveNow((long)time(nullptr), it["leave_ts"] | 0L) ? "L" : "");
+  return String((const char*)(it["kind"] | "alert")) + (leaveNow((long)time(nullptr), it["leave_ts"] | 0L) ? "L" : "");
 }
 // Le texte posé sur le trait : le message, la musique ou le mot du jour. Avec la barre d'info, le mot du jour vient
 // d'elle (« band ») : il ne répète pas le rendez-vous déjà dans la barre.
 String ruleTextFor(JsonDocument& d, bool* music) {
   String t = bandText(music);
+  if (!infoBarItem(d).isNull()) { *music = false; return String(""); }  // la place est prise
   JsonObject ib = d["info_bar"];
   if (!ib.isNull() && !*music && !messageActive(time(nullptr))) t = String((const char*)(ib["band"] | ""));
   return t;
 }
-// « • 1/2 » au bord droit (deux infos qui alternent) ; renvoie la place prise. Couleur du texte déjà réglée.
-int barMarker(int right, int base, uint16_t c) {
-  if (gBarCount < 2) return 0;
-  String s = String(gBarIdx + 1) + "/" + gBarCount;
-  u8g2.setFont(F_B14);
-  int tw = u8g2.getUTF8Width(s.c_str());
-  u8g2.drawUTF8(right - tw, base, s.c_str());
-  display.fillCircle(right - tw - 10, base - 5, 3, c);
-  return tw + 24;
-}
-// Rendez-vous : bandeau blanc cerclé de 2 px, l'agenda à gauche, « 20:00 · Titre · partir à 19:41 »
+// La pilule du bas : 34 px de haut, les deux bouts entièrement arrondis ; noire (perturbation) ou cerclée (rendez-vous)
+const int BAR_PILL = 34;
+// Rendez-vous : l'agenda à gauche, « 20:00 · Titre · partir à 19:41 »
 void drawEventBar(int y, JsonObject ev) {
-  int top = y - 16, hh = 32;
-  display.drawRoundRect(PX, top, W - 2 * PX, hh, 8, INK);
-  display.drawRoundRect(PX + 1, top + 1, W - 2 * PX - 2, hh - 2, 7, INK);
-  int tx = PX + 14, base = y + 6;
-  glyph('c', tx, top + 8);
+  int top = y - 17;
+  display.fillRoundRect(PX, top, W - 2 * PX, BAR_PILL, BAR_PILL / 2, INK);
+  display.fillRoundRect(PX + 2, top + 2, W - 2 * PX - 4, BAR_PILL - 4, BAR_PILL / 2 - 2, PAPER);
+  int tx = PX + 18, base = y + 6;
+  glyph('c', tx, top + 9);
   tx += 26;
-  int right = W - PX - 14;
-  right -= barMarker(right, base, INK);
+  int right = W - PX - 18;
   String when = String((const char*)(ev["time"] | ""));
   String leave = "";
   if (!ev["leave"].isNull())
@@ -1543,39 +1532,32 @@ void drawEventBar(int y, JsonObject ev) {
   line(tx, base, right - tx, head + title + tail, F_B14);
 }
 
-// Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc.
-// Message du téléphone : posé au milieu du trait, en gras, sans cadre.
-// Le texte court du serveur (« Mar.–sam. 4h30–6h, trafic interrompu… ») ; sur deux lignes s'il y a la place.
-void drawAlertBand(int y, JsonObject a, bool canGrow) {
+// Perturbation : la pilule noire à la place du trait, texte blanc, sur une seule ligne : la première version qui tient en
+// entier (la phrase courte du serveur est écrite pour ça : « Interrompu après Porte de Versailles »).
+void drawAlertBand(int y, JsonObject a) {
   y -= 4;  // un peu d'air au-dessus du pied de page
-  if (a["kind"] == "event") { drawEventBar(y, a); return; }  // 10.0 : le rendez-vous de la barre d'info
+  if (a["kind"] == "event") { drawEventBar(y, a); return; }
   const char* txt = a["short"] | "";
   if (!*txt) txt = a["text"] | "";
-  bool works = a["kind"] == "travaux" || a["cause"] == "travaux";
+  const char* tiny = a["tiny"] | "";
+  String full = String(txt), t = String(*tiny ? tiny : txt);
+  bool works = (a["kind"] == "travaux" || a["cause"] == "travaux") && !t.startsWith("Travaux");
   String head = String(works ? "Travaux · " : "");  // le triangle dit « perturbation »
-  String s = head + txt;
-  int tw = W - 2 * PX - 58 - (gBarCount > 1 ? 50 : 0);
-  bool two = canGrow && textWidth(s.c_str(), F_B14) > tw;
-  const uint8_t* f1 = F_B14;
-  if (!two && textWidth(s.c_str(), F_B14) > tw) {  // une seule ligne : la première version qui tient en entier
-    const char* tiny = a["tiny"] | "";
-    String t = String(*tiny ? tiny : txt);
-    String cand[5] = {s, head + t, head + t, t, t};
-    const uint8_t* fs[5] = {F_R14, F_B14, F_R14, F_B14, F_R14};
-    s = t; f1 = F_R14;  // à défaut : la plus courte, coupée à la fin d'un mot
-    for (int i = 0; i < 5; i++)
-      if (textWidth(cand[i].c_str(), fs[i]) <= tw) { s = cand[i]; f1 = fs[i]; break; }
-  }
-  int top = two ? y - 26 : y - 16, hh = two ? 44 : 32;
-  display.fillRect(PX, top, W - 2 * PX, hh, INK);
-  int tx = PX + 14, cy = top + hh / 2;
+  int tw = W - 2 * PX - 70;
+  String cand[6] = {head + full, head + full, head + t, head + t, t, t};
+  const uint8_t* fs[6] = {F_B14, F_R14, F_B14, F_R14, F_B14, F_R14};
+  String s = t;
+  const uint8_t* f1 = F_R14;  // à défaut : la plus courte, coupée à la fin d'un mot
+  for (int i = 0; i < 6; i++)
+    if (textWidth(cand[i].c_str(), fs[i]) <= tw) { s = cand[i]; f1 = fs[i]; break; }
+  int top = y - 17;
+  display.fillRoundRect(PX, top, W - 2 * PX, BAR_PILL, BAR_PILL / 2, INK);
+  int tx = PX + 18, cy = top + BAR_PILL / 2;
   display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
   display.fillRect(tx + 8, cy - 3, 2, 6, INK);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  if (two) drawWrapped(tx + 30, top + 19, tw, 18, 2, s, F_B14);
-  else line(tx + 30, y + 6, tw, s, f1);
-  barMarker(W - PX - 14, two ? cy + 5 : y + 6, PAPER);
+  line(tx + 30, y + 6, tw, s, f1);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }
@@ -1597,7 +1579,7 @@ void drawMessageOnRule(int y, const String& msg, bool music = false) {
 int bandsReserve(bool alert, bool msg) { return (alert ? 44 : 0) + (msg ? 38 : 0); }
 void drawBands(JsonObject a, bool alert, const String& msg, bool music) {
   const int bottom = H - 14;
-  if (alert) drawAlertBand(bottom - 12, a, false);                      // bandeau de 32 px qui finit en « bottom »
+  if (alert) drawAlertBand(bottom - 13, a);                             // pilule de 34 px qui finit en « bottom »
   if (msg.length()) {
     int ry = alert ? bottom - 52 : bottom - 16;
     display.fillRect(PX, ry, W - 2 * PX, 2, INK);
@@ -1639,7 +1621,6 @@ void drawWidgets(JsonDocument& d) {
   bool msg = ruleText.length() > 0;
   JsonObject a = infoBarItem(d);  // 10.0 : l'info du moment (perturbation grave ou rendez-vous), sinon l'ancien bandeau
   bool alert = !a.isNull();
-  // 4.0 : la perturbation ET le message — le message au-dessus, le bandeau noir de la perturbation en dessous
   JsonArray ws = d["widgets"];
   // Pied de page (heure, météo… sous un trait) quand la dernière rangée ne contient que des bandeaux
   bool strip = false, other = false;
@@ -1649,10 +1630,8 @@ void drawWidgets(JsonDocument& d) {
     else if (y + h > 3) other = true;
   }
   bool footer = strip && !other && !gCardsFrame;  // en cadres : toutes les rangées pareilles, pas de pied de page
-  bool both = msg && alert;
-  int reserve = footer ? (both ? 48 : 0) : (msg || alert ? BANNER_H : 0) + (both ? 44 : 0);
+  int reserve = !footer && (msg || alert) ? BANNER_H : 0;  // V14 (OBJ-02) : l'un ou l'autre, jamais les deux
   gridH = H - 2 * PY - reserve;
-  gFootShift = footer && both ? 48 : 0;
   const float FOOT[4] = {0.28, 0.28, 0.29, 0.15}, EVEN[4] = {0.25, 0.25, 0.25, 0.25};
   for (int i = 0; i < 4; i++) ROW_F[i] = footer ? FOOT[i] : EVEN[i];
   // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
@@ -1663,15 +1642,10 @@ void drawWidgets(JsonDocument& d) {
   for (JsonObject wd : ws) drawWidget(wd, footer);
   if (gCardsMode == 7) drawFilets(ws, footer);
   gShiftY = 0;
-  int ruleY = footer ? rowTop(3) + 1 + gFootShift : H - PY - BANNER_H / 2 + 6;
-  if (alert) drawAlertBand(ruleY, a, !footer && !both);
+  int ruleY = footer ? rowTop(3) + 1 : H - PY - BANNER_H / 2 + 6;
+  if (alert) drawAlertBand(ruleY, a);
   else if (((footer && !footEmpty) || msg) && gCardsMode != 6) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);  // 10.0 : « espace seul », sans trait
-  if (msg && alert) {  // le message sur son propre trait, au-dessus du bandeau
-    int my = footer ? rowTop(3) + 16 : ruleY - 44;
-    display.fillRect(PX, my, W - 2 * PX, 2, INK);
-    drawMessageOnRule(my, ruleText, music);
-  } else if (msg) drawMessageOnRule(ruleY, ruleText, music);
-  gFootShift = 0;
+  if (msg && !alert) drawMessageOnRule(ruleY, ruleText, music);
 }
 
 // ---------------------------------------------------------------- styles de l'écran Transport (hors « Sur mesure »)

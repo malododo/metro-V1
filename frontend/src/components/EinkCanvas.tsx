@@ -107,16 +107,14 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);
   const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
   const footer = strip && !other && !uniform && !CARDS_FRAME; // en cadres : toutes les rangées pareilles
-  // 4.0 : la perturbation ET le message (le message au-dessus, sur son trait ; le bandeau noir dessous)
-  const both = !!banner && !!message;
-  const reserve = footer ? (both ? 48 : 0) : (banner || message ? BANNER_H : 0) + (both ? 44 : 0);
-  const footShift = footer && both ? 48 : 0;
+  // V14 (OBJ-02) : la perturbation ou le message, jamais les deux (choisi par infoBarNow et ruleText)
+  const reserve = !footer && (banner || message) ? BANNER_H : 0;
   const gridH = SCREEN_H - 2 * PY - reserve;
   const rowsF = footer ? [0.28, 0.28, 0.29, 0.15] : [0.25, 0.25, 0.25, 0.25];
   const sumF = (a: number, b: number) => rowsF.slice(a, b).reduce((p, q) => p + q, 0);
   const rowTop = (y: number) => PY + Math.floor(sumF(0, y) * gridH);
   const rowsH = (y: number, h: number) => Math.floor(sumF(y, y + h) * gridH);
-  const ruleY = footer ? rowTop(3) + 1 + footShift : SCREEN_H - PY - BANNER_H / 2 + 6;
+  const ruleY = footer ? rowTop(3) + 1 : SCREEN_H - PY - BANNER_H / 2 + 6;
 
   // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
   const footEmpty = footer && widgets.filter((w) => w.y === 3).every((w) => w.type === "alerts" && !(w.data?.items ?? []).length);
@@ -148,14 +146,11 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
     }
     return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
   }
-  const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift + (footer && y === 3 ? footShift : 0), rowsH));
+  const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift, rowsH));
   if (CARDS_LINES) nodes.push(...Filets(c, widgets, footer, (y) => rowTop(y) + shift));
-  if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer && !both));
+  if (banner) nodes.push(AlertBand(c, ruleY, banner));
   else if (((footer && !footEmpty) || message) && !CARDS_AIR) nodes.push(Rule(c, ruleY)); // « espace seul » : pas de trait
-  if (message && banner) {
-    const my = footer ? rowTop(3) + 16 : ruleY - 44;
-    nodes.push(Rule(c, my), MessageOnRule(c, my, message));
-  } else if (message) nodes.push(MessageOnRule(c, ruleY, message));
+  if (message && !banner) nodes.push(MessageOnRule(c, ruleY, message));
   // cases numérotées (éditeur « Sur mesure »)
   if (overlay)
     for (const wd of widgets) {

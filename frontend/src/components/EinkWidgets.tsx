@@ -709,56 +709,40 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
   }
 }
 
-// 10.0 · la barre d'info (comme drawAlertBand / drawEventBar de l'objet) : l'info du moment choisie par priorité —
-// perturbation grave en bandeau noir, sinon le prochain rendez-vous dans l'heure en bandeau cerclé ; deux infos :
-// repère « • 1/2 » à droite (elles alternent toutes les 5 min). Sans barre d'info (ancien serveur) : alert_banner.
-export type BarItem = (Alert | InfoBarItem) & { _i?: number; _n?: number };
-function BarMarker(c: Ctx, a: BarItem, color: string) {
-  if (!a._n || a._n < 2) return null;
-  return (
-    <View key={key()} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
-      <Text style={[fontStyle("B14", color), { lineHeight: undefined }]}>{`${(a._i ?? 0) + 1}/${a._n}`}</Text>
-    </View>
-  );
-}
-function EventBar(c: Ctx, y: number, a: Extract<InfoBarItem, { kind: "event" }> & { _i?: number; _n?: number }) {
+// V14 (OBJ-02, maquette A validée le 22/12) : l'info du moment, sur une seule ligne, dans une pilule aux bouts entièrement
+// arrondis (comme drawAlertBand et drawEventBar de l'objet) : noire pour une perturbation, cerclée pour le prochain
+// rendez-vous. La phrase courte vient du serveur ; elle rétrécit un peu plutôt que d'être coupée.
+export type BarItem = Alert | InfoBarItem;
+export const BAR_H = 34;
+const pill = (y: number) => ({ position: "absolute" as const, left: PX, top: y - 21, width: SCREEN_W - 2 * PX, height: BAR_H, borderRadius: BAR_H / 2, flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingHorizontal: 18 });
+function EventBar(c: Ctx, y: number, a: Extract<InfoBarItem, { kind: "event" }>) {
   const late = a.leave_ts != null && Date.now() / 1000 >= a.leave_ts;
   const leave = a.leave ? (late ? "partez maintenant" : `partir à ${a.leave}`) : "";
   const s = [a.time, a.title, leave].filter(Boolean).join("  ·  ");
   return (
-    <View key={key()} style={{ position: "absolute", left: PX, top: y - 20, width: SCREEN_W - 2 * PX, height: 32, borderWidth: 2, borderColor: c.ink, borderRadius: 8, backgroundColor: c.paper, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12 }}>
+    <View key={key()} style={[pill(y), { borderWidth: 2, borderColor: c.ink, backgroundColor: c.paper }]}>
       <Lucide name="calendar" size={18} color={c.ink} />
-      <Text numberOfLines={1} ellipsizeMode="clip" style={[fontStyle("B14", c.ink), { flex: 1, lineHeight: undefined }]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[fontStyle("B14", c.ink), { flex: 1, lineHeight: undefined }]}>
         {s}
       </Text>
-      {BarMarker(c, a, c.ink)}
     </View>
   );
 }
-// Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc (texte court du serveur,
-// sur deux lignes quand il y a la place, comme drawAlertBand de l'objet)
-export function AlertBand(c: Ctx, y: number, a: BarItem, canGrow: boolean) {
+export function AlertBand(c: Ctx, y: number, a: BarItem) {
   if (a.kind === "event") return EventBar(c, y, a);
   const works = a.kind === "travaux" || (a.kind === "alert" && a.cause === "travaux");
-  const head = works ? "Travaux · " : "";
-  let s = `${head}${a.short || a.text}`;
-  const tw = SCREEN_W - 2 * PX - 58 - ((a._n ?? 0) > 1 ? 50 : 0);
-  const two = canGrow && textW(s, "B14") > tw;
-  let f1: FontKey = "B14";
-  if (!two && textW(s, "B14") > tw) {
-    const t = a.tiny || a.short || a.text;
-    const cands: [string, FontKey][] = [[s, "R14"], [head + t, "B14"], [head + t, "R14"], [t, "B14"], [t, "R14"]];
-    [s, f1] = cands.find(([x, f]) => textW(x, f) <= tw) ?? [t, "R14"];
-  }
-  const top = two ? y - 30 : y - 20;
+  const full = a.short || a.text;
+  const tiny = a.tiny || full;
+  const head = works && !/^travaux/i.test(tiny) ? "Travaux · " : "";
+  const room = SCREEN_W - 2 * PX - 70;
+  const cands: [string, FontKey][] = [[head + full, "B14"], [head + full, "R14"], [head + tiny, "B14"], [head + tiny, "R14"], [tiny, "B14"], [tiny, "R14"]];
+  const [s, f] = cands.find(([x, k]) => textW(x, k) <= room) ?? [tiny, "R14"];
   return (
-    <View key={key()} style={{ position: "absolute", left: PX, top, width: SCREEN_W - 2 * PX, height: two ? 44 : 32, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
+    <View key={key()} style={[pill(y), { backgroundColor: c.ink }]} testID="eink-alert-band">
       <Lucide name="triangle-alert" size={20} color={c.paper} />
-      <Text numberOfLines={two ? 2 : 1} ellipsizeMode="clip" style={[fontStyle(f1, c.paper), { flex: 1, lineHeight: two ? 18 : undefined }]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[fontStyle(f, c.paper), { flex: 1, lineHeight: undefined }]}>
         {s}
       </Text>
-      {BarMarker(c, a, c.paper)}
     </View>
   );
 }

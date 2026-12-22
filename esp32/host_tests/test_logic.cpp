@@ -304,6 +304,7 @@ int main() {
     CHECK(changes == 12);                                  // une heure : 12 changements, pas 60
     CHECK(infoBarIndex(t0 + 300, 2, 300) == 1 - a);
     CHECK(infoBarIndex(t0 + 30, 2, 10) == infoBarIndex(t0 + 59, 2, 10));  // période trop courte : au moins 1 min
+    CHECK(footPlace(false, true) == FOOT_BAR && footPlace(true, true) == FOOT_RULE && footPlace(false, false) == FOOT_RULE && footPlace(true, false) == FOOT_RULE);
     CHECK(!leaveNow(t0, t0 + 60) && leaveNow(t0 + 60, t0 + 60) && !leaveNow(t0, 0));
   }
   // 10.0 : réglages par cadran (0 : comme les autres cadrans)

@@ -1104,12 +1104,11 @@ def timetable_bands(s: list, now_sec: Optional[int] = None) -> list[dict]:
 
 
 # ---------------------------------------------------------------- 10.0 : la barre d'info de l'objet
-# Une seule barre au pied de l'écran, avec des priorités (pas d'alternance chaque minute : l'encre clignoterait) :
-#   1. une perturbation grave sur une de mes lignes (très perturbé, trafic interrompu) ;
-#   2. sinon le prochain rendez-vous dans l'heure, avec l'heure de départ conseillée ;
-#   3. une perturbation légère n'y va pas : elle devient un petit ⚠ dans la case de la ligne (« warn »).
-# Si 1 et 2 comptent ensemble, l'objet (programme 24 et plus) les alterne toutes les 5 min, repère « • 1/2 ».
+# V14 (OBJ-02, maquette A validée le 22/12) : une seule place au pied de l'écran, le plus urgent gagne :
+#   1. une ligne coupée ; 2. un rendez-vous dans l'heure ; 3. une autre perturbation ; 4. l'agenda ou le mot du jour, sur
+#   le trait (« band »). Jamais deux à la fois : le bandeau mordait sur l'agenda. La phrase est écrite pour tenir.
 INFO_BAR_PERIOD = 300
+CUT_LEVEL = 3            # la ligne est coupée
 GRAVE_LEVEL = 2          # alert_level : 2 « très perturbé », 3 « trafic interrompu »
 INFO_LEADS = (0, 10, 15, 20, 30, 45, 60)  # minutes pour aller au rendez-vous (0 : pas d'heure de départ)
 
@@ -1123,23 +1122,41 @@ def alert_grave(a: Any) -> bool:
     return alert_active(a) and int(a.get("level") or 0) >= GRAVE_LEVEL
 
 
+BAR_CHARS = 46           # ce qui tient sur une ligne du bandeau, même avec le plus grand texte
+_STATE = {3: "Trafic interrompu", 2: "Trafic très perturbé"}
+
+
+def brief_alert(a: dict, end: Optional[str] = None) -> str:
+    """La phrase du bandeau : « Interrompu après Porte de Versailles » (`end` : le terminus du moment, quand la ligne
+    s'arrête avant), « Interrompu entre A et B », la phrase courte si elle tient, sinon l'état du trafic."""
+    level = int(a.get("level") or 0)
+    if level >= CUT_LEVEL:
+        if end and len(f"Interrompu après {end}") <= BAR_CHARS:
+            return f"Interrompu après {end}"
+        m = re.search(r"(?i)interrompue? entre (?:les stations )?([^.,;(]+)", short_alert(str(a.get("text") or ""), 400))
+        s = f"Interrompu entre {m.group(1).strip()}" if m else ""
+        return s if s and " et " in s and len(s) <= BAR_CHARS else _STATE[3]
+    s = str(a.get("tiny") or tiny_alert(str(a.get("text") or "")))
+    if s and len(s) <= BAR_CHARS:
+        return s
+    return "Travaux" if (a.get("kind") == "travaux" and level < 2) else _STATE.get(level, "Trafic perturbé")
+
+
 def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool = True, lead: int = 20,
-             band: Optional[str] = None, horizon_s: int = 3600) -> dict:
-    """La barre d'info : 0, 1 ou 2 infos rangées par priorité, et le mot du jour qui va sur le trait (`band`, sans le
-    rendez-vous s'il est déjà dans la barre). `events` : rendez-vous de l'agenda ({title, start, end?, all_day?})."""
-    items: list[dict] = []
-    grave = next((a for a in alerts or [] if alert_grave(a)), None) if alerts_on else None
-    if grave:
-        text = str(grave.get("text") or "")
-        items.append({"kind": "alert", "cause": grave.get("kind") or "perturbation", "title": grave.get("title") or "",
-                      "text": text, "short": grave.get("short") or short_alert(text), "tiny": grave.get("tiny") or tiny_alert(text),
-                      "line_codes": list(grave.get("line_codes") or []), "level": int(grave.get("level") or GRAVE_LEVEL)})
-    now_ts = int(now.timestamp())
-    soon = sorted((e for e in events or [] if isinstance(e, dict) and not e.get("all_day")
-                   and isinstance(e.get("start"), (int, float)) and now_ts < e["start"] <= now_ts + horizon_s),
-                  key=lambda e: e["start"])
-    if soon:
-        e = soon[0]
+             band: Optional[str] = None, horizon_s: int = 3600, ends: Optional[dict] = None) -> dict:
+    """La barre d'info : une info au plus, la plus urgente, et le mot du jour qui va sur le trait quand il n'y en a pas
+    (`band`). `events` : rendez-vous de l'agenda ({title, start, end?, all_day?}) ; `ends` : le terminus du moment des
+    lignes coupées ({identifiant de ligne: nom})."""
+    live = [a for a in alerts or [] if alert_active(a) and int(a.get("level") or 0) >= 1] if alerts_on else []
+    live.sort(key=lambda a: -int(a.get("level") or 0))  # tri stable : à gravité égale, l'ordre de mes lignes
+
+    def alert_item(a: dict) -> dict:
+        end = next((ends[x] for x in a.get("lines") or [] if ends and x in ends), None)
+        brief = brief_alert(a, end)
+        return {"kind": "alert", "cause": a.get("kind") or "perturbation", "title": a.get("title") or "", "text": str(a.get("text") or ""),
+                "short": brief, "tiny": brief, "line_codes": list(a.get("line_codes") or []), "level": int(a.get("level") or 1)}
+
+    def event_item(e: dict) -> dict:
         st = datetime.fromtimestamp(int(e["start"]), tz)
         item = {"kind": "event", "time": f"{st.hour}:{st.minute:02d}", "title": str(e.get("title") or "")[:60],
                 "start": int(e["start"]), "leave": None, "leave_ts": None}
@@ -1147,8 +1164,15 @@ def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool
             lv = int(e["start"]) - int(lead) * 60
             lt = datetime.fromtimestamp(lv, tz)
             item["leave"], item["leave_ts"] = f"{lt.hour}:{lt.minute:02d}", lv
-        items.append(item)
-    return {"items": items, "period": INFO_BAR_PERIOD, "band": band}
+        return item
+
+    now_ts = int(now.timestamp())
+    soon = sorted((e for e in events or [] if isinstance(e, dict) and not e.get("all_day")
+                   and isinstance(e.get("start"), (int, float)) and now_ts < e["start"] <= now_ts + horizon_s),
+                  key=lambda e: e["start"])
+    item = (alert_item(live[0]) if live and int(live[0].get("level") or 0) >= CUT_LEVEL
+            else event_item(soon[0]) if soon else alert_item(live[0]) if live else None)
+    return {"items": [item] if item else [], "period": INFO_BAR_PERIOD, "band": None if item else band}
 
 
 def disrupted_lines(alerts: list) -> tuple[set, set]:

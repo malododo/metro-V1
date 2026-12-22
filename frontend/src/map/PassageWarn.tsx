@@ -252,7 +252,7 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
               <Lucide name={ICON[w] as any} size={20} color={on ? colors.brandPrimary : colors.muted} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.optText}>{t(LABEL[w])}</Text>
-                <Text style={s.optSub} numberOfLines={1}>{off ? t("trop tard pour celui-ci") : w === "leave" ? t(`à ${hm(at)}, ${r.walk} min à pied`) : t(`à ${hm(at)}`)}</Text>
+                <Text style={s.optSub} numberOfLines={1}>{off ? t("trop tard pour celui-ci") : w === "leave" ? t(`à ${hm(at)}, ${r.walk} min à pied`) : `${t("à")} ${hm(at)}`}</Text>
               </View>
               {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
             </Pressable>

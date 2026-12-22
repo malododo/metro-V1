@@ -2035,7 +2035,7 @@ void drawMagazine(JsonDocument& d) {
 void drawTrip(JsonDocument& d) {
   JsonObject tp = d["trip"];
   // une perturbation en bas, rien d'autre : ni le message « Partez dans… » ni un rendez-vous (l'écran est au trajet)
-  JsonObject a = infoBarItem(d);
+  JsonObject a = infoBarAny(d);  // pas de message sur cet écran : la perturbation y reste
   bool alert = !a.isNull() && strcmp(a["kind"] | "alert", "event") != 0;
   drawBands(a, alert, String(""), false);
   int reserve = bandsReserve(alert, false);
