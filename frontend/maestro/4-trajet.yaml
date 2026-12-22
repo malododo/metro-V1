@@ -5,13 +5,16 @@ appId: com.emergent.metroeink.cero7c
 - runFlow: _accueil.yaml
 - tapOn: { id: "home-tab-telephone" }
 - tapOn: { id: "phone-journey" }
+- extendedWaitUntil:
+    visible: { id: "route-to-input" }
+    timeout: 20000
+- tapOn: { id: "route-to-input" }
+- eraseText: 20
 - inputText: "Gare de Lyon"
 - extendedWaitUntil:
-    visible: "Gare de Lyon"
+    visible: { id: "route-station-0" }   # la première station proposée (par son repère : le clavier de l'émulateur perd des lettres)
     timeout: 30000
-- tapOn:
-    text: "Gare de Lyon"
-    index: 1
+- tapOn: { id: "route-station-0" }
 - extendedWaitUntil:
     visible: { id: "journey-answer" }
     timeout: 60000

@@ -263,6 +263,12 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     let on = true;
     let found = false;
     const find = async () => {
+      const known = engine.drawnAt(sel);
+      if (known && on) {
+        found = true;
+        setSnap({ key: selKey, at: known });
+        return;
+      }
       try {
         const pt: any = await mapRef.current?.project?.([sel.lon, sel.lat]);
         const x = Array.isArray(pt) ? pt[0] : pt?.x;

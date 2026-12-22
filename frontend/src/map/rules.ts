@@ -38,6 +38,22 @@ export function netPoints(feats: Feat[]): NetPts {
   }
   return out;
 }
+/** V14 (MAP-04) : où le réseau dessine cette station (le même nom à moins de 400 m, ou un nom contenu à moins de 200 m) */
+export function drawnAt(feats: Feat[], s: { lat: number; lon: number; name?: string }): number[] | null {
+  const n = normName(s.name ?? "");
+  let best: number[] | null = null;
+  let bd = 400;
+  for (const f of feats) {
+    const pr = f.properties || {};
+    const c = f.geometry?.coordinates;
+    if (pr.kind !== "st" || !c || Math.abs(c[1] - s.lat) > 0.005 || Math.abs(c[0] - s.lon) > 0.008) continue;
+    const d = hav(s.lat, s.lon, c[1], c[0]);
+    const m = normName(pr.name);
+    const same = !!n && !!m && (m === n || (d < 200 && m.length > 4 && (n.includes(m) || m.includes(n))));
+    if (same && d < bd) (bd = d), (best = c);
+  }
+  return best;
+}
 /** une station du réseau déjà là : à moins de 150 m, ou à moins de 400 m avec le même nom */
 function nearNet(s: AppStop, pts: NetPts): boolean {
   const n = normName(s.name);

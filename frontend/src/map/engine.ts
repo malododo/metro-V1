@@ -10,6 +10,7 @@ import { poleFeatures } from "@/src/map/stationKind";
 import { NET_LEVELS } from "@/src/map/mapHtml";
 import { diskGet, diskPut, diskDelete } from "@/src/map/diskCache";
 import {
+  drawnAt,
   netExtras,
   netExtrasSig,
   netPoints,
@@ -404,6 +405,10 @@ export class MapEngine {
     const out = all.filter((k) => on.has(k));
     this.viewHasNet = out.length > 0;
     return out.length ? out : all;
+  }
+  /** V14 (MAP-04) : la place dessinée d'une station, d'après le réseau de la vue (sans interroger la carte) */
+  drawnAt(st: { lat: number; lon: number; name?: string }): number[] | null {
+    return drawnAt(this.shownKeys().flatMap((k) => this.whole[k].data), st);
   }
   private pushNet() {
     const wk = this.shownKeys();

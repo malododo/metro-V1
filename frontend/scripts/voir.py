@@ -128,7 +128,7 @@ def _():
         ("lazare", "Saint-Lazare", "UX-31 · le pôle Saint-Lazare", None),
     ):
         c0 = "48.2957&lon=2.4120" if name == "malesherbes" else "48.8566&lon=2.3522"
-        open_link(f"/carte?lat={c0}&z=14", "map-rest-search", 2, 6)
+        open_link(f"/carte?lat={c0}&z=14.{len(shots) % 9}", "map-rest-search", 2, 6)
         if not tap_id("map-rest-search", 1.5, 15):
             tap_id("map-search", 1)
         sh("input text '" + q.replace(" ", "%s") + "'")
@@ -156,7 +156,7 @@ def _():
             if want:
                 all_text = " ".join(k[5:] for k in nodes() if k.startswith("text:"))
                 check(f"{note.split(' · ')[0]} : les sortes de trains", bool(re.search(want, all_text)), all_text[:160])
-        back()
+        tap_id("map-card-close", 1.5, 3)
 
 
 @part("position")
