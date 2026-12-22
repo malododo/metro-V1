@@ -1,0 +1,8 @@
+--------- beginning of main
+I/ReactNativeJS( 3327): Running "main"
+W/ReactNativeJS( 3327): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3327): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3327): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3327): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3327): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3327): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.

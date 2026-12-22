@@ -1,0 +1,18 @@
+Running on test
+ > Flow 4-trajet
+Launch app "com.emergent.metroeink.cero7c"... COMPLETED
+Assert that id: open-settings is visible... COMPLETED
+Tap on id: home-tab-telephone... FAILED
+
+Element not found: Id matching regex: home-tab-telephone
+
+Element with Id matching regex: home-tab-telephone not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/.maestro/tests/2026-12-21_235750
