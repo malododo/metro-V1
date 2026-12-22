@@ -1,0 +1,152 @@
+OK   pc / : rien ne dépasse en largeur
+OK   la recherche du site trouve des stations
+OK   pc /objet : rien ne dépasse en largeur
+OK   pc /aide : rien ne dépasse en largeur
+OK   pc /chez-moi : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/dashboard : premier texte à 1118 ms
+OK   pc /app/dashboard : rien ne dépasse en largeur
+OK   accueil large : trois colonnes
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/carte : premier texte à 352 ms
+CONSOLE pc warning CARTE {"type":"ready","raster":false}
+OK   pc /app/carte : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/carte?stop=mock%3Achatelet&nom=Ch%C : premier texte à 309 ms
+CONSOLE pc warning CARTE {"type":"ready","raster":false}
+RATÉ pc http://localhost:8080/api/stations/lines?station_id=mock%3Achatelet&lat=48.8584&lon=2.347&name=Ch%C3%A2telet&slat=48.8584&slon=2.347 net::ERR_ABORTED
+RATÉ pc http://localhost:8080/api/account net::ERR_ABORTED
+RATÉ pc http://localhost:8080/api/map/stops?lat=48.8584&lon=2.3470&r=1530&split=2 net::ERR_ABORTED
+RATÉ pc http://localhost:8080/api/dashboard/CAPT01?profile=home net::ERR_ABORTED
+OK   pc /app/carte?stop=mock%3Achatelet&nom=Ch%C3%A2telet& : rien ne dépasse en largeur
+RATÉ pc http://localhost:8080/api/stop/warm?lat=48.85840&lon=2.34700&r=1330 net::ERR_ABORTED
+OK   la fiche d'une station s'ouvre depuis le site
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/carte : premier texte à 184 ms
+CONSOLE pc warning CARTE {"type":"ready","raster":false}
+OK   pc /app/carte : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+     pc /app/itineraire : premier texte à 465 ms
+OK   pc /app/itineraire : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/settings : premier texte à 177 ms
+OK   pc /app/settings : rien ne dépasse en largeur
+OK   pas de Widgets dans un navigateur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/reglages/notifications : premier texte à 437 ms
+OK   pc /app/reglages/notifications : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/horaires : premier texte à 141 ms
+OK   pc /app/horaires : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     pc /app/mon-ecran : premier texte à 441 ms
+OK   pc /app/mon-ecran : rien ne dépasse en largeur
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+CONSOLE pc warning CARTE {"type":"ready","raster":false}
+OK   l'ancien lien /station?id= marche encore
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+OK   l'ancien lien /trafic marche encore
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+OK   l'ancien lien /compte marche encore
+OK   l'ancien lien /compte#chez marche encore
+CONSOLE pc warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE pc warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+OK   l'ancien lien /app marche encore
+RÉSEAU pc {"localhost:8080/": {"200": 1}, "localhost:8080/assets/site.css": {"200": 9}, "localhost:8080/assets/fonts/Inter-Bold.woff": {"200": 6}, "localhost:8080/assets/img/carte.webp": {"200": 1}, "localhost:8080/assets/img/plan.svg": {"200": 2}, "localhost:8080/assets/fonts/Inter-Medium.woff": {"200": 6}, "localhost:8080/assets/fonts/Inter-Regular.woff": {"200": 6}, "localhost:8080/assets/fonts/Inter-SemiBold.woff": {"200": 6}, "localhost:8080/assets/home.js": {"200": 1}, "localhost:8080/assets/site.js": {"200": 5}, "localhost:8080/assets/img/carte-tel.webp": {"200": 1}, "localhost:8080/api/geo/search": {"200": 2}, "localhost:8080/api/stations/search": {"200": 2}, "localhost:8080/objet": {"200": 1}, "localhost:8080/aide": {"200": 1}, "localhost:8080/assets/aide.js": {"200": 1}, "localhost:8080/api/status": {"200": 3}, "localhost:8080/chez-moi": {"200": 2}, "localhost:8080/assets/chez-moi.js": {"200": 2}, "localhost:8080/app/dashboard": {"200": 2}, "localhost:8080/app/_expo/static": {"200": 62}, "localhost:8080/health": {"200": 13}, "localhost:8080/app/assets/assets": {"200": 53}, "localhost:8080/app/assets/node_modules": {"200": 13}, "localhost:8080/api/account/prefs": {"200": 13}, "localhost:8080/api/account": {"200": 15}, "localhost:8080/api/devices/CAPT01": {"200": 15}, "localhost:8080/api/map/tiles": {"200": 8}, "localhost:8080/api/dashboard/CAPT01": {"200": 17}, "localhost:8080/api/stop/next": {"200": 9}, "localhost:8080/api/home/plan": {"200": 2}, "server.arcgisonline.com": {"200": 16}, "localhost:8080/api/around": {"200": 2}, "localhost:8080/api/ping": {"200": 6}, "localhost:8080/api/beta/state": {"200": 3}, "localhost:8080/app/carte": {"200": 4}, "localhost:8080/api/map/rames": {"200": 5}, "": {"200": 8}, "localhost:8080/api/map/network": {"200": 4}, "unpkg.com": {"200": 1}, "tiles.openfreemap.org": {"200": 23}, "localhost:8080/api/stations/lines": {"200": 2}, "localhost:8080/api/map/stops": {"200": 2}, "localhost:8080/api/stop/warm": {"200": 3}, "photon.komoot.io": {"200": 2}, "localhost:8080/app/itineraire": {"200": 1}, "localhost:8080/app/settings": {"200": 1}, "localhost:8080/app/reglages/notifications": {"200": 1}, "localhost:8080/app/horaires": {"200": 1}, "localhost:8080/app/mon-ecran": {"200": 1}, "localhost:8080/station": {"200": 1}, "localhost:8080/assets/ancien.js": {"200": 4}, "localhost:8080/trafic": {"200": 1}, "localhost:8080/compte": {"200": 2}, "localhost:8080/app/reglages/compte": {"200": 1}, "localhost:8080/app": {"308": 1}, "localhost:8080/app/": {"200": 1}}
+CONSOLE visiteur warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+     visiteur /app/ : premier texte à 682 ms
+OK   visiteur /app/ : rien ne dépasse en largeur
+OK   ordinateur : il faut se connecter
+OK   ordinateur : pas de création de compte
+CONSOLE visiteur error Failed to load resource: the server responded with a status of 403 (Forbidden)
+OK   le serveur refuse aussi la création depuis un navigateur
+CONSOLE visiteur warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+     visiteur /app/carte?stop=mock%3Achatelet&nom=Ch%C : premier texte à 157 ms
+OK   visiteur /app/carte?stop=mock%3Achatelet&nom=Ch%C3%A2telet& : rien ne dépasse en largeur
+OK   ordinateur : la carte demande la connexion
+CONSOLE visiteur warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+CONSOLE visiteur error Failed to load resource: the server responded with a status of 401 (Unauthorized)
+OK   mauvais mot de passe refusé
+CONSOLE visiteur error Failed to load resource: the server responded with a status of 404 (Not Found)
+CONSOLE visiteur warning CARTE {"type":"ready","raster":false}
+OK   connecté : la page demandée s'ouvre
+OK   les réglages du téléphone arrivent dans le navigateur
+CONSOLE visiteur warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE visiteur warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     visiteur /app/dashboard : premier texte à 498 ms
+OK   visiteur /app/dashboard : rien ne dépasse en largeur
+CONSOLE visiteur warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE visiteur warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     visiteur /app/reglages/apparence : premier texte à 443 ms
+OK   visiteur /app/reglages/apparence : rien ne dépasse en largeur
+OK   un réglage changé dans le navigateur part dans le compte
+CONSOLE visiteur warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE visiteur warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     visiteur /app/dashboard : premier texte à 226 ms
+OK   visiteur /app/dashboard : rien ne dépasse en largeur
+OK   un changement du téléphone arrive à l'ouverture suivante
+RÉSEAU visiteur {"localhost:8080/app/": {"200": 1}, "localhost:8080/app/_expo/static": {"200": 27}, "localhost:8080/health": {"200": 5}, "localhost:8080/app/assets/assets": {"200": 20}, "localhost:8080/app/assets/node_modules": {"200": 5}, "localhost:8080/api/status": {"200": 4}, "localhost:8080/api/account/signup": {"403": 1}, "localhost:8080/app/carte": {"200": 1}, "localhost:8080/api/account/login": {"401": 1, "200": 1}, "localhost:8080/api/devices/W9TMTX": {"404": 1}, "localhost:8080/api/devices/CAPT01": {"200": 5}, "localhost:8080/api/account/devices": {"200": 1}, "": {"200": 2}, "localhost:8080/api/account": {"200": 7}, "localhost:8080/api/account/prefs": {"200": 5}, "localhost:8080/api/map/rames": {"200": 1}, "localhost:8080/api/stations/lines": {"200": 1}, "localhost:8080/api/dashboard/CAPT01": {"200": 7}, "localhost:8080/api/map/network": {"200": 1}, "localhost:8080/api/stop/next": {"200": 5}, "localhost:8080/api/map/stops": {"200": 1}, "unpkg.com": {"200": 1}, "tiles.openfreemap.org": {"200": 10}, "localhost:8080/api/stop/warm": {"200": 1}, "localhost:8080/app/dashboard": {"200": 2}, "localhost:8080/api/map/tiles": {"200": 8}, "localhost:8080/api/home/plan": {"200": 2}, "localhost:8080/api/around": {"200": 2}, "server.arcgisonline.com": {"200": 16}, "localhost:8080/api/ping": {"200": 3}, "localhost:8080/app/reglages/apparence": {"200": 1}, "localhost:8080/api/beta/state": {"200": 1}}
+CONSOLE iphone-neuf warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone-neuf warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     iphone-neuf /app/ : premier texte à 2146 ms
+OK   iphone-neuf /app/ : rien ne dépasse en largeur
+OK   iPhone : la connexion d'abord
+CONSOLE iphone-neuf error Failed to load resource: the server responded with a status of 400 (Bad Request)
+OK   iPhone : un mauvais code ne crée rien
+CONSOLE iphone-neuf error Failed to load resource: the server responded with a status of 404 (Not Found)
+CONSOLE iphone-neuf error Failed to load resource: the server responded with a status of 404 (Not Found)
+OK   iPhone : le bon code crée le compte et ouvre l'appli
+RÉSEAU iphone-neuf {"localhost:8080/app/": {"200": 1}, "localhost:8080/app/_expo/static": {"200": 5}, "localhost:8080/app/manifest.json": {"200": 1}, "localhost:8080/app/assets/assets": {"200": 5}, "localhost:8080/app/assets/node_modules": {"200": 1}, "localhost:8080/health": {"200": 1}, "localhost:8080/api/status": {"200": 1}, "localhost:8080/api/beta/join": {"400": 1, "200": 1}, "localhost:8080/api/account/signup": {"200": 1}, "localhost:8080/api/devices/H5CQK4": {"404": 1}, "localhost:8080/api/account/devices": {"404": 1}, "localhost:8080/api/account/prefs": {"200": 1}}
+OK   iphone / : rien ne dépasse en largeur
+OK   sur iPhone, la ligne iPhone ouvre l'appli
+OK   iphone /objet : rien ne dépasse en largeur
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+CONSOLE iphone warning [Reanimated] Sensor is not available. Make sure you use secure origin with `npx expo start --web --https`. For iOS web, you will also have to also grant permission in the browser: https://dev.to/li/how-to-requestpermission-for-devicemotion-and-deviceorientatio
+     iphone /app/dashboard : premier texte à 2441 ms
+OK   iphone /app/dashboard : rien ne dépasse en largeur
+OK   le guide iPhone se montre
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+CONSOLE iphone warning [Reanimated] Sensor is not available. Make sure you use secure origin with `npx expo start --web --https`. For iOS web, you will also have to also grant permission in the browser: https://dev.to/li/how-to-requestpermission-for-devicemotion-and-deviceorientatio
+     iphone /app/dashboard : premier texte à 2311 ms
+OK   iphone /app/dashboard : rien ne dépasse en largeur
+OK   le guide ne revient pas
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     iphone /app/carte?stop=mock%3Achatelet&nom=Ch%C : premier texte à 2118 ms
+CONSOLE iphone warning CARTE {"type":"ready","raster":false}
+OK   iphone /app/carte?stop=mock%3Achatelet&nom=Ch%C3%A2telet& : rien ne dépasse en largeur
+OK   iPhone : la fiche d'une station s'ouvre
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     iphone /app/reglages/notifications : premier texte à 2502 ms
+OK   iphone /app/reglages/notifications : rien ne dépasse en largeur
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE iphone warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     iphone /app/settings : premier texte à 2428 ms
+OK   iphone /app/settings : rien ne dépasse en largeur
+CONSOLE iphone warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+     iphone /app/itineraire : premier texte à 2443 ms
+OK   iphone /app/itineraire : rien ne dépasse en largeur
+RÉSEAU iphone {"localhost:8080/": {"200": 1}, "localhost:8080/assets/site.css": {"200": 2}, "localhost:8080/assets/site.js": {"200": 2}, "localhost:8080/assets/home.js": {"200": 1}, "localhost:8080/assets/fonts/Inter-Bold.woff": {"200": 2}, "localhost:8080/assets/img/plan.svg": {"200": 2}, "localhost:8080/assets/img/carte-tel.webp": {"200": 1}, "localhost:8080/assets/fonts/Inter-Regular.woff": {"200": 2}, "localhost:8080/assets/fonts/Inter-SemiBold.woff": {"200": 2}, "localhost:8080/objet": {"200": 1}, "localhost:8080/app/dashboard": {"200": 2}, "localhost:8080/app/_expo/static": {"200": 33}, "localhost:8080/app/manifest.json": {"200": 6}, "localhost:8080/app/assets/assets": {"200": 24}, "localhost:8080/app/assets/node_modules": {"200": 6}, "localhost:8080/health": {"200": 6}, "localhost:8080/api/account/prefs": {"200": 6}, "localhost:8080/api/account": {"200": 8}, "localhost:8080/api/devices/CAPT01": {"200": 6}, "localhost:8080/api/home/plan": {"200": 2}, "localhost:8080/api/dashboard/CAPT01": {"200": 13}, "localhost:8080/api/stop/next": {"200": 5}, "localhost:8080/api/around": {"200": 2}, "localhost:8080/api/ping": {"200": 4}, "localhost:8080/api/status": {"200": 3}, "localhost:8080/api/beta/state": {"200": 3}, "localhost:8080/app/carte": {"200": 1}, "localhost:8080/api/map/rames": {"200": 1}, "localhost:8080/api/stations/lines": {"200": 1}, "": {"200": 2}, "localhost:8080/api/map/network": {"200": 1}, "localhost:8080/api/map/stops": {"200": 1}, "unpkg.com": {"200": 1}, "tiles.openfreemap.org": {"200": 7}, "localhost:8080/api/stop/warm": {"200": 1}, "localhost:8080/app/reglages/notifications": {"200": 1}, "localhost:8080/app/settings": {"200": 1}, "localhost:8080/app/itineraire": {"200": 1}}
+CONSOLE installe warning [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+CONSOLE installe warning Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` firs
+     installe /app/demarrer : premier texte à 2437 ms
+CONSOLE installe warning [Reanimated] Sensor is not available. Make sure you use secure origin with `npx expo start --web --https`. For iOS web, you will also have to also grant permission in the browser: https://dev.to/li/how-to-requestpermission-for-devicemotion-and-deviceorientatio
+OK   installe /app/demarrer : rien ne dépasse en largeur
+OK   ouvert depuis l'écran d'accueil : pas de guide
+RÉSEAU installe {"localhost:8080/app/demarrer": {"200": 1}, "localhost:8080/app/_expo/static": {"200": 8}, "localhost:8080/app/manifest.json": {"200": 1}, "localhost:8080/app/assets/assets": {"200": 5}, "localhost:8080/app/assets/node_modules": {"200": 1}, "localhost:8080/health": {"200": 1}, "localhost:8080/api/account/prefs": {"200": 1}, "localhost:8080/api/account": {"200": 2}, "localhost:8080/api/devices/CAPT01": {"200": 1}, "localhost:8080/api/home/plan": {"200": 1}, "localhost:8080/api/dashboard/CAPT01": {"200": 4}, "localhost:8080/api/stop/next": {"200": 1}, "localhost:8080/api/around": {"200": 1}, "localhost:8080/api/ping": {"200": 1}, "localhost:8080/api/status": {"200": 1}, "localhost:8080/api/beta/state": {"200": 1}}
+OK   les alertes : le programme s'installe, la clé arrive
+OK   la carte se dessine sans fond de secours (0 fois en secours)
