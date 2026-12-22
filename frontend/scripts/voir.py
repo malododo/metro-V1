@@ -358,11 +358,14 @@ def _():
     set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
     open_link("/carte?lat=48.8762&lon=2.3255&z=14.6", "map-rest-search", 2, 8)
     tap_id("map-rest-search", 1.5, 15)
-    sh("input text 'gare%sde%slyon'")
+    sh("input text 'saint%slazare'")
     time.sleep(5)
     tap(find("map-search-station-0", 30), 0)
     find("map-card-next", 25)
     time.sleep(4)
+    shot("voir-ouvrir-0", "Saint-Lazare, ouverte par la recherche")
+    if not find("map-card-grab", 5):
+        raise RuntimeError("la recherche n'a pas ouvert la station")
     # le rond de la station choisie : le plus gros disque bleu nuit au-dessus de la feuille
     adb("shell", "screencap -p /sdcard/o.png")
     adb("pull", "/sdcard/o.png", "/tmp/o.png")
@@ -377,6 +380,7 @@ def _():
     key = max(cells, key=lambda c: sum(len(cells.get((c[0] + i, c[1] + j), [])) for i in (0, 1) for j in (0, 1)))
     pts = [p for i in (0, 1) for j in (0, 1) for p in cells.get((key[0] + i, key[1] + j), [])]
     at = {"x": sum(p[0] for p in pts) / len(pts), "y": sum(p[1] for p in pts) / len(pts)}
+    print("  station touchée en", at, "feuille en", top)
     tap_id("map-card-close", 1.5)
     ok = []
     for i in range(12):
@@ -390,11 +394,12 @@ def _():
         ok.append(bool(g and g["y"] < H * .75))
         if not ok[-1]:
             shot(f"voir-ouvrir-rate-{i}", "FICHE-06 · la station touchée ne s'ouvre pas")
-            back()
+            if i > 2 and not any(ok):
+                break
         elif i < 11:
             tap_id("map-card-close", 0.4 + 0.2 * (i % 4))
         time.sleep(0.4)
-    check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/12")
+    check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/{len(ok)}")
     g = find("map-card-grab", 3)
     drag(W // 2, g["y"] + 40, W // 2, g["y"] + 40 + H * .22, 0.6)
     time.sleep(2)
@@ -405,6 +410,11 @@ def _():
     g = find("map-card-grab", 3)
     shot("voir-ouvrir-retouchee", "FICHE-06 · retoucher la station la rouvre à sa taille normale")
     check("FICHE-06 : retoucher la station la remonte", bool(g and g["y"] < H * .75), str(g))
+
+
+@part("traces")
+def _():
+    set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
     for name, lat, lon, z in (("paris", 48.862, 2.345, 12.3), ("opera", 48.875, 2.338, 13.7), ("chatelet", 48.861, 2.347, 14.3), ("michel", 48.8535, 2.3455, 15.8), ("gdl", 48.846, 2.370, 13.9), ("etoile", 48.874, 2.295, 14.3)):
         open_link(f"/carte?lat={lat}&lon={lon}&z={z}", "", 1, 12)
         shot(f"voir-traces-{name}", f"MAP-13 · {name} : les courbes, côte à côte")
