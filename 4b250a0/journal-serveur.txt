@@ -1,0 +1,163 @@
+INFO:     Started server process [2531]
+INFO:     Waiting for application startup.
+2026-12-22 03:34:29,996 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:38602 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38614 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38614 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38614 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-22 03:34:31,377 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:38614 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38624 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38636 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38642 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38650 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38656 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38670 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38674 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-22 03:34:34,840 - server - INFO - Recherche de loin : 1853 noms de stations
+2026-12-22 03:35:10,963 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-22 03:35:11,476 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-22 03:35:13,886 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.6 s (21 Mo)
+2026-12-22 03:35:14,096 - server - INFO - GTFS fr81f6adfdf7 : 2804 stations, 672 lignes (2804 demandées), lu en 0.2 s
+2026-12-22 03:35:14,097 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
+2026-12-22 03:35:14,870 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-22 03:35:15,623 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-22 03:35:22,449 - server - INFO - GTFS lyon découpé en 5.2 s (53 Mo)
+2026-12-22 03:35:22,744 - server - INFO - GTFS lyon : 160 stations, 677 lignes (160 demandées), lu en 0.3 s
+2026-12-22 03:35:22,745 - server - INFO - GTFS lyon prêt d'avance (9 s)
+2026-12-22 03:35:23,509 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-22 03:35:26,714 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 2.0 s
+2026-12-22 03:35:26,714 - server - INFO - GTFS marseille prêt d'avance (4 s)
+2026-12-22 03:35:27,378 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 03:35:32,149 - server - INFO - GTFS lille découpé en 3.5 s (38 Mo)
+2026-12-22 03:35:32,383 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.2 s
+2026-12-22 03:35:32,383 - server - INFO - GTFS lille prêt d'avance (6 s)
+2026-12-22 03:35:33,661 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-22 03:35:37,513 - server - INFO - GTFS toulouse découpé en 2.7 s (28 Mo)
+2026-12-22 03:35:37,687 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.2 s
+2026-12-22 03:35:37,687 - server - INFO - GTFS toulouse prêt d'avance (5 s)
+2026-12-22 03:35:38,778 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-22 03:35:46,377 - server - INFO - GTFS bordeaux découpé en 5.7 s (49 Mo)
+2026-12-22 03:35:46,501 - server - INFO - GTFS bordeaux : 140 stations, 202 lignes (140 demandées), lu en 0.1 s
+2026-12-22 03:35:46,501 - server - INFO - GTFS bordeaux prêt d'avance (9 s)
+2026-12-22 03:35:47,089 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-22 03:35:48,100 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-22 03:35:58,606 - server - INFO - GTFS nantes découpé en 9.0 s (73 Mo)
+2026-12-22 03:35:58,991 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.4 s
+2026-12-22 03:35:58,991 - server - INFO - GTFS nantes prêt d'avance (12 s)
+2026-12-22 03:35:59,507 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-22 03:36:02,320 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 1.7 s
+2026-12-22 03:36:02,320 - server - INFO - GTFS strasbourg prêt d'avance (3 s)
+2026-12-22 03:36:02,853 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-22 03:36:10,468 - server - INFO - GTFS rennes découpé en 6.4 s (38 Mo)
+2026-12-22 03:36:10,627 - server - INFO - GTFS rennes : 28 stations, 153 lignes (28 demandées), lu en 0.2 s
+2026-12-22 03:36:10,627 - server - INFO - GTFS rennes prêt d'avance (8 s)
+2026-12-22 03:36:12,142 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-22 03:36:14,567 - server - INFO - GTFS montpellier découpé en 2.0 s (14 Mo)
+2026-12-22 03:36:14,767 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.2 s
+2026-12-22 03:36:14,767 - server - INFO - GTFS montpellier prêt d'avance (4 s)
+INFO:     127.0.0.1:54299 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36879 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36879 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34555 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53733 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39729 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39729 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50713 - "GET /api/map/tiles/13/4149/2817.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41967 - "GET /api/map/tiles/13/4149/2818.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34555 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45411 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56773 - "GET /api/map/tiles/9/259/176.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48895 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54299 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58519 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47457 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59595 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32937 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45251 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45251 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59057 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45419 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59967 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43065 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43065 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43065 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50517 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34511 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49157 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52505 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43241 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39241 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39241 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50631 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55917 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54209 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50631 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53601 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47085 - "GET /api/map/tiles/11/1037/704.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47085 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58593 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53601 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3324&s=48.8493&e=2.3667&n=48.8719 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3301&s=48.8477&e=2.3644&n=48.8702 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3324&s=48.8481&e=2.3667&n=48.8706 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3477&s=48.8504&e=2.3821&n=48.8730 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55915 - "GET /api/map/tiles/14/8299/5634.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/stop/warm?lat=48.86168&lon=2.36490&r=783 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3563&s=48.8699&e=2.3735&n=48.8812 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55915 - "GET /api/map/tiles/12/2074/1408.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/stop/warm?lat=48.87551&lon=2.36489&r=392 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59883 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47833 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48631 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38171 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46791 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39675 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39675 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46791 - "PUT /api/devices/CAPT01/lines_order HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46791 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39675 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39675 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46791 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39675 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49445 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "POST /api/crash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49445 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35123 - "GET /api/map/tiles/10/518/352.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49445 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36683 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35123 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35123 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797910461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49445 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36683 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
