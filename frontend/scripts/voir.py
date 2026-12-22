@@ -156,7 +156,8 @@ def _():
             if want:
                 all_text = " ".join(k[5:] for k in nodes() if k.startswith("text:"))
                 check(f"{note.split(' · ')[0]} : les sortes de trains", bool(re.search(want, all_text)), all_text[:160])
-        tap_id("map-card-close", 1.5, 3)
+        if not tap_id("map-card-close", 1.5, 2) and find("map-pin-go", 1):
+            back()
 
 
 @part("position")
