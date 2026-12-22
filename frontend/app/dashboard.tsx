@@ -266,12 +266,15 @@ export default function Dashboard() {
   // V10 : « aucun départ » ne concerne que l'écran Transport (l'objet en Horloge ou en Maison n'en dit rien), et la nuit
   // c'est la fin du service, pas une panne
   const night = new Date().getHours() < 5;
+  const cut = [...(v?.alerts ?? [])].find((a) => (a.level ?? 1) >= 3 && !a.upcoming);
   const rec =
     state === "ok" || (state === "no_metro" && m.mode !== "transport")
       ? null
       : state === "no_metro" && night
         ? { ...RECOVERY.no_metro, icon: "moon", title: "Fin du service", desc: "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin." }
-        : RECOVERY[state];
+        : state === "no_metro" && cut
+          ? { ...RECOVERY.no_metro, icon: "octagon-x", title: "Trafic interrompu", desc: cut.title } // V14 (22/12) : la vraie raison, pas « aucun départ »
+          : RECOVERY[state];
   // hors ligne : l'aperçu montre les dernières données (minutes recomptées) ; « Hors ligne » seulement s'il ne reste rien
   const offline = state === "network";
   const previewStatus = offline ? (!v || v.next_minutes == null ? t("Hors ligne") : undefined) : rec?.status;

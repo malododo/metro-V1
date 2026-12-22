@@ -724,6 +724,49 @@ def group_by_geometry(lat0: float, lon0: float, dirs: list[tuple[str, float, flo
     return make_groups([ga, gb], lat0, lon0)
 
 
+def line_tree(points: list[tuple[str, float, float]]) -> dict[int, list[int]]:
+    """Les stations d'une ligne reliées de proche en proche (l'arbre le plus court) : la ligne et ses branches, sans avoir
+    besoin de leur ordre."""
+    n = len(points)
+    links: dict[int, list[int]] = {i: [] for i in range(n)}
+    if n < 2:
+        return links
+    best = {i: (_dist(points[0][1], points[0][2], points[i][1], points[i][2]), 0) for i in range(1, n)}
+    while best:
+        i = min(best, key=lambda k: best[k][0])
+        _, j = best.pop(i)
+        links[i].append(j)
+        links[j].append(i)
+        for k in best:
+            d = _dist(points[i][1], points[i][2], points[k][1], points[k][2])
+            if d < best[k][0]:
+                best[k] = (d, i)
+    return links
+
+
+def stations_ahead(points: list[tuple[str, float, float]], links: dict[int, list[int]], lat: float, lon: float, ends: list[str]) -> list[str]:
+    """V14 (22/12, la 12 coupée après Porte de Versailles : « Pas de départ » à Abbesses vers Mairie d'Issy alors que des
+    métros passaient) : les stations entre ici et le terminus choisi. Un métro qui s'arrête à l'une d'elles va dans ce sens."""
+    if not points:
+        return []
+    here = min(range(len(points)), key=lambda i: _dist(lat, lon, points[i][1], points[i][2]))
+    out: list[str] = []
+    for goal in [i for i, p in enumerate(points) if matches_direction(p[0], ends)]:
+        prev = {here: here}
+        todo = [here]
+        while todo:
+            i = todo.pop()
+            for k in links[i]:
+                if k not in prev:
+                    prev[k] = i
+                    todo.append(k)
+        i = goal
+        while i != here and i in prev:
+            out.append(points[i][0])
+            i = prev[i]
+    return list(dict.fromkeys(out))
+
+
 def direction_names(direction: Optional[str], group: Optional[list[str]]) -> list[str]:
     names = [n for n in ([direction] if direction else []) + list(group or []) if n]
     return list(dict.fromkeys(names))

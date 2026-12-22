@@ -24,13 +24,20 @@ MEM="null"; USAGE=""; TIMES="{}"; UP=0
 # juste après un redémarrage (une mise à jour), le serveur se lance : on mesure au passage suivant (pas de fausse alerte)
 if [ -n "$C" ]; then
   ST=$(docker inspect -f '{{.State.StartedAt}}' "$C" 2>/dev/null | cut -d. -f1)
-  if [ -n "$ST" ] && [ $((NOW - $(date -d "${ST}Z" +%s 2>/dev/null || echo 0))) -lt 90 ]; then echo "$LAST" > "$V/last"; exit 0; fi
+  if [ -n "$ST" ] && [ $((NOW - $(date -d "${ST}Z" +%s 2>/dev/null || echo 0))) -lt 240 ]; then echo "$LAST" > "$V/last"; exit 0; fi
 fi
 if [ -n "$C" ]; then
   read -r MEM USAGE < <(docker stats --no-stream --format '{{.MemPerc}} {{.MemUsage}}' "$C" 2>/dev/null | sed 's/%//') || true
   TIMES=$(timeout 60 docker exec -i "$C" python - <<'PY' 2>/dev/null || echo '{}'
 import json, time, urllib.request
 out = {}
+# V14 (22/12) : les réponses gardées en mémoire disparaissent à chaque mise à jour ; un premier appel pour rien les remet,
+# puis on mesure (avant : une fausse alerte « le serveur peine » après deux envois de suite). Un serveur bloqué reste vu : les
+# mesures d'après dépassent alors 3 s aussi.
+try:
+    urllib.request.urlopen("http://127.0.0.1:8000/api/around?lat=48.8566&lon=2.3522", timeout=12).read()
+except Exception:
+    pass
 for name, path in [("etat", "/api/status"), ("autour", "/api/around?lat=48.8566&lon=2.3522"),
                    ("carte", "/api/map/network?lat=48.86&lon=2.35"), ("recherche", "/api/stations/search?q=chatelet&lat=48.86&lon=2.35")]:
     t0 = time.time()

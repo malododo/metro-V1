@@ -42,7 +42,7 @@ from transit import (parse_hhmm, delay_hint_from, delay_sample, fireflies_step, 
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
-                     velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction,
+                     velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction, line_tree, stations_ahead,
                      info_bar, disrupted_lines, line_warn, text_step_of)
 import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
@@ -4209,6 +4209,36 @@ async def idf_stop_for_line(station: Station, line: Line) -> str:
     return found or station.id
 
 
+_LINE_TREE: dict = {}  # (réseau, ligne) → (stations, liens) : voir stations_ahead
+
+
+def partial_ends(station: Station, line: Line, names: List[str]) -> List[str]:
+    """Les stations de la ligne entre ici et ce terminus, d'après l'index du serveur ([] si on ne sait pas)."""
+    try:
+        if line.id.startswith("gtfs:"):
+            _, net, rid = line.id.split(":", 2)
+        else:
+            net, rid = "idf", line.id.split("line:", 1)[-1]
+        if (net, rid) not in _LINE_TREE:
+            ix = stop_index(net)
+            if ix is None:
+                return []
+            pts = []
+            if rid in ix.route_list:
+                r = ix.route_list.index(rid)
+                pts = [(st["name"], st["lat"], st["lon"]) for sid, st in ix.stations.items() if any(x[0] == r for x in ix.lines.get(sid, ()))]
+            if len(pts) > 150:  # une ligne de cars de toute une région : l'arbre ne dirait rien de sûr
+                pts = []
+            if len(_LINE_TREE) > 400:
+                _LINE_TREE.clear()
+            _LINE_TREE[(net, rid)] = (pts, line_tree(pts))
+        pts, links = _LINE_TREE[(net, rid)]
+        return stations_ahead(pts, links, station.lat, station.lon, names)
+    except Exception as e:  # noqa: BLE001
+        logger.info("terminus partiels %s : %s", line.id, e)
+        return []
+
+
 async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
                                 now: datetime, group: Optional[List[str]] = None) -> tuple[List[dict], bool]:
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
@@ -4242,7 +4272,13 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
         deps = mock_departures(station.id, key, None if both else direction, now)
     if not both and direction:
         names = await departure_names(station, line, direction, group or []) if not demo else [direction]
-        deps = [d for d in deps if matches_direction(d["destination"], names)]
+        kept = [d for d in deps if matches_direction(d["destination"], names)]
+        # les métros et trams qui s'arrêtent avant le terminus vont aussi dans ce sens ; pour un RER, un train ou un bus,
+        # seulement s'il n'y a rien d'autre (on a choisi une branche précise)
+        if not demo and len(kept) < len(deps) and (line.mode in ("metro", "tram") or not any(d["time"] >= now - timedelta(seconds=30) for d in kept)):
+            ahead = {norm(x) for x in partial_ends(station, line, names)}
+            kept = [d for d in deps if d in kept or (ahead and any(norm(d["destination"]) == a or (len(norm(d["destination"])) > 6 and a.startswith(norm(d["destination"]))) for a in ahead))]
+        deps = kept
     deps = [d for d in deps if d["time"] >= now - timedelta(seconds=30)]
     return deps, demo
 
