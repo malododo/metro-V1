@@ -366,22 +366,28 @@ def _():
     shot("voir-ouvrir-0", "Saint-Lazare, ouverte par la recherche")
     if not find("map-card-grab", 5):
         raise RuntimeError("la recherche n'a pas ouvert la station")
-    # le rond de la station choisie : le plus gros disque bleu nuit au-dessus de la feuille
-    adb("shell", "screencap -p /sdcard/o.png")
-    adb("pull", "/sdcard/o.png", "/tmp/o.png")
-    im = Image.open("/tmp/o.png").convert("RGB")
-    top = (find("map-card-grab", 3) or {"y": H // 2})["y"]
-    cells: dict = {}
-    for y in range(int(H * .12), int(top) - 40, 3):
-        for x in range(0, W, 3):
-            r, g, b = im.getpixel((x, y))
-            if abs(r - 26) < 10 and abs(g - 42) < 10 and abs(b - 94) < 12:
-                cells.setdefault((x // 60, y // 60), []).append((x, y))
-    key = max(cells, key=lambda c: sum(len(cells.get((c[0] + i, c[1] + j), [])) for i in (0, 1) for j in (0, 1)))
-    pts = [p for i in (0, 1) for j in (0, 1) for p in cells.get((key[0] + i, key[1] + j), [])]
-    at = {"x": sum(p[0] for p in pts) / len(pts), "y": sum(p[1] for p in pts) / len(pts)}
-    print("  station touchée en", at, "feuille en", top)
-    tap_id("map-card-close", 1.5)
+    tap_id("map-card-close", 4)
+
+    def where():
+        """Le rond bleu nuit d'une station, le plus près du milieu de la carte (la carte se recentre quand la feuille part)."""
+        adb("shell", "screencap -p /sdcard/o.png")
+        adb("pull", "/sdcard/o.png", "/tmp/o.png")
+        im = Image.open("/tmp/o.png").convert("RGB")
+        cells: dict = {}
+        for y in range(int(H * .15), int(H * .68), 3):
+            for x in range(int(W * .1), int(W * .82), 3):
+                r, g, b = im.getpixel((x, y))
+                if abs(r - 26) < 10 and abs(g - 42) < 10 and abs(b - 94) < 12:
+                    cells.setdefault((x // 40, y // 40), []).append((x, y))
+        big = [c for c, v in cells.items() if len(v) > 45]
+        if not big:
+            return None
+        cx, cy = min(big, key=lambda c: (c[0] * 40 + 20 - W * .43) ** 2 + (c[1] * 40 + 20 - H * .47) ** 2)
+        pts = [p for i in (-1, 0, 1) for j in (-1, 0, 1) for p in cells.get((cx + i, cy + j), [])]
+        return {"x": sum(p[0] for p in pts) / len(pts), "y": sum(p[1] for p in pts) / len(pts)}
+
+    at = where()
+    print("  station vue en", at)
     ok = []
     for i in range(12):
         tap(at, 0.2)
@@ -397,8 +403,8 @@ def _():
             if i > 2 and not any(ok):
                 break
         elif i < 11:
-            tap_id("map-card-close", 0.4 + 0.2 * (i % 4))
-        time.sleep(0.4)
+            tap_id("map-card-close", 0.3 + 0.3 * (i % 4))
+            at = where() or at
     check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/{len(ok)}")
     g = find("map-card-grab", 3)
     drag(W // 2, g["y"] + 40, W // 2, g["y"] + 40 + H * .22, 0.6)
@@ -406,7 +412,7 @@ def _():
     shot("voir-ouvrir-basse", "FICHE-05 · posée en bas : le nom et les lignes, rien de coupé")
     low = find("map-card-grab", 3)
     check("FICHE-05 : posée en bas", bool(low and low["y"] > H * .75), str(low))
-    tap(at, 2.5)
+    tap(where(), 2.5)
     g = find("map-card-grab", 3)
     shot("voir-ouvrir-retouchee", "FICHE-06 · retoucher la station la rouvre à sa taille normale")
     check("FICHE-06 : retoucher la station la remonte", bool(g and g["y"] < H * .75), str(g))
