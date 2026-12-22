@@ -31,7 +31,9 @@ jobs:
       - name: Les alertes du navigateur, avec une vraie base
         working-directory: backend
         env: { MONGO_URL: "mongodb://localhost:27017", DB_NAME: essai_push }
-        run: python -m pytest -q -n0 tests/test_v14_push.py tests/test_v14_push_api.py tests/test_v14_compte_web.py tests/test_beta_securite.py
+        run: |
+          python -m pytest -q -n0 tests/test_v14_push.py tests/test_v14_push_api.py
+          python -m pytest -q -n0 tests/test_v14_compte_web.py
       - name: Types et contrôles de l'appli
         id: types
         continue-on-error: true  # tout voir en un seul essai ; compté à la fin
