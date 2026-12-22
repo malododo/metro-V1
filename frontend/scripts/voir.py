@@ -267,11 +267,23 @@ def _():
 
     def pull(key, dx, dy, name, note):
         c = find(key, 8)
+        if not c:
+            back()
+            c = find(key, 8)
+        if not c:
+            return None
         sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
-        arc = find("tile-arc", 8)
+        time.sleep(2.5)  # le menu et l'arc finissent leur ressort (l'émulateur dessine 9 images par seconde)
+        n = nodes()
+        arc = pick(n, "tile-arc")
+        print("  arc", arc, "menu", {k: v for k, v in n.items() if k.startswith("shortcut-menu")}, "tuile", pick(n, key), flush=True)
         if not arc:
             return None
-        drag(arc["x"], arc["y"], arc["x"] + dx, arc["y"] + dy, 0.15)
+        shot(f"voir-taille-{name}-avant", note + " (avant)")
+        p1 = subprocess.Popen(["adb", "shell", f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + dx)} {int(arc['y'] + dy)} 3500"])
+        time.sleep(2.2)
+        shot(f"voir-taille-{name}-pendant", note + " (doigt posé)")
+        p1.wait(30)
         time.sleep(1.5)
         shot(f"voir-taille-{name}-tenue", note + " (menu ouvert)")
         sh(f"input tap {W // 2} {int(H * .9)}")
@@ -285,7 +297,7 @@ def _():
     check("BUG-20C : tirée à droite, elle s'élargit", bool(b) and b.get("phone-timetables", {}).get("w", 0) > w0 * 1.5, f"{w0} → {b and b.get('phone-timetables', {}).get('w')}")
     check("BUG-20C : les trois tuiles sont là, aucune ne se chevauche", bool(b) and len(b) == len(a) and not overlap(b))
     b = pull("phone-timetables", 0, w0 * 1.3, "grand", "BUG-20C · puis vers le bas")
-    check("BUG-20C : tirée en bas, elle grandit", bool(b) and b.get("phone-timetables", {}).get("h", 0) > a.get("phone-timetables", {}).get("h", 1) * 1.5)
+    check("BUG-20C : tirée en bas, elle grandit", bool(b) and (b.get("phone-timetables") or {}).get("h", 0) > (a.get("phone-timetables") or {}).get("h", 1) * 1.5)
     check("BUG-20C : toujours aucune tuile perdue ni recouverte", bool(b) and len(b) == len(a) and not overlap(b))
     b = pull("phone-timetables", -w0 * 1.4, -w0 * 1.4, "retour", "BUG-20C · puis revenue petite")
     check("BUG-20C : elle revient à sa taille", bool(b) and abs(b.get("phone-timetables", {}).get("w", 0) - w0) < 12 and not overlap(b), f"{b and b.get('phone-timetables', {}).get('w')}")
