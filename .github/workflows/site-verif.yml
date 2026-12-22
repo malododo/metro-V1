@@ -1,0 +1,16 @@
+name: Vérifier le site en ligne
+on:
+  push: { branches: [site-verif] }
+permissions: { contents: write }
+jobs:
+  verif:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright==1.63.0 && playwright install --with-deps chromium webkit >/dev/null
+      - run: python frontend/scripts/site_live.py
+      - if: always()
+        run: |
+          cd photos && git init -q -b site-verif-photos && git add -A && git -c user.name=r -c user.email=r@r commit -qm photos
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site-verif-photos
