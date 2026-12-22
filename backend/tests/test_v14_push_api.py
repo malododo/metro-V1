@@ -17,8 +17,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 
 import push  # noqa: E402
+import server as S  # noqa: E402  (en premier : il charge lui-même push_routes)
 import push_routes as R  # noqa: E402
-import server as S  # noqa: E402
 
 
 class Req:

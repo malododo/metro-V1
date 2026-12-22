@@ -33,11 +33,13 @@ jobs:
         env: { MONGO_URL: "mongodb://localhost:27017", DB_NAME: essai_push }
         run: python -m pytest -q -n0 tests/test_v14_push.py tests/test_v14_push_api.py
       - name: Types et contrôles de l'appli
+        id: types
+        continue-on-error: true  # tout voir en un seul essai ; compté à la fin
         working-directory: frontend
         run: |
           yarn install --ignore-scripts --silent
           node scripts/check-settings.js && node scripts/check-icons.js
-          npx tsc --noEmit
+          npx tsc --noEmit | tee /tmp/types.txt; exit ${PIPESTATUS[0]}
       - name: Construire la version navigateur
         working-directory: frontend
         env: { EXPO_PUBLIC_WEB_VERSION: "essai" }
@@ -64,6 +66,9 @@ jobs:
         if: always()
         env: { TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p "$RUNNER_TEMP/shots" && cp backend/server.log "$RUNNER_TEMP/shots/" 2>/dev/null || true
+          mkdir -p "$RUNNER_TEMP/shots" && cp backend/server.log /tmp/types.txt "$RUNNER_TEMP/shots/" 2>/dev/null || true
           cd "$RUNNER_TEMP/shots" && git init -q -b site-essai-photos && git config user.name Essai && git config user.email actions@github.com
           git add -A && git commit -qm "Essai de ${GITHUB_SHA}" && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" site-essai-photos
+      - name: Les types passent
+        if: always()
+        run: test "${{ steps.types.outcome }}" = success

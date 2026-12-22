@@ -271,7 +271,7 @@ page("chez-moi", "Ma page « Chez moi »", "Un lien pour vos invités : venir, r
 
 page("confidentialite", "Politique de confidentialité", "Comment OptiGo utilise vos données, Google Tasks et Gmail, et comment gérer vos autorisations.", '''<main class="W" style="max-width:760px">
 <h1 class="H">Politique de confidentialité</h1>
-<p class="S">OptiGo · Mise à jour le 27 novembre 2026</p>
+<p class="S">OptiGo · Mise à jour le 22 décembre 2026</p>
 <div class="card pad">
 <p>Cette politique concerne le site optigoing.fr, l’application OptiGo et ses fonctions destinées à l’écran connecté. OptiGo est un projet indépendant qui vous aide à consulter vos transports et à afficher les informations que vous choisissez sur votre écran.</p>
 <p>Pour toute question sur vos données ou pour exercer vos droits, contactez l’assistance OptiGo à <a href="mailto:optigoassist@gmail.com">optigoassist@gmail.com</a>.</p>
@@ -280,6 +280,7 @@ page("confidentialite", "Politique de confidentialité", "Comment OptiGo utilise
 <div class="card pad">
 <p>Selon les fonctions activées, OptiGo utilise vos stations et trajets favoris, les lieux que vous enregistrez, les réglages de votre écran et les contenus que vous lui transmettez. Votre position, lorsque vous autorisez son utilisation, sert aux recherches de proximité et aux itinéraires. Les lieux enregistrés dans vos profils peuvent être conservés avec les réglages de l’écran.</p>
 <p>La création d’un compte permet de retrouver vos écrans. L’adresse e-mail, le prénom renseigné, les informations d’authentification et les associations avec vos écrans servent à gérer ce compte. Certaines préférences et informations de session sont également conservées sur votre appareil ou dans votre navigateur.</p>
+<p>Si vous activez les alertes dans un navigateur (iPhone ou ordinateur), le serveur garde l’adresse d’envoi donnée par ce navigateur et le texte de chaque alerte jusqu’à son heure, puis les efface. Le message est chiffré : le service d’envoi du navigateur (Apple, Google, Mozilla ou Microsoft) le transporte sans pouvoir le lire.</p>
 <p>Les échanges avec le service produisent des informations techniques nécessaires à son fonctionnement et au diagnostic des erreurs, telles que les requêtes, leurs dates et leur résultat.</p>
 </div>
 <h2 class="lab">Connexion à Google et Google Tasks</h2>
