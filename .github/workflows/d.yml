@@ -1,0 +1,16 @@
+name: Diag Wi-Fi
+on: push
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for h in optigoing.fr www.optigoing.fr; do echo "$h A: $(dig +short A $h | tr '\n' ' ') AAAA: $(dig +short AAAA $h | tr '\n' ' ')"; done
+          curl -sI https://optigoing.fr/api/ping | head -20
+          for b in main 0.88-stable; do echo "RN $b : $(curl -s https://raw.githubusercontent.com/facebook/react-native/$b/packages/react-native/gradle/libs.versions.toml | grep '^okhttp')"; done
+          M=https://repo1.maven.org/maven2; mkdir l4 l5
+          (cd l4; curl -sfO $M/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.jar; curl -sfO $M/com/squareup/okio/okio-jvm/3.9.1/okio-jvm-3.9.1.jar; curl -sfO $M/org/jetbrains/kotlin/kotlin-stdlib/2.1.0/kotlin-stdlib-2.1.0.jar)
+          (cd l5; curl -sfO $M/com/squareup/okhttp3/okhttp-jvm/5.1.0/okhttp-jvm-5.1.0.jar; curl -sfO $M/com/squareup/okio/okio-jvm/3.15.0/okio-jvm-3.15.0.jar; curl -sfO $M/org/jetbrains/kotlin/kotlin-stdlib/2.2.0/kotlin-stdlib-2.2.0.jar)
+          for v in 4 5; do ls l$v; java -cp "l$v/*" T.java || true; done
