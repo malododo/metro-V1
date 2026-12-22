@@ -14,7 +14,7 @@ old=lambda g:"Ouvrir l’appli" in g.content() or "index-19220a65" in g.content(
 B="http://localhost:8080"; bad=0
 with sync_playwright() as p:
     for avec in ("sans-correction","new"):
-        c=p.chromium.launch_persistent_context(tempfile.mkdtemp(),**p.devices["Pixel 7"]); g=c.new_page()
+        c=p.chromium.launch_persistent_context(tempfile.mkdtemp(),viewport={"width":412,"height":839},is_mobile=True,has_touch=True); g=c.new_page()
         caddy("old")
         for u in ("/","/app/","/app/dashboard"): g.goto(B+u); g.wait_for_timeout(2500); print(avec,"avant",u,"ancien" if old(g) else "nouveau")
         caddy(avec)
