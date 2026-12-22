@@ -9,6 +9,7 @@
 
 Seulement pour la fabrication des tuiles (backend/build_tiles.py, sur GitHub) : numpy et scipy ne sont pas sur le serveur.
 """
+import json
 import math
 from collections import defaultdict
 
@@ -338,4 +339,54 @@ def side_by_side(lines: list) -> list:
             piece = c[a:min(n, b + 1)]
             if len(piece) > 1:
                 out.append((k, thin(piece), float(off[a])))
+    return out
+
+
+def place_hubs(lines: dict, stations: list, max_m: float = 350.0) -> int:
+    """V14 (MAP-14, photo de Malo du 22/12 : le rond de Saint-Michel au milieu de la Seine) : une correspondance est dessinée
+    SUR une de ses lignes, de préférence là où elles se croisent, et non au milieu du vide entre elles. `lines` : identifiant
+    de la ligne → ses morceaux en mètres. Renvoie le nombre de stations placées."""
+    pts = {k: np.vstack([resample(p, 5) for p in v if len(p) > 1]) for k, v in lines.items() if v}
+    trees = {k: cKDTree(v) for k, v in pts.items()}
+    n = 0
+    for f in stations:
+        pr = f["properties"]
+        ids = {str(x.get("id")) for x in json.loads(pr.get("lines") or "[]")} & set(trees)
+        if len(ids) < 2:
+            continue
+        c = f["geometry"]["coordinates"]
+        q = to_xy([[pr.get("lon0", c[0]), pr.get("lat0", c[1])]])[0]
+        near = [k for k in sorted(ids) if trees[k].query(q)[0] <= max_m]
+        if len(near) < 2:
+            continue
+        cand = np.vstack([pts[k][trees[k].query_ball_point(q, max_m)] for k in near])
+        # la somme des écarts à ses lignes (nulle à leur croisement), sans trop s'éloigner de la vraie place
+        cost = sum(trees[k].query(cand)[0] for k in near) + 0.6 * np.hypot(*(cand - q).T)
+        pr.setdefault("lon0", c[0])
+        pr.setdefault("lat0", c[1])
+        f["geometry"]["coordinates"] = to_ll([cand[int(cost.argmin())]])[0]
+        n += 1
+    return n
+
+
+def under_rer(parts: list, rer: list, near_m: float = 30.0) -> list:
+    """Un train sur les mêmes voies qu'un RER passe exactement dessous (avant : un filet gris dépassait le long du RER C).
+    `parts` : ses morceaux en degrés ; `rer` : les tracés des RER en mètres. Ailleurs, rien ne bouge."""
+    ref = np.vstack([resample(p, 5) for p in rer if len(p) > 1])
+    tan = np.vstack([tangents(resample(p, 5)) for p in rer if len(p) > 1])
+    tree, lo, hi, out = cKDTree(ref), ref.min(0) - 100, ref.max(0) + 100, []
+    for part in parts:
+        p = to_xy(part)
+        if len(p) < 2 or (p.max(0) < lo).any() or (p.min(0) > hi).any():
+            out.append(part)
+            continue
+        q = resample(p)
+        d, i = tree.query(q)
+        on = (d < near_m) & (np.abs((tan[i] * tangents(q)).sum(1)) > 0.93) if len(q) > 2 else np.zeros(len(q), bool)
+        if on.sum() < 15:
+            out.append(part)
+            continue
+        w = gaussian_filter1d((uniform_filter1d(on.astype(float), 9) > 0.5).astype(float), 4)[:, None]
+        w = np.where(d[:, None] < near_m * 2, w, 0)
+        out.append(to_ll(thin((1 - w) * q + w * ref[i])))
     return out

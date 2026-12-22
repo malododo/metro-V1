@@ -60,3 +60,13 @@ def test_openstreetmap_ailleurs_ou_incomplet_garde_le_fichier_officiel():
     assert K.osm_metro("1", {}, officiel) == []
     ways = {"1": K.to_ll(officiel[0] + (0, 4))}
     assert K.osm_metro("1", {"ways": ways, "routes": [{"t": "subway", "ref": "1", "w": [1]}]}, officiel)
+
+
+def test_une_correspondance_se_pose_au_croisement():
+    import json
+    a, b = np.array([(0, 0), (1000, 0)], float), np.array([(500, -500), (500, 500)], float)
+    lon, lat = K.to_ll([(420, 60)])[0]
+    st = {"geometry": {"coordinates": [lon, lat]}, "properties": {"lines": json.dumps([{"id": "a"}, {"id": "b"}])}}
+    assert K.place_hubs({"a": [a], "b": [b]}, [st]) == 1
+    assert np.hypot(*(K.to_xy([st["geometry"]["coordinates"]])[0] - (500, 0))) < 6
+    assert st["properties"]["lon0"] == lon

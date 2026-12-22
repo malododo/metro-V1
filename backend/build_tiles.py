@@ -362,6 +362,15 @@ if _side:
     L.snap_stations([{"type": "Feature", "properties": pr, "geometry": {"type": "MultiLineString", "coordinates": _by.get(k, parts)}}
                      for k, (pr, parts) in lines.items() if "IDFM" in str(pr.get("id"))]
                     + [x for x in others if (x.get("properties") or {}).get("kind") == "st" and "IDFM" in str(x["properties"].get("lines"))])
+    _rer = [c for k, c, _ in _pieces if lines[k][0]["mode"] == "rer"]
+    for k, (pr, parts) in list(lines.items()):
+        if _rer and pr.get("mode") == "train":
+            lines[k] = (pr, K.under_rer(parts, _rer))
+    _xy = {lines[k][0]["id"]: [K.to_xy(c) for c in v] for k, v in _by.items()}
+    for k, (pr, parts) in lines.items():
+        if k not in _side and "IDFM" in str(pr.get("id")):
+            _xy.setdefault(pr["id"], []).extend(K.to_xy(c) for c in parts if len(c) > 1)
+    print(f"{K.place_hubs(_xy, [x for x in others if (x.get('properties') or {}).get('kind') == 'st' and 'IDFM' in str(x['properties'].get('lines'))])} correspondances posées sur leurs lignes")
 
 # V14 (MAP-10, 22/12) : un pôle a les lignes des stations que relie une correspondance officielle (Châtelet - Les Halles :
 # RER A, B, D et métros 1, 4, 7, 11, 14), et son anneau de couleurs voyage avec lui dans la tuile (n, c0 à c5) : l'icône et

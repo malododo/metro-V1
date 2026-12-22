@@ -6,6 +6,9 @@
 export type Snap = 0 | 1 | 2;
 export type SheetSizes = { winH: number; full: number; head: number; foot: number; mid: number | null; big: number | null };
 
+/** Une mesure ne vaut que pour la station où elle a été prise ; null : pas encore mesurée. */
+export const measured = (m: { id: string; h: number } | null, id: string): number | null => (m && m.id === id ? m.h : null);
+
 /** La hauteur visible de la feuille ; null : pas encore mesurée (on ne bouge pas). */
 export function sheetHeight(snap: Snap, s: SheetSizes): number | null {
   const low = Math.min(s.full, s.head + s.foot);

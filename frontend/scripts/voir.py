@@ -350,6 +350,66 @@ def _():
     check("FICHE-04 : redescendue, réduite", bool(find("map-card-mid", 3)))
 
 
+@part("ouvrir")
+def _():
+    """FICHE-05 et FICHE-06 (photo et vidéo du 22/12, 16 h 45) : une station s'ouvre à chaque fois qu'on la touche, et la
+    feuille posée en bas ne montre que le nom et les lignes."""
+    from PIL import Image
+    set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
+    open_link("/carte?lat=48.8762&lon=2.3255&z=14.6", "map-rest-search", 2, 8)
+    tap_id("map-rest-search", 1.5, 15)
+    sh("input text 'gare%sde%slyon'")
+    time.sleep(5)
+    tap(find("map-search-station-0", 30), 0)
+    find("map-card-next", 25)
+    time.sleep(4)
+    # le rond de la station choisie : le plus gros disque bleu nuit au-dessus de la feuille
+    adb("shell", "screencap -p /sdcard/o.png")
+    adb("pull", "/sdcard/o.png", "/tmp/o.png")
+    im = Image.open("/tmp/o.png").convert("RGB")
+    top = (find("map-card-grab", 3) or {"y": H // 2})["y"]
+    cells: dict = {}
+    for y in range(int(H * .12), int(top) - 40, 3):
+        for x in range(0, W, 3):
+            r, g, b = im.getpixel((x, y))
+            if abs(r - 26) < 10 and abs(g - 42) < 10 and abs(b - 94) < 12:
+                cells.setdefault((x // 60, y // 60), []).append((x, y))
+    key = max(cells, key=lambda c: sum(len(cells.get((c[0] + i, c[1] + j), [])) for i in (0, 1) for j in (0, 1)))
+    pts = [p for i in (0, 1) for j in (0, 1) for p in cells.get((key[0] + i, key[1] + j), [])]
+    at = {"x": sum(p[0] for p in pts) / len(pts), "y": sum(p[1] for p in pts) / len(pts)}
+    tap_id("map-card-close", 1.5)
+    ok = []
+    for i in range(12):
+        tap(at, 0.2)
+        g = None
+        for _k in range(6):
+            time.sleep(0.6)
+            g = find("map-card-grab", 1)
+            if g and g["y"] < H * .75:
+                break
+        ok.append(bool(g and g["y"] < H * .75))
+        if not ok[-1]:
+            shot(f"voir-ouvrir-rate-{i}", "FICHE-06 · la station touchée ne s'ouvre pas")
+            back()
+        elif i < 11:
+            tap_id("map-card-close", 0.4 + 0.2 * (i % 4))
+        time.sleep(0.4)
+    check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/12")
+    g = find("map-card-grab", 3)
+    drag(W // 2, g["y"] + 40, W // 2, g["y"] + 40 + H * .22, 0.6)
+    time.sleep(2)
+    shot("voir-ouvrir-basse", "FICHE-05 · posée en bas : le nom et les lignes, rien de coupé")
+    low = find("map-card-grab", 3)
+    check("FICHE-05 : posée en bas", bool(low and low["y"] > H * .75), str(low))
+    tap(at, 2.5)
+    g = find("map-card-grab", 3)
+    shot("voir-ouvrir-retouchee", "FICHE-06 · retoucher la station la rouvre à sa taille normale")
+    check("FICHE-06 : retoucher la station la remonte", bool(g and g["y"] < H * .75), str(g))
+    for name, lat, lon, z in (("paris", 48.862, 2.345, 12.3), ("opera", 48.875, 2.338, 13.7), ("chatelet", 48.861, 2.347, 14.3), ("michel", 48.8535, 2.3455, 15.8), ("gdl", 48.846, 2.370, 13.9), ("etoile", 48.874, 2.295, 14.3)):
+        open_link(f"/carte?lat={lat}&lon={lon}&z={z}", "", 1, 12)
+        shot(f"voir-traces-{name}", f"MAP-13 · {name} : les courbes, côte à côte")
+
+
 @part("position")
 def _():
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):

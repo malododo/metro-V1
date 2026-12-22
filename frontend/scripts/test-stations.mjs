@@ -90,7 +90,11 @@ console.log(`✔ stations : ${ok} vérifications`);
 // ---- V14, lot 7 (22/12) : la fiche réduite et les trois hauteurs de la feuille
 {
   const { lineRows, withLines } = await import("../src/map/cardRows.ts");
-  const { bodyPull, sheetHeight, sheetLand } = await import("../src/map/stopSheetRules.ts");
+  const { bodyPull, measured, sheetHeight, sheetLand } = await import("../src/map/stopSheetRules.ts");
+  // FICHE-06 : la mesure d'une autre station ne compte pas, la sienne reste
+  assert.equal(measured({ id: "a", h: 300 }, "a"), 300);
+  assert.equal(measured({ id: "a", h: 300 }, "b"), null);
+  assert.equal(measured(null, "a"), null);
   const L = (mode, code, id = `line:IDFM:${mode}${code}`) => ({ id, code, mode, color: "#000000" });
   const D = (line, destination, ...minutes) => ({ line, destination, minutes });
   // Place des Fêtes : la 11, la 7 bis et deux bus

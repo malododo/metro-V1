@@ -13,7 +13,7 @@ import { GestureDetector, useNativeGesture, usePanGesture } from "react-native-g
 import { haptic } from "@/src/a11y";
 import { t } from "@/src/i18n";
 import { DUR, EASE, move, SPRING, spring } from "@/src/motion";
-import { bodyPull, sheetHeight, sheetLand, type SheetSizes, type Snap } from "@/src/map/stopSheetRules";
+import { bodyPull, measured, sheetHeight, sheetLand, type SheetSizes, type Snap } from "@/src/map/stopSheetRules";
 import { ink, radii, useTheme } from "@/src/theme";
 
 const PAD_TOP = 8; // au-dessus de la barre
@@ -44,8 +44,13 @@ export function StopSheet(p: {
   const allowBig = p.allowBig !== false;
   const big = p.snap === 2;
   const [head, setHead] = useState(0);
-  const [mid, setMid] = useState<number | null>(null);
-  const [bigC, setBigC] = useState<number | null>(null);
+  // V14 (FICHE-06, vidéo de Malo du 22/12 : « des fois les stations ne s'ouvrent pas ») : chaque mesure porte sa station.
+  // Avant, un effet les effaçait à l'ouverture ; quand le contenu (déjà en mémoire) était mesuré avant cet effet, la hauteur
+  // était perdue pour de bon et la feuille restait sous l'écran.
+  const [midOf, setMidOf] = useState<{ id: string; h: number } | null>(null);
+  const [bigOf, setBigOf] = useState<{ id: string; h: number } | null>(null);
+  const mid = measured(midOf, p.id);
+  const bigC = measured(bigOf, p.id);
   const foot = p.bottom + 14;
   const sizes: SheetSizes = useMemo(() => ({ winH: p.winH, full, head, foot, mid, big: bigC }), [p.winH, full, head, foot, mid, bigC]);
   const y = useRef(new Animated.Value(full + 40)).current; // 0 : tout en haut
@@ -68,8 +73,6 @@ export function StopSheet(p: {
   const [ready, setReady] = useState(false);
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    setMid(null);
-    setBigC(null);
     setReady(false);
     const h = setTimeout(() => setReady(true), 350);
     return () => clearTimeout(h);
@@ -270,7 +273,7 @@ export function StopSheet(p: {
                   scrollEventThrottle={16}
                   testID={big ? "map-card-big" : undefined}
                 >
-                  <View key={p.id} onLayout={(e) => e.nativeEvent.layout.height > 1 && setBigC(Math.ceil(e.nativeEvent.layout.height) + p.bottom + 18)}>{allowBig && (ready || big) ? p.render(true) : null}</View>
+                  <View key={p.id} onLayout={(e) => e.nativeEvent.layout.height > 1 && setBigOf({ id: p.id, h: Math.ceil(e.nativeEvent.layout.height) + p.bottom + 18 })}>{allowBig && (ready || big) ? p.render(true) : null}</View>
                 </ScrollView>
               </GestureDetector>
               {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[st.fade, { top: 0, height: FADE_TOP }]} /> : null}
@@ -280,7 +283,7 @@ export function StopSheet(p: {
             {/* une ScrollView qui ne défile pas : son contenu garde sa vraie hauteur (dans une vue bornée, la destination
                 d'un train se réduisait à rien) */}
             <ScrollView scrollEnabled={false} showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-              <View key={p.id} style={{ paddingHorizontal: 20, paddingBottom: p.bottom + 18 }} onLayout={(e) => setMid(Math.ceil(e.nativeEvent.layout.height))}>
+              <View key={p.id} style={{ paddingHorizontal: 20, paddingBottom: p.bottom + 18 }} onLayout={(e) => setMidOf({ id: p.id, h: Math.ceil(e.nativeEvent.layout.height) })}>
                 {p.render(false)}
               </View>
             </ScrollView>

@@ -580,6 +580,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       chooseStop(st);
       return;
     }
+    setSnap(1); // la même station, posée en bas : la toucher la rouvre à sa taille normale
     setSel({ kind: "stop", stop: st, at: tapped?.drawn }); // at : la station dessinée sur ses lignes, où poser le rond
     Keyboard.dismiss();
   };
