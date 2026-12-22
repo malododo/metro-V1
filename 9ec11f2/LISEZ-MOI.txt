@@ -1,0 +1,30 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-22 11:35 UTC
+01-lot7-obj02-epure3-coupee.png : OBJ-02 · epure, texte 3 : coupee
+02-lot7-obj02-epure3-rendez-vous.png : OBJ-02 · epure, texte 3 : rendez-vous
+03-lot7-obj02-epure3-agenda.png : OBJ-02 · epure, texte 3 : agenda
+04-lot7-obj02-epure6-coupee.png : OBJ-02 · epure, texte 6 : coupee
+05-lot7-obj02-quai3-coupee.png : OBJ-02 · quai, texte 3 : coupee
+06-lot7-obj02-quai3-rendez-vous.png : OBJ-02 · quai, texte 3 : rendez-vous
+07-lot7-obj02-quai3-agenda.png : OBJ-02 · quai, texte 3 : agenda
+08-lot7-obj02-magazine3-coupee.png : OBJ-02 · magazine, texte 3 : coupee
+09-lot7-obj02-tableau3-coupee.png : OBJ-02 · tableau, texte 3 : coupee
+10-lot7-obj02-gare3-coupee.png : OBJ-02 · gare, texte 3 : coupee
+11-lot7-obj02-londres3-coupee.png : OBJ-02 · londres, texte 3 : coupee
+12-lot7-gare.png : HOR-08 · Ermont : le RER C dit quand il repasse, et « Bus de la gare · Les 13 lignes »
+RATE · le RER C absent du tableau dit son premier train
+OK · « Bus de la gare » et « Les 13 lignes »
+15-lot7-gare-arrivees.png : HOR-07 · les arrivées, sans « de »
+OK · plus de « de » devant la provenance
+17-lot7-bus.png : HOR-08 · la page des bus : Bientôt, Demain matin, toutes les lignes
+OK · 13 lignes annoncées, 13 affichées · 13
+OK · une heure au lieu de « 355 min »
+20-lot7-gare-panne.png : HOR-07 · la source coupée : « La gare ne répond pas », aucun faux train
+RATE · source coupée : aucun faux train
+22-lot7-anniversaires.png : BUG-21 · la réponse dans la ligne
+RATE · cinq appuis, la suite de la page ne bouge pas · [459, 460, 461, 462, 463, 464, 465, 466, 467]
+24-lot7-fiche.png : FICHE-01 · Châtelet - Les Halles en réduit : une rangée par ligne
+OK · toutes les lignes de Châtelet dans la fiche · 8
+RATE · fiche et Prévenir : Locator.click: Timeout 5000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("map-card-line-4").first.get_by_role("button").first
+  -     - locator resolved to <button tabindex="0" role="button" type="button" aria-label="4, Mairie de Montreuil, 6, 10 min" class="css-g5
