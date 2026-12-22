@@ -73,6 +73,7 @@ find("home-tab-telephone", 90)
 
 @part("offline")
 def _():
+    set_storage({"map_offline_offer": ""})  # comme au premier usage de la carte
     open_link("/carte", "map-rest", 3, 10)
     k, _b = text(r"Garder .* hors ligne", 25)
     shot("voir-map07-question", "MAP-07 · première ouverture de la carte : la question")
