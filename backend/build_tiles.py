@@ -22,6 +22,27 @@ def near(a, b):
     return abs(a[0] - b[0]) < EPS and abs(a[1] - b[1]) < EPS
 
 
+def unzig(pts):
+    """V14 (22/12, vu sur la photo de Gare de Lyon) : un train ne tourne jamais d'un coup de 35° puis revient. Ces « Z »
+    viennent d'un passage d'une voie à la voie d'à côté, à l'entrée des grandes gares : on enlève les deux points du Z,
+    le trait passe droit entre les voies. 174 endroits en France."""
+    import math
+    kx = math.cos(math.radians(pts[0][1])) if pts else 1
+    head = lambda a, b: math.degrees(math.atan2(b[1] - a[1], (b[0] - a[0]) * kx))  # noqa: E731
+    size = lambda a, b: math.hypot((a[0] - b[0]) * kx * 111320, (a[1] - b[1]) * 110540)  # noqa: E731
+    turn = lambda a, b, c: (head(b, c) - head(a, b) + 180) % 360 - 180  # noqa: E731
+    pts, i = list(pts), 1
+    while i < len(pts) - 2:
+        a, b, c, d = pts[i - 1:i + 3]
+        t1, t2 = turn(a, b, c), turn(b, c, d)
+        if t1 * t2 < 0 and min(abs(t1), abs(t2)) > 35 and size(b, c) < 400:
+            del pts[i:i + 2]
+            i = max(1, i - 2)
+        else:
+            i += 1
+    return pts
+
+
 def join(parts):
     """V12 (bug B5, « des tracés s'arrêtent puis reprennent ») : les morceaux d'une même ligne, mis bout à bout quand
     leurs extrémités se touchent (à 25 m près, dans un sens ou dans l'autre) : un seul trait continu, sans trou ni
@@ -291,6 +312,8 @@ with open(out, "w") as f:
     for pr, parts in lines.values():
         n_parts += len(parts)
         for c in join(parts):
+            if pr.get("mode") in ("train", "rer"):
+                c = unzig(c)
             # tippecanoe : rangs et profondeurs gardés tels quels
             x = {"type": "Feature", "properties": pr, "geometry": {"type": "LineString", "coordinates": c}, "tippecanoe": {"layer": "net", "minzoom": 6}}
             f.write(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n")
