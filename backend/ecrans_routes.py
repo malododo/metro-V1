@@ -471,7 +471,7 @@ async def update_device(device_id: str, body: S.DeviceUpdate, request: Request =
     # V11 suite, point 4 : une gare (ou un onglet) qui change → son tableau se prépare tout de suite, pour que l'objet,
     # à son prochain passage, n'attende pas le chargement des horaires
     if body.gare:
-        asyncio.create_task(S.gare_rows(body.gare.id, datetime.now(S.PARIS), body.gare.board, body.gare.trains))
+        asyncio.create_task(S.gare_rows_safe(body.gare.id, datetime.now(S.PARIS), body.gare.board, body.gare.trains))
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(S.PARIS)
@@ -1646,7 +1646,7 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     view["music"] = S.music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
-        rows, gdemo = await S.gare_rows(dev.gare.id, now, dev.gare.board, dev.gare.trains)
+        rows, gdemo = await S.gare_rows_safe(dev.gare.id, now, dev.gare.board, dev.gare.trains)
         view["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board, "trains": dev.gare.trains}
     view["agenda_next"] = S.agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
@@ -2295,7 +2295,7 @@ async def _display_payload(dev: S.Device) -> dict:
     board = dev.transport_style in ("tableau", "londres") and not v.get("widgets_custom")  # tableaux fixes : sans bandeau
     if dev.transport_style == "gare":  # grande gare : les trains au départ
         if dev.gare:
-            rows, gdemo = await S.gare_rows(dev.gare.id, now, dev.gare.board, dev.gare.trains)
+            rows, gdemo = await S.gare_rows_safe(dev.gare.id, now, dev.gare.board, dev.gare.trains)
             common["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
         else:
             common["gare"] = None

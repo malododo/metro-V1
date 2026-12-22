@@ -73,7 +73,7 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     Les réseaux voisins sont réunis (Monaco, Menton, Nice). 150 au plus, les plus proches. `split` (V14, UX-31) : les
     arrêts de bus à part des stations ; les anciennes versions de l'appli ne l'envoient pas, rien ne change pour elles."""
     r = max(150.0, min(3000.0, r))
-    key = f"map{'2' if split else ''}:{round(lat, 3)}:{round(lon, 3)}:{int(r // 100)}"
+    key = f"map{'4' if split else '3'}:{round(lat, 3)}:{round(lon, 3)}:{int(r // 100)}"
     if (hit := S.cache_get(key)) is not None:
         return hit
     nets = S.networks_at(lat, lon)
@@ -120,9 +120,9 @@ async def _region_stops_payload(lat: float, lon: float, split: bool = False) -> 
         return hit[1], hit[2]
     # V11 (fluidité) : après un redémarrage, la copie du disque sert tout de suite (4,5 s pour Paris sinon) ; si elle a plus
     # de 12 h, une neuve se prépare en arrière-plan.
-    disk = S._net_disk_get("region:" + key, stale_ok=True)
+    disk = S._net_disk_get("region3:" + key, stale_ok=True)
     if disk:
-        old = S._net_disk_age("region:" + key) > 10 * 86400
+        old = S._net_disk_age("region3:" + key) > 10 * 86400
         S._REGION_STOPS[key] = (time.time() + (60 if old else 12 * 3600), disk, 6 * 3600)
         if old and (key not in S._REGION_REBUILD or S._REGION_REBUILD[key].done()):
             S._REGION_REBUILD[key] = asyncio.create_task(S._region_stops_build(lat, lon, nets, key, force=True, split=split))

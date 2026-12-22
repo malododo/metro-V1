@@ -220,12 +220,19 @@ async def gare_board(id: str = Query(..., max_length=40), board: Literal["depart
         raise HTTPException(status_code=400, detail="gare inconnue")
     now = datetime.now(S.PARIS)
     twins = await S.gare_twins(id)
-    if twins:
-        got = await asyncio.gather(*(S.gare_rows(g, now, board, trains) for g in [id, *twins]))
-        live = [r for r, d in got if not d]
-        rows, demo = (S.merge_boards(live, now, trains), False) if live else got[0]
-    else:
-        rows, demo = await S.gare_rows(id, now, board, trains)
+    # V14 (HOR-07) : une gare qui ne répond pas le dit (502 : « La gare ne répond pas », Réessayer), jamais de faux trains
+    try:
+        if twins:
+            got = [g for g in await asyncio.gather(*(S.gare_rows(g, now, board, trains) for g in [id, *twins]), return_exceptions=True)
+                   if not isinstance(g, BaseException)]
+            if not got:
+                raise S.GareDown("aucune partie de la gare")
+            live = [r for r, d in got if not d]
+            rows, demo = (S.merge_boards(live, now, trains), False) if live else got[0]
+        else:
+            rows, demo = await S.gare_rows(id, now, board, trains)
+    except S.GareDown as e:
+        raise HTTPException(502, "Gare indisponible") from e
     return {"id": id, "board": board, "trains": trains, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
             "updated": now.strftime("%H:%M")}
 
@@ -406,9 +413,80 @@ def same_name_stops(station: "Station", room: int) -> list:
     return out
 
 
+def _linked_stop(net: str, station: "Station", ln: "Line") -> "Station":
+    """La station reliée (poles.py) où passe cette ligne, si la station elle-même ne l'a pas ; sinon la station."""
+    key = (station.id, ln.id)
+    if key in S._LINE_STOP:
+        return S._LINE_STOP[key] or station
+    found = None
+    try:
+        import poles
+        ix = S.stop_index(net)
+        sid = station.id.split(":", 2)[2] if net != "idf" else station.id.split(":", 1)[1]
+        rid = ln.id.split(":", 2)[2] if net != "idf" else ln.id.split("line:", 1)[-1]
+        me = ix.station(sid) if ix else None
+        if me and not any(r.get("id") == rid for r in ix.station_lines(sid)):
+            here = {"id": station.id, "name": me["name"], "lat": me["lat"], "lon": me["lon"]}
+            by = S._link_stations(net)
+            names = S.official_links().get(poles.key(me["name"]), ()) if net == "idf" else (poles.key(me["name"]),)
+            reach = poles.MAX_POLE_M if net == "idf" else poles.MAX_TWIN_M
+            near = sorted((poles.dist(here, o), o["id"], o) for n in names for o in by.get(n, ()) if o["id"] != station.id and any(x["id"] == ln.id for x in o["lines"]))
+            if near and near[0][0] <= reach:
+                o = near[0][2]
+                found = S.Station(id=o["id"], name=o["name"], lat=o["lat"], lon=o["lon"], distance_m=0, lines=[])
+    except Exception as e:  # noqa: BLE001
+        S.logger.info("station reliée %s %s : %s", station.id, ln.id, e)
+    if len(S._LINE_STOP) > 5000:
+        S._LINE_STOP.clear()
+    S._LINE_STOP[key] = found
+    return found or station
+
+
+def stop_id_for(station_id: str, line_id: str) -> str:
+    """Le même choix quand on n'a que des identifiants (fiche horaire, directions, arrêts voisins)."""
+    if not station_id.startswith(("idfmap:", "gtfs:")) or not line_id:
+        return station_id
+    return line_stop(S.Station(id=station_id, name="", lat=0, lon=0, distance_m=0, lines=[]), S.Line(id=line_id, code="")).id \
+        if station_id.startswith("idfmap:") or line_id.startswith(":".join(station_id.split(":", 2)[:2]) + ":") else station_id
+
+
+def station_name(station_id: str) -> str:
+    """Le nom d'une station d'après l'index du serveur ("" si on ne le connaît pas)."""
+    try:
+        if station_id.startswith("gtfs:"):
+            _, net, sid = station_id.split(":", 2)
+        else:
+            net, sid = "idf", "IDFM:" + station_id.split("IDFM:", 1)[1] if "IDFM:" in station_id else station_id.split(":", 1)[-1]
+        ix = S.stop_index(net)
+        return ((ix.station(sid) if ix else None) or {}).get("name") or ""
+    except Exception:  # noqa: BLE001
+        S._quiet()
+        return ""
+
+
+def drop_here(data: dict, here: str) -> dict:
+    """V14 (HOR-06, 22/12 : à Gare de Lyon, « → Gare de Lyon ») : le sens dont le terminus est la station même n'est pas un
+    départ. S'il n'y avait que lui, on ne touche à rien."""
+    groups = data.get("groups") or []
+    if not here or not groups:
+        return data
+    keep = []
+    for g in groups:
+        names = [n for n in g.get("names") or [g["name"]] if not ends_here(n, here)]
+        if not names:
+            continue
+        keep.append(g if not ends_here(g["name"], here) else {**g, "name": names[0], "names": names, "partial": [x for x in g.get("partial") or [] if x in names[1:]]})
+    if not keep or len(keep) == len(groups) and all(a is b for a, b in zip(keep, groups)):
+        return data
+    return {**data, "groups": keep, "directions": [g["name"] for g in keep]}
+
+
 def line_stop(station: "Station", ln: "Line") -> "Station":
     """L'arrêt où lire une ligne : la station elle-même si la ligne est de son réseau ; sinon l'arrêt le plus proche (moins
     de 500 m) du réseau de la ligne qui la dessert (la gare SNCF à côté de l'arrêt du tram). Gardé en mémoire."""
+    if station.id.startswith("idfmap:") and ln.id.startswith("line:"):
+        # V14 (MAP-10) : les métros de « Châtelet - Les Halles » se lisent à « Châtelet » et aux « Halles »
+        return _linked_stop("idf", station, ln)
     if not ln.id.startswith("gtfs:"):
         return station
     parts = ln.id.split(":", 2)
@@ -416,7 +494,7 @@ def line_stop(station: "Station", ln: "Line") -> "Station":
         return station
     lnet, rid = parts[1], parts[2]
     if station.id.startswith(f"gtfs:{lnet}:"):
-        return station
+        return _linked_stop(lnet, station, ln)  # V14 (MAP-11) : le métro B de « Jean Macé », dont l'arrêt est celui du tram
     key = (station.id, ln.id)
     if key in S._LINE_STOP:
         return S._LINE_STOP[key] or station
@@ -508,6 +586,19 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     return {"nets": sorted(need)}
 
 
+def traffic_line(alerts: list) -> dict:
+    """L'alerte la plus grave d'une station, en une phrase. V14 (FICHE-02, 22/12 : « RER A : RER A: Adaptation… ») : le nom
+    de la ligne une seule fois ; `code`, `color` : la pastille de la ligne, et `n` : combien d'alertes en tout."""
+    a = sorted(alerts, key=lambda x: -int(x.get("level") or 0))[0]
+    label = (a.get("line_labels") or [""])[0]
+    tiny = a.get("tiny") or ""
+    if label:
+        tiny = re.sub(rf"^(?:{re.escape(label)}|{re.escape(label.split()[-1])})\s*[:\-–]\s*", "", tiny, flags=re.I)
+    tiny = tiny[:1].upper() + tiny[1:]
+    return {"normal": False, "text": f"{label} : {tiny}" if label else tiny, "short": tiny, "level": int(a.get("level") or 1),
+            "line": (a.get("lines") or [None])[0], "n": len(alerts)}
+
+
 @router.post("/stop/next")
 async def stop_next(station: S.Station, split: int = 0):
     """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
@@ -522,8 +613,8 @@ async def stop_next(station: S.Station, split: int = 0):
     # l'agglomération et les trains SNCF (A, K1, P4, P8) ; les lignes SNCF étaient cherchées à l'arrêt du tram, sans
     # rien trouver, en attendant le réseau d'Orléans. Chaque ligne est maintenant lue à l'arrêt de son propre réseau
     # (le plus proche, à moins de 500 m), et une gare montre jusqu'à six lignes.
-    pairs = S.dedupe_lines([(S.line_stop(station, ln), ln) for ln in station.lines[:8]])
-    if station.id.startswith("gtfs:") and split != 1:  # V14 (UX-31) : la nouvelle fiche a les bus dans leur propre arrêt
+    pairs = S.dedupe_lines([(S.line_stop(station, ln), ln) for ln in station.lines[:24 if split >= 2 else 8]])
+    if station.id.startswith("gtfs:") and not split:  # V14 (UX-31) : la nouvelle fiche a les bus dans leur propre arrêt
         # 16/12 (Masséna à Lyon : la station du métro et, à 80 m, l'arrêt de bus « Masséna » : deux ronds) : comme à
         # Paris, la fiche d'une station montre aussi les bus des arrêts du même nom tout à côté (moins de 250 m)
         pairs += S.same_name_stops(station, 8 - len(pairs))
@@ -575,6 +666,11 @@ async def stop_next(station: S.Station, split: int = 0):
     if loading:
         return {"id": station.id, "name": station.name, "lines": [], "traffic": None, "loading": True}
 
+    # V14 (HOR-08) : une gare et ses bus (jusqu'à 24 lignes) : les passages de tout l'arrêt lus en une seule demande, puis
+    # rangés par ligne (une demande par ligne sinon : le quota d'Île-de-France Mobilités n'y tiendrait pas)
+    if split >= 2 and sum(1 for _, ln in pairs if ln.id.startswith("line:")) > 4:
+        await S.prim_stop_all(pairs)
+
     # V11 suite n°2 (fluidité) : les lignes et l'info trafic demandées en même temps (avant : l'une après l'autre)
     async def one(st, ln) -> dict:
         try:
@@ -590,7 +686,7 @@ async def stop_next(station: S.Station, split: int = 0):
 
     # 16/12 : l'info trafic ne vient que de PRIM (Île-de-France) ; ailleurs on ne sait pas, et on ne dit plus « trafic
     # normal » (Lyon l'affichait : la demande à PRIM échouait, et « aucune alerte » passait pour « tout va bien »)
-    idf_lines = [l for l in station.lines[:4] if l.id.startswith("line:IDFM:")]
+    idf_lines = [l for l in station.lines[:4 if split < 2 else 10] if l.mode != "bus" and l.id.startswith("line:IDFM:")]
     want_alerts = S.prim_key() is not None and bool(idf_lines)
     out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(st, ln) for st, ln in pairs]), S.lines_alerts(idf_lines) if want_alerts else no_alerts())
     out = S.merge_same_code(list(out_t))
@@ -601,12 +697,18 @@ async def stop_next(station: S.Station, split: int = 0):
     traffic = None
     if want_alerts:
         alerts = [a for a in raw_alerts if not a.get("upcoming") and a.get("level", 0) >= 1]
-        traffic = {"normal": True} if not alerts else {"normal": False, "text": f"{alerts[0]['line_labels'][0]} : {alerts[0]['tiny']}" if alerts[0].get("line_labels") else alerts[0]["tiny"]}
+        traffic = {"normal": True} if not alerts else traffic_line(alerts)
     return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic, **({"partial": True} if partial else {})}
 
 
 @router.get("/stations/directions")
-async def station_directions(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None):
+async def station_directions(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None, name: str = ""):
+    here = name or station_name(station_id)
+    station_id = stop_id_for(station_id, line_id)  # V14 (MAP-10, MAP-11) : la ligne d'une station reliée
+    return drop_here(await _station_directions(station_id, line_id, lat, lon), here)
+
+
+async def _station_directions(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> dict:
     if station_id.startswith(("ch:", "nav:", "gtfs:")):
         return await S.other_directions(station_id, line_id)
     if station_id.startswith("mock:") or line_id.startswith("mock:") or S.prim_key() is None:
@@ -1099,6 +1201,7 @@ async def line_trains(station_id: str, line_id: str, direction: str = "", group:
     """V10, point 17 : RER, Transilien, TER — les prochains trains depuis une station, un par colonne avec son code
     mission, et leurs heures aux arrêts suivants (« — » s'il ne s'arrête pas). Île-de-France (PRIM) seulement pour
     l'instant ; ailleurs « unsupported » et l'appli garde la fiche heure par heure. `at` : « 8:00 » (sinon maintenant)."""
+    station_id = stop_id_for(station_id, line_id)
     now = datetime.now(S.PARIS)
     d = now.date() if day == "today" else timetable_day(day, now.date())
     try:
@@ -1146,6 +1249,7 @@ async def line_trains(station_id: str, line_id: str, direction: str = "", group:
 async def line_neighbors_api(station_id: str, line_id: str, direction: str = "", group: str = ""):
     """V12.1 (Mes lieux) : la station d'avant, celle d'après et le terminus d'une ligne suivie, dans son sens. Gardé une
     semaine. Hors Île-de-France (ou sans réponse) : {} ; l'appli dessine alors le plan sans les voisines."""
+    station_id = stop_id_for(station_id, line_id)
     if station_id.startswith("mock:") or S.prim_key() is None:
         return {"prev": "Lamarck-Caulaincourt", "next": "Pigalle", "terminus": direction or "Mairie d'Issy", "station": ""}
     if station_id.startswith(("gtfs:", "ch:", "nav:")):
@@ -1180,6 +1284,7 @@ async def line_next_passage(station_id: str, line_id: str, direction: str = "", 
     """V12 (point 29, Mes lieux) : le prochain passage prévu quand il n'y a rien dans les départs à venir — plus tard
     aujourd'hui, demain, ou un autre jour des 7 prochains. {"time": "6:12", "date": "AAAA-MM-JJ", "days": 1} (« days » :
     0 aujourd'hui, 1 demain…), {"none": true} s'il n'y a aucun passage dans les 7 jours, {"unknown": true} sans fiche."""
+    station_id = stop_id_for(station_id, line_id)
     if station_id.startswith("ch:") or station_id.startswith("mock:") or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
         return {"unknown": True}
     now = datetime.now(S.PARIS)
@@ -1212,6 +1317,7 @@ async def line_timetable(station_id: str, line_id: str, direction: str = "", gro
     """Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station, un jour de semaine, un samedi ou un
     dimanche (le prochain de ce type, aujourd'hui compris), rangés par heure ; le prochain passage si c'est aujourd'hui.
     `direction` (et `group`, les autres terminus du même sens, séparés par « | ») : un seul sens. Gardée un jour."""
+    station_id = stop_id_for(station_id, line_id)
     now = datetime.now(S.PARIS)
     d = timetable_day(day, now.date())
     key = f"tt:{station_id}:{line_id}:{d.isoformat()}"

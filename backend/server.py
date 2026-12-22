@@ -1578,6 +1578,31 @@ async def prim_planned(station_id: str, line_id: str) -> List[dict]:
     return sorted(out, key=lambda d: d["time"])
 
 
+def siri_visits(visits: list) -> List[dict]:
+    """Les passages d'une réponse SIRI (heure, terminus, en direct ou prévu)."""
+    out: List[dict] = []
+    for v in visits:
+        mvj = v.get("MonitoredVehicleJourney", {})
+        call = mvj.get("MonitoredCall", {})
+        t = call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime") or call.get("AimedDepartureTime")
+        if not t:
+            continue
+        dest = ""
+        for k in ("DestinationName", "DirectionName"):
+            vals = mvj.get(k) or []
+            if vals:
+                dest = vals[0].get("value", "")
+                break
+        if not dest and call.get("DestinationDisplay"):
+            dest = call["DestinationDisplay"][0].get("value", "")
+        aimed = call.get("AimedDepartureTime") or call.get("AimedArrivalTime")
+        out.append({"time": parse_iso(t), "destination": dest,
+                    "realtime": bool(call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime")),
+                    "aimed": parse_iso(aimed) if aimed else None})  # 10.0 : l'heure prévue (prévision du retard)
+    out.sort(key=lambda x: x["time"])
+    return out
+
+
 async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     key = f"deps:{station_id}:{line_id}"
     if (c := cache_get(key)) is not None:
@@ -1608,27 +1633,8 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
                 raise
             data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sa_num}:"})
         deliveries = data.get("Siri", {}).get("ServiceDelivery", {}).get("StopMonitoringDelivery", [])
-        for dl in deliveries:
-            for v in dl.get("MonitoredStopVisit", []):
-                mvj = v.get("MonitoredVehicleJourney", {})
-                if line_num not in (mvj.get("LineRef", {}) or {}).get("value", line_num):
-                    continue
-                call = mvj.get("MonitoredCall", {})
-                t = call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime") or call.get("AimedDepartureTime")
-                if not t:
-                    continue
-                dest = ""
-                for k in ("DestinationName", "DirectionName"):
-                    vals = mvj.get(k) or []
-                    if vals:
-                        dest = vals[0].get("value", "")
-                        break
-                if not dest and call.get("DestinationDisplay"):
-                    dest = call["DestinationDisplay"][0].get("value", "")
-                aimed = call.get("AimedDepartureTime") or call.get("AimedArrivalTime")
-                deps.append({"time": parse_iso(t), "destination": dest,
-                             "realtime": bool(call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime")),
-                             "aimed": parse_iso(aimed) if aimed else None})  # 10.0 : l'heure prévue (prévision du retard)
+        deps = siri_visits([v for dl in deliveries for v in dl.get("MonitoredStopVisit", [])
+                            if line_num in ((v.get("MonitoredVehicleJourney", {}).get("LineRef", {}) or {}).get("value", line_num))])
     except Exception as e:
         errors += 1
         logger.warning("stop-monitoring failed: %s", e)
@@ -1649,9 +1655,50 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     if not deps and errors:
         raise RuntimeError("PRIM injoignable ou jeton refusé")  # l'appelant passe en démo, signalé comme tel
     deps.sort(key=lambda x: x["time"])
-    cache_set(key, deps, ttl)
+    # V14 (HOR-08) : rien avant une demi-heure (un bus du matin, vu le soir) : inutile de redemander toutes les 30 s
+    quiet = not deps or deps[0]["time"] > datetime.now(PARIS) + timedelta(minutes=30)
+    cache_set(key, deps, max(ttl, 240) if quiet else ttl)
     note_punctuality(station_id, line_id, deps)
     return deps
+
+
+async def prim_stop_all(pairs: list) -> None:
+    """V14 (HOR-08) : remplit le cache des passages de toutes les lignes d'un arrêt d'Île-de-France avec une seule demande.
+    Une ligne sans aucun passage dans la réponse reste à lire seule (ses premiers passages du matin viennent d'ailleurs)."""
+    if prim_key() is None:
+        return
+    todo: dict = defaultdict(list)
+    ids = await asyncio.gather(*[idf_stop_for_line(line_stop(st, ln), ln) if st.id.startswith("idfmap:") else _same(st.id)
+                                 for st, ln in pairs if ln.id.startswith("line:")], return_exceptions=True)
+    for (st, ln), sid in zip([p for p in pairs if p[1].id.startswith("line:")], ids):
+        if isinstance(sid, str) and cache_get(f"deps:{sid}:{ln.id}") is None:
+            todo[sid].append(ln.id)
+    for sid, lids in todo.items():
+        if len(lids) < 3:
+            continue
+        ttl = await prim_ttl("passages", f"deps:{sid}:*", 30)
+        if ttl is None:
+            return
+        try:
+            data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sid.split(':')[-1]}:"})
+        except Exception as e:  # noqa: BLE001
+            logger.info("passages de tout l'arrêt %s : %s", sid, e)
+            continue
+        by: dict = defaultdict(list)
+        for dl in data.get("Siri", {}).get("ServiceDelivery", {}).get("StopMonitoringDelivery", []):
+            for v in dl.get("MonitoredStopVisit", []):
+                num = ((v.get("MonitoredVehicleJourney", {}).get("LineRef") or {}).get("value") or "")
+                by[num].append(v)
+        for lid in lids:
+            mine = [v for num, vs in by.items() if lid.split(":")[-1] in num for v in vs]
+            deps = siri_visits(mine)
+            if deps:
+                cache_set(f"deps:{sid}:{lid}", deps, max(ttl, 45))
+                note_punctuality(sid, lid, deps)
+
+
+async def _same(x: str) -> str:
+    return x
 
 
 def note_punctuality(station_id: str, line_id: str, deps: List[dict]):
@@ -2496,6 +2543,79 @@ def demo_gare_rows(gid: str, now: datetime, arrivals: bool = False) -> List[dict
     return rows
 
 
+# V14 (HOR-07, 22/12, photo de Malo : Marseille, Genève et Milan « à l'arrivée » d'Ermont - Eaubonne) : la démonstration
+# prenait la place des vrais trains quand aucune source ne répondait. Plus jamais : « la gare ne répond pas ». Elle ne sert
+# plus qu'aux essais sans aucune clé, si on le demande (GARE_DEMO=1).
+GARE_DEMO = os.environ.get("GARE_DEMO") == "1"
+_GARE_AT: dict = {}
+
+
+class GareDown(Exception):
+    """Aucune source n'a répondu pour cette gare."""
+
+
+async def gare_rows_safe(gid: str, now: datetime, board: str = "departs", trains: str = "tous") -> tuple[List[dict], bool]:
+    """Pour l'objet : une gare qui ne répond pas donne un tableau vide, jamais une erreur."""
+    try:
+        return await gare_rows(gid, now, board, trains)
+    except GareDown:
+        return [], False
+
+
+async def idf_arrivals(uic: str, now: datetime) -> Optional[List[dict]]:
+    """Les prochaines arrivées d'une gare de banlieue (RER, Transilien) d'après Île-de-France Mobilités, avec la gare de
+    départ de chaque train ; None si on ne la trouve pas. Gares & Connexions ne donne pas toujours ces arrivées."""
+    if prim_key() is None:
+        return None
+    try:
+        import garelist
+        me = next((g for g in await garelist_rows() if g["uic"] == uic), None)
+        if not me or networks_at(me["lat"], me["lon"])[0] != "idf" or await prim_ttl("navitia", f"arr:{uic}", 60) is None:
+            return None
+        near = await prim_get(f"/v2/navitia/coord/{me['lon']};{me['lat']}/places_nearby",
+                              {"type[]": "stop_area", "distance": 400, "count": 5, "depth": 0,
+                               "filter": "commercial_mode.id=commercial_mode:RapidTransit or commercial_mode.id=commercial_mode:LocalTrain"})
+        areas = [p["stop_area"]["id"] for p in near.get("places_nearby", []) if (p.get("stop_area") or {}).get("id")]
+        if not areas:
+            return None
+        data = await prim_get(f"/v2/navitia/stop_areas/{areas[0]}/arrivals", {"count": 16, "data_freshness": "realtime", "depth": 1})
+        rows = []
+        for a in data.get("arrivals", []):
+            di = a.get("display_informations") or {}
+            ln = navitia_line(a.get("route", {}).get("line") or {}) if isinstance(a.get("route"), dict) else None
+            mode = ln.mode if ln else ""
+            if mode not in ("rer", "train"):
+                continue
+            sd = a.get("stop_date_time") or {}
+            when = datetime.strptime(sd["arrival_date_time"], "%Y%m%dT%H%M%S")
+            base = datetime.strptime(sd.get("base_arrival_date_time") or sd["arrival_date_time"], "%Y%m%dT%H%M%S")
+            vj = next((x["id"] for x in a.get("links", []) if x.get("type") == "vehicle_journey"), None)
+            frm = await _vj_origin(vj) if vj else ""
+            if not frm or ends_here(frm, me["name"]):  # il part d'ici : ce n'est pas une arrivée
+                continue
+            code = di.get("code") or (ln.code if ln else "")
+            rows.append({"time": hhmm(base), "type": f"RER {code}" if mode == "rer" else code or "Transilien", "number": di.get("headsign") or "",
+                         "dest": frm, "platform": "", "local": True, "delay": max(0, round((when - base).total_seconds() / 60)), "cancelled": False})
+            if len(rows) >= 8:
+                break
+        return rows
+    except Exception as e:  # noqa: BLE001
+        logger.info("arrivées %s : %s", uic, e)
+        return None
+
+
+async def _vj_origin(vj: str) -> str:
+    """La première gare d'un train (gardée un jour)."""
+    key = f"vjo:{vj}"
+    if (hit := cache_get(key)) is not None:
+        return hit
+    d = await prim_get(f"/v2/navitia/vehicle_journeys/{vj}", {"depth": 1})
+    sts = ((d.get("vehicle_journeys") or [{}])[0].get("stop_times")) or []
+    name = clean_place(((sts[0].get("stop_point") or {}).get("name") if sts else "") or "")
+    cache_set(key, name, 86400)
+    return name
+
+
 GC_URL = "https://www.garesetconnexions.sncf/schedule-table"
 
 
@@ -2601,6 +2721,7 @@ async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str
     if (c := cache_get(key)) is not None:
         return c, False
     rows: List[dict] = []
+    gc = None
     try:
         if gid.startswith("ch:"):
             data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train",
@@ -2617,7 +2738,7 @@ async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str
                              "dest": (frm if arr else e.get("to", "")) or e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
                              "delay": int(st.get("delay") or 0), "cancelled": False})
         # V11 suite, point 4 : d'abord le tableau de Gares & Connexions (voies, retards, arrivées)
-        elif gid.startswith("sncf:") and (gc := await gc_rows(gid[5:], arr)):
+        elif gid.startswith("sncf:") and (gc := await gc_rows(gid[5:], arr)):  # noqa: E501
             rows = gc
         # (les arrivées viennent toujours des données publiques : l'API SNCF n'y donne pas la gare d'origine)
         elif gid.startswith("sncf:") and (not sncf_key() or arr) and (open_rows := await sncf_open_rows(gid[5:], now, arr)) is not None:
@@ -2635,14 +2756,25 @@ async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str
                 dest = re.sub(r"\s*\(.*\)$", "", di.get("direction", ""))
                 rows.append({"time": hhmm(base), "type": di.get("commercial_mode", ""), "number": di.get("headsign", ""),
                              "dest": dest, "platform": "", "delay": max(0, round((t - base).total_seconds() / 60)), "cancelled": False})
-        else:
+        elif arr and (more := await idf_arrivals(gid[5:], now)) is not None:
+            rows = more
+        elif gc is not None:  # la gare a répondu : aucun train annoncé
+            rows = []
+        elif GARE_DEMO:
             return pick_trains(demo_gare_rows(gid, now, arr), trains), True
+        else:
+            raise GareDown("aucune source")
     except Exception as e:  # noqa: BLE001
         logger.warning("gare %s failed: %s", gid, e)
-        return pick_trains(demo_gare_rows(gid, now, arr), trains), True
+        if (old := cache_get(key, stale=True)) and time.time() - _GARE_AT.get(key, 0) < 900:
+            return old, False  # le tableau d'il y a moins d'un quart d'heure
+        raise GareDown(str(e)) from e
+    if arr and not rows and gid.startswith("sncf:"):  # V14 (HOR-07) : la source répond, mais sans aucune arrivée
+        rows = await idf_arrivals(gid[5:], now) or []
     rows = group_trains(rows, trains) if not gid.startswith("ch:") else rows[:8]
     rows = [{**{k: v for k, v in r.items() if k != "local"}, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:12]]
     cache_set(key, rows, 60)
+    _GARE_AT[key] = time.time()
     return rows, False
 
 
@@ -3049,11 +3181,74 @@ _new_devices = guard.Window(12, 3600)  # V11 (Q01) : au plus 12 nouveaux écrans
 MAP_RANK = {"metro": 0, "rer": 1, "train": 2, "tram": 3, "bus": 4}
 
 
+# V14 (HOR-08, 22/12 : « 13 bus » annoncés, 2 montrés) : une gare a jusqu'à une trentaine de lignes (10 avant)
+MAP_LINES = 30
+
+
+def official_links() -> dict:
+    """V14 (MAP-10) : les correspondances officielles d'Île-de-France (poles.py), lues une fois."""
+    global _LINKS
+    if _LINKS is None:
+        import poles
+        _LINKS = poles.official_pairs(rame_index())
+    return _LINKS
+
+
+_LINKS: Optional[dict] = None
+_LINK_STATIONS: dict = {}  # réseau → ses stations qui peuvent se relier (nom simplifié → [station avec ses lignes])
+
+
+def _link_stations(net: str) -> dict:
+    """Les stations du réseau qui comptent pour relier (poles.py) : en Île-de-France celles d'une correspondance officielle,
+    ailleurs celles qui ont un métro, un tram ou un train. Depuis l'index du dépôt, une fois."""
+    import poles
+    if net in _LINK_STATIONS:
+        return _LINK_STATIONS[net]
+    out: dict = defaultdict(list)
+    ix = stop_index(net)
+    want = official_links() if net == "idf" else None
+    for k, st in (ix.stations.items() if ix else ()):
+        n = poles.key(st["name"])
+        if want is not None and n not in want:
+            continue
+        rows = [x for x in ix.station_lines(k) if x["mode"] != "bus"]
+        if not rows:
+            continue
+        if net == "idf":
+            ls = []
+            for x in rows:
+                code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+                ls.append({"id": f"line:{x['id']}", "code": code, "color": x["color"], "text_color": x["text_color"], "mode": repair_mode(code, x["mode"])})
+        else:
+            ls = [gtfs_line(net, x).model_dump() for x in rows]
+        out[n].append({"id": f"idfmap:{k}" if net == "idf" else f"gtfs:{net}:{k}", "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": ls})
+    if len(_LINK_STATIONS) > 60:
+        _LINK_STATIONS.clear()
+    _LINK_STATIONS[net] = out
+    return out
+
+
+def linked_lines(net: str, st: dict) -> list:
+    """Les lignes des stations reliées à celle-ci, à ajouter aux siennes ([] le plus souvent). `st` : nom, position, lignes."""
+    import poles
+    try:
+        if not any((l.get("mode") or "bus") != "bus" for l in st["lines"]):
+            return []
+        by = _link_stations(net)
+        if net == "idf":
+            pairs = official_links()
+            return poles.pole_lines(st, [o for n in pairs.get(poles.key(st["name"]), ()) for o in by.get(n, ())], pairs)
+        return poles.twin_lines(st, [o for o in by.get(poles.key(st["name"]), ()) if o["id"] != st.get("id")])
+    except Exception as e:  # noqa: BLE001
+        logger.info("stations reliées %s %s : %s", net, st.get("name"), e)
+        return []
+
+
 def _map_station(sid: str, name: str, lat: float, lon: float, lines: list, d: float) -> dict:
     lines = sorted(lines, key=lambda l: (MAP_RANK.get(l.get("mode") or "bus", 5), len(l.get("code") or ""), l.get("code") or ""))
     return {"id": sid, "name": name, "lat": lat, "lon": lon, "distance_m": round(d),
             "modes": sorted({l.get("mode") or "bus" for l in lines}, key=lambda m: MAP_RANK.get(m, 5)),
-            "lines": [{k: l.get(k) for k in ("id", "code", "color", "text_color", "mode")} for l in lines[:10]]}
+            "lines": [{k: l.get(k) for k in ("id", "code", "color", "text_color", "mode")} for l in lines[:MAP_LINES]]}
 
 
 def prefer_sncf_gares(stations: list, sn: str) -> list:
@@ -3086,9 +3281,11 @@ async def _map_gtfs(net: str, lat: float, lon: float, r: float) -> list:
     for k, st in g.stations.items():
         d = haversine_m(lat, lon, st["lat"], st["lon"])
         if d <= r:
-            ls = g.station_lines(k)
+            ls = [gtfs_line(net, x).model_dump() for x in g.station_lines(k)]
             if ls:
-                out.append(_map_station(f"gtfs:{net}:{k}", st["name"], st["lat"], st["lon"], [gtfs_line(net, x).model_dump() for x in ls], d))
+                sid = f"gtfs:{net}:{k}"
+                ls += linked_lines(net, {"id": sid, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": ls})  # V14 (MAP-11)
+                out.append(_map_station(sid, st["name"], st["lat"], st["lon"], ls, d))
     return out
 
 
@@ -3159,6 +3356,8 @@ async def _map_idf(lat: float, lon: float, r: float, split: bool = False) -> lis
             else:
                 merged.append(o)
                 same.append(o)
+        for m in merged:  # V14 (MAP-10) : les métros de Châtelet et des Halles dans « Châtelet - Les Halles »
+            m["all"] = m["all"] + linked_lines("idf", {"name": m["name"], "lat": m["lat"], "lon": m["lon"], "lines": m["all"]})
         return [_map_station(m["id"], m["name"], m["lat"], m["lon"], m["all"], m["distance_m"]) for m in merged]
     res = await asyncio.gather(*[stations_nearby(lat, lon, m) for m in ("metro", "rer", "train", "tram", "bus")], return_exceptions=True)
     byid: dict = {}
@@ -3301,7 +3500,7 @@ async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, for
         parts = [(n, [st for st in f if st["id"] in keep_ids] if f else f) for n, f in parts]
         gz = await asyncio.to_thread(lambda: gzip.compress(json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode(), 6))
         _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
-        await asyncio.to_thread(_net_disk_put, "region:" + key, gz)
+        await asyncio.to_thread(_net_disk_put, "region3:" + key, gz)
         while len(_REGION_STOPS) > 12:
             _REGION_STOPS.popitem(last=False)
         return gz, 6 * 3600
@@ -4259,6 +4458,7 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
                                 now: datetime, group: Optional[List[str]] = None) -> tuple[List[dict], bool]:
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
     demo = prim_key() is None or station.id.startswith("mock:")
+    station = line_stop(station, line)  # V14 (MAP-10, MAP-11) : la ligne d'une station reliée se lit à sa station
     deps: List[dict] = []
     if station.id.startswith(("ch:", "nav:", "gtfs:")):  # autres réseaux
         try:
@@ -6571,7 +6771,7 @@ from horaires_routes import (  # noqa: E402,F401 (lus par `S` : les autres domai
     _rame_words, _search_ch, _search_gtfs, _search_idf, _search_idf_local, _sp_num, _timetable_secs,
     add_rame_hints, add_safety, around, dedupe_lines, demo_path, ends_here, expand_abbrev, gare_board,
     gare_kinds, gare_twins, garelist_rows, group_by_destination, gtfs_lookup, idf_none_near, journey, leg_path,
-    line_neighbors_api, line_next_passage, line_stations, line_stop, line_timetable, line_trains, list_gares,
+    drop_here, line_neighbors_api, line_next_passage, line_stations, line_stop, traffic_line, line_timetable, line_trains, list_gares,
     merge_boards, merge_same_code, mock_all_stations, mock_nearby, navitia_disruptions, other_directions,
     parse_ch_connections, parse_navitia_journeys, prim_all_lines, prim_stop_of, punctuality_docs, rame_hint,
     safety_of, same_name_stops, search_rank, station_directions, station_lines, stations_nearby,
