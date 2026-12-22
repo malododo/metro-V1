@@ -703,6 +703,34 @@ def _near_city(lat: float, lon: float, max_m: float = 20000) -> str:
     return city
 
 
+_FAR: dict = {}  # nom (norm) d'une station de métro, tram ou train → les grands réseaux qui en ont une
+
+
+def far_names() -> int:
+    """Remplit _FAR une fois au démarrage, dans un fil à part, sans garder les index en mémoire."""
+    import gzip
+    import json
+    import time
+    found: dict = {}
+    for net, meta in list(S.NETWORKS.items()):
+        f = S.ROOT_DIR / "data" / "stops" / f"{net}.json.gz"
+        if meta.get("provider") != "gtfs" or meta.get("auto") or not f.exists():
+            continue
+        try:
+            d = json.loads(gzip.decompress(f.read_bytes()))
+            rail = {i for i, r in enumerate(d["routes"]) if r[3] != "bus"}
+            for _sid, name, _la, _lo, lines in d["stations"] if rail else ():
+                if any(x[0] in rail for x in lines):
+                    found.setdefault(S.norm(name), set()).add(net)
+        except Exception as e:  # noqa: BLE001
+            S.logger.warning("noms de loin, %s : %s", net, e)
+        time.sleep(0.05)  # les autres demandes passent entre deux villes
+    _FAR.clear()
+    _FAR.update({k: tuple(v) for k, v in found.items()})
+    S.logger.info("Recherche de loin : %s noms de stations", len(_FAR))
+    return len(_FAR)
+
+
 async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
     g = await S.gtfs_lookup(net)
     label = S.NETWORKS[net]["label"]
@@ -805,8 +833,9 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
                 jobs.append(S._search_gtfs(net, q))
                 continue
             # V14 (22/12, parcours 3) : « Bellecour » ou « Wazemmes » cherchés depuis Paris ne trouvaient aucune station ; les
-            # grands réseaux déjà lus sont cherchés aussi de loin, et passent après ce qui est près (search_rank)
-            if lat is not None and not named and S.haversine_m(lat, lon, *meta["center"]) > 150_000 and (meta.get("auto") or not S.stop_index(net)):
+            # grands réseaux qui ont une station de ce nom exact (far_names) sont cherchés aussi de loin, après ce qui est
+            # près (search_rank). Les chercher tous à chaque mot bloquait le serveur 7 s.
+            if lat is not None and not named and S.haversine_m(lat, lon, *meta["center"]) > 150_000 and net not in _FAR.get(S.norm(q), ()):
                 continue
             # 10.0 : sans position, les centaines de réseaux de toute la France seulement si leur ville est nommée
             # (sinon chaque recherche relirait tous leurs index)

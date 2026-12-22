@@ -116,6 +116,8 @@ async def lifespan(_app):
     # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
     warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
     warm = asyncio.create_task(warm_map()) if warm_on else None
+    import horaires_routes as _hr
+    far_task = asyncio.create_task(asyncio.to_thread(_hr.far_names)) if not os.environ.get("PYTEST_CURRENT_TEST") else None  # noqa: F841  V14 : « Bellecour » depuis Paris
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)

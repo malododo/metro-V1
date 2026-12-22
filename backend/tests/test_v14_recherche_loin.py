@@ -12,3 +12,9 @@ def test_loin_mais_du_meme_nom_avant_un_vague_voisin():
 
 def test_pres_dabord():
     assert tri("Hôtel de Ville", ("Hôtel de Ville", 390000, True), ("Hôtel de Ville", 1200, True), ("Hôtel de Ville d'Ivry", 6000, False))[:2] == ["Hôtel de Ville", "Hôtel de Ville d'Ivry"]
+
+
+def test_les_noms_des_autres_villes_sont_lus():
+    import horaires_routes as H
+    assert H.far_names() > 500
+    assert "lyon" in H._FAR["bellecour"] and "lille" in H._FAR["wazemmes"] and "toulouse" in H._FAR["capitole"]
