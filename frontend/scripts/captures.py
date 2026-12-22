@@ -34,7 +34,7 @@ ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
 # V14 (QA-04) : les parties longues ne tournent que si on les demande
-ON_DEMAND = {"carte", "v14tailles", "v14voir", "v14memoire"}
+ON_DEMAND = {"v14lot7", "carte", "v14tailles", "v14voir", "v14memoire"}
 
 
 def want(tag: str) -> bool:
@@ -2885,6 +2885,174 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             totals[label] = bad
             c.close()
         done.append(f"v14tailles : pages avec un défaut sur {len(PAGES)} : " + ", ".join(f"{k} {v}" for k, v in totals.items()))
+
+    if want("v14lot7"):
+        # V14, lot 7 (retours du 22/12) : une seule place en bas de l'écran, la page d'une gare et ses bus, la fiche d'une station,
+        # Prévenir, Anniversaires. Les réponses du serveur sont remplacées par des exemples (le banc n'a pas de clé) : c'est
+        # l'appli qui dessine, rien n'est collé.
+        import time as _t7
+        import urllib.parse as _up7
+
+        J = lambda r, d, st=200: r.fulfill(status=st, json=d, headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"})
+        L7 = lambda c, col, m, txt="#FFFFFF": {"id": f"line:IDFM:{m}{c}", "code": c, "color": col, "text_color": txt, "mode": m}
+        BUS = [("138", "#A0006E"), ("1440", "#DC9600"), ("14", "#5A9632"), ("16", "#0078C8"), ("37", "#C80A2D"), ("38", "#6E1E78"), ("95-29", "#00643C"), ("261", "#FF5A00"), ("N51", "#0A0082"), ("1", "#7D7D7D"), ("2", "#B4B4B4"), ("3", "#8C5AA0"), ("4", "#6EC4E8")]
+        ERMONT = {"id": "idfmap:ermont", "name": "Ermont - Eaubonne", "lat": 48.9808, "lon": 2.2712,
+                  "lines": [L7("C", "#FFCE00", "rer", "#1C1C1E"), L7("H", "#8D5E2A", "train"), L7("J", "#D5C900", "train", "#1C1C1E"), *[L7(c, col, "bus") for c, col in BUS]]}
+        CHAT = {"id": "idfmap:chatelet", "name": "Châtelet - Les Halles", "lat": 48.8619, "lon": 2.3470,
+                "lines": [L7("A", "#E3051C", "rer"), L7("B", "#5291CE", "rer"), L7("D", "#00814F", "rer"), L7("1", "#FFCD00", "metro", "#1C1C1E"), L7("4", "#BB4D98", "metro"), L7("7", "#F59FB3", "metro", "#1C1C1E"), L7("11", "#704B1C", "metro"), L7("14", "#62259D", "metro"), L7("38", "#6E1E78", "bus"), L7("47", "#C80A2D", "bus")]}
+        ROWS = [("23:43", "J", "Paris Saint-Lazare", "7", 0), ("23:45", "H", "Persan - Beaumont", "4", 0), ("23:57", "H", "Paris Gare du Nord", "4", 5), ("00:12", "J", "Gisors", "", 0), ("00:20", "J", "Paris Saint-Lazare", "8", 0)]
+        down = {"on": False}
+
+        def stop_next(route):
+            body = json.loads(route.request.post_data or "{}")
+            out = []
+            for i, ln in enumerate(body.get("lines") or []):
+                if ln["code"] in ("14", "261"):
+                    ds = [{"destination": "Mairie", "minutes": [12 + i, 40]}, {"destination": "Gare Routière", "minutes": [26 + i]}]
+                elif ln["mode"] == "bus":
+                    ds = [{"destination": "Général Leclerc - Victor Hugo", "minutes": [355]}] if ln["code"] == "138" else []
+                else:
+                    ds = [{"destination": a, "minutes": [2 + i + k * 3, 6 + i + k * 3, 11 + i, 15 + i, 20 + i]} for k, a in enumerate(("Mairie de Montreuil", "La Défense"))] if ln["code"] != "D" else []
+                out.append({"line": ln, "directions": ds})
+            J(route, {"id": body.get("id"), "name": body.get("name"), "lines": out, "traffic": {"normal": False, "level": 3, "line": "4", "n": 1, "short": "Trafic interrompu", "text": "Trafic interrompu entre Barbès et Montparnasse jusqu'à 18h"}})
+
+        def mocks(c):
+            c.route("**/api/stop/next**", lambda r: stop_next(r) if r.request.method == "POST" else r.fallback())
+            c.route("**/api/gares/board**", lambda r: J(r, {"detail": "x"}, 502) if down["on"] else J(r, {"id": "sncf:87276469", "board": "departs", "demo": False, "source": "SNCF", "updated": "23:35",
+                    "rows": [{"time": a, "type": b, "number": "1", "dest": d, "platform": v, "delay": w, "cancelled": False} for a, b, d, v, w in ROWS]}))
+            c.route("**/api/lines/next-passage**", lambda r: J(r, {"time": "6:25", "date": "2026-12-23", "days": 1, "minutes": 410} if "rerC" in r.request.url else {"time": "5:35", "date": "2026-12-23", "days": 1, "minutes": 360}))
+            c.route("**/api/lines/times**", lambda r: J(r, {"times": [int(_up7.parse_qs(_up7.urlparse(r.request.url).query)["at"][0]) + 60 * k for k in (-5, -1, 3, 8, 12, 17)]}))
+
+        def ctx7(extra=""):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
+            mocks(c)
+            return c
+
+        def ok7(name, good, more=""):
+            done.append(f"{'OK' if good else 'RATE'} · {name}" + (f" · {more}" if more else ""))
+
+        def text_of(page):
+            return page.evaluate("() => document.body.innerText")
+
+        # --- OBJ-02 : une seule place, dans chaque style, avec le plus grand texte
+        import requests as _rq7
+        CUT = {"kind": "alert", "cause": "perturbation", "title": "12", "text": "Trafic interrompu entre Mairie d'Issy et Porte de Versailles", "short": "Interrompu après Porte de Versailles", "tiny": "Interrompu après Porte de Versailles", "line_codes": ["12"], "level": 3}
+        EVENT = {"kind": "event", "time": "13:30", "title": "Révision chimie organique", "start": int(_t7.time()) + 2400, "leave": "13:10", "leave_ts": int(_t7.time()) + 1200}
+        state = {"bar": None}
+
+        def with_bar(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "info_bar" in data:
+                    data["info_bar"] = state["bar"]
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def put7(body):
+            _rq7.put(f"{API}/devices/{CODE}", json=body, timeout=30).raise_for_status()
+
+        for style, step in (("epure", 3), ("epure", 6), ("quai", 3), ("magazine", 3), ("tableau", 3), ("gare", 3), ("londres", 3)):
+            for kind, bar in (("coupee", {"items": [CUT], "period": 300, "band": None}), ("rendez-vous", {"items": [EVENT], "period": 300, "band": None}), ("agenda", {"items": [], "period": 300, "band": "13:30 · Révision chimie organique"})):
+                if kind != "coupee" and (style not in ("epure", "quai") or step == 6):
+                    continue
+                try:
+                    put7({"transport_style": style, "text_step": step})
+                    state["bar"] = bar
+                    c = ctx7()
+                    page = c.new_page()
+                    page.route("**/dashboard/**", with_bar)
+                    page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
+                    page.wait_for_timeout(5000)
+                    path = OUT / f"{len(done) + 1:02d}-lot7-obj02-{style}{step}-{kind}.png"
+                    page.get_by_test_id("eink-preview").first.screenshot(path=str(path))
+                    done.append(f"{path.name} : OBJ-02 · {style}, texte {step} : {kind}")
+                    c.close()
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"RATE · OBJ-02 {style} {kind} : {e}"[:250])
+        put7({"transport_style": "epure", "text_step": 3})
+
+        # --- HOR-07, HOR-08 : la gare, la gare en panne, la page des bus
+        try:
+            c = ctx7()
+            url = "/gare?name=Ermont%20-%20Eaubonne&id=sncf%3A87276469&station=" + _up7.quote(json.dumps(ERMONT))
+            page = open_page(c, url, 4000)
+            shot(page, "lot7-gare", "HOR-08 · Ermont : le RER C dit quand il repasse, et « Bus de la gare · Les 13 lignes »")
+            tx = text_of(page)
+            ok7("le RER C absent du tableau dit son premier train", "premier à 6:25" in tx)
+            ok7("« Bus de la gare » et « Les 13 lignes »", "Bus de la gare" in tx and "Les 13 lignes" in tx)
+            tap(page, "gare-tab-arrivees", 2500)
+            shot(page, "lot7-gare-arrivees", "HOR-07 · les arrivées, sans « de »")
+            ok7("plus de « de » devant la provenance", "de Paris" not in text_of(page))
+            tap(page, "gare-tab-departs", 1500)
+            tap(page, "gare-passages", 5000)
+            shot(page, "lot7-bus", "HOR-08 · la page des bus : Bientôt, Demain matin, toutes les lignes")
+            n = page.evaluate("() => document.querySelectorAll('[data-testid^=\"station-line-\"]').length")
+            tx = text_of(page)
+            ok7("13 lignes annoncées, 13 affichées", n == 13, str(n))
+            ok7("une heure au lieu de « 355 min »", "355" not in tx)
+            page.close()
+            down["on"] = True
+            page = open_page(c, url, 9000)
+            shot(page, "lot7-gare-panne", "HOR-07 · la source coupée : « La gare ne répond pas », aucun faux train")
+            tx = text_of(page)
+            ok7("source coupée : aucun faux train", "La gare ne répond pas" in tx and "Marseille" not in tx and "Milano" not in tx)
+            down["on"] = False
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"RATE · gare : {e}"[:300])
+
+        # --- BUG-21 : Anniversaires, cinq appuis, aucun mouvement
+        try:
+            c = ctx7()
+            page = open_page(c, "/reglages/anniversaires", 5000)
+            where = lambda: page.evaluate("() => document.querySelector('[data-testid=\"birthday-display\"]').getBoundingClientRect().top")
+            tops = [where()]
+            page.evaluate("() => { const el = document.querySelector('[data-testid=\"birthday-display\"]'); window.__tops = new Set(); const f = () => { window.__tops.add(Math.round(el.getBoundingClientRect().top)); requestAnimationFrame(f); }; f(); }")
+            for _ in range(5):
+                page.get_by_test_id("birthday-import").first.click()
+                page.wait_for_timeout(350)
+                tops.append(where())
+            seen = page.evaluate("() => [...window.__tops]")
+            shot(page, "lot7-anniversaires", "BUG-21 · la réponse dans la ligne")
+            ok7("cinq appuis, la suite de la page ne bouge pas", len(seen) == 1, str(seen))
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"RATE · anniversaires : {e}"[:300])
+
+        # --- FICHE-01 à 03 et ALERTE-01 : la fiche d'une station et Prévenir
+        try:
+            c = ctx7()
+            page = c.new_page()
+            page.goto(f"{APP}/carte?want=lines", wait_until="load", timeout=90000)
+            page.wait_for_timeout(15000)
+            frame = next((fr for fr in page.frames if fr != page.main_frame), None)
+            msg = json.dumps({"type": "stop", "id": CHAT["id"], "st": CHAT})
+            if frame:
+                frame.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", msg)
+            page.wait_for_timeout(6000)
+            shot(page, "lot7-fiche", "FICHE-01 · Châtelet - Les Halles en réduit : une rangée par ligne")
+            n = page.evaluate("() => document.querySelectorAll('[data-testid^=\"map-card-line-\"]').length")
+            ok7("toutes les lignes de Châtelet dans la fiche", n >= 7, str(n))
+            tap(page, "map-card-line-4", 800)
+            page.get_by_test_id("map-card-line-4").first.get_by_role("button").first.click(timeout=5000)
+            page.wait_for_timeout(2000)
+            shot(page, "lot7-prevenir", "ALERTE-01 · Prévenir : une ligne et son menu, trois façons, l'heure exacte dans le bouton")
+            if tap(page, "map-warn-which", 1200):
+                shot(page, "lot7-prevenir-menu", "ALERTE-01 · cinq métros, puis « Plus tard… » ; le menu ne couvre pas le bouton bleu")
+                r = page.evaluate("() => { const b = (id) => document.querySelector(`[data-testid='${id}']`)?.getBoundingClientRect(); const m = b('map-warn-menu'), g = b('map-warn-go'); return m && g ? [m.bottom, g.top] : null; }")
+                ok7("le menu ne couvre pas le bouton", bool(r) and r[0] <= r[1], str(r))
+                page.get_by_text("Plus tard…").first.click()
+                page.wait_for_timeout(3500)
+                shot(page, "lot7-prevenir-plus-tard", "ALERTE-01 · Plus tard : aujourd'hui ou demain, l'heure à la roue, trois métros")
+                tap(page, "map-warn-choose", 1500)
+                shot(page, "lot7-prevenir-prevu", "ALERTE-01 · l'horaire prévu choisi, dit comme tel")
+                ok7("un horaire lointain est dit « prévu »", "Horaire prévu" in text_of(page))
+            c.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"RATE · fiche et Prévenir : {e}"[:300])
 
     if want("v14voir"):
         # V14 (22/12) : les fiches « À voir » qui se vérifient sur la version web : le mode sombre de toutes les pages
