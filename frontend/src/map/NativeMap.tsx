@@ -261,6 +261,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   useEffect(() => {
     if (!sel) return;
     let on = true;
+    let found = false;
     const find = async () => {
       try {
         const pt: any = await mapRef.current?.project?.([sel.lon, sel.lat]);
@@ -275,21 +276,27 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           const c = f.geometry?.coordinates;
           const pr = f.properties ?? {};
           if (!c) continue;
-          const same = (pr.lat0 != null && Math.abs(pr.lat0 - sel.lat) < 2e-4 && Math.abs(pr.lon0 - sel.lon) < 2e-4) || (!!sel.name && nm(pr.name) === nm(sel.name));
+          const near = nm(pr.name).length > 4 && nm(sel.name).includes(nm(pr.name)) && dM(c, [sel.lon, sel.lat]) < 200; // « Paris Gare de Lyon Hall 1 - 2 »
+          const same = near || (pr.lat0 != null && Math.abs(pr.lat0 - sel.lat) < 2e-4 && Math.abs(pr.lon0 - sel.lon) < 2e-4) || (!!sel.name && nm(pr.name) === nm(sel.name));
           const d = dM(c, [sel.lon, sel.lat]);
           if (same && d < bd) {
             bd = d;
             best = c;
           }
         }
-        if (on && best) setSnap({ key: selKey, at: best });
+        if (on && best) {
+          found = true;
+          setSnap({ key: selKey, at: best });
+        }
       } catch (err) { noteQuiet("NativeMap:nm", err); }
     };
     find();
-    const t2 = setTimeout(find, 500); // après le mouvement de la carte vers la station
+    // après le mouvement de la carte vers la station ; depuis la recherche, il peut traverser la France (V14 : deux ronds
+    // côte à côte à Hôtel de Ville de Bordeaux et à Gare de Lyon quand on cherchait trop tôt)
+    const ts = [500, 1400, 2800, 5000].map((ms) => setTimeout(() => (ms > 500 && found ? undefined : void find()), ms));
     return () => {
       on = false;
-      clearTimeout(t2);
+      ts.forEach(clearTimeout);
     };
   }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const selAt = sel ? (snap?.key === selKey ? snap.at : [sel.lon, sel.lat]) : null;

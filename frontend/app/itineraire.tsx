@@ -477,7 +477,7 @@ export default function JourneyPage() {
   // A1 · « Arriver à » un autre jour (ou dans plus de 2 h) : le réveil et le départ, calculés ensemble par le serveur
   const [prep, setPrepState] = useState(45);
   useEffect(() => {
-    storage.getItem(PLAN_KEY, "").then((x) => {
+    storage.getItem(PLAN_KEY, "{}").then((x) => {
       try {
         const v = JSON.parse(String(x));
         if (PREPS.includes(v.prep)) setPrepState(v.prep);

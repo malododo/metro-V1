@@ -105,7 +105,7 @@ export default function Beta() {
     <SubPage title="Programme bêta" back="À propos" testID="settings-beta">
       <LinesHero testID="beta-hero" version={`${version}${CHANGELOG[0]?.date ? ` · ${CHANGELOG[0].date}` : ""}`} chip={t("BÊTA")} chipTone="beta" />
       <Group>
-        <Row testID="beta-on" icon="flask-conical" tint={TINT.purple} label="Recevoir les versions bêta" chevron={false} right={<Toggle testID="beta-on-toggle" value onChange={(v) => (v ? undefined : leave())} />} />
+        <Row testID="beta-on" icon="flask-conical" tint={TINT.purple} label="Recevoir les versions bêta" chevron={false} right={<Toggle label="Recevoir les versions bêta" testID="beta-on-toggle" value onChange={(v) => (v ? undefined : leave())} />} />
         <Row icon="info" tint={TINT.gray} label="Version installée" value={latest?.label ?? `${version} ${t("bêta")}`} chevron={false} />
       </Group>
       <Group>

@@ -494,7 +494,7 @@ export default function Dashboard() {
         return bigTile({
           testID: "quick-alarm", icon: "alarm-clock", color: meta.tint, on: alarmOn, bigText: true, title: time ?? "",
           sub: alarmOn ? `${t("Demain")}${alarmConfirm ? (alarmConfirm.ok ? ` · ${t("reçu par l’objet")} ✓` : ` · ${t("envoi…")}`) : ""}` : t("Éteint"),
-          right: <Toggle testID="quick-alarm-toggle" value={alarmOn} onChange={() => (still ? undefined : toggleAlarm())} />,
+          right: <Toggle label="Réveil" testID="quick-alarm-toggle" value={alarmOn} onChange={() => (still ? undefined : toggleAlarm())} />,
           onPress: pick(() => router.push("/reglages/reveils?from=home")), onLongPress: lp,
         });
       // V11 suite, point 9 : l'heure et « demain » sur une seule ligne, jamais une lettre par ligne
@@ -502,7 +502,7 @@ export default function Dashboard() {
     }
     if (k === "dark") {
       if (big)
-        return bigTile({ testID: "quick-dark", icon: "moon", color: meta.tint, on: dark, title: t("Fond noir"), sub: t(dark ? "Allumé" : "Éteint"), mini: miniScreen(profile?.station?.name ?? "OptiGo", true), right: <Toggle testID="quick-dark-toggle" value={dark} onChange={() => (still ? undefined : toggleDark())} />, onPress: pick(toggleDark), onLongPress: lp });
+        return bigTile({ testID: "quick-dark", icon: "moon", color: meta.tint, on: dark, title: t("Fond noir"), sub: t(dark ? "Allumé" : "Éteint"), mini: miniScreen(profile?.station?.name ?? "OptiGo", true), right: <Toggle label="Fond noir" testID="quick-dark-toggle" value={dark} onChange={() => (still ? undefined : toggleDark())} />, onPress: pick(toggleDark), onLongPress: lp });
       return <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={meta.tint} on={dark} onPress={pick(toggleDark)} onLongPress={lp} />;
     }
     if (k === "pause") {

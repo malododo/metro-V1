@@ -121,7 +121,7 @@ export default function AlarmSettings() {
                       ) : null}
                     </View>
                   </PressableScale>
-                  <Toggle testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
+                  <Toggle label={`${t("Réveil")} ${a.time ?? ""}`} testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
                 </View>
               </View>
             );

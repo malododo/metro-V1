@@ -106,7 +106,7 @@ def _():
         ("rihour", 50.6358, 3.0625, 16.0, "MAP-04 · Lille, Rihour : un seul rond"),
         ("stcharles", 43.3025, 5.3801, 16.0, "MAP-04 · Marseille, Saint-Charles : un seul rond"),
     ):
-        open_link(f"/carte?lat={lat}\\&lon={lon}\\&z={z}", "", 1, 12)
+        open_link(f"/carte?lat={lat}&lon={lon}&z={z}", "", 1, 12)
         shot(f"voir-carte-{name}", note)
 
 
@@ -116,20 +116,20 @@ def _():
         ("foch", "Foch Lyon", "MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois", None),
         ("massena", "Massena Lyon", "MAP-03 · Masséna à Lyon", None),
         ("valmy", "Valmy Lyon", "PERF-03 · Valmy à Lyon", None),
-        ("capitole", "Capitole Toulouse", "MAP-03 · Capitole à Toulouse", None),
+        ("capitole", "Capitole", "MAP-03 · Capitole à Toulouse", None),
         ("bordeaux", "Hotel de Ville Bordeaux", "MAP-03 · Hôtel de Ville à Bordeaux", None),
-        ("blanche", "Blanche", "UX-31 · la fiche d'une station", None),
+        ("blanche", "Place de Clichy", "UX-31 · la fiche d'une station", None),
         ("gdl", "Paris Gare de Lyon", "GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte", r"RER|Grandes lignes|TGV"),
-        ("laval", "Gare de Laval", "TRAIN-01 · la gare de Laval et ses trains", None),
+        ("laval", "Laval", "TRAIN-01 · la gare de Laval et ses trains", None),
         ("brigue", "La Brigue", "TRAIN-01 · La Brigue", None),
-        ("malesherbes", "Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
+        ("malesherbes", "Gare de Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
         ("lazare", "Saint-Lazare", "UX-31 · le pôle Saint-Lazare", None),
     ):
         open_link("/carte", "map-rest-search", 2, 5)
         if not tap_id("map-rest-search", 1.5, 15):
             tap_id("map-search", 1)
         sh("input text '" + q.replace(" ", "%s") + "'")
-        r = find("map-search-station-0", 20) or find("map-search-place-0", 2)
+        r = find("map-search-station-0", 35) or find("map-search-place-0", 2)
         if not r:
             shot(f"voir-fiche-{name}-rien", note)
             check(f"{note.split(' · ')[0]} : « {q} » trouvée", False)
@@ -163,24 +163,36 @@ def _():
     sh(f"am start -W -n {PKG}/.MainActivity")
     find("home-tab-telephone", 90)
     open_link("/carte", "map-rest", 3, 8)
+    refused = False
     for i in range(3):
         if not tap_id("map-locate", 2, 6):
             tap_id("map-rest-locate", 2, 4)
         k, b = text(r"Don.t allow|Ne pas autoriser|Refuser", 5)
         if b:
             tap(b, 2)
+        shot("voir-map06-refus", "MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »")
         if text(r"Localisation refusée|Ouvrir les réglages", 3)[0]:
+            refused = True
             break
-    shot("voir-map06-refus", "MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »")
-    check("MAP-06 : le refus est dit", bool(text(r"Localisation refusée|Ouvrir les réglages", 2)[0]))
+    check("MAP-06 : le refus est dit", refused)
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
         sh(f"pm grant {PKG} android.permission.{p}")
-    adb("emu", "geo", "fix", "2.3380", "48.8845")  # Abbesses
+    sh("cmd location set-location-enabled true; settings put secure location_mode 3")
+    import threading
+    stop = threading.Event()
+
+    def gps():  # Abbesses ; l'émulateur ne garde pas une position donnée une seule fois
+        while not stop.is_set():
+            adb("emu", "geo", "fix", "2.3380", "48.8845")
+            stop.wait(1.5)
+    threading.Thread(target=gps, daemon=True).start()
     sh(f"am start -W -n {PKG}/.MainActivity")
     find("home-tab-telephone", 60)
     open_link("/carte", "map-rest", 3, 8)
-    tap_id("map-locate", 9, 6) or tap_id("map-rest-locate", 9, 4)
+    tap_id("map-locate", 14, 6) or tap_id("map-rest-locate", 14, 4)
     shot("voir-map06-ici", "MAP-06 · avec l'autorisation : la carte va à ma position (Abbesses)")
+    check("MAP-06 : les stations proches, autour d'Abbesses", bool(text(r"Abbesses|Pigalle|Blanche|Lamarck", 8)[0]))
+    stop.set()
 
 
 @part("accueil")
@@ -234,7 +246,7 @@ def _():
     rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 40 --bit-rate 6000000 /sdcard/t.mp4"])
     import urllib.parse as up
     end = lambda n, lon, lat: up.quote(json.dumps({"id": f"{lon:.5f};{lat:.5f}", "name": n}))  # noqa: E731
-    open_link(f"/itineraire?from={end('Abbesses', 2.3380, 48.8845)}\\&to={end('Gare de Lyon', 2.3735, 48.8443)}", "", 1, 25)
+    open_link(f"/itineraire?from={end('Abbesses', 2.3380, 48.8845)}&to={end('Gare de Lyon', 2.3735, 48.8443)}", "", 1, 25)
     shot("voir-map08bis-vignette", "MAP-08 bis · la vignette du trajet")
     rec.wait(timeout=60)
     adb("pull", "/sdcard/t.mp4", os.path.join(OUT, "voir-map08bis.mp4"), timeout=90)

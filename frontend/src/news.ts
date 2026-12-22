@@ -37,6 +37,9 @@ export function useNewsCard(): [boolean, () => void] {
       installedAt(NEWS_VERSION).catch(() => undefined);
       const seen = String(await storage.getItem(KEY, ""));
       const known = String(await storage.getItem("tutorial_seen", "")) === "1";
+      // V14 (parcours 1) : une première installation n'a rien de « nouveau » à découvrir : sans cette ligne, le résumé
+      // s'ouvrait par-dessus l'accueil au deuxième lancement
+      if (!known && seen !== SEEN) return void storage.setItem(KEY, SEEN);
       if (alive) setShow(seen !== SEEN && known);
     })();
     listeners.add(setShow);

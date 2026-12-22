@@ -41,7 +41,7 @@ export default function ColorPage() {
           </View>
           <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes lieux")} ›</Text>
           <View pointerEvents="none">
-            <Toggle testID="preview-toggle" value onChange={() => undefined} />
+            <Toggle label="Aperçu" testID="preview-toggle" value onChange={() => undefined} />
           </View>
         </View>
       </View>

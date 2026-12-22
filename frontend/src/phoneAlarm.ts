@@ -78,7 +78,7 @@ export const ALARM_HOURS: { id: string; from: number; to: number; label: string;
 const DEFAULT_RULES: AlarmRules = { from: 3, to: 13, ignore: [] };
 export async function alarmRules(): Promise<AlarmRules> {
   try {
-    const r = JSON.parse(String(await storage.getItem("alarm_rules", "")));
+    const r = JSON.parse(String(await storage.getItem("alarm_rules", "{}")));
     if (r && typeof r.from === "number" && typeof r.to === "number") return { from: r.from, to: r.to, ignore: Array.isArray(r.ignore) ? r.ignore : [] };
   } catch (err) { noteQuiet("phoneAlarm:alarmRules", err); }
   return DEFAULT_RULES;

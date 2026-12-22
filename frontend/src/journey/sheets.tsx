@@ -75,7 +75,7 @@ export function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest
   const [margin, setMargin] = useState(5);
   const [remind, setRemind] = useState(true);
   useEffect(() => {
-    storage.getItem(PLAN_KEY, "").then((x) => {
+    storage.getItem(PLAN_KEY, "{}").then((x) => {
       try {
         const v = JSON.parse(String(x));
         if (PREPS.includes(v.prep)) setPrep(v.prep);
@@ -158,7 +158,7 @@ export function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Jou
   const [how, setHow] = useState<"son" | "vibrer" | "deux">("deux");
   const [obj, setObj] = useState(true);
   useEffect(() => {
-    storage.getItem("trip_warn_prefs_v1", "").then((x) => {
+    storage.getItem("trip_warn_prefs_v1", "{}").then((x) => {
       try {
         const v = JSON.parse(String(x));
         if (typeof v.leave === "boolean") setLeave(v.leave);

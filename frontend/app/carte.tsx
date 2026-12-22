@@ -265,6 +265,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     wasOnScreen.current = onScreen;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onScreen]);
+  // V14 : un lien vers un autre endroit alors que la carte est déjà ouverte : elle y va aussi
+  const linkAt = useRef(`${params.lat},${params.lon},${params.z}`);
+  useEffect(() => {
+    const k = `${params.lat},${params.lon},${params.z}`;
+    if (k === linkAt.current) return;
+    linkAt.current = k;
+    if (params.lat && params.lon) map.current?.flyTo({ lat: Number(params.lat), lon: Number(params.lon) }, Number(params.z) || 16);
+  }, [params.lat, params.lon, params.z]);
   useEffect(() => () => {
     if (!answered.current) answerPick(null);
   }, []);

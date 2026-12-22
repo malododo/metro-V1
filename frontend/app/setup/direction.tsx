@@ -171,7 +171,7 @@ export default function DirectionStep() {
 
         <View style={s.bothRow}>
           <Text style={s.bothLabel}>Les deux directions</Text>
-          <Toggle testID="direction-both-toggle" value={both} onChange={setBoth} />
+          <Toggle label="Les deux directions" testID="direction-both-toggle" value={both} onChange={setBoth} />
         </View>
       </ScrollView>
     </SetupScaffold>

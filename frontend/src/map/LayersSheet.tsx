@@ -234,7 +234,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
                       <Text style={[s.follow, { color: colors.brandPrimary }]}>{t("Suivre")}</Text>
                     </Pressable>
                   ) : null}
-                  <Toggle value={!hide.has(x.key)} onChange={() => toggleLine(x.key)} tint={GREEN} testID={`layers-show-line-${x.key}`} />
+                  <Toggle label={`${t("Ligne")} ${x.line.code}`} value={!hide.has(x.key)} onChange={() => toggleLine(x.key)} tint={GREEN} testID={`layers-show-line-${x.key}`} />
                 </View>
               );
             })}
@@ -256,12 +256,12 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       <View style={[s.group, { backgroundColor: g.card, marginTop: 18 }]}>
         <View style={s.row}>
           <Text style={[s.rowLabel, { flex: 1 }]}>{t("Rames en direct")}</Text>
-          <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} tint={GREEN} testID="layers-rames" />
+          <Toggle label="Rames en direct" value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} tint={GREEN} testID="layers-rames" />
         </View>
         {onDeep && !onView ? (
           <View style={[s.row, s.sep, { borderTopColor: colors.divider }]}>
             <Text style={[s.rowLabel, { flex: 1 }]}>{t("Sous la ville")}</Text>
-            <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} tint={GREEN} testID="layers-deep" />
+            <Toggle label="Sous la ville" value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} tint={GREEN} testID="layers-deep" />
           </View>
         ) : null}
         <View style={[s.sep, { borderTopColor: colors.divider }]}>

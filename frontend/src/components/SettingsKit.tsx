@@ -83,7 +83,7 @@ export function SwitchRow({ icon, tint, label, sub, soon, value, onChange, testI
         </View>
         {sub ? <Text style={s.switchSub}>{t(sub)}</Text> : null}
       </View>
-      <Toggle testID={testID} value={value} onChange={onChange} />
+      <Toggle label={label} testID={testID} value={value} onChange={onChange} />
     </View>
   );
 }

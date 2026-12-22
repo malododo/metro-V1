@@ -177,7 +177,7 @@ export function ToggleRow({ icon, tint, label, sub, value, onChange, testID }: {
   onChange: (v: boolean) => void;
   testID: string;
 }) {
-  return <Row icon={icon} tint={tint} label={label} sub={sub} right={<Toggle testID={testID} value={value} onChange={onChange} />} />;
+  return <Row icon={icon} tint={tint} label={label} sub={sub} right={<Toggle label={label} testID={testID} value={value} onChange={onChange} />} />;
 }
 
 export function CheckRow({ label, sub, selected, onPress, testID }: { label: string; sub?: string; selected: boolean; onPress: () => void; testID?: string }) {

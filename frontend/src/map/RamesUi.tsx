@@ -132,7 +132,7 @@ export function PanelBody({
               <Lucide name="bike" size={18} color={ink.white} />
             </View>
             <Text style={s.rowLabel}>{t("Vélib’")}</Text>
-            <Toggle value={show.velib} onChange={(v) => onShow("velib", v)} testID="map-show-velib" />
+            <Toggle label="Vélib’" value={show.velib} onChange={(v) => onShow("velib", v)} testID="map-show-velib" />
           </View>
         ) : null}
         <Pressable onPress={() => (haptic("select"), onDeep())} style={s.toggleRow} testID="map-deep-open">

@@ -230,7 +230,7 @@ export function AlarmSheet({
                           <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>
                             Aussi dans l’Horloge
                           </Text>
-                          <Toggle testID="alarm-phone-toggle" value={!!a.phone_clock} onChange={(v) => setA({ ...a, phone_clock: v })} />
+                          <Toggle label="Aussi dans l’Horloge" testID="alarm-phone-toggle" value={!!a.phone_clock} onChange={(v) => setA({ ...a, phone_clock: v })} />
                         </View>
                       </>
                     ) : null}
@@ -257,7 +257,7 @@ export function AlarmSheet({
                         <Text style={s.rowLabel}>Réveil progressif</Text>
                         <Text style={s.hint}>Commence tout doux, puis plus fort toutes les 15 s</Text>
                       </View>
-                      <Toggle testID="alarm-gentle-toggle" value={a.gentle ?? true} onChange={(v) => setA({ ...a, gentle: v })} />
+                      <Toggle label="Réveil progressif" testID="alarm-gentle-toggle" value={a.gentle ?? true} onChange={(v) => setA({ ...a, gentle: v })} />
                     </View>
                     <View style={s.divider} />
                     <View style={s.row}>

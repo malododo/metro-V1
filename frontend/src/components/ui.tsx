@@ -125,7 +125,8 @@ export function SelectionCircle({ selected }: { selected: boolean }) {
   );
 }
 
-export function Toggle({ value, onChange, testID, tint }: { value: boolean; onChange: (v: boolean) => void; testID: string; tint?: string }) {
+// V14 (A11Y-01, vu sur l'émulateur) : `label` obligatoire : sans lui, TalkBack disait « interrupteur, activé » sans dire lequel
+export function Toggle({ value, onChange, testID, tint, label }: { label: string; value: boolean; onChange: (v: boolean) => void; testID: string; tint?: string }) {
   const { colors } = useTheme();
   const s = useStyles();
   const x = useRef(new Animated.Value(value ? 20 : 0)).current;
@@ -140,6 +141,7 @@ export function Toggle({ value, onChange, testID, tint }: { value: boolean; onCh
         onChange(!value);
       }}
       accessibilityRole="switch"
+      accessibilityLabel={t(label)}
       accessibilityState={{ checked: value }}
       style={s.toggleHit}
     >
