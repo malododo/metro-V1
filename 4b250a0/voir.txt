@@ -1,0 +1,29 @@
+RATÉ MAP-03 : la fiche de « Foch Lyon » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Foch Lyon)
+RATÉ MAP-03 : la fiche de « Massena Lyon » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Massena Lyon)
+RATÉ PERF-03 : la fiche de « Valmy Lyon » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Valmy Lyon)
+RATÉ MAP-03 : la fiche de « Capitole » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Capitole)
+RATÉ MAP-03 : la fiche de « Hotel de Ville Bordeaux » montre des passages
+OK   MAP-03 : pas de « trafic normal » inventé (Hotel de Ville Bordeaux)
+RATÉ UX-31 : la fiche de « Place de Clichy » montre des passages — 2
+OK   GARE-01, TRAIN-02 : la fiche de « Paris Gare de Lyon » montre des passages — 76 min
+OK   TRAIN-01 : la fiche de « Laval » montre des passages — 16 min
+RATÉ TRAIN-01 : la fiche de « La Brigue » montre des passages — Aucun passage prévu pour le moment
+RATÉ QA-02 : la fiche de « Gare de Malesherbes » montre des passages — 020
+OK   UX-31 : la fiche de « Saint-Lazare » montre des passages — 2
+
+voir-fiche-foch : MAP-03 · Foch à Lyon : des passages, pas de « trafic normal », la A une fois (lue en 25 s sur l'émulateur)
+voir-fiche-massena : MAP-03 · Masséna à Lyon (lue en 23 s sur l'émulateur)
+voir-fiche-valmy : PERF-03 · Valmy à Lyon (lue en 23 s sur l'émulateur)
+voir-fiche-capitole : MAP-03 · Capitole à Toulouse (lue en 23 s sur l'émulateur)
+voir-fiche-bordeaux : MAP-03 · Hôtel de Ville à Bordeaux (lue en 24 s sur l'émulateur)
+voir-fiche-blanche : UX-31 · la fiche d'une station (lue en 28 s sur l'émulateur)
+voir-fiche-gdl : GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte (lue en 26 s sur l'émulateur)
+voir-fiche-laval : TRAIN-01 · la gare de Laval et ses trains (lue en 11 s sur l'émulateur)
+voir-fiche-brigue : TRAIN-01 · La Brigue (lue en 29 s sur l'émulateur)
+voir-fiche-malesherbes : QA-02 · « Partez dans… » selon la marche (lue en 27 s sur l'émulateur)
+voir-fiche-lazare : UX-31 · le pôle Saint-Lazare (lue en 8 s sur l'émulateur)
+voir-map08bis-vignette : MAP-08 bis · la vignette du trajet

@@ -1,163 +1,758 @@
-INFO:     Started server process [2531]
+INFO:     Started server process [2704]
 INFO:     Waiting for application startup.
-2026-12-22 03:34:29,996 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+2026-12-22 05:07:23,561 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
-INFO:     127.0.0.1:38602 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38614 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38614 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38614 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-2026-12-22 03:34:31,377 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
-INFO:     127.0.0.1:38614 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38624 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38636 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38642 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38650 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38656 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38670 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38674 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-2026-12-22 03:34:34,840 - server - INFO - Recherche de loin : 1853 noms de stations
-2026-12-22 03:35:10,963 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
-2026-12-22 03:35:11,476 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
-2026-12-22 03:35:13,886 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.6 s (21 Mo)
-2026-12-22 03:35:14,096 - server - INFO - GTFS fr81f6adfdf7 : 2804 stations, 672 lignes (2804 demandées), lu en 0.2 s
-2026-12-22 03:35:14,097 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
-2026-12-22 03:35:14,870 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
-2026-12-22 03:35:15,623 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
-2026-12-22 03:35:22,449 - server - INFO - GTFS lyon découpé en 5.2 s (53 Mo)
-2026-12-22 03:35:22,744 - server - INFO - GTFS lyon : 160 stations, 677 lignes (160 demandées), lu en 0.3 s
-2026-12-22 03:35:22,745 - server - INFO - GTFS lyon prêt d'avance (9 s)
-2026-12-22 03:35:23,509 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
-2026-12-22 03:35:26,714 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 2.0 s
-2026-12-22 03:35:26,714 - server - INFO - GTFS marseille prêt d'avance (4 s)
-2026-12-22 03:35:27,378 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
-2026-12-22 03:35:32,149 - server - INFO - GTFS lille découpé en 3.5 s (38 Mo)
-2026-12-22 03:35:32,383 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.2 s
-2026-12-22 03:35:32,383 - server - INFO - GTFS lille prêt d'avance (6 s)
-2026-12-22 03:35:33,661 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
-2026-12-22 03:35:37,513 - server - INFO - GTFS toulouse découpé en 2.7 s (28 Mo)
-2026-12-22 03:35:37,687 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.2 s
-2026-12-22 03:35:37,687 - server - INFO - GTFS toulouse prêt d'avance (5 s)
-2026-12-22 03:35:38,778 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
-2026-12-22 03:35:46,377 - server - INFO - GTFS bordeaux découpé en 5.7 s (49 Mo)
-2026-12-22 03:35:46,501 - server - INFO - GTFS bordeaux : 140 stations, 202 lignes (140 demandées), lu en 0.1 s
-2026-12-22 03:35:46,501 - server - INFO - GTFS bordeaux prêt d'avance (9 s)
-2026-12-22 03:35:47,089 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
-2026-12-22 03:35:48,100 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
-2026-12-22 03:35:58,606 - server - INFO - GTFS nantes découpé en 9.0 s (73 Mo)
-2026-12-22 03:35:58,991 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.4 s
-2026-12-22 03:35:58,991 - server - INFO - GTFS nantes prêt d'avance (12 s)
-2026-12-22 03:35:59,507 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
-2026-12-22 03:36:02,320 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 1.7 s
-2026-12-22 03:36:02,320 - server - INFO - GTFS strasbourg prêt d'avance (3 s)
-2026-12-22 03:36:02,853 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
-2026-12-22 03:36:10,468 - server - INFO - GTFS rennes découpé en 6.4 s (38 Mo)
-2026-12-22 03:36:10,627 - server - INFO - GTFS rennes : 28 stations, 153 lignes (28 demandées), lu en 0.2 s
-2026-12-22 03:36:10,627 - server - INFO - GTFS rennes prêt d'avance (8 s)
-2026-12-22 03:36:12,142 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
-2026-12-22 03:36:14,567 - server - INFO - GTFS montpellier découpé en 2.0 s (14 Mo)
-2026-12-22 03:36:14,767 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.2 s
-2026-12-22 03:36:14,767 - server - INFO - GTFS montpellier prêt d'avance (4 s)
-INFO:     127.0.0.1:54299 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36879 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36879 - "GET /api/map/base.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:34555 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53733 - "GET /api/map/networks HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39729 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39729 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50713 - "GET /api/map/tiles/13/4149/2817.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41967 - "GET /api/map/tiles/13/4149/2818.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:34555 - "GET /api/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:45411 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802&split=1 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:56773 - "GET /api/map/tiles/9/259/176.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:48895 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54299 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=1 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58519 - "GET /api/ping HTTP/1.1" 200 OK
-INFO:     127.0.0.1:47457 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:59595 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:32937 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:45251 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:45251 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:59057 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:45419 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:59967 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:43065 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:43065 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:43065 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50517 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:34511 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:49157 - "GET /api/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:52505 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:43241 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39241 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39241 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58239 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50631 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:55917 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54209 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50631 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53601 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:47085 - "GET /api/map/tiles/11/1037/704.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:47085 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58593 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53601 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3324&s=48.8493&e=2.3667&n=48.8719 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3301&s=48.8477&e=2.3644&n=48.8702 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3324&s=48.8481&e=2.3667&n=48.8706 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3477&s=48.8504&e=2.3821&n=48.8730 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:55915 - "GET /api/map/tiles/14/8299/5634.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/stop/warm?lat=48.86168&lon=2.36490&r=783 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/map/rames?w=2.3563&s=48.8699&e=2.3735&n=48.8812 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:55915 - "GET /api/map/tiles/12/2074/1408.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/stop/warm?lat=48.87551&lon=2.36489&r=392 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:59883 - "GET /api/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:47833 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:48631 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38171 - "GET /api/ping HTTP/1.1" 200 OK
-INFO:     127.0.0.1:46791 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39675 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39675 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:46791 - "PUT /api/devices/CAPT01/lines_order HTTP/1.1" 200 OK
-INFO:     127.0.0.1:46791 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39675 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39675 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:46791 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:39675 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:49445 - "POST /api/stop/next HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "POST /api/crash HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:49445 - "GET /api/map/base.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/map/networks HTTP/1.1" 200 OK
-INFO:     127.0.0.1:35123 - "GET /api/map/tiles/10/518/352.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:49445 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36683 - "GET /api/map/networks HTTP/1.1" 200 OK
-INFO:     127.0.0.1:35123 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:35123 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797910461 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/ping HTTP/1.1" 200 OK
-INFO:     127.0.0.1:49445 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36683 - "GET /api/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60295 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43136 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43144 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43144 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43144 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-22 05:07:24,383 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43144 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43148 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43150 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43154 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43168 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43174 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43182 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43198 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43208 - "GET /api/ping HTTP/1.1" 200 OK
+2026-12-22 05:07:28,456 - server - INFO - Recherche de loin : 1853 noms de stations
+2026-12-22 05:08:04,171 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-22 05:08:04,645 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-22 05:08:07,333 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.8 s (21 Mo)
+2026-12-22 05:08:07,601 - server - INFO - GTFS fr81f6adfdf7 : 2804 stations, 672 lignes (2804 demandées), lu en 0.3 s
+2026-12-22 05:08:07,601 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
+2026-12-22 05:08:08,328 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-22 05:08:09,094 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-22 05:08:16,474 - server - INFO - GTFS lyon découpé en 5.6 s (53 Mo)
+2026-12-22 05:08:16,797 - server - INFO - GTFS lyon : 160 stations, 677 lignes (160 demandées), lu en 0.3 s
+2026-12-22 05:08:16,797 - server - INFO - GTFS lyon prêt d'avance (9 s)
+2026-12-22 05:08:17,756 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-22 05:08:21,400 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 2.2 s
+2026-12-22 05:08:21,401 - server - INFO - GTFS marseille prêt d'avance (5 s)
+2026-12-22 05:08:22,078 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 05:08:27,141 - server - INFO - GTFS lille découpé en 3.8 s (38 Mo)
+2026-12-22 05:08:27,401 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.3 s
+2026-12-22 05:08:27,401 - server - INFO - GTFS lille prêt d'avance (6 s)
+2026-12-22 05:08:28,258 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-22 05:08:32,351 - server - INFO - GTFS toulouse découpé en 2.9 s (28 Mo)
+2026-12-22 05:08:32,557 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.2 s
+2026-12-22 05:08:32,557 - server - INFO - GTFS toulouse prêt d'avance (5 s)
+2026-12-22 05:08:33,521 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-22 05:08:41,132 - server - INFO - GTFS bordeaux découpé en 5.5 s (44 Mo)
+2026-12-22 05:08:41,261 - server - INFO - GTFS bordeaux : 139 stations, 202 lignes (140 demandées), lu en 0.1 s
+2026-12-22 05:08:41,262 - server - INFO - GTFS bordeaux prêt d'avance (9 s)
+2026-12-22 05:08:41,749 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-22 05:08:42,574 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-22 05:08:54,798 - server - INFO - GTFS nantes découpé en 10.4 s (73 Mo)
+2026-12-22 05:08:55,397 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.6 s
+2026-12-22 05:08:55,397 - server - INFO - GTFS nantes prêt d'avance (14 s)
+2026-12-22 05:08:55,925 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-22 05:08:59,811 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 2.5 s
+2026-12-22 05:08:59,811 - server - INFO - GTFS strasbourg prêt d'avance (4 s)
+2026-12-22 05:09:00,293 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-22 05:09:08,686 - server - INFO - GTFS rennes découpé en 7.1 s (38 Mo)
+2026-12-22 05:09:08,828 - server - INFO - GTFS rennes : 28 stations, 153 lignes (28 demandées), lu en 0.1 s
+2026-12-22 05:09:08,829 - server - INFO - GTFS rennes prêt d'avance (9 s)
+2026-12-22 05:09:09,908 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-22 05:09:12,674 - server - INFO - GTFS montpellier découpé en 2.1 s (14 Mo)
+2026-12-22 05:09:12,816 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.1 s
+2026-12-22 05:09:12,817 - server - INFO - GTFS montpellier prêt d'avance (4 s)
+INFO:     127.0.0.1:43161 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38315 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39191 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43161 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57359 - "GET /api/map/tiles/13/4149/2818.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33463 - "GET /api/map/tiles/13/4149/2817.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54187 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43735 - "GET /api/map/tiles/9/259/176.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46253 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39697 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39995 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51987 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46253 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46819 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39697 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34265 - "GET /api/stations/search?q=Foch&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:12:42,960 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Foch&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55171 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+2026-12-22 05:12:43,139 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Foch&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,615 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,615 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,619 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,620 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,620 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,621 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,623 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,623 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52043 - "GET /api/stations/search?q=Foch%20Ly&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "GET /api/geo/search?q=Foch&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34265 - "GET /api/geo/search?q=Foch&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:12:43,837 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch%20Ly&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.3 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,839 - httpx - INFO - HTTP Request: GET https://photon.komoot.io/api/?q=Foch%20Ly&limit=10&lang=fr&lat=48.8606&lon=2.3470&location_bias_scale=0.6&zoom=9 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,845 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Ly&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,876 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Foch%20Ly&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:12:43,891 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Ly&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55171 - "GET /api/geo/search?q=Foch%20Ly&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:12:44,207 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Lyo&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:44,207 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Foch%20Lyo&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:12:44,208 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Lyo&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54729 - "GET /api/stations/search?q=Foch%20Lyo&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "GET /api/stations/search?q=Foch%20Lyon&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:12:45,454 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Lyon&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:45,479 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Foch%20Lyon&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:12:45,495 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Foch%20Lyon&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34265 - "GET /api/geo/search?q=Foch%20Lyo&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55171 - "GET /api/geo/search?q=Foch%20Lyon&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34265 - "GET /api/map/network?lat=45.76&lon=4.85 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/map/tiles/11/1051/730.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58139 - "GET /api/map/tiles/14/8412/5843.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/map/tiles/14/8412/5844.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "GET /api/map/rames?w=4.8363&s=45.7634&e=4.8515&n=45.7740 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53369 - "GET /api/map/stops?lat=45.7687&lon=4.8439&r=422&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53369 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54729 - "GET /api/stop/warm?lat=45.76869&lon=4.84390&r=367 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34265 - "GET /api/map/stops/region?lat=45.77&lon=4.84&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54843 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33085 - "GET /api/map/rames?w=4.8363&s=45.7634&e=4.8515&n=45.7740 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33085 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36085 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55705 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37395 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34253 - "GET /api/map/tiles/10/518/352.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34253 - "GET /api/map/tiles/14/8298/5635.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38589 - "GET /api/map/tiles/14/8299/5636.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39597 - "GET /api/map/tiles/14/8298/5636.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54089 - "GET /api/map/tiles/14/8299/5635.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34253 - "GET /api/map/tiles/14/8299/5637.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38589 - "GET /api/map/tiles/14/8298/5637.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36085 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "GET /api/stations/search?q=Mass&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:13:41,638 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Mass&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34101 - "GET /api/stations/search?q=Massena&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:13:41,953 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Massena&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,001 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Mass&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,013 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Mass&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,129 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Massena&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,506 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,508 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51613 - "GET /api/stations/search?q=Massena%20Ly&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:13:42,949 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,950 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,951 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Ly&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,951 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Ly&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:42,952 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Massena%20Ly&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52999 - "GET /api/geo/search?q=Mass&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54575 - "GET /api/stations/search?q=Massena%20Lyo&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:13:43,375 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Lyo&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:43,377 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Lyo&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:43,377 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Massena%20Lyo&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51613 - "GET /api/stations/search?q=Massena%20Lyon&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:13:43,605 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Lyon&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:13:43,622 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Massena%20Lyon&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56753 - "GET /api/geo/search?q=Massena&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:13:43,665 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Massena%20Lyon&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34101 - "GET /api/geo/search?q=Massena&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56753 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53533 - "GET /api/geo/search?q=Massena%20Ly&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52999 - "GET /api/geo/search?q=Massena%20Lyo&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54575 - "GET /api/geo/search?q=Massena%20Lyon&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36025 - "GET /api/map/tiles/14/8413/5843.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40541 - "GET /api/map/tiles/14/8413/5844.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "GET /api/map/rames?w=4.8448&s=45.7636&e=4.8619&n=45.7755 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "GET /api/map/stops?lat=45.7696&lon=4.8534&r=474&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "GET /api/stop/warm?lat=45.76958&lon=4.85337&r=412 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54863 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34635 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34635 - "GET /api/map/rames?w=4.8448&s=45.7636&e=4.8619&n=45.7755 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32929 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59651 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37929 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59651 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36157 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55035 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57681 - "GET /api/stations/search?q=Valmy&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:14:36,079 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Valmy&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57681 - "GET /api/stations/search?q=Valmy%20L&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:14:36,585 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:14:36,597 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:58959 - "GET /api/geo/search?q=Valmy&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:14:36,621 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Valmy%20L&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:14:37,074 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy%20L&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:14:37,076 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy%20L&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:58959 - "GET /api/stations/search?q=Valmy%20Lyon&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:14:37,591 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy%20Lyon&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:14:37,599 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Valmy%20Lyon&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:14:37,607 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Valmy%20Lyon&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57681 - "GET /api/geo/search?q=Valmy%20Lyon&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55373 - "GET /api/geo/search?q=Valmy%20L&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58959 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58959 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47007 - "GET /api/map/tiles/11/1037/704.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55445 - "GET /api/map/tiles/7/64/43.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37375 - "GET /api/map/tiles/11/1037/705.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38025 - "GET /api/map/tiles/14/8410/5843.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58959 - "GET /api/map/rames?w=4.7979&s=45.7695&e=4.8130&n=45.7801 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58959 - "GET /api/map/rames?w=4.7979&s=45.7695&e=4.8130&n=45.7801 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58959 - "GET /api/stop/warm?lat=45.77478&lon=4.80543&r=367 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38785 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48163 - "GET /api/map/rames?w=4.7979&s=45.7695&e=4.8130&n=45.7801 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48163 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48163 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45315 - "GET /api/map/tiles/10/524/363.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39795 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39795 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46369 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46369 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57733 - "GET /api/stations/search?q=Capitole&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:15:30,138 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Capitole&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:15:30,538 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Capitole&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:15:30,548 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Capitole&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57195 - "GET /api/geo/search?q=Capitole&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57733 - "GET /api/map/network?lat=43.60&lon=1.44 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57195 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59319 - "GET /api/map/tiles/10/516/373.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59319 - "GET /api/map/tiles/14/8258/5982.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59319 - "GET /api/map/tiles/14/8257/5983.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39125 - "GET /api/map/tiles/14/8258/5983.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59319 - "GET /api/map/tiles/14/8257/5981.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59319 - "GET /api/map/tiles/14/8258/5981.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39125 - "GET /api/map/tiles/14/8257/5982.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42481 - "GET /api/map/tiles/9/258/186.pbf?v=1797916025 HTTP/1.1" 200 OK
+2026-12-22 05:15:36,109 - realtime - WARNING - GTFS-RT toulouse : https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb : ConnectTimeout
+INFO:     127.0.0.1:59103 - "GET /api/map/tiles/13/4128/2990.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42743 - "GET /api/map/tiles/13/4129/2990.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59731 - "GET /api/map/tiles/13/4128/2991.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42481 - "GET /api/map/tiles/13/4129/2991.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59103 - "GET /api/map/tiles/13/4128/2992.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42481 - "GET /api/map/tiles/9/258/187.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42743 - "GET /api/map/tiles/13/4129/2992.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57733 - "GET /api/map/rames?w=1.4208&s=43.5866&e=1.4702&n=43.6224 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57195 - "GET /api/map/stops?lat=43.6045&lon=1.4455&r=1427&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57733 - "GET /api/map/stops/region?lat=43.60&lon=1.45&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57195 - "GET /api/stop/warm?lat=43.60447&lon=1.44554&r=1241 HTTP/1.1" 200 OK
+2026-12-22 05:15:39,256 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/81026/download "HTTP/1.1 302 Found"
+2026-12-22 05:15:40,222 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/lio?apiKey=2b160d626f783808095373766f18714901325e45&type=gtfs_lio "HTTP/1.1 200 OK"
+2026-12-22 05:15:42,919 - server - INFO - GTFS fr3cec613674 découpé en 0.5 s (5 Mo)
+2026-12-22 05:15:42,932 - server - INFO - GTFS fr3cec613674 : 14 stations, 313 lignes (14 demandées), lu en 0.0 s
+INFO:     127.0.0.1:57203 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48989 - "GET /api/map/rames?w=1.4208&s=43.5866&e=1.4702&n=43.6224 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59781 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59781 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59781 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43873 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59781 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39111 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33157 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/stations/search?q=Hotel&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:16:23,343 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:48107 - "GET /api/stations/search?q=Hotel%20de&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:16:24,562 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:38437 - "GET /api/stations/search?q=Hotel%20de%20Vi&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/geo/search?q=Hotel&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/stations/search?q=Hotel%20de%20Ville&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:16:25,353 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Vi&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:16:25,354 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51837 - "GET /api/stations/search?q=Hotel%20de%20Ville%20Bo&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43443 - "GET /api/geo/search?q=Hotel%20de&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:16:25,670 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville%20Bo&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43443 - "GET /api/stations/search?q=Hotel%20de%20Ville%20Bor&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43443 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-22 05:16:25,741 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville%20Bor&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,134 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Vi&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,137 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bo&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,137 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bo&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,138 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,138 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43443 - "GET /api/stations/search?q=Hotel%20de%20Ville%20Bord&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/geo/search?q=Hotel%20de%20Ville%20Bo&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38437 - "GET /api/geo/search?q=Hotel%20de%20Ville&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:16:26,382 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Vi&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54859 - "GET /api/geo/search?q=Hotel%20de%20Vi&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:16:26,442 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bord&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,448 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bord&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,689 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bor&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,690 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bor&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,692 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville%20Bord&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43443 - "GET /api/stations/search?q=Hotel%20de%20Ville%20Borde&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/geo/search?q=Hotel%20de%20Ville%20Bor&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/geo/search?q=Hotel%20de%20Ville%20Bord&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:16:26,876 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Borde&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:26,885 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Borde&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:27,191 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville%20Borde&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54115 - "GET /api/stations/search?q=Hotel%20de%20Ville%20Bordeaux&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38437 - "GET /api/geo/search?q=Hotel%20de%20Ville%20Borde&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:16:27,385 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bordeaux&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:27,393 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Hotel%20de%20Ville%20Bordeaux&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:16:27,585 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Hotel%20de%20Ville%20Bordeaux&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:48107 - "GET /api/geo/search?q=Hotel%20de%20Ville%20Bordeaux&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/map/network?lat=44.84&lon=-0.58 HTTP/1.1" 200 OK
+2026-12-22 05:16:31,287 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/realtime/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54115 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44765 - "GET /api/map/tiles/14/8165/5904.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47541 - "GET /api/map/tiles/14/8165/5903.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44765 - "GET /api/map/tiles/11/1020/738.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/map/rames?w=-0.5840&s=44.8323&e=-0.5688&n=44.8430 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/map/stops?lat=44.8377&lon=-0.5764&r=429&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48107 - "GET /api/stop/warm?lat=44.83766&lon=-0.57638&r=373 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/map/stops/region?lat=44.84&lon=-0.58&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54115 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57509 - "GET /api/map/rames?w=-0.5840&s=44.8323&e=-0.5688&n=44.8430 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57509 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39599 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39599 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39599 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56633 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39599 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43915 - "GET /api/stations/search?q=Place&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:17:20,975 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Place&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:17:21,216 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:21,563 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43915 - "GET /api/stations/search?q=Place%20de%20C&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60181 - "GET /api/geo/search?q=Place&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:17:21,773 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20C&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:21,811 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20C&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:22,181 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Place%20de%20C&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60181 - "GET /api/stations/search?q=Place%20de%20Cli&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45951 - "GET /api/geo/search?q=Place%20de%20C&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:17:22,388 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20Cli&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:22,606 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20Cli&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:22,607 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Place%20de%20Cli&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60181 - "GET /api/stations/search?q=Place%20de%20Clichy&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43915 - "GET /api/geo/search?q=Place%20de%20Cli&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:17:22,795 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20Clichy&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:22,822 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Place%20de%20Clichy&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:17:22,854 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Place%20de%20Clichy&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45951 - "GET /api/geo/search?q=Place%20de%20Clichy&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60181 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45629 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58655 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33949 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33949 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49685 - "GET /api/map/tiles/13/4148/2817.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34793 - "GET /api/map/tiles/13/4148/2818.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49345 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49345 - "GET /api/stop/warm?lat=48.88352&lon=2.32739&r=554 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49685 - "GET /api/map/tiles/11/1037/704.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34793 - "GET /api/map/tiles/14/8297/5634.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/map/tiles/14/8298/5634.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49685 - "GET /api/map/tiles/14/8297/5635.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49345 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49345 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40621 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40621 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59309 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53343 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Pa&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Par&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:19:00,285 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Par&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:19:00,929 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Par&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:00,951 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Par&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57913 - "GET /api/geo/search?q=Par&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Pari&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-22 05:19:02,916 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Pari&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:02,992 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Pari&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:19:03,526 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Pari&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57913 - "GET /api/geo/search?q=Pari&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57913 - "GET /api/stations/search?q=Paris%20Ga&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:19:04,809 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Ga&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:04,810 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Ga&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:04,811 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Ga&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56477 - "GET /api/stations/search?q=Paris%20Gar&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/geo/search?q=Paris%20Ga&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:05,106 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Gar&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Paris%20Gare&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:19:05,738 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gar&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:05,738 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:05,739 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gar&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56477 - "GET /api/stations/search?q=Paris%20Gare%20de&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37373 - "GET /api/geo/search?q=Paris%20Gar&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:05,751 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:05,775 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Gare&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57913 - "GET /api/geo/search?q=Paris%20Gare&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:05,825 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Gare%20de&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:19:06,261 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:06,279 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35573 - "GET /api/geo/search?q=Paris%20Gare%20de&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Paris%20Gare%20de%20Ly&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:19:06,943 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de%20Ly&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:06,946 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de%20Ly&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:07,227 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Gare%20de%20Ly&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35573 - "GET /api/stations/search?q=Paris%20Gare%20de%20Lyon&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57913 - "GET /api/geo/search?q=Paris%20Gare%20de%20Ly&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:07,417 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de%20Lyon&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:07,424 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Paris%20Gare%20de%20Lyon&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:19:07,525 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Paris%20Gare%20de%20Lyon&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56477 - "GET /api/geo/search?q=Paris%20Gare%20de%20Lyon&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:10,823 - httpx - INFO - HTTP Request: GET https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/gares-de-voyageurs/exports/csv?delimiter=%3B "HTTP/1.1 200 OK"
+2026-12-22 05:19:10,965 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates "HTTP/1.1 200 OK"
+2026-12-22 05:19:11,135 - server - INFO - liste des gares : 2805 gares
+INFO:     127.0.0.1:57913 - "GET /api/gares?q=Paris%20Gare%20de%20Lyon%20Hall%201%20-%202&lat=48.84495&lon=2.37348 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+2026-12-22 05:19:16,474 - httpx - INFO - HTTP Request: GET https://www.garesetconnexions.sncf/schedule-table/Departures/0087686030 "HTTP/1.1 200 OK"
+2026-12-22 05:19:16,588 - httpx - INFO - HTTP Request: GET https://www.garesetconnexions.sncf/schedule-table/Departures/0087686006 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35573 - "GET /api/gares/board?id=sncf%3A87686006&board=departs&trains=tous HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52911 - "GET /api/map/tiles/14/8300/5637.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/map/rames?w=2.3659&s=48.8400&e=2.3811&n=48.8499 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35573 - "GET /api/stop/warm?lat=48.84495&lon=2.37348&r=346 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56785 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49895 - "GET /api/map/rames?w=2.3659&s=48.8400&e=2.3811&n=48.8499 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47563 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47563 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43405 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49631 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52093 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47563 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+2026-12-22 05:20:04,218 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Lav&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51683 - "GET /api/stations/search?q=Lav&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51683 - "GET /api/stations/search?q=Lava&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:20:04,993 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Lava&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:20:04,995 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Lav&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:47569 - "GET /api/stations/search?q=Laval&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:20:05,287 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Lav&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60733 - "GET /api/geo/search?q=Lav&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:20:05,307 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Laval&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:20:05,564 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Lava&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:05,571 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Lava&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:05,691 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Laval&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:05,729 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Laval&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42661 - "GET /api/geo/search?q=Lava&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51683 - "GET /api/geo/search?q=Laval&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/map/network?lat=48.08&lon=-0.76 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42831 - "GET /api/gares?q=Laval&lat=48.07626&lon=-0.76093 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+2026-12-22 05:20:13,923 - httpx - INFO - HTTP Request: GET https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip "HTTP/1.1 200 OK"
+2026-12-22 05:20:14,333 - httpx - INFO - HTTP Request: GET https://www.garesetconnexions.sncf/schedule-table/Departures/0087478404 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60733 - "GET /api/gares/board?id=sncf%3A87478404&board=departs&trains=tous HTTP/1.1" 200 OK
+2026-12-22 05:20:14,493 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates "HTTP/1.1 200 OK"
+2026-12-22 05:20:15,510 - server - INFO - GTFS laval : 427 stations, 23 lignes, lu en 0.8 s
+INFO:     127.0.0.1:35847 - "GET /api/map/tiles/14/8157/5689.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58161 - "GET /api/map/tiles/14/8157/5690.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39343 - "GET /api/map/tiles/11/1019/711.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/map/rames?w=-0.7685&s=48.0712&e=-0.7534&n=48.0813 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40769 - "GET /api/map/network?lat=48.08&lon=-0.76 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/map/stops/region?lat=48.08&lon=-0.76&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/stop/warm?lat=48.07626&lon=-0.76093&r=351 HTTP/1.1" 200 OK
+2026-12-22 05:20:19,844 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/81394/download "HTTP/1.1 302 Found"
+2026-12-22 05:20:20,490 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/pdlFlex?apiKey=19496e1c0c0e42607d54444b2a191b61533b3634 "HTTP/1.1 200 OK"
+2026-12-22 05:20:22,695 - server - INFO - GTFS frb0982e5eb2 : 430 stations, 65 lignes, lu en 1.1 s
+INFO:     127.0.0.1:60733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60733 - "GET /api/map/network?lat=48.08&lon=-0.76 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40179 - "GET /api/map/network?lat=48.08&lon=-0.76 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32911 - "GET /api/map/network?lat=48.08&lon=-0.76 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32911 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32911 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43459 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60875 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44631 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32911 - "GET /api/map/stops/region?lat=48.88&lon=2.33&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43459 - "GET /api/map/stops?lat=48.8835&lon=2.3274&r=637&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51947 - "GET /api/stations/search?q=La%20B&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:20:53,227 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=La%20B&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:38409 - "GET /api/stations/search?q=La%20Bri&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:20:53,753 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20B&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:53,755 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20B&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:53,760 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=La%20Bri&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:38409 - "GET /api/stations/search?q=La%20Brig&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56591 - "GET /api/geo/search?q=La%20B&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55175 - "GET /api/stations/search?q=La%20Brigu&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38409 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-22 05:20:54,329 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brig&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:54,334 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Bri&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:54,338 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brig&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:54,353 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Bri&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51947 - "GET /api/geo/search?q=La%20Bri&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:20:54,356 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=La%20Brigu&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:20:54,362 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=La%20Brig&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57297 - "GET /api/geo/search?q=La%20Brig&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:20:54,857 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brigu&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:54,875 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brigu&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36893 - "GET /api/geo/search?q=La%20Brigu&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51947 - "GET /api/stations/search?q=La%20Brigue&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:20:56,008 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brigue&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:20:56,048 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=La%20Brigue&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:20:56,075 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=La%20Brigue&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56591 - "GET /api/geo/search?q=La%20Brigue&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51947 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51947 - "GET /api/map/network?lat=43.70&lon=7.27 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56591 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36893 - "GET /api/gares?q=La%20Brigue&lat=44.06261&lon=7.60557 HTTP/1.1" 200 OK
+2026-12-22 05:21:00,159 - httpx - INFO - HTTP Request: GET https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-22 05:21:00,563 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates "HTTP/1.1 200 OK"
+2026-12-22 05:21:05,448 - server - INFO - GTFS nice : 1697 stations, 128 lignes, lu en 3.4 s
+2026-12-22 05:21:08,394 - httpx - INFO - HTTP Request: GET https://www.garesetconnexions.sncf/schedule-table/Departures/0087756874 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60597 - "GET /api/gares/board?id=sncf%3A87756874&board=departs&trains=tous HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60597 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39075 - "GET /api/map/tiles/14/8537/5953.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52193 - "GET /api/map/tiles/14/8538/5953.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59775 - "GET /api/map/tiles/11/1067/744.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48353 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35339 - "GET /api/map/tiles/14/8538/5954.pbf?v=1797916025 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:55017 - "GET /api/map/tiles/14/8537/5954.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55271 - "GET /api/map/rames?w=7.5980&s=44.0572&e=7.6131&n=44.0681 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48353 - "GET /api/map/stops/region?lat=44.06&lon=7.61&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48353 - "GET /api/map/stops?lat=44.0626&lon=7.6056&r=435&split=1 HTTP/1.1" 200 OK
+2026-12-22 05:21:20,398 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/72609821-2459-47fb-a63b-3dbbc0d96c92 "HTTP/1.1 302 FOUND"
+INFO:     127.0.0.1:48353 - "GET /api/stop/warm?lat=44.06261&lon=7.60557&r=378 HTTP/1.1" 200 OK
+2026-12-22 05:21:21,190 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-reseau-zest/20261028-085140/gtfs-prod-28102026-0804.zip "HTTP/1.1 200 OK"
+2026-12-22 05:21:22,553 - server - INFO - GTFS zest : 401 stations, 49 lignes, lu en 0.4 s
+INFO:     127.0.0.1:42739 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "GET /api/map/rames?w=7.5980&s=44.0572&e=7.6131&n=44.0681 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39239 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43931 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40497 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44143 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44143 - "GET /api/stations/search?q=Gar&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49375 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+2026-12-22 05:22:04,933 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Gar&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49375 - "GET /api/stations/search?q=Gare&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:22:05,456 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Gare&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:48619 - "GET /api/geo/search?q=Gar&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55017 - "GET /api/stations/search?q=Gare%20de&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:22:05,839 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Gare%20de&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49375 - "GET /api/stations/search?q=Gare%20de%20Ma&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+2026-12-22 05:22:05,941 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Gare%20de%20Ma&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:22:06,416 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:22:06,417 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:22:06,417 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Gare%20de%20Mal&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55017 - "GET /api/stations/search?q=Gare%20de%20Mal&lat=48.884&lon=2.327 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44143 - "GET /api/geo/search?q=Gare&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:22:06,622 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:22:06,623 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de%20Ma&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:22:06,637 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de%20Ma&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:48619 - "GET /api/geo/search?q=Gare%20de%20Ma&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:22:06,668 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35763 - "GET /api/geo/search?q=Gare%20de&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:22:07,112 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de%20Mal&limit=7&index=poi&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+2026-12-22 05:22:07,132 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Gare%20de%20Mal&limit=7&autocomplete=1&lat=48.8835&lon=2.3274 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49375 - "GET /api/geo/search?q=Gare%20de%20Mal&lat=48.8835&lon=2.3274&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55295 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51535 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+2026-12-22 05:22:29,845 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36971 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45437 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45437 - "GET /api/map/rames?w=2.3153&s=48.8755&e=2.3395&n=48.8915 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45437 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45437 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+2026-12-22 05:22:46,069 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/75062/download "HTTP/1.1 302 Found"
+2026-12-22 05:22:46,622 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-des-lignes-urbaines-et-interurbaines-sur-le-reseau-alesy-gtfs/20261123-071958/gtfs-is-20261123.zip "HTTP/1.1 200 OK"
+2026-12-22 05:22:47,450 - server - INFO - GTFS fr178efda275 : 929 stations, 123 lignes, lu en 0.1 s
+INFO:     127.0.0.1:45437 - "GET /api/map/rames?w=4.1517&s=44.1649&e=4.1759&n=44.1823 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36495 - "GET /api/map/stops?lat=44.1736&lon=4.1638&r=695&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45437 - "GET /api/map/stops/region?lat=44.17&lon=4.16&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36495 - "GET /api/stop/warm?lat=44.17356&lon=4.16379&r=604 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50937 - "GET /api/map/tiles/11/1047/743.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60203 - "GET /api/map/tiles/14/8381/5946.pbf?v=1797916025 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:45437 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39699 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39699 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39699 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35251 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35251 - "GET /api/map/rames?w=4.1517&s=44.1649&e=4.1759&n=44.1823 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35251 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35251 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35251 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44431 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50419 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44337 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "GET /api/map/rames?w=4.1517&s=44.1649&e=4.1759&n=44.1823 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39689 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/stations/search?q=Saint&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50157 - "GET /api/stations/search?q=Saint-&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33235 - "GET /api/stations/search?q=Saint-L&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47035 - "GET /api/stations/search?q=Saint-Laz&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33235 - "GET /api/stations/search?q=Saint-Laza&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+2026-12-22 05:23:41,758 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint-Laz&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,825 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint-Laza&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,879 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,883 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,900 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint-L&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,905 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint-&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:23:41,908 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36659 - "GET /api/geo/search?q=Saint-&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:23:41,924 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,162 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-L&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,163 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-L&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,164 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Laz&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,164 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Laz&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,165 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36659 - "GET /api/stations/search?q=Saint-Lazare&lat=44.174&lon=4.164 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/geo/search?q=Saint-L&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50157 - "GET /api/geo/search?q=Saint-Laz&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58075 - "GET /api/geo/search?q=Saint&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50157 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-22 05:23:42,354 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Laza&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,370 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Laza&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:47035 - "GET /api/geo/search?q=Saint-Laza&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:23:42,388 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Lazare&limit=7&index=poi&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,412 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Saint-Lazare&limit=7&autocomplete=1&lat=44.1736&lon=4.1638 "HTTP/1.1 200 OK"
+2026-12-22 05:23:42,484 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Saint-Lazare&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:58075 - "GET /api/geo/search?q=Saint-Lazare&lat=44.1736&lon=4.1638&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/map/network?lat=43.61&lon=3.88 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+2026-12-22 05:23:47,796 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:58075 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56323 - "GET /api/map/tiles/8/130/93.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54551 - "GET /api/map/tiles/12/2092/1495.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56323 - "GET /api/map/tiles/12/2092/1496.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/map/rames?w=4.1517&s=44.1649&e=4.1759&n=44.1823 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/map/stops/region?lat=43.63&lon=3.89&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58075 - "GET /api/map/rames?w=3.8391&s=43.5910&e=3.9383&n=43.6628 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51107 - "GET /api/stop/warm?lat=43.62686&lon=3.88870&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59007 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53919 - "GET /api/map/tiles/13/4188/2979.pbf?v=1797916025 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:52055 - "GET /api/map/tiles/13/4188/2978.pbf?v=1797916025 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:53409 - "GET /api/map/tiles/9/261/186.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51627 - "GET /api/map/tiles/13/4189/2978.pbf?v=1797916025 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:54599 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/map/rames?w=4.1517&s=44.1649&e=4.1759&n=44.1823 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42917 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42195 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42917 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/journey?from_id=2.33800%3B48.88450&to_id=2.37350%3B48.84430&from_name=Abbesses&to_name=Gare%20de%20Lyon HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42917 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42917 - "GET /api/map/network?lat=48.86&lon=2.36 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54599 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35859 - "GET /api/map/tiles/6/32/22.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55825 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37527 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37527 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37527 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37185 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42751 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42751 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42751 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48679 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+2026-12-22 05:24:50,838 - server - WARNING - e-mail NON envoyé par aucun : Aucun envoi d'e-mails réglé : reliez le compte Gmail expéditeur (Réglages › Bêta › E-mails de l'appli)
+INFO:     127.0.0.1:56258 - "POST /api/account/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "POST /api/account/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56272 - "POST /api/account/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36963 - "GET /api/map/network?lat=44.17&lon=4.16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36963 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38857 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "POST /api/crash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38857 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38857 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38857 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54097 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38857 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/stations/search?q=Cha&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60805 - "GET /api/stations/search?q=Chate&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33641 - "GET /api/stations/search?q=Chatel&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33641 - "GET /api/stations/search?q=Chatelet&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:25:36,151 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Cha&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,222 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Chatelet&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,242 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Chate&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,243 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Chatel&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,618 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Cha&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,638 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chatelet&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,646 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chatel&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,647 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chate&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,655 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chatelet&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,656 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chatel&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,668 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Chate&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:36,673 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Cha&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51075 - "GET /api/geo/search?q=Cha&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58007 - "GET /api/geo/search?q=Chate&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58643 - "GET /api/geo/search?q=Chatel&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/geo/search?q=Chatelet&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/stop/warm?lat=48.85840&lon=2.34700&r=465 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55463 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/stations/search?q=Be&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:25:54,473 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Bell&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54399 - "GET /api/stations/search?q=Bell&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:25:54,845 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Belle&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:33347 - "GET /api/stations/search?q=Belle&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:25:55,244 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bell&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:55,248 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bell&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45873 - "GET /api/stations/search?q=Bellec&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/geo/search?q=Bell&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:25:55,481 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Bellec&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:55,702 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Belle&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:55,704 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Belle&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60189 - "GET /api/stations/search?q=Belleco&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+2026-12-22 05:25:55,966 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Belleco&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:55,967 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Belleco&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:55,967 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Belleco&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34827 - "GET /api/stations/search?q=Bellecou&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37383 - "GET /api/geo/search?q=Belleco&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:25:56,151 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Bellecou&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,156 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellecou&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,165 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellec&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,165 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellecou&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:33347 - "GET /api/geo/search?q=Bellecou&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+2026-12-22 05:25:56,176 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellec&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,676 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellecour&limit=7&autocomplete=1&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,680 - httpx - INFO - HTTP Request: GET https://data.geopf.fr/geocodage/search?q=Bellecour&limit=7&index=poi&lat=48.8606&lon=2.3470 "HTTP/1.1 200 OK"
+2026-12-22 05:25:56,682 - httpx - INFO - HTTP Request: GET https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search&gsrsearch=Bellecour&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54399 - "GET /api/geo/search?q=Belle&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33347 - "GET /api/stations/search?q=Bellecour&lat=48.861&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/geo/search?q=Bellecour&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46113 - "GET /api/geo/search?q=Bellec&lat=48.8606&lon=2.3470&lang=fr&fast=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "POST /api/stop/next?split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33335 - "GET /api/map/tiles/14/8411/5844.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33335 - "GET /api/map/tiles/14/8411/5845.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50575 - "GET /api/map/tiles/14/8412/5845.pbf?v=1797916025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/map/rames?w=4.8261&s=45.7520&e=4.8408&n=45.7622 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/map/stops/region?lat=45.76&lon=4.83&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57875 - "GET /api/map/stops?lat=45.7571&lon=4.8335&r=408&split=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34827 - "GET /api/stop/warm?lat=45.75712&lon=4.83347&r=354 HTTP/1.1" 200 OK

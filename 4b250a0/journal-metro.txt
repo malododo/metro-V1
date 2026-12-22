@@ -5,7 +5,7 @@ Starting Metro Bundler
 Waiting on http://localhost:8081
 
 Logs for your project will appear below.
-Android Bundled 18569ms index.js (2751 modules)
-Android Bundled 32595ms index.js (2783 modules)
-Android Bundled 642ms index.js (1 module)
-Android Bundled 421ms index.js (1 module)
+Android Bundled 21606ms index.js (2751 modules)
+Android Bundled 33476ms index.js (2783 modules)
+Android Bundled 507ms index.js (1 module)
+Android Bundled 419ms index.js (1 module)
