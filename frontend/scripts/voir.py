@@ -163,6 +163,116 @@ def _():
             back()
 
 
+@part("lot7")
+def _():
+    """Lot 7 (retours du 22/12), avec les vrais horaires : la fiche à trois hauteurs, Prévenir, la gare et ses bus, les anneaux."""
+    from urllib.parse import quote
+    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS; pm grant {PKG} android.permission.SCHEDULE_EXACT_ALARM")
+    set_storage({"map_offline_offer": "1", "news_seen": "14.0"})
+    texts = lambda: [k[5:] for k in nodes() if k.startswith("text:")]
+    for name, lat, lon, z in (("chatelet", 48.8605, 2.3468, 14.6), ("montparnasse", 48.8422, 2.3209, 15.0), ("jean-mace", 45.7461, 4.8425, 15.2), ("ermont", 48.9808, 2.2712, 14.6)):
+        open_link(f"/carte?lat={lat}&lon={lon}&z={z}", "", 1, 14)
+        shot(f"voir-lot7-carte-{name}", f"MAP-10 · {name} : l'anneau du pôle a une couleur par ligne")
+
+    def station(q, name):
+        open_link(f"/carte?lat=48.8566&z=14.{len(shots) % 9}&lon=2.3522", "map-rest-search", 2, 6)
+        if not tap_id("map-rest-search", 1.5, 15):
+            tap_id("map-search", 1)
+        sh("input text '" + q.replace(" ", "%s") + "'")
+        time.sleep(4)
+        r = find("map-search-station-0", 35)
+        tap(r, 0)
+        ok = find("map-card-next", 25)
+        time.sleep(4)
+        shot(f"voir-lot7-fiche-{name}", f"FICHE-01 · {q} en réduit")
+        check(f"FICHE-01 : la fiche de {q}", bool(ok))
+        return ok
+
+    # --- trois hauteurs
+    if station("Chatelet Les Halles", "chatelet"):
+        b = find("map-card", 3)
+        rows = [k for k in nodes() if k.startswith("id:map-card-line-") or "map-card-line-" in k]
+        check("MAP-10 : toutes les lignes de Châtelet - Les Halles", len(set(rows)) >= 7, ", ".join(sorted(set(rows)))[:200])
+        if b and "top" in b:
+            check("FICHE-02 : en réduit, la moitié de l'écran au plus", H - b["top"] <= H * .56, f"{(H - b['top']) / H:.0%}")
+        g = find("map-card-grab", 3)
+        if g:
+            drag(g["x"], g["y"], g["x"], H * 0.12, 0.15)
+            time.sleep(2.5)
+            shot("voir-lot7-fiche-grande", "FICHE-02 · tirée vers le haut : la grande hauteur")
+            check("FICHE-02 : la grande hauteur", bool(find("map-card-big", 3)))
+            drag(W / 2, H * .75, W / 2, H * .35, 0.2)
+            shot("voir-lot7-fiche-defile", "FICHE-02 · le contenu défile, avec ses fondus")
+        tap_id("map-card-close", 2, 3)
+    # --- Prévenir
+    if station("Louvre Rivoli", "louvre"):
+        r = find("map-card-line-1", 5)
+        if r:
+            tap({"x": W * .3, "y": r["y"]}, 2.5)
+        shot("voir-lot7-prevenir", "ALERTE-01 · Prévenir")
+        ok = bool(find("map-warn-which", 4))
+        check("ALERTE-01 : la feuille s'ouvre", ok)
+        if ok:
+            tap_id("map-warn-which", 1.5)
+            shot("voir-lot7-prevenir-menu", "ALERTE-01 · le menu : cinq métros et « Plus tard… »")
+            m, go = find("map-warn-menu--1", 3), find("map-warn-go", 1)
+            if m and go and "bottom" in m:
+                check("ALERTE-01 : le menu ne couvre pas le bouton bleu", m["bottom"] <= go["top"] + 2, f"{m['bottom']:.0f} / {go['top']:.0f}")
+            tap(m, 6)
+            shot("voir-lot7-plus-tard", "ALERTE-01 · Plus tard : la roue et les vrais horaires")
+            k, _b = text(r"^\d+:\d\d$", 4)
+            check("ALERTE-01 : la fiche horaire donne des métros", bool(find("map-warn-around-0", 6)), k or "")
+            tap_id("map-warn-choose", 2)
+            shot("voir-lot7-prevu", "ALERTE-01 · l'horaire prévu choisi")
+            tap_id("map-warn-go", 4)
+            shot("voir-lot7-note", "ALERTE-01 · « C'est noté »")
+            k, _b = text(r"C.est noté, (\d+:\d\d)", 5)
+            check("ALERTE-01 : la confirmation dit l'heure", bool(k), k or "")
+            al = sh("dumpsys alarm | grep -c " + PKG)
+            print("  alarmes posées :", al.strip())
+            tap_id("map-warn-cancel", 2)
+            check("ALERTE-01 : « Ne plus me prévenir » ferme la feuille", not find("map-warn-sheet", 1))
+    # --- Suivre, puis retour : les autres stations ne restent pas pâles (MAP-12)
+    open_link("/carte?lat=48.8835&lon=2.3330&z=15", "", 1, 12)
+    shot("voir-lot7-map12", "MAP-12 · les stations de la place de Clichy, sans filtre")
+    # --- la gare et ses bus
+    L = lambda c, col, m: {"id": "", "code": c, "color": col, "text_color": "#FFFFFF", "mode": m}
+    import urllib.request
+    try:
+        q = json.load(urllib.request.urlopen(urllib.request.Request("https://optigoing.fr/api/stations/search?q=ermont%20eaubonne", headers={"User-Agent": "OptiGo-essais/14"}), timeout=30))
+        st = next(x for x in q["stations"] if any(l.get("mode") in ("rer", "train") for l in x.get("lines") or []))
+        st = {k: st.get(k) for k in ("id", "name", "lat", "lon", "lines")}
+        url = "/gare?name=" + quote(st["name"]) + "&station=" + quote(json.dumps(st))
+        open_link(url, "gare-board", 2, 12)
+        shot("voir-lot7-gare", "HOR-07, HOR-08 · Ermont - Eaubonne, départs")
+        tap_id("gare-tab-arrivees", 6)
+        shot("voir-lot7-gare-arrivees", "HOR-07 · Ermont - Eaubonne, arrivées")
+        tx = " ".join(texts())
+        check("HOR-07 : aucun faux train", not re.search(r"Marseille|Genève|Milano|Dijon", tx), tx[:160])
+        tap_id("gare-tab-departs", 3)
+        sh(f"input swipe {W // 2} {int(H * .8)} {W // 2} {int(H * .1)} 250; input swipe {W // 2} {int(H * .8)} {W // 2} {int(H * .1)} 250")
+        time.sleep(2)
+        shot("voir-lot7-gare-bas", "HOR-08 · en bas : les bus de la gare")
+        k, _b = text(r"^Les \d+ lignes$", 3)
+        tap_id("gare-passages", 9)
+        shot("voir-lot7-bus", "HOR-08 · la page des bus")
+        k2, _b = text(r"· \d+ lignes$", 4)
+        check("HOR-08 : le nombre annoncé est celui de la page", bool(k and k2) and re.findall(r"\d+", k)[0] == re.findall(r"(\d+) lignes", k2)[0], f"{k} / {k2}")
+    except Exception as e:  # noqa: BLE001
+        check("HOR-08 : la page de la gare", False, repr(e)[:200])
+    # --- Anniversaires et la barre du haut
+    sh(f"pm grant {PKG} android.permission.READ_CONTACTS")
+    home()
+    open_link("/reglages/anniversaires", "birthday-import", 2, 8)
+    y0 = (find("birthday-display", 3) or {}).get("y")
+    seen = set()
+    for _i in range(4):
+        tap_id("birthday-import", 0.3)
+        seen.add((find("birthday-display", 3) or {}).get("y"))
+    shot("voir-lot7-anniversaires", "BUG-21 · la réponse dans la ligne ; UI-01 · l'heure lisible")
+    check("BUG-21 : la page ne bouge pas", seen == {y0}, f"{y0} → {seen}")
+
+
 @part("position")
 def _():
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
