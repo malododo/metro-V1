@@ -1,0 +1,14 @@
+RATÉ FICHE-06 : la station s'ouvre à chaque fois — 0/4
+RATÉ ouvrir : la partie est allée au bout — TypeError("'NoneType' object is not subscriptable")
+
+voir-ouvrir-0 : Saint-Lazare, ouverte par la recherche
+voir-ouvrir-rate-0 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-1 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-2 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-3 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-traces-paris : MAP-13 · paris : les courbes, côte à côte
+voir-traces-opera : MAP-13 · opera : les courbes, côte à côte
+voir-traces-chatelet : MAP-13 · chatelet : les courbes, côte à côte
+voir-traces-michel : MAP-13 · michel : les courbes, côte à côte
+voir-traces-gdl : MAP-13 · gdl : les courbes, côte à côte
+voir-traces-etoile : MAP-13 · etoile : les courbes, côte à côte
