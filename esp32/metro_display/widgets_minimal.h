@@ -1510,7 +1510,7 @@ String ruleTextFor(JsonDocument& d, bool* music) {
   return t;
 }
 // La pilule du bas : 34 px de haut, les deux bouts entièrement arrondis ; noire (perturbation) ou cerclée (rendez-vous)
-// 34 px de haut, un peu plus quand le texte choisi est grand : les jambages restent dedans
+// 34 px de haut, un peu plus quand le texte choisi est grand (les jambages restent dedans)
 int barPill(const uint8_t* f) {
   u8g2.setFont(f);
   int h = u8g2.getFontAscent() - u8g2.getFontDescent() + 14;

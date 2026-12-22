@@ -714,7 +714,7 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
 // rendez-vous. La phrase courte vient du serveur ; elle rétrécit un peu plutôt que d'être coupée.
 export type BarItem = Alert | InfoBarItem;
 // 34 px de haut, un peu plus quand le texte choisi est grand (les jambages restaient dehors), toujours centré au même endroit
-const barH = (f: FontKey) => Math.max(34, Math.round(fontSize(f) * 1.6));
+const barH = (f: FontKey) => Math.max(34, Math.round(fontSize(f) * 1.5));
 const pill = (y: number, f: FontKey) => ({ position: "absolute" as const, left: PX, top: y - 4 - barH(f) / 2, width: SCREEN_W - 2 * PX, height: barH(f), borderRadius: barH(f) / 2, flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingHorizontal: 18 });
 function EventBar(c: Ctx, y: number, a: Extract<InfoBarItem, { kind: "event" }>) {
   const late = a.leave_ts != null && Date.now() / 1000 >= a.leave_ts;

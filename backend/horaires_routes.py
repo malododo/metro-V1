@@ -591,11 +591,14 @@ def traffic_line(alerts: list) -> dict:
     de la ligne une seule fois ; `code`, `color` : la pastille de la ligne, et `n` : combien d'alertes en tout."""
     a = sorted(alerts, key=lambda x: -int(x.get("level") or 0))[0]
     label = (a.get("line_labels") or [""])[0]
-    tiny = a.get("tiny") or ""
-    if label:
-        tiny = re.sub(rf"^(?:{re.escape(label)}|{re.escape(label.split()[-1])})\s*[:\-–]\s*", "", tiny, flags=re.I)
-    tiny = tiny[:1].upper() + tiny[1:]
-    return {"normal": False, "text": f"{label} : {tiny}" if label else tiny, "short": tiny, "level": int(a.get("level") or 1),
+
+    def bare(x: str) -> str:
+        if label:
+            x = re.sub(rf"^(?:{re.escape(label)}|{re.escape(label.split()[-1])})\s*[:\-–]\s*", "", x, flags=re.I)
+        return x[:1].upper() + x[1:]
+    # `text` : la phrase entière (la fiche la montre sur une ligne, et en entier quand on la touche) ; `short` : la courte
+    tiny, full = bare(a.get("tiny") or ""), bare(a.get("short") or a.get("tiny") or "")
+    return {"normal": False, "text": f"{label} : {full}" if label else full, "short": tiny, "level": int(a.get("level") or 1),
             "line": (a.get("lines") or [None])[0], "n": len(alerts)}
 
 

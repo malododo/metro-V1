@@ -140,7 +140,7 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
             <MiniBadge line={r.line} />
             <Text style={s.subText} numberOfLines={1}>{`${hm(pick.ts)} · ${r.station.name}`}</Text>
           </View>
-          {pick.planned ? <Text style={[s.note, { textAlign: "center" }]}>{t("Horaire prévu : l’appli le vérifie de nouveau avant.")}</Text> : null}
+          {pick.planned ? <Text style={[s.note, { textAlign: "center" }]}>{t("Horaire prévu, revérifié avant de sonner.")}</Text> : null}
         </View>
         <View style={[s.box, { backgroundColor: box, marginTop: 16 }]}>
           <Pressable onPress={() => (haptic("select"), setNow(Date.now()), setView("main"))} style={({ pressed }) => [s.center, pressed && { opacity: 0.6 }]} testID="map-warn-change" accessibilityRole="button">
@@ -260,7 +260,7 @@ export function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | 
         })}
       </View>
       {cta(ring != null ? t(`Me prévenir à ${hm(ring)}`) : t("Trop tard : choisissez-en un autre"), go, "map-warn-go", ring == null)}
-      {pick?.planned ? <Text style={[s.note, { textAlign: "center", marginTop: 8 }]}>{t("Horaire prévu : l’appli le vérifie de nouveau avant.")}</Text> : null}
+      {pick?.planned ? <Text style={[s.note, { textAlign: "center", marginTop: 8 }]}>{t("Horaire prévu, revérifié avant de sonner.")}</Text> : null}
     </Sheet>
   );
 }
