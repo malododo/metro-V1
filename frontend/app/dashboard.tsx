@@ -1200,12 +1200,15 @@ export default function Dashboard() {
               unavailableStatus={m.mode === "transport" || offline ? previewStatus : undefined}
             />
           </Pressable>
-          <Segmented
-            testID="mode-switch"
-            options={[{ value: "transport", label: "Transport" }, { value: "clock", label: "Horloge" }, { value: "home", label: "Maison" }] as { value: DisplayMode; label: string }[]}
-            value={m.mode}
-            onChange={(to) => m.setScreen(to, m.clockStyle)}
-          />
+          {/* au-dessus de la liste, dont la marge remontée couvrait les trois onglets */}
+          <View style={{ zIndex: 2 }}>
+            <Segmented
+              testID="mode-switch"
+              options={[{ value: "transport", label: "Transport" }, { value: "clock", label: "Horloge" }, { value: "home", label: "Maison" }] as { value: DisplayMode; label: string }[]}
+              value={m.mode}
+              onChange={(to) => m.setScreen(to, m.clockStyle)}
+            />
+          </View>
           {screenNotes}
           <View style={{ marginTop: -36, marginHorizontal: -16 }}>{screenList}</View>
           {screenTilesBlock}

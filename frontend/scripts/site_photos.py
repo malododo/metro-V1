@@ -181,6 +181,11 @@ with sync_playwright() as p:
     check("les alertes : le programme s'installe, la clé arrive", r[0].endswith("/app/") and r[1] == 87, r)
     ctx.close()
 
+# la vraie carte (tuiles vectorielles, stations, lignes) et non le fond gris de secours
+grey = [l for l in log if "CARTE" in l and "raster " in l]
+log.append(f"{'NON ' if grey else 'OK  '} la carte se dessine sans fond de secours ({len(grey)} fois en secours)")
+bad += bool(grey)
+
 (OUT / "compte-rendu.txt").write_text("\n".join(log) + "\n")
 print(f"{bad} contrôle(s) raté(s)")
 sys.exit(1 if bad else 0)

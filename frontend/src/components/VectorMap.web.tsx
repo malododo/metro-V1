@@ -1,6 +1,6 @@
 // La carte vectorielle (9.0) dans l'appli web : la même page MapLibre, dans une iframe, avec le même pont. 10.0 : la
 // page est écrite une seule fois (le thème et les calques passent par messages).
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { firstMapHtml, useMapBridge, VectorMapHandle, VectorMapProps } from "@/src/map/bridge";
@@ -24,14 +24,23 @@ export const VectorMap = forwardRef<VectorMapHandle, VectorMapProps>(function Ve
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, [b.receive]);
+  // V14 (SITE-03) : la page est servie par une adresse « blob », pas par srcDoc. Un cadre srcDoc a pour origine « null » alors que
+  // l'ouvrier de MapLibre a celle du site : MapLibre jetait leurs messages, donc ni tuiles vectorielles, ni lignes, ni stations
+  // (fond gris de secours au bout de 9 s).
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    const u = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    setSrc(u);
+    return () => URL.revokeObjectURL(u);
+  }, [html]);
   return (
     <View style={{ flex: 1, backgroundColor: mapBg(props.look.type, props.dark) }} testID={props.testID}>
-      {React.createElement("iframe", {
+      {src ? React.createElement("iframe", {
         ref: frame,
-        srcDoc: html,
+        src,
         title: "carte",
         style: { border: 0, width: "100%", height: "100%", opacity: b.ready ? 1 : 0, transition: "opacity .25s" },
-      })}
+      }) : null}
     </View>
   );
 });
