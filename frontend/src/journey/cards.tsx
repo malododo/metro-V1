@@ -210,6 +210,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
   const [photo, setPhoto] = useState<{ key: string; uri: string } | null>(() => (THUMB_PHOTOS.has(key) ? { key, uri: THUMB_PHOTOS.get(key)! } : null));
   const [prev, setPrev] = useState<string | null>(null); // la photo d'avant, gardée dessous pendant que la nouvelle s'affiche
   const [readyKey, setReadyKey] = useState("");
+  const fullKey = useRef("");
   const live = !!v && photo?.key !== key;
   const photoSrc = useMemo(() => (photo ? { uri: photo.uri } : null), [photo?.uri]); // eslint-disable-line react-hooks/exhaustive-deps
   const prevSrc = useMemo(() => (prev ? { uri: prev } : null), [prev]);
@@ -224,7 +225,11 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
     if (!v || readyKey !== key || photo?.key === key) return;
     let tries = 0;
     let id: any;
+    const t0 = Date.now();
     const take = async () => {
+      // V14 (22/12, photo de l'émulateur sur un réseau lent : le tracé sans les rues, gardé pour toute la session) : la photo
+      // attend que toute la vue soit dessinée, 7 s au plus
+      if (fullKey.current !== key && Date.now() - t0 < 7000) return void (id = setTimeout(take, 300));
       const raw = await Promise.resolve(ref.current?.snap?.()).catch(() => null);
       if (raw) {
         const uri = /^(file|data|https?):/.test(raw) ? raw : `file://${raw}`;
@@ -235,7 +240,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
       }
       else if (tries++ < 2) id = setTimeout(take, 1500);
     };
-    id = setTimeout(take, 1400); // le temps que les tuiles arrivent
+    id = setTimeout(take, 700); // le tracé et les tuiles gardées ; le reste : onFull
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, readyKey]);
@@ -244,7 +249,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
     <Pressable onPress={() => press.current()} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
       {live ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
+          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} onFull={() => (fullKey.current = key)} testID="journey-thumb-map" />
         </View>
       ) : null}
       {/* V14 (MAP-08 bis, vidéo du 22/12) : le cache reste sous la photo qui arrive en fondu ; retiré d'un coup, il laissait

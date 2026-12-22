@@ -611,6 +611,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         // et pas moins que l'appli autour d'elle ; sur Android c'est un plafond, que l'écran borne de toute façon
         preferredFramesPerSecond={120}
         androidView={texture ? "texture" : "surface"}
+        onDidFinishRenderingMapFully={p.onFull ? () => cb.current.onFull?.() : undefined}
         onDidFinishRenderingFrame={labo.fps || bench ? noteMapFrame : undefined}
         mapStyle={base}
         attribution={false}

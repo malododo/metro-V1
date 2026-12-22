@@ -83,6 +83,7 @@ export type VectorMapProps = {
   onLongPress?: (at: LatLon) => void;
   onGesture?: () => void;
   onReady?: () => void;
+  onFull?: () => void; // V14 (MAP-08 bis) : toutes les tuiles de la vue sont dessinées
   onFail?: (why: string) => void;
   /** V13 : le banc d'essai (compte les images, et choisit fond, nos couches et affichage) */
   bench?: MapBench | null;

@@ -109,3 +109,14 @@ console.log("test-recherche : OK");
   assert.deepEqual(bad, []);
   console.log("QA-03 : 50 vraies recherches ok");
 }
+
+// V14 (22/12) : la ville tapée compte, et la gare n'est pas proposée deux fois
+{
+  const s = (id, name, lat, lon, city, network, modes) => ({ id, name, lat, lon, city, network, modes, lines: [], distance_m: null });
+  const loin = ["Mairie d'Issy", "Mairie", "Bordeaux", "Hôtel de Ville", "La Borde Mairie", "Mairie de Clichy"].map((n, i) => s(`i${i}`, n, 48.8, 2.2, "Issy", "idf", ["metro"]));
+  const h1 = mergeHits("Hotel de Ville Bordeaux", [], [...loin, s("bx", "Hôtel de Ville", 44.8377, -0.5764, "Bordeaux", "bordeaux", ["tram"])], [], { lat: 48.85, lon: 2.35 });
+  if (h1[0].st?.id !== "bx") throw new Error("Bordeaux : " + JSON.stringify(h1[0]));
+  const h2 = mergeHits("Paris Gare de Lyon", [], [s("gdl", "Gare de Lyon", 48.8445, 2.374, "", "idf", ["metro", "rer", "train"])], [{ id: "w", label: "Paris-Gare-de-Lyon", street: "Paris-Gare-de-Lyon", city: "", lat: 48.8448, lon: 2.3736 }], { lat: 48.85, lon: 2.35 });
+  if (h2.length !== 1 || h2[0].st?.id !== "gdl") throw new Error("Gare de Lyon : " + JSON.stringify(h2));
+  console.log("ville tapée et gare unique : ok");
+}

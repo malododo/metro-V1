@@ -60,13 +60,19 @@ export function mergeHits(q: string, mine: Mine[], stations: SearchStation[], pl
   const strongPlace = places.some((p) => matchLevel(q, p.street || p.label) === 2);
   if (rail.length || strongPlace) stations = rail;
   const stNames = new Set(stations.map((s) => fold(s.name)));
+  // V14 (22/12, vu sur le vrai serveur : « Hôtel de Ville Bordeaux » ouvrait Mairie d'Issy, « Paris Gare de Lyon » un lieu) :
+  // la ville tapée compte comme un mot du nom, et ce qui répond à tout passe avant de couper la liste à six
+  const cityOf = (s: SearchStation) => s.city || (s.network === "idf" && haversine(s.lat, s.lon, 48.8566, 2.3522) < 8000 ? "Paris" : "");
   const sts = stations
     .filter((s) => !seenMine.has(fold(s.name)))
-    .slice(0, 6)
-    .map((st) => ({ hit: { type: "station" as const, key: `s:${st.id}`, st, dist: st.distance_m ?? distOf(near, st.lat, st.lon) }, lv: matchLevel(q, st.name) }));
+    .map((st) => ({ hit: { type: "station" as const, key: `s:${st.id}`, st, dist: st.distance_m ?? distOf(near, st.lat, st.lon) }, lv: Math.max(matchLevel(q, st.name), matchLevel(q, `${st.name} ${cityOf(st)}`) === 2 ? 2 : 0) }))
+    .sort((x, y) => (y.lv === 2 ? 1 : 0) - (x.lv === 2 ? 1 : 0))
+    .slice(0, 6);
+  // la gare décrite comme un lieu (« Paris-Gare-de-Lyon ») à côté de la même gare dans la liste : une fois suffit
+  const sameGare = (p: AddressResult) => /\bgare\b/.test(fold(p.street || p.label)) && sts.some((x) => x.lv === 2 && haversine(p.lat, p.lon, x.hit.st.lat, x.hit.st.lon) < 400);
   const pls = places
     // une gare trouvée par IGN ou OpenStreetMap qui porte le nom d'une station de la liste : c'est la même
-    .filter((p) => !(p.cat === "station" && stNames.has(fold(p.street || p.label))) && !seenMine.has(fold(p.street || p.label)))
+    .filter((p) => !sameGare(p) && !(p.cat === "station" && stNames.has(fold(p.street || p.label))) && !seenMine.has(fold(p.street || p.label)))
     .slice(0, 6)
     .map((p) => ({ hit: { type: "place" as const, key: `p:${p.id}`, p, dist: distOf(near, p.lat, p.lon) }, lv: matchLevel(q, p.street || p.label) }));
   const strong = (x: { lv: number }) => x.lv === 2;
