@@ -1,0 +1,149 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-22 00:27 UTC
+01-v14hor-F1-fiches.png : F1 · Fiches horaires : Lignes, puis Gares et stations (sans passages), « Ajouter une gare ou une station »
+02-v14hor-F1-ajouter.png : F1 · « Ajouter » : la recherche prête, « Touchez la gare ou la station à ajouter »
+03-v14hor-F2-gare.png : F2 · Saint-Lazare : les trains tout de suite, heure · destination · voie en colonnes, une seule pilule, le filtre en bulle
+04-v14hor-F2b-filtre.png : F2b · Le filtre : Tous les trains, RER et Transilien, TER et grandes lignes
+05-v14hor-F2-bas.png : F2 · en descendant : le petit titre en haut sur le fondu, puis « Métro et bus de la gare »
+06-v14hor-F3-station.png : F3 · une station : les prochains passages, une carte par ligne, une ligne par direction
+07-v14hor-A1-moyen.png : A1 · tuile Moyen : 3 trains de ta gare
+08-v14hor-A2-menu.png : A2 · appui long : « Régler » en tête du menu
+09-v14hor-A2-reglage.png : A2 · la feuille : la taille, l'aperçu, la gare
+10-v14hor-A3-grand.png : A3 · tuile Grand : toute la largeur, les autres tuiles dessous
+11-v14hor-A4-tres-grand.png : A4 · tuile Très grand : jusqu'à 8 trains
+12-v14hor-A5-sans-gare.png : A5 · sans gare : la station de la première ligne suivie
+13-v14hor-nav-reglages.png : Réglages : la bulle ronde et le grand titre (en haut)
+14-v14hor-nav-reglages-bas.png : Réglages : la bulle ronde et le grand titre (en descendant : le petit titre centré, le fondu sans trait)
+15-v14hor-nav-apparence.png : Apparence : la bulle ronde et le grand titre (en haut)
+16-v14hor-nav-apparence-bas.png : Apparence : la bulle ronde et le grand titre (en descendant : le petit titre centré, le fondu sans trait)
+17-v14auth-1-bienvenue.png : AUTH-01/02 · téléphone neuf : Bienvenue, « J'ai déjà un compte » sous « Rejoindre » ; demandes d'écran : 0 []
+18-v14auth-2-connexion.png : AUTH-02 · « J'ai déjà un compte » ouvre la connexion
+v14auth : demandes /devices pendant Bienvenue et la connexion : []
+20-v14auth-3-compte-chargement.png : AUTH-03 · Compte pendant le chargement : l'indicateur, pas de page blanche ni de formulaire
+21-v14auth-4-compte-injoignable.png : AUTH-03 · Compte, serveur injoignable : « Compte injoignable » et Réessayer, pas le formulaire
+22-v14auth-5-moi-injoignable.png : AUTH-03 · la sous-page Moi actualisée, serveur injoignable : jamais blanche
+23-v14auth-6-moi-sans-compte.png : AUTH-03 · la sous-page Moi sans compte : renvoie à Compte, jamais blanche
+24-v14auth-7-sans-reseau.png : AUTH-04 · lancement sans réseau ni écran gardé : « Pas de connexion · Réessayer » après 4.4 s
+v14auth : message sans réseau après 4.4 s
+26-v14auth-8-reseau-lent.png : AUTH-04 · réseau qui ne répond pas : un message après 7.9 s (au plus 8 s attendu)
+v14auth : message réseau lent après 7.9 s
+28-v14tailles-360-dashboard.png : QA-04 · 360 · /dashboard : 0 coupé(s) [], 4 chevauchement(s) ['Transport / Transport', 'Horloge / Horloge', 'Maison / Maison', 'Message / \ue11d']
+29-v14tailles-360-carte.png : QA-04 · 360 · /carte : 0 coupé(s) [], 0 chevauchement(s) []
+30-v14tailles-360-itineraire.png : QA-04 · 360 · /itineraire : 0 coupé(s) [], 0 chevauchement(s) []
+31-v14tailles-360-horaires.png : QA-04 · 360 · /horaires : 0 coupé(s) [], 0 chevauchement(s) []
+32-v14tailles-360-departs.png : QA-04 · 360 · /departs : 0 coupé(s) [], 0 chevauchement(s) []
+33-v14tailles-360-recherche.png : QA-04 · 360 · /recherche : 0 coupé(s) [], 0 chevauchement(s) []
+34-v14tailles-360-settings.png : QA-04 · 360 · /settings : 0 coupé(s) [], 0 chevauchement(s) []
+35-v14tailles-360-mon-ecran.png : QA-04 · 360 · /mon-ecran : 0 coupé(s) [], 0 chevauchement(s) []
+36-v14tailles-360-lieu.png : QA-04 · 360 · /lieu : 0 coupé(s) [], 0 chevauchement(s) []
+37-v14tailles-360-reglages-compte.png : QA-04 · 360 · /reglages/compte : 0 coupé(s) [], 0 chevauchement(s) []
+38-v14tailles-360-reglages-apparence.png : QA-04 · 360 · /reglages/apparence : 0 coupé(s) [], 0 chevauchement(s) []
+39-v14tailles-360-reglages-accessibilite.png : QA-04 · 360 · /reglages/accessibilite : 1 coupé(s) ['Abbesses → Mairie d’Issy'], 0 chevauchement(s) []
+40-v14tailles-360-reglages-notifications.png : QA-04 · 360 · /reglages/notifications : 0 coupé(s) [], 0 chevauchement(s) []
+41-v14tailles-360-reglages-carte.png : QA-04 · 360 · /reglages/carte : 0 coupé(s) [], 0 chevauchement(s) []
+42-v14tailles-360-reglages-carte-bouger.png : QA-04 · 360 · /reglages/carte-bouger : 0 coupé(s) [], 0 chevauchement(s) []
+43-v14tailles-360-reglages-carte-station.png : QA-04 · 360 · /reglages/carte-station : 0 coupé(s) [], 0 chevauchement(s) []
+44-v14tailles-360-reglages-hors-ligne.png : QA-04 · 360 · /reglages/hors-ligne : 0 coupé(s) [], 0 chevauchement(s) []
+45-v14tailles-360-reglages-reveils.png : QA-04 · 360 · /reglages/reveils : 0 coupé(s) [], 0 chevauchement(s) []
+46-v14tailles-360-reglages-objet.png : QA-04 · 360 · /reglages/objet : 0 coupé(s) [], 0 chevauchement(s) []
+47-v14tailles-360-reglages-objets.png : QA-04 · 360 · /reglages/objets : 0 coupé(s) [], 0 chevauchement(s) []
+48-v14tailles-360-reglages-envoyer?tab=message.png : QA-04 · 360 · /reglages/envoyer?tab=message : 0 coupé(s) [], 0 chevauchement(s) []
+49-v14tailles-360-reglages-notifs.png : QA-04 · 360 · /reglages/notifs : 0 coupé(s) [], 0 chevauchement(s) []
+50-v14tailles-360-reglages-envoyer.png : QA-04 · 360 · /reglages/envoyer : 0 coupé(s) [], 0 chevauchement(s) []
+51-v14tailles-360-reglages-maison.png : QA-04 · 360 · /reglages/maison : 0 coupé(s) [], 0 chevauchement(s) []
+52-v14tailles-360-reglages-horloge.png : QA-04 · 360 · /reglages/horloge : 0 coupé(s) [], 0 chevauchement(s) []
+53-v14tailles-360-reglages-planning.png : QA-04 · 360 · /reglages/planning : 0 coupé(s) [], 0 chevauchement(s) []
+54-v14tailles-360-reglages-mes-cadrans.png : QA-04 · 360 · /reglages/mes-cadrans : 0 coupé(s) [], 1 chevauchement(s) ['01 / 14']
+55-v14tailles-360-reglages-ecran.png : QA-04 · 360 · /reglages/ecran : 0 coupé(s) [], 0 chevauchement(s) []
+56-v14tailles-360-reglages-ecran-nuit.png : QA-04 · 360 · /reglages/ecran-nuit : 0 coupé(s) [], 0 chevauchement(s) []
+57-v14tailles-360-reglages-ecran-veille.png : QA-04 · 360 · /reglages/ecran-veille : 0 coupé(s) [], 0 chevauchement(s) []
+58-v14tailles-360-reglages-langue.png : QA-04 · 360 · /reglages/langue : 0 coupé(s) [], 0 chevauchement(s) []
+59-v14tailles-360-reglages-confidentialite.png : QA-04 · 360 · /reglages/confidentialite : 0 coupé(s) [], 0 chevauchement(s) []
+60-v14tailles-360-reglages-donnees.png : QA-04 · 360 · /reglages/donnees : 0 coupé(s) [], 0 chevauchement(s) []
+61-v14tailles-360-reglages-apropos.png : QA-04 · 360 · /reglages/apropos : 0 coupé(s) [], 0 chevauchement(s) []
+62-v14tailles-360-reglages-nouveautes.png : QA-04 · 360 · /reglages/nouveautes : 0 coupé(s) [], 0 chevauchement(s) []
+63-v14tailles-360-reglages-aide.png : QA-04 · 360 · /reglages/aide : 0 coupé(s) [], 0 chevauchement(s) []
+64-v14tailles-360-reglages-partage.png : QA-04 · 360 · /reglages/partage : 0 coupé(s) [], 0 chevauchement(s) []
+65-v14tailles-360-reglages-famille.png : QA-04 · 360 · /reglages/famille : 0 coupé(s) [], 0 chevauchement(s) []
+66-v14tailles-360-reglages-agenda.png : QA-04 · 360 · /reglages/agenda : 0 coupé(s) [], 0 chevauchement(s) []
+67-v14tailles-360-reglages-anniversaires.png : QA-04 · 360 · /reglages/anniversaires : 0 coupé(s) [], 0 chevauchement(s) []
+68-v14tailles-360-reglages-batterie.png : QA-04 · 360 · /reglages/batterie : 0 coupé(s) [], 0 chevauchement(s) []
+69-v14tailles-360-reglages-beta.png : QA-04 · 360 · /reglages/beta : 0 coupé(s) [], 0 chevauchement(s) []
+70-v14tailles-360-reglages-developpeur.png : QA-04 · 360 · /reglages/developpeur : 0 coupé(s) [], 0 chevauchement(s) []
+71-v14tailles-grand-texte-dashboard.png : QA-04 · grand-texte · /dashboard : 0 coupé(s) [], 4 chevauchement(s) ['Transport / Transport', 'Horloge / Horloge', 'Maison / Maison', 'Connecté / \ue163']
+72-v14tailles-grand-texte-carte.png : QA-04 · grand-texte · /carte : 0 coupé(s) [], 0 chevauchement(s) []
+73-v14tailles-grand-texte-itineraire.png : QA-04 · grand-texte · /itineraire : 0 coupé(s) [], 0 chevauchement(s) []
+74-v14tailles-grand-texte-horaires.png : QA-04 · grand-texte · /horaires : 0 coupé(s) [], 0 chevauchement(s) []
+75-v14tailles-grand-texte-departs.png : QA-04 · grand-texte · /departs : 0 coupé(s) [], 0 chevauchement(s) []
+76-v14tailles-grand-texte-recherche.png : QA-04 · grand-texte · /recherche : 0 coupé(s) [], 0 chevauchement(s) []
+77-v14tailles-grand-texte-settings.png : QA-04 · grand-texte · /settings : 0 coupé(s) [], 0 chevauchement(s) []
+78-v14tailles-grand-texte-mon-ecran.png : QA-04 · grand-texte · /mon-ecran : 0 coupé(s) [], 0 chevauchement(s) []
+79-v14tailles-grand-texte-lieu.png : QA-04 · grand-texte · /lieu : 0 coupé(s) [], 0 chevauchement(s) []
+80-v14tailles-grand-texte-reglages-compte.png : QA-04 · grand-texte · /reglages/compte : 0 coupé(s) [], 0 chevauchement(s) []
+81-v14tailles-grand-texte-reglages-apparence.png : QA-04 · grand-texte · /reglages/apparence : 0 coupé(s) [], 0 chevauchement(s) []
+82-v14tailles-grand-texte-reglages-accessibilite.png : QA-04 · grand-texte · /reglages/accessibilite : 1 coupé(s) ['Abbesses → Mairie d’Issy'], 0 chevauchement(s) []
+83-v14tailles-grand-texte-reglages-notifications.png : QA-04 · grand-texte · /reglages/notifications : 0 coupé(s) [], 0 chevauchement(s) []
+84-v14tailles-grand-texte-reglages-carte.png : QA-04 · grand-texte · /reglages/carte : 0 coupé(s) [], 0 chevauchement(s) []
+85-v14tailles-grand-texte-reglages-carte-bouger.png : QA-04 · grand-texte · /reglages/carte-bouger : 0 coupé(s) [], 0 chevauchement(s) []
+86-v14tailles-grand-texte-reglages-carte-station.png : QA-04 · grand-texte · /reglages/carte-station : 0 coupé(s) [], 0 chevauchement(s) []
+87-v14tailles-grand-texte-reglages-hors-ligne.png : QA-04 · grand-texte · /reglages/hors-ligne : 0 coupé(s) [], 0 chevauchement(s) []
+88-v14tailles-grand-texte-reglages-reveils.png : QA-04 · grand-texte · /reglages/reveils : 0 coupé(s) [], 0 chevauchement(s) []
+89-v14tailles-grand-texte-reglages-objet.png : QA-04 · grand-texte · /reglages/objet : 1 coupé(s) ['Mettre à jour vers la version 65'], 0 chevauchement(s) []
+90-v14tailles-grand-texte-reglages-objets.png : QA-04 · grand-texte · /reglages/objets : 0 coupé(s) [], 0 chevauchement(s) []
+91-v14tailles-grand-texte-reglages-envoyer?tab=message.png : QA-04 · grand-texte · /reglages/envoyer?tab=message : 0 coupé(s) [], 0 chevauchement(s) []
+92-v14tailles-grand-texte-reglages-notifs.png : QA-04 · grand-texte · /reglages/notifs : 0 coupé(s) [], 0 chevauchement(s) []
+93-v14tailles-grand-texte-reglages-envoyer.png : QA-04 · grand-texte · /reglages/envoyer : 0 coupé(s) [], 0 chevauchement(s) []
+94-v14tailles-grand-texte-reglages-maison.png : QA-04 · grand-texte · /reglages/maison : 0 coupé(s) [], 0 chevauchement(s) []
+95-v14tailles-grand-texte-reglages-horloge.png : QA-04 · grand-texte · /reglages/horloge : 0 coupé(s) [], 0 chevauchement(s) []
+96-v14tailles-grand-texte-reglages-planning.png : QA-04 · grand-texte · /reglages/planning : 0 coupé(s) [], 0 chevauchement(s) []
+97-v14tailles-grand-texte-reglages-mes-cadrans.png : QA-04 · grand-texte · /reglages/mes-cadrans : 0 coupé(s) [], 1 chevauchement(s) ['01 / 18']
+98-v14tailles-grand-texte-reglages-ecran.png : QA-04 · grand-texte · /reglages/ecran : 0 coupé(s) [], 0 chevauchement(s) []
+99-v14tailles-grand-texte-reglages-ecran-nuit.png : QA-04 · grand-texte · /reglages/ecran-nuit : 0 coupé(s) [], 0 chevauchement(s) []
+100-v14tailles-grand-texte-reglages-ecran-veille.png : QA-04 · grand-texte · /reglages/ecran-veille : 0 coupé(s) [], 0 chevauchement(s) []
+101-v14tailles-grand-texte-reglages-langue.png : QA-04 · grand-texte · /reglages/langue : 0 coupé(s) [], 0 chevauchement(s) []
+102-v14tailles-grand-texte-reglages-confidentialite.png : QA-04 · grand-texte · /reglages/confidentialite : 0 coupé(s) [], 0 chevauchement(s) []
+103-v14tailles-grand-texte-reglages-donnees.png : QA-04 · grand-texte · /reglages/donnees : 0 coupé(s) [], 0 chevauchement(s) []
+104-v14tailles-grand-texte-reglages-apropos.png : QA-04 · grand-texte · /reglages/apropos : 0 coupé(s) [], 0 chevauchement(s) []
+105-v14tailles-grand-texte-reglages-nouveautes.png : QA-04 · grand-texte · /reglages/nouveautes : 0 coupé(s) [], 0 chevauchement(s) []
+106-v14tailles-grand-texte-reglages-aide.png : QA-04 · grand-texte · /reglages/aide : 0 coupé(s) [], 0 chevauchement(s) []
+107-v14tailles-grand-texte-reglages-partage.png : QA-04 · grand-texte · /reglages/partage : 0 coupé(s) [], 0 chevauchement(s) []
+108-v14tailles-grand-texte-reglages-famille.png : QA-04 · grand-texte · /reglages/famille : 0 coupé(s) [], 0 chevauchement(s) []
+109-v14tailles-grand-texte-reglages-agenda.png : QA-04 · grand-texte · /reglages/agenda : 1 coupé(s) ['Relier l’agenda'], 0 chevauchement(s) []
+110-v14tailles-grand-texte-reglages-anniversaires.png : QA-04 · grand-texte · /reglages/anniversaires : 0 coupé(s) [], 0 chevauchement(s) []
+111-v14tailles-grand-texte-reglages-batterie.png : QA-04 · grand-texte · /reglages/batterie : 0 coupé(s) [], 0 chevauchement(s) []
+112-v14tailles-grand-texte-reglages-beta.png : QA-04 · grand-texte · /reglages/beta : 0 coupé(s) [], 0 chevauchement(s) []
+113-v14tailles-grand-texte-reglages-developpeur.png : QA-04 · grand-texte · /reglages/developpeur : 0 coupé(s) [], 0 chevauchement(s) []
+v14tailles : pages avec un défaut sur 43 : 360 3, grand-texte 5
+115-v14voir-sombre-dashboard.png : DS-05 · sombre · /dashboard : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+116-v14voir-sombre-carte.png : DS-05 · sombre · /carte : 0 texte(s) peu lisible(s) []
+117-v14voir-sombre-itineraire.png : DS-05 · sombre · /itineraire : 0 texte(s) peu lisible(s) []
+118-v14voir-sombre-horaires.png : DS-05 · sombre · /horaires : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+119-v14voir-sombre-departs.png : DS-05 · sombre · /departs : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+120-v14voir-sombre-settings.png : DS-05 · sombre · /settings : 3 texte(s) peu lisible(s) ['\ue193 2.2', '\ue06f 1.3', '\ue0f5 2.2']
+121-v14voir-sombre-mon-ecran.png : DS-05 · sombre · /mon-ecran : 2 texte(s) peu lisible(s) ['\ue06f 1.3', '\ue087 2.2']
+122-v14voir-sombre-reglages-compte.png : DS-05 · sombre · /reglages/compte : 0 texte(s) peu lisible(s) []
+123-v14voir-sombre-reglages-apparence.png : DS-05 · sombre · /reglages/apparence : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+124-v14voir-sombre-reglages-accessibilite.png : DS-05 · sombre · /reglages/accessibilite : 1 texte(s) peu lisible(s) ['\ue223 2.2']
+125-v14voir-sombre-reglages-notifications.png : DS-05 · sombre · /reglages/notifications : 3 texte(s) peu lisible(s) ['\ue06f 1.3', '\ue059 2.2', '\ue063 2.2']
+126-v14voir-sombre-reglages-hors-ligne.png : DS-05 · sombre · /reglages/hors-ligne : 0 texte(s) peu lisible(s) []
+127-v14voir-sombre-reglages-reveils.png : DS-05 · sombre · /reglages/reveils : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+128-v14voir-sombre-reglages-objet.png : DS-05 · sombre · /reglages/objet : 2 texte(s) peu lisible(s) ['\ue06f 1.3', '\ue345 2.2']
+129-v14voir-sombre-reglages-envoyer.png : DS-05 · sombre · /reglages/envoyer : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+130-v14voir-sombre-reglages-horloge.png : DS-05 · sombre · /reglages/horloge : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+131-v14voir-sombre-reglages-planning.png : DS-05 · sombre · /reglages/planning : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+132-v14voir-sombre-reglages-mes-cadrans.png : DS-05 · sombre · /reglages/mes-cadrans : 1 texte(s) peu lisible(s) ['\ue15e 1.5']
+133-v14voir-sombre-reglages-nouveautes.png : DS-05 · sombre · /reglages/nouveautes : 1 texte(s) peu lisible(s) ['\ue087 2.2']
+134-v14voir-sombre-reglages-agenda.png : DS-05 · sombre · /reglages/agenda : 2 texte(s) peu lisible(s) ['\ue1d0 2.2', '\ue06f 1.3']
+135-v14voir-sombre-reglages-batterie.png : DS-05 · sombre · /reglages/batterie : 0 texte(s) peu lisible(s) []
+136-v14voir-sombre-reglages-transport.png : DS-05 · sombre · /reglages/transport : 1 texte(s) peu lisible(s) ['\ue06f 1.3']
+137-v14voir-sombre-reglages-labo.png : DS-05 · sombre · /reglages/labo : 2 texte(s) peu lisible(s) ['BÊTA 2.2', '\ue118 2.2']
+138-v14voir-sombre-widgets.png : DS-05 · sombre · /widgets : 0 texte(s) peu lisible(s) []
+v14voir : textes peu lisibles en mode sombre : 26
+140-v14voir-net01-la.png : NET-01 · une lecture sur deux coupée (10 demandes), le réseau est là : 3 bandeau
+141-v14voir-net01-coupe.png : NET-01 · réseau vraiment coupé : 3 repère hors ligne
+v14voir NET-01 : bandeau avec réseau 3, sans réseau 3
+143-v14voir-ux04-objet.png : UX-04 · L'objet pas encore relié : Batterie affichée 1 fois
+144-v14memoire-2h.png : STAB-02 · l'accueil après 2 h
+v14memoire : 660 demandes en 2 h ; mémoire (Mo, éléments, écoutes) toutes les 15 min : 20.0, 1235, 3679 ; 22.6, 1228, 3679 ; 22.7, 1228, 3679 ; 23.5, 1229, 3679 ; 23.7, 1231, 3679 ; 23.8, 1231, 3679 ; 23.9, 1231, 3679 ; 24.0, 1229, 3679 ; 24.0, 1231, 3679
+146-accueil-sombre.png : point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)
+147-accueil-sombre-bas.png : point 9 : le bas de l'accueil en sombre
+148-mes-lieux-sombre.png : point 10 : Mes lieux en sombre
