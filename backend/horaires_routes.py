@@ -772,7 +772,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     if len(S.norm(q)) < 2:
         return {"stations": [], "lines": [], "demo": S.prim_key() is None}
     near_ch = lat is None or S.haversine_m(lat, lon, 46.52, 6.63) < 250_000
-    key = f"search:{S.norm(q)}:{int(near_ch)}:{round(lat or 0)}:{round(lon or 0)}"
+    key = f"search2:{S.norm(q)}:{int(near_ch)}:{round(lat or 0)}:{round(lon or 0)}"
     hit = S.cache_get(key)
     if hit is None:
         jobs = []
@@ -804,7 +804,9 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             if net == S.sncf_net() and S.stop_index(net):
                 jobs.append(S._search_gtfs(net, q))
                 continue
-            if lat is not None and not named and S.haversine_m(lat, lon, *meta["center"]) > 150_000:
+            # V14 (22/12, parcours 3) : « Bellecour » ou « Wazemmes » cherchés depuis Paris ne trouvaient aucune station ; les
+            # grands réseaux déjà lus sont cherchés aussi de loin, et passent après ce qui est près (search_rank)
+            if lat is not None and not named and S.haversine_m(lat, lon, *meta["center"]) > 150_000 and (meta.get("auto") or not S.stop_index(net)):
                 continue
             # 10.0 : sans position, les centaines de réseaux de toute la France seulement si leur ville est nommée
             # (sinon chaque recherche relirait tous leurs index)
@@ -895,7 +897,9 @@ def search_rank(q: str, name: str, dist: Optional[int], heavy: bool = False) -> 
         text = 3
     city = 0 if dist is None or dist <= 40000 else 1  # l'agglomération (Marne-la-Vallée – Chessy est à 32 km de Paris)
     # le même nom ou qui commence pareil : la station avant l'arrêt de bus (« Montparnasse » : le métro, pas le bus)
-    return (far, 0 if text <= 2 else 1, city, 0 if text <= 1 else 1, 0 if heavy else 1, text, dist if dist is not None else 0)
+    # V14 (22/12) : loin mais du même nom (« Rihour » depuis Paris) avant un arrêt d'ici qui ne ressemble qu'un peu
+    near = (0 if text <= 2 else 2) if not far else (1 if text <= 1 else 3)
+    return (near, 0 if text <= 2 else 1, city, 0 if text <= 1 else 1, 0 if heavy else 1, text, dist if dist is not None else 0)
 
 
 @router.get("/stations/lines")

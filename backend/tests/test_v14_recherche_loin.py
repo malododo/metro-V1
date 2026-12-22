@@ -1,0 +1,14 @@
+"""V14 (22/12) : une station d'une autre ville se trouve aussi depuis Paris, après celles d'ici."""
+from horaires_routes import search_rank
+
+
+def tri(q, *l):
+    return [x[0] for x in sorted(l, key=lambda x: search_rank(q, *x))]
+
+
+def test_loin_mais_du_meme_nom_avant_un_vague_voisin():
+    assert tri("Rihour", ("Rochechouart - Clignancourt", 3000, False), ("Rihour", 204000, True)) == ["Rihour", "Rochechouart - Clignancourt"]
+
+
+def test_pres_dabord():
+    assert tri("Hôtel de Ville", ("Hôtel de Ville", 390000, True), ("Hôtel de Ville", 1200, True), ("Hôtel de Ville d'Ivry", 6000, False))[:2] == ["Hôtel de Ville", "Hôtel de Ville d'Ivry"]
