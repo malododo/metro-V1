@@ -313,6 +313,47 @@ if _laid:  # les gares, reposées sur leur nouveau tracé
               or any((int(x["geometry"]["coordinates"][0] * 250) + i, int(x["geometry"]["coordinates"][1] * 250) + j) in _g for i in (-1, 0, 1) for j in (-1, 0, 1))]
     print(f"{n0 - len(others)} gares sans aucune ligne retirées")
 
+# V14 (MAP-10, 22/12) : un pôle a les lignes des stations que relie une correspondance officielle (Châtelet - Les Halles :
+# RER A, B, D et métros 1, 4, 7, 11, 14), et son anneau de couleurs voyage avec lui dans la tuile (n, c0 à c5) : l'icône et
+# l'anneau viennent du même point, ils ne peuvent plus se contredire (avant : un rond blanc tant qu'on n'appuyait pas).
+import gzip as _gz  # noqa: E402
+
+import poles as P  # noqa: E402
+
+try:
+    with _gz.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rame.json.gz"), "rt", encoding="utf-8") as f:
+        _pairs = P.official_pairs(json.load(f))
+except OSError:
+    _pairs = P.official_pairs({})
+_sts = []
+for x in others:
+    pr = x.get("properties") or {}
+    if pr.get("kind") == "st" and pr.get("heavy"):
+        c = x["geometry"]["coordinates"]
+        _sts.append((x, {"name": pr.get("name") or "", "lon": pr.get("lon0") or c[0], "lat": pr.get("lat0") or c[1], "lines": _heavy(pr)[1]}))
+_byname: dict = {}
+for _, st in _sts:
+    if any("IDFM" in str(l.get("id")) for l in st["lines"]):
+        _byname.setdefault(P.key(st["name"]), []).append(st)
+n_pole = n_link = 0
+for x, st in _sts:
+    pr = x["properties"]
+    add = P.pole_lines(st, [o for n in _pairs.get(P.key(st["name"]), ()) for o in _byname.get(n, ())], _pairs) if P.key(st["name"]) in _byname else []
+    ls = st["lines"] + add
+    if add:
+        n_link += 1
+        pr["lines"] = json.dumps(ls, ensure_ascii=False, separators=(",", ":"))
+        pr["heavy"] = ",".join(dict.fromkeys([m for m in (pr.get("heavy") or "").split(",") if m] + [l["mode"] for l in add]))
+        pr["modes"] = ",".join(sorted({m for m in (pr.get("modes") or "").split(",") if m} | {l["mode"] for l in add}))
+        pr["hub"] = 1
+    cols = P.ring(ls)
+    if cols:
+        n_pole += 1
+        pr["n"] = len(cols)
+        for i, col in enumerate(cols):
+            pr[f"c{i}"] = col
+print(f"{n_pole} pôles avec leur anneau, dont {n_link} avec les lignes d'une station reliée")
+
 # V14 (MAP-04, 22/12) : où chaque grande station est dessinée (sur ses voies, à quelques dizaines de mètres de sa vraie
 # place) : la recherche la donne à l'appli, qui pose le rond de la station choisie exactement dessus
 with open(os.path.join(src, "stations.json"), "w") as f:

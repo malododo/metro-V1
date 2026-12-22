@@ -53,6 +53,7 @@ jobs:
         working-directory: backend
         env:
           MONGO_URL: mongodb://localhost:27017
+          GARE_DEMO: "1"  # V14 (HOR-07) : le tableau d’une gare en démonstration, seulement pour ces essais sans clé
           CORS_ORIGINS: http://localhost:8080,http://localhost:8081  # V14 (SEC-02) : l'appli web des essais
           DB_NAME: captures
         run: |
