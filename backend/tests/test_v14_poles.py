@@ -163,3 +163,14 @@ def test_la_recherche_donne_aussi_les_metros_du_pole(monkeypatch):
     assert {"A", "B", "D", "1", "4", "7", "11", "14"} <= {x["code"] for x in st["lines"]}
     assert st["modes"][:2] == ["metro", "rer"]
     assert len(rer) == 3  # la réponse gardée en mémoire ne grossit pas à chaque recherche
+
+
+def test_saint_lazare_a_aussi_ses_trains():
+    by = S._link_stations("idf")
+    for n in ("Saint-Lazare", "Haussmann Saint-Lazare"):
+        st = dict(by[poles.key(n)][0])
+        codes = {x["code"] for x in st["lines"]} | {x["code"] for x in S.linked_lines("idf", st)}
+        assert {"3", "12", "13", "14", "J", "L"} | ({"E"} if n[0] == "H" else set()) <= codes, (n, codes)
+    les = by[poles.key("Les Halles")][0] if by.get(poles.key("Les Halles")) else None
+    assert les is None or not {"A", "B", "D"} & {x["code"] for x in S.linked_lines("idf", les)}  # le métro seul reste seul
+    assert all(x["id"].startswith("line:IDFM:") for x in by[poles.key("Gare Saint-Lazare")][0]["lines"])

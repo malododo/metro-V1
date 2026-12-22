@@ -14,10 +14,12 @@ import unicodedata
 from typing import Callable, Dict, Iterable, List, Set, Tuple
 
 HEAVY = ("metro", "rer", "train", "tram")
+MAX_SAME_M = 60    # la gare et le métro au même endroit
 MAX_POLE_M = 460.0   # deux stations d’un pôle (Châtelet et les Halles : 298 m ; Montparnasse, du quai de la ligne N au métro : 449 m)
 MAX_TWIN_M = 160.0   # le métro et le tram d'une même station
 # une correspondance officielle absente du fichier des rames (la ligne N n'y est pas)
-EXTRA = [("Gare Montparnasse", "Montparnasse - Bienvenüe")]
+# (la gare du Transilien de Saint-Lazare a son propre point dans les données, sans correspondance officielle avec son métro)
+EXTRA = [("Gare Montparnasse", "Montparnasse - Bienvenüe"), ("Gare Saint-Lazare", "Saint-Lazare"), ("Gare Saint-Lazare", "Haussmann Saint-Lazare")]
 
 
 def key(name: str) -> str:
@@ -74,15 +76,15 @@ def _missing(mine: List[dict], more: Iterable[dict]) -> List[dict]:
 
 def pole_lines(st: dict, others: Iterable[dict], pairs: Dict[str, Set[str]]) -> List[dict]:
     """Les lignes à ajouter à une station de RER ou de train : celles des stations reliées par une correspondance
-    officielle, à moins de 460 m. Une station de métro seule garde ses lignes à elle."""
-    if not any((l.get("mode") or "") in ("rer", "train") for l in st["lines"]):
-        return []
+    officielle, à moins de 460 m. Une station de métro seule garde ses lignes à elle, sauf quand la gare est au même
+    endroit (Saint-Lazare et ses trains J et L, à 17 m)."""
+    reach = MAX_POLE_M if any((l.get("mode") or "") in ("rer", "train") for l in st["lines"]) else MAX_SAME_M
     linked = pairs.get(key(st["name"]))
     if not linked:
         return []
     more: List[dict] = []
     for o in sorted((o for o in others if o is not st and key(o["name"]) in linked), key=lambda o: dist(st, o)):
-        if dist(st, o) <= MAX_POLE_M:
+        if dist(st, o) <= reach and (reach == MAX_POLE_M or any((l.get("mode") or "") in ("rer", "train") for l in o["lines"])):
             more += _heavy(o["lines"])
     return _missing(st["lines"], more)
 
