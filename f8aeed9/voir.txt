@@ -1,0 +1,12 @@
+OK   la croix ferme la feuille à chaque fois — 8/8
+RATÉ FICHE-06 : la station s'ouvre à chaque fois — 8/12
+OK   FICHE-05 : posée en bas — {'x': 540.5, 'y': 2098.5, 'w': 975, 'h': 55, 'top': 2071, 'left': 53}
+OK   FICHE-06 : retoucher la station la remonte — {'x': 540.5, 'y': 1248.5, 'w': 975, 'h': 55, 'top': 1221, 'left': 53}
+
+voir-ouvrir-0 : Saint-Lazare, ouverte par la recherche
+voir-ouvrir-rate-0 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-2 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-5 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-rate-7 : FICHE-06 · la station touchée ne s'ouvre pas
+voir-ouvrir-basse : FICHE-05 · posée en bas : le nom et les lignes, rien de coupé
+voir-ouvrir-retouchee : FICHE-06 · retoucher la station la rouvre à sa taille normale
