@@ -366,7 +366,20 @@ def _():
     shot("voir-ouvrir-0", "Saint-Lazare, ouverte par la recherche")
     if not find("map-card-grab", 5):
         raise RuntimeError("la recherche n'a pas ouvert la station")
-    tap_id("map-card-close", 4)
+    x_ok = []
+
+    def close(i):
+        """La croix ; si elle ne ferme pas, le bouton retour, pour que la suite parte d'une carte sans feuille."""
+        b = find("map-card-close", 4)
+        time.sleep(1)
+        b = find("map-card-close", 2) or b  # sa place une fois la feuille posée
+        tap(b, 2)
+        x_ok.append(not find("map-card-close", 0.5))
+        print(f"  croix {i} : {b} → {'fermée' if x_ok[-1] else 'encore ouverte'}")
+        if not x_ok[-1]:
+            shot(f"voir-ouvrir-croix-{i}", "la croix n'a pas fermé")
+            back()
+            time.sleep(1.5)
 
     def where():
         """Le rond bleu nuit d'une station, le plus près du milieu de la carte (la carte se recentre quand la feuille part)."""
@@ -386,10 +399,11 @@ def _():
         pts = [p for i in (-1, 0, 1) for j in (-1, 0, 1) for p in cells.get((cx + i, cy + j), [])]
         return {"x": sum(p[0] for p in pts) / len(pts), "y": sum(p[1] for p in pts) / len(pts)}
 
+    close("0")
     at = where()
-    print("  station vue en", at)
     ok = []
     for i in range(12):
+        print("  toucher", i, at)
         tap(at, 0.2)
         g = None
         for _k in range(6):
@@ -403,8 +417,9 @@ def _():
             if i > 2 and not any(ok):
                 break
         elif i < 11:
-            tap_id("map-card-close", 2.5)
+            close(i + 1)
         at = where() or at
+    check("la croix ferme la feuille à chaque fois", all(x_ok), f"{sum(x_ok)}/{len(x_ok)}")
     check("FICHE-06 : la station s'ouvre à chaque fois", all(ok), f"{sum(ok)}/{len(ok)}")
     g = find("map-card-grab", 3)
     if not g:
