@@ -161,7 +161,7 @@ export function AlarmSheet({
                 <PressableScale testID="alarm-cancel" onPress={onClose} hitSlop={10} style={s.headBtn}>
                   <Text style={s.headLink}>Annuler</Text>
                 </PressableScale>
-                <Text style={s.headTitle} numberOfLines={1}>
+                <Text style={s.headTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {isNew ? "Nouveau réveil" : "Modifier le réveil"}
                 </Text>
                 <PressableScale testID="alarm-save-button" onPress={save} hitSlop={10} style={[s.headBtn, { alignItems: "flex-end" }]}>
@@ -296,9 +296,10 @@ const useStyles = makeStyles((c) => ({
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 8 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
   head: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headBtn: { minWidth: 90, height: 44, justifyContent: "center" },
+  headBtn: { minWidth: 97, // V14 (photo de Malo, 22/12) : les deux côtés de la même largeur, le titre au milieu, jamais collé à « Enregistrer »
+    height: 44, justifyContent: "center" },
   headLink: { fontFamily: fonts.regular, fontSize: fs.body, color: c.brandPrimary },
-  headTitle: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  headTitle: { flex: 1, paddingHorizontal: 8, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   colon: { fontFamily: fonts.semibold, fontSize: fs.large, color: c.onSurface, marginTop: -4 },
   days: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   day: { width: 40, height: 40, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },

@@ -247,7 +247,9 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
           <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} testID="journey-thumb-map" />
         </View>
       ) : null}
-      {live && !prevSrc ? (
+      {/* V14 (MAP-08 bis, vidéo du 22/12) : le cache reste sous la photo qui arrive en fondu ; retiré d'un coup, il laissait
+          un éclair blanc */}
+      {!prevSrc ? (
         // le cache uni, au-dessus de la carte qui se dessine (une vue posée dessus la cache, même sur sa propre surface)
         <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? ink.night : "#EFEDE8" }]} pointerEvents="none" testID="journey-thumb-wait" />
       ) : null}
