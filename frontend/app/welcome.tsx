@@ -5,6 +5,7 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { isPinError, joinDevice, registerDevice, useDevice } from "@/src/api";
+import { useAccount } from "@/src/account";
 import { PinPad } from "@/src/components/PinPad";
 import { QrScanner } from "@/src/components/QrScanner";
 import { Sheet } from "@/src/components/Sheet";
@@ -17,6 +18,8 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data } = useDevice();
+  // V14 (22/12, vu par le parcours 2) : un compte sans écran ramenait ici sans un mot, comme si la connexion avait raté
+  const { data: acc } = useAccount();
   const fade = useRef(new Animated.Value(0)).current;
   const [scan, setScan] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -57,7 +60,7 @@ export default function Welcome() {
         <Text style={s.name} testID="welcome-app-name">
           OptiGo
         </Text>
-        <Text style={s.tagline}>Arrivez sur le quai pile à l’heure.</Text>
+        <Text style={s.tagline} testID="welcome-tagline">{acc ? "Connecté. Il reste à régler votre premier écran." : "Arrivez sur le quai pile à l’heure."}</Text>
       </Animated.View>
       <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
         <PrimaryButton
@@ -82,9 +85,11 @@ export default function Welcome() {
           <Text style={s.joinText}>{msg ?? "Rejoindre l’écran d’un proche"}</Text>
         </Pressable>
         {/* V14 (AUTH-02, maquette C validée le 19/12) : se connecter avant tout réglage ; le compte rouvre son dernier écran */}
-        <Pressable testID="welcome-login" onPress={() => router.push("/reglages/compte?mode=connexion")} style={s.login} hitSlop={8}>
-          <Text style={s.joinText}>J’ai déjà un compte</Text>
-        </Pressable>
+        {acc ? null : (
+          <Pressable testID="welcome-login" onPress={() => router.push("/reglages/compte?mode=connexion")} style={s.login} hitSlop={8}>
+            <Text style={s.joinText}>J’ai déjà un compte</Text>
+          </Pressable>
+        )}
       </View>
       <QrScanner visible={scan} onClose={() => setScan(false)} onCode={(code) => { setScan(false); join(code); }} />
       <Sheet visible={!!needPin} title="" onClose={() => setNeedPin(null)}>

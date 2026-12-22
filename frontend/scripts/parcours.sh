@@ -17,6 +17,11 @@ maestro --version || { echo "Maestro introuvable"; exit 1; }
 export PARCOURS_EMAIL="parcours@optigo.test" PARCOURS_PW="Parcours-essai-2026"
 curl -s -X POST http://localhost:8001/api/account/signup -H "Content-Type: application/json" \
   -d "{\"email\":\"$PARCOURS_EMAIL\",\"password\":\"$PARCOURS_PW\",\"name\":\"Parcours\"}" -o /dev/null -w "compte d'essai : HTTP %{http_code}\n" || true
+# un compte qui a déjà un écran réglé (celui des photos) : la connexion doit le rouvrir, sans repasser par le réglage
+TOKEN=$(curl -s -X POST http://localhost:8001/api/account/login -H "Content-Type: application/json" \
+  -d "{\"email\":\"$PARCOURS_EMAIL\",\"password\":\"$PARCOURS_PW\"}" | python3 -c "import json,sys; print(json.load(sys.stdin).get('token',''))")
+curl -s -X POST http://localhost:8001/api/account/devices -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"device_id":"CAPT01","name":"Essai"}' -o /dev/null -w "écran relié au compte : HTTP %{http_code}\n" || true
 # l'ordre de « tous » : le compte (qui repart de zéro) d'abord, puis le premier réglage (qui laisse un écran réglé),
 # puis les parcours qui partent de cet écran
 if [ "$WHICH" = "tous" ]; then FLOWS="$DIR/2-compte.yaml $DIR/1-premier-reglage.yaml $(ls "$DIR"/[3-5]-*.yaml)"; else FLOWS=$(ls "$DIR"/"$WHICH"-*.yaml); fi

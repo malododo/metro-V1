@@ -2,6 +2,7 @@
 appId: com.emergent.metroeink.cero7c
 ---
 - launchApp
+- runFlow: _accueil.yaml
 - openLink: "frontend:///reglages/envoyer"
 - extendedWaitUntil:
     visible: { id: "message-input" }

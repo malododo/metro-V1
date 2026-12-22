@@ -18,8 +18,9 @@ import * as reveil from "@/src/i18n10/reveil";
 import * as tempsreel from "@/src/i18n10/tempsreel";
 import type { Row10 } from "@/src/i18n10/types";
 import * as v12 from "@/src/i18n10/v12";
+import * as v14 from "@/src/i18n10/v14";
 import * as widgets from "@/src/i18n10/widgets";
 
-const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, raccourcis, design, labo, easter, animations, couverture, langues, tempsreel, divers, manquants, v12];
+const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, raccourcis, design, labo, easter, animations, couverture, langues, tempsreel, divers, manquants, v12, v14];
 export const D10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.D));
 export const P10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.P));

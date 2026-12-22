@@ -36,7 +36,5 @@ appId: com.emergent.metroeink.cero7c
     visible: { id: "code-later" }
     timeout: 30000
 - tapOn: { id: "code-later" }
-- extendedWaitUntil:
-    visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
-    timeout: 60000
+- runFlow: _accueil.yaml
 - takeScreenshot: parcours-1-premier-reglage

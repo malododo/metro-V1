@@ -1,0 +1,18 @@
+# L'accueil est là : la visite guidée du premier lancement le recouvre, on la passe si elle s'affiche.
+appId: com.emergent.metroeink.cero7c
+---
+- extendedWaitUntil:
+    visible: { id: "open-settings|home-tour-skip" }
+    timeout: 60000
+- extendedWaitUntil:
+    visible: { id: "home-tour-skip" }
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: { id: "home-tour-skip" }
+    commands:
+      - tapOn: { id: "home-tour-skip" }
+- extendedWaitUntil:
+    visible: { id: "open-settings" }   # l'accueil (« dashboard-screen » est une vue aplatie sur Android)
+    timeout: 20000
