@@ -26,6 +26,19 @@
 		-Server
 	}
 
+	# V14 (SITE-01, 22/12) : avant, les pages partaient sans durée : les navigateurs ressortaient l'ancien site une fois sur
+	# deux. Leur vieille mémoire est vidée une seule fois (témoin technique « optigo_maj », 60 jours) ; seulement les
+	# navigateurs (Sec-Fetch-Site), jamais l'appli Android ni l'objet. À retirer fin février 2027.
+	@vieux {
+		header Sec-Fetch-Site *
+		not header Cookie *optigo_maj=1*
+		not path /app/_expo/* /app/assets/* /assets/*
+	}
+	header @vieux {
+		Clear-Site-Data "\"cache\""
+		+Set-Cookie "optigo_maj=1; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax"
+	}
+
 	@api path /api/* /health /t/*
 	handle @api {
 		reverse_proxy api:8000 {
@@ -58,6 +71,8 @@
 		rewrite /chez/* /chez.html
 		try_files {path} {path}.html {path}/index.html
 		header /assets/* Cache-Control "public, max-age=3600"
+		@pages not path /assets/*
+		header @pages Cache-Control "no-cache"
 		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
 		header Referrer-Policy strict-origin-when-cross-origin
 		header X-Content-Type-Options nosniff

@@ -2,15 +2,21 @@ name: Vérifier le site en ligne
 on:
   push: { branches: [site-verif] }
 permissions: { contents: write }
+concurrency: { group: site-verif, cancel-in-progress: true }
 jobs:
   verif:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright==1.63.0 && playwright install --with-deps chromium webkit >/dev/null
-      - run: python frontend/scripts/site_live.py
-      - if: always()
-        run: |
-          cd photos && git init -q -b site-verif-photos && git add -A && git -c user.name=r -c user.email=r@r commit -qm photos
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site-verif-photos
+        with: { fetch-depth: 0 }
+      - run: pip install -q playwright==1.63.0 && playwright install --with-deps chromium >/dev/null
+      - run: |
+          mkdir -p old/site old/app new/site new/app sans-correction
+          git archive f8aeed97 site | tar -x -C old; git show f8aeed97:deploy/Caddyfile > old/Caddyfile
+          git archive 976654c2 | tar -x -C old/app
+          git archive origin/main site | tar -x -C new; git archive origin/web-dist | tar -x -C new/app; cp deploy/Caddyfile new/Caddyfile
+          cp -r new/site new/app sans-correction/; git show origin/main:deploy/Caddyfile > sans-correction/Caddyfile
+          find old -type f -exec touch -d '26 days ago' {} +
+          docker run --rm -v "$PWD/deploy/Caddyfile:/c:ro" -e DOMAIN=http://localhost:8080 caddy:2 caddy validate --config /c --adapter caddyfile 2>&1 | tail -2
+          python frontend/scripts/site_maj.py
