@@ -3042,7 +3042,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "lot7-prevenir", "ALERTE-01 · Prévenir : une ligne et son menu, trois façons, l'heure exacte dans le bouton")
             if tap(page, "map-warn-which", 1200):
                 shot(page, "lot7-prevenir-menu", "ALERTE-01 · cinq métros, puis « Plus tard… » ; le menu ne couvre pas le bouton bleu")
-                r = page.evaluate("() => { const b = (id) => document.querySelector(`[data-testid='${id}']`)?.getBoundingClientRect(); const m = b('map-warn-menu'), g = b('map-warn-go'); return m && g ? [m.bottom, g.top] : null; }")
+                r = page.evaluate("() => { const b = (id) => document.querySelector(`[data-testid='${id}']`)?.getBoundingClientRect(); const m = b('map-warn-menu--1'), g = b('map-warn-go'); return m && g ? [m.bottom, g.top] : null; }")
                 ok7("le menu ne couvre pas le bouton", bool(r) and r[0] <= r[1], str(r))
                 page.get_by_text("Plus tard…").first.click()
                 page.wait_for_timeout(3500)
