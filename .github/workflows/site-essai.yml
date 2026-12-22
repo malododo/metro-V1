@@ -57,7 +57,9 @@ jobs:
           cd ..
           docker run -d --name caddy --network host --add-host api:127.0.0.1 -e DOMAIN=http://localhost:8080 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/site:/srv/site:ro" -v "$PWD/app-web:/srv/app:ro" caddy:2
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done
-          curl -sI http://localhost:8080/app/ | grep -i cache-control
+          docker logs caddy 2>&1 | tail -20
+          curl -sI http://localhost:8080/app/
+          curl -sI http://localhost:8080/app/dashboard | grep -i "cache-control: no-cache"
       - name: Navigateurs
         run: python -m playwright install --with-deps chromium webkit
       - name: Photos et contrôles
