@@ -1,0 +1,18 @@
+OK   BUG-20C : tirée à droite, elle s'élargit — 213 → 453
+OK   BUG-20C : les trois tuiles sont là, aucune ne se chevauche
+OK   BUG-20C : tirée en bas, elle grandit
+OK   BUG-20C : toujours aucune tuile perdue ni recouverte
+OK   BUG-20C : elle revient à sa taille — 213
+
+voir-taille-large-avant : BUG-20C · la tuile Horaires tirée vers la droite (avant)
+voir-taille-large-pendant : BUG-20C · la tuile Horaires tirée vers la droite (doigt posé)
+voir-taille-large-tenue : BUG-20C · la tuile Horaires tirée vers la droite (menu ouvert)
+voir-taille-large : BUG-20C · la tuile Horaires tirée vers la droite
+voir-taille-grand-avant : BUG-20C · puis vers le bas (avant)
+voir-taille-grand-pendant : BUG-20C · puis vers le bas (doigt posé)
+voir-taille-grand-tenue : BUG-20C · puis vers le bas (menu ouvert)
+voir-taille-grand : BUG-20C · puis vers le bas
+voir-taille-retour-avant : BUG-20C · puis revenue petite (avant)
+voir-taille-retour-pendant : BUG-20C · puis revenue petite (doigt posé)
+voir-taille-retour-tenue : BUG-20C · puis revenue petite (menu ouvert)
+voir-taille-retour : BUG-20C · puis revenue petite
