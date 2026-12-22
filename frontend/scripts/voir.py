@@ -124,10 +124,11 @@ def _():
         ("gdl", "Paris Gare de Lyon", "GARE-01, TRAIN-02 · TGV et RER ensemble, séparés par sorte", r"RER|Grandes lignes|TGV"),
         ("laval", "Laval", "TRAIN-01 · la gare de Laval et ses trains", None),
         ("brigue", "La Brigue", "TRAIN-01 · La Brigue", None),
-        ("malesherbes", "Gare de Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
+        ("malesherbes", "Malesherbes", "QA-02 · « Partez dans… » selon la marche", None),
         ("lazare", "Saint-Lazare", "UX-31 · le pôle Saint-Lazare", None),
     ):
-        open_link("/carte", "map-rest-search", 2, 5)
+        c0 = "48.2957&lon=2.4120" if name == "malesherbes" else "48.8566&lon=2.3522"
+        open_link(f"/carte?lat={c0}&z=14", "map-rest-search", 2, 6)
         if not tap_id("map-rest-search", 1.5, 15):
             tap_id("map-search", 1)
         sh("input text '" + q.replace(" ", "%s") + "'")
@@ -139,11 +140,11 @@ def _():
         t0 = time.time()
         tap(r, 0)
         ok = find("map-card-next", 25)
-        k, _b = text(r"^\d+ ?(min|h)|^\d+$|à l’approche|Aucun|horaires", 15)
+        k, _b = text(r"^\d+(, \d+)*( ?min| ?h)?$|^\d+:\d\d|à l’approche|Aucun", 15)
         took = time.time() - t0
         time.sleep(3)
         shot(f"voir-fiche-{name}", f"{note} (lue en {took:.0f} s sur l'émulateur)")
-        check(f"{note.split(' · ')[0]} : la fiche de « {q} » montre des passages", bool(ok and k), k or "")
+        check(f"{note.split(' · ')[0]} : la fiche de « {q} » montre des passages", bool(ok and k) and "Aucun" not in k, k or "")
         all_text = " ".join(k[5:] for k in nodes() if k.startswith("text:"))
         if name in ("foch", "massena", "valmy", "capitole", "bordeaux"):
             check(f"MAP-03 : pas de « trafic normal » inventé ({q})", "Trafic normal" not in all_text)

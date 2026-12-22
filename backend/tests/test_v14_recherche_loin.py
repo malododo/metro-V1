@@ -18,3 +18,12 @@ def test_les_noms_des_autres_villes_sont_lus():
     import horaires_routes as H
     assert H.far_names() > 500
     assert "lyon" in H._FAR["bellecour"] and "lille" in H._FAR["wazemmes"] and "toulouse" in H._FAR["capitole"]
+
+
+def test_un_pole_remplace_la_gare_seule():
+    import server as S
+    g = {"id": "gtfs:sncf:1", "name": "Paris Gare de Lyon Hall 1 - 2", "lat": 48.84495, "lon": 2.37348, "modes": ["train"]}
+    p = {"id": "stop_area:IDFM:73626", "name": "Gare de Lyon", "lat": 48.844569, "lon": 2.375146, "modes": ["bus", "metro", "rer", "train"]}
+    assert S.prefer_sncf_gares([g, p], "sncf") == [p]
+    seul = {**p, "modes": ["bus"]}
+    assert S.prefer_sncf_gares([g, seul], "sncf") == [g, seul]

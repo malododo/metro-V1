@@ -293,10 +293,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     find();
     // après le mouvement de la carte vers la station ; depuis la recherche, il peut traverser la France (V14 : deux ronds
     // côte à côte à Hôtel de Ville de Bordeaux et à Gare de Lyon quand on cherchait trop tôt)
-    const ts = [500, 1400, 2800, 5000, 8000, 12000].map((ms) => setTimeout(() => (ms > 500 && found ? undefined : void find()), ms));
+    let left = 30; // toutes les 1,2 s jusqu'à ce que la station dessinée soit là (36 s au plus)
+    const t2 = setTimeout(find, 500);
+    const again = setInterval(() => (found || --left < 0 ? clearInterval(again) : void find()), 1200);
     return () => {
       on = false;
-      ts.forEach(clearTimeout);
+      clearTimeout(t2);
+      clearInterval(again);
     };
   }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const selAt = sel ? (snap?.key === selKey ? snap.at : [sel.lon, sel.lat]) : null;

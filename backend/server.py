@@ -3062,6 +3062,11 @@ def prefer_sncf_gares(stations: list, sn: str) -> list:
     gares = [st for st in stations if st["id"].startswith(f"gtfs:{sn}:")]
     if not gares:
         return stations
+    # V14 (GARE-01, 22/12 : « Paris Gare de Lyon » ouvrait « Hall 1 - 2 », sans RER ni métro) : à côté d'un pôle qui a les
+    # trains et le RER, le métro ou le tram, la gare seule n'apporte rien : le pôle la remplace
+    poles = [st for st in stations if not st["id"].startswith(f"gtfs:{sn}:") and "train" in st["modes"] and set(st["modes"]) & {"rer", "metro", "tram"}]
+    stations = [st for st in stations if not (st["id"].startswith(f"gtfs:{sn}:") and any(haversine_m(st["lat"], st["lon"], q["lat"], q["lon"]) <= 350 for q in poles))]
+    gares = [st for st in stations if st["id"].startswith(f"gtfs:{sn}:")]
     out = []
     for st in stations:
         if not st["id"].startswith(f"gtfs:{sn}:") and st["modes"] and all(m == "train" for m in st["modes"]) \
