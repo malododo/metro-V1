@@ -1,0 +1,23 @@
+OK   MAP-06 : le refus est dit
+OK   MAP-06 : les stations proches, autour d'Abbesses
+OK   A11Y-01 : aucun bouton muet pour le lecteur d'écran — {}
+
+voir-carte-lyon : CARTE-03/04, MAP-02 · Lyon : les trains à l'ouest, le B, le T3
+voir-carte-lyon-gorge : CARTE-03 · Gorge de Loup et Vaise
+voir-carte-lyon-est : MAP-02 · le T3 et le T7 à Décines
+voir-carte-lille : CARTE-04, MAP-02 · Lille : les TER, le tram de Roubaix et de Tourcoing
+voir-carte-rennes : CARTE-04 · Rennes
+voir-carte-rouen : MAP-02 · Rouen
+voir-carte-montpellier : MAP-02 · Montpellier, le 4
+voir-carte-caen : CARTE-04 · Caen
+voir-carte-nanterre : MAP-01/09 · Nanterre-Préfecture : les fourches du RER
+voir-carte-etoile : MAP-09 · Étoile : le rond au milieu de ses lignes
+voir-carte-becon : MAP-09 · Bécon
+voir-carte-lazare : UX-31 · Saint-Lazare : le pôle P3
+voir-carte-bordeaux : MAP-04 · Bordeaux, Hôtel de Ville : un seul rond
+voir-carte-massena : MAP-04 · Lyon, Masséna : un seul rond
+voir-carte-capitole : MAP-04 · Toulouse, Capitole : un seul rond
+voir-carte-rihour : MAP-04 · Lille, Rihour : un seul rond
+voir-carte-stcharles : MAP-04 · Marseille, Saint-Charles : un seul rond
+voir-map06-refus : MAP-06 · sans l'autorisation : un message et « Ouvrir les réglages »
+voir-map06-ici : MAP-06 · avec l'autorisation : la carte va à ma position (Abbesses)
