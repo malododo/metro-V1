@@ -30,6 +30,14 @@ jobs:
           curl -s http://localhost:8001/labo/serveur >> "$RUNNER_TEMP/serveur.json" || true
           ps -o rss= -C python | sort -n | tail -1
           tail -150 server.log > "$RUNNER_TEMP/server.log"
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Appli (types et règles)
+        working-directory: frontend
+        run: |
+          corepack enable; yarn install --ignore-scripts >/dev/null 2>&1
+          { npx tsc --noEmit; echo "tsc $?"; for f in scripts/check-settings.js scripts/check-icons.js scripts/check-design.js; do node $f; echo "$f $?"; done
+            for f in fit labo rames bugs mission recherche stations; do node --experimental-strip-types scripts/test-$f.mjs 2>&1 | tail -3; done; } 2>&1 | tee "$RUNNER_TEMP/appli.txt" || true
       - name: Résultat
         if: always()
         env: { TOKEN: "${{ github.token }}" }

@@ -117,6 +117,7 @@ int badgeWidth(int r, const char* code, const char* mode) {
   int bw = 2 * r;
   String m = mode ? mode : "metro";
   if (m == "bus" || m == "tram") bw = u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) > bw ? u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) : bw + r / 2;
+  if (m == "metro" && u8g2.getUTF8Width(code) + 10 > bw) bw = u8g2.getUTF8Width(code) + (r > 20 ? 26 : 20);  // V14 (VILLE-02) : « TWL » : une pastille large
   if (m == "train" && u8g2.getUTF8Width(code) + 16 > bw) bw = u8g2.getUTF8Width(code) + 16;  // « TER »
   return bw;
 }
@@ -132,7 +133,8 @@ int badge(int x, int cy, int r, const char* code, const char* mode = "metro") {
     u8g2.drawUTF8(x + bw / 2 - tw / 2, cy + (r > 20 ? 9 : 7), code);
     return bw;
   }
-  if (m == "metro") display.fillCircle(x + r, cy, r, INK);
+  if (m == "metro" && bw > 2 * r) display.fillRoundRect(x, cy - r, bw, 2 * r, r - 1, INK);
+  else if (m == "metro") display.fillCircle(x + r, cy, r, INK);
   else display.fillRoundRect(x, cy - r, bw, 2 * r, m == "rer" ? 7 : (m == "train" ? r * 2 / 3 : 4), INK);  // RER : carré arrondi ; train : coussin ; bus : rectangle
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);

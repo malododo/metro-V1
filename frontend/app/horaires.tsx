@@ -16,10 +16,12 @@ import { SmallBadge } from "@/src/components/SmallBadge";
 import { Sheet } from "@/src/components/Sheet";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Text, TextInput } from "@/src/components/TText";
+import { HkCard } from "@/src/components/HkCard";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
+import { hkLineName, hourIn, isHK, weekdayIn } from "@/src/cityTime";
 import { locale, t } from "@/src/i18n";
-import { clockIn, FAR_MIN, passageGroups, placeTitle, uniqueLines, whenText } from "@/src/passages";
-import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
+import { clockIn as clockOf, FAR_MIN, passageGroups, placeTitle, uniqueLines, whenText } from "@/src/passages";
+import { fetchTimetable, fetchTrains, nextTimes, TimetableDay } from "@/src/timetable";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { isGare, MyStation, useMyStations } from "@/src/myStations";
@@ -59,7 +61,9 @@ export default function Timetables() {
       ? { id: "any", station: picked.station as Station, line: picked.line, direction: gsel?.name ?? null, both: !gsel, walk: 0, placeId: null, visible: true }
       : null;
   const line = lineId ? lines.find((l) => l.id === lineId) ?? null : anyLine;
-  const [day, setDay] = useState<TimetableDay>(todayKind());
+  // V14 (VILLE-03) : le jour de la ville de la station (à 20 h à Paris, Hong Kong est déjà demain)
+  const wd = weekdayIn(Date.now(), picked?.station.id);
+  const [day, setDay] = useState<TimetableDay>(wd === 6 ? "sat" : wd === 0 ? "sun" : "week");
   const [sent, setSent] = useState(false);
   const [trainsOpen, setTrainsOpen] = useState(false); // RER, Transilien : les prochains trains, dans une feuille
   const p = m.device?.profiles?.home;
@@ -164,9 +168,9 @@ export default function Timetables() {
                       </View>
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <Text style={s.rowName} numberOfLines={1}>{r.first?.destination || lineLabel(r.line)}</Text>
-                        {r.other ? <Text style={s.rowSub} numberOfLines={1}>{`${r.other.destination} · ${whenText(r.other.min)}`}</Text> : null}
+                        {r.other ? <Text style={s.rowSub} numberOfLines={1}>{`${r.other.destination} · ${whenText(r.other.min, Date.now(), station.id)}`}</Text> : null}
                       </View>
-                      {r.first ? <Text style={[s.when, { color: far ? colors.muted : colors.success }]}>{whenText(r.first.min)}</Text> : gr.key === "none" && waiting ? <ActivityIndicator size="small" color={colors.muted} /> : null}
+                      {r.first ? <Text style={[s.when, { color: far ? colors.muted : colors.success }]}>{whenText(r.first.min, Date.now(), station.id)}</Text> : gr.key === "none" && waiting ? <ActivityIndicator size="small" color={colors.muted} /> : null}
                     </Pressable>
                   </React.Fragment>
                 );
@@ -174,7 +178,7 @@ export default function Timetables() {
             </View>
           </React.Fragment>
         ))}
-        {at && groups.length ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${at.getHours()}:${pad(at.getMinutes())}`}</Text> : null}
+        {at && groups.length ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${hourIn(at.getTime(), station.id)}`}</Text> : null}
       </SubPage>
     );
   }
@@ -198,6 +202,9 @@ export default function Timetables() {
     const gare = ls.some((l) => l.mode === "train" || l.mode === "rer");
     const busy = stLines.isLoading || (!!stFull && next.isLoading);
     const updated = next.dataUpdatedAt ? new Date(next.dataUpdatedAt) : null;
+    const hk = isHK(station.id); // V14 (VILLE-02) : tout y est en direct ou rien ; les heures sont celles de Hong Kong
+    const clockIn = (m: number) => clockOf(m, next.dataUpdatedAt || Date.now(), station.id);
+    const off = hk && !!next.data?.lines.length && next.data.lines.every((x) => x.live === "off");
     return (
       <SubPage title={station.name} back={via === "gare" ? "Gare" : "Fiches horaires"} testID="timetable-station">
         {heavy.length ? (
@@ -230,15 +237,15 @@ export default function Timetables() {
         ) : null}
         {next.data?.loading ? <Text style={s.note}>{t("Horaires en chargement…")}</Text> : null}
         {stLines.isError || (!busy && next.isError && !next.data) ? <Text style={s.lead}>{t("Passages indisponibles pour l’instant. Réessayez dans un moment.")}</Text> : null}
-        {!busy && next.data && !next.data.loading && !cards.length ? <Text style={s.lead}>{t("Aucun passage prévu pour le moment.")}</Text> : null}
+        {!busy && next.data && !next.data.loading && !cards.length ? <Text style={s.lead}>{t(off ? "Pas de direct pour l’instant. Réessayez dans un moment." : "Aucun passage prévu pour le moment.")}</Text> : null}
         {cards.length && !busy ? <Text style={s.groupHead}>{t("Prochains passages")}</Text> : null}
         {busy
           ? null
           : cards.map((c, ci) => (
               <View key={c.line.id} style={[s.card, { backgroundColor: g.card, marginTop: ci ? 14 : 0 }]} testID={`station-card-${c.line.code}`}>
                 <Pressable testID={`station-line-${c.line.code}`} onPress={() => open(c.line)} style={({ pressed }) => [s.lineHead, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityLabel={`${lineLabel(c.line)} · ${t("horaires prévus")}`}>
-                  <LineBadge line={c.line} />
-                  <Text style={[s.lineName, { flex: 1 }]} numberOfLines={1}>{lineLabel(c.line)}</Text>
+                  {hkLineName(c.line) ? <View style={{ width: 24, height: 24, borderRadius: radii.round, backgroundColor: c.line.color }} /> : <LineBadge line={c.line} />}
+                  <Text style={[s.lineName, { flex: 1 }]} numberOfLines={1}>{hkLineName(c.line) ?? lineLabel(c.line)}</Text>
                   <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
                 {c.directions.length ? (
@@ -261,7 +268,7 @@ export default function Timetables() {
                 )}
               </View>
             ))}
-        {updated && next.data && !next.data.loading ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${updated.getHours()}:${pad(updated.getMinutes())}`}</Text> : null}
+        {updated && next.data && !next.data.loading ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${hourIn(updated.getTime(), station.id)}${hk ? `, ${t("heure de Hong Kong")}` : ""}`}</Text> : null}
       </SubPage>
     );
   }
@@ -481,6 +488,41 @@ export default function Timetables() {
     setSent(true);
     setTimeout(() => setSent(false), 4000);
   };
+  // V14 (VILLE-05, maquette du 23/12) : Hong Kong n'a pas de grille : les prochains passages, puis la journée
+  if (isHK(line.station.id)) {
+    const name = hkLineName(line.line);
+    const to = line.both ? null : line.direction;
+    return (
+      <SubPage title={name ?? lineLabel(line.line)} back={via === "list" || via === "station" ? "Horaires" : via === "map" ? "Carte" : "Mes lieux"} testID="timetable">
+        <Text style={s.under} numberOfLines={2} testID="hk-way">{to ? `${line.station.name} → ${to}` : line.station.name}</Text>
+        {line.id === "any" && groups.length > 1 ? (
+          <View style={s.dirs} testID="timetable-dirs">
+            {groups.map((x) => {
+              const on = x.name === gsel?.name;
+              return (
+                <Pressable key={x.name} testID={`timetable-dir-${x.name}`} onPress={() => setDirName(x.name)} style={[s.dirChip, { backgroundColor: on ? colors.brandHalo : g.card }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <Text style={[s.dirChipText, { color: on ? colors.brandPrimary : colors.onSurface }]} numberOfLines={1}>{`→ ${x.name}`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        <HkCard station={line.station} line={line.line} names={to ? (group.length ? group : [to]) : []} card={tt?.card} loading={q.isLoading || !!tt?.loading}>
+          <Segmented
+            testID="timetable-day"
+            value={day}
+            onChange={(v: TimetableDay) => setDay(v)}
+            options={[
+              { value: "week", label: t("Semaine") },
+              { value: "sat", label: t("Samedi") },
+              { value: "sun", label: t("Dimanche") },
+            ]}
+          />
+        </HkCard>
+        {q.isError ? <Text style={s.note}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+      </SubPage>
+    );
+  }
   const dateLabel = tt?.date ? new Date(`${tt.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) : null;
 
   return (

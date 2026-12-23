@@ -211,3 +211,39 @@ def test_reseaux_declares():
     assert P.headers_for(d["napoli"]["rt"])["X-BusOne-Use"] and not P.headers_for(d["roma"]["rt"])
     assert all(n.get("tz", "Europe/Paris") == "Europe/Paris" for k, n in d.items() if k != "hongkong" and not k.startswith("_"))
     csv.field_size_limit()
+
+
+# ------------------------------------------------------------------ VILLE-04 : les tracés
+def test_bouts_que_les_voies_ne_couvrent_pas():
+    import lines as L
+    old = [[(14.0 + k * 0.001, 40.85) for k in range(60)]]
+    new = [[(14.0 + k * 0.001, 40.85) for k in range(40)]]
+    stop = (14.058, 40.85)
+    got = L.leftovers(old, new, [stop])
+    assert len(got) == 1 and abs(got[0][0][0] - 14.039) < 0.002 and abs(got[0][-1][0] - 14.058) < 0.002  # jusqu'à la station neuve, collé aux voies
+    assert L.leftovers(old, new, [(14.02, 40.85)]) == []  # personne là-bas : rien à ajouter
+    hole = [[(14.0 + k * 0.001, 40.85) for k in range(20)], [(14.0 + k * 0.001, 40.85) for k in range(35, 60)]]
+    got = L.leftovers(old, hole, [])
+    assert len(got) == 1 and abs(got[0][0][0] - 14.019) < 0.002 and abs(got[0][-1][0] - 14.035) < 0.002  # un trou : refermé par le bout publié
+
+
+def test_courbes_d_une_ville():
+    import json as J
+
+    import pytest
+    pytest.importorskip("scipy")
+    import courbes as K
+    def ln(i, code, color, lat, n0=0, n1=120):
+        return {"type": "Feature", "properties": {"kind": "line", "id": f"gtfs:x:{i}", "code": code, "mode": "metro", "color": color},
+                "geometry": {"type": "MultiLineString", "coordinates": [[[114.1 + k * 0.0004, lat] for k in range(n0, n1)]]}}
+    def st(name, x, lat, ids):
+        return {"type": "Feature", "properties": {"kind": "st", "name": name, "lines": J.dumps([{"id": f"gtfs:x:{i}", "code": i, "mode": "metro"} for i in ids])},
+                "geometry": {"type": "Point", "coordinates": [x, lat]}}
+    fs = [ln("A", "A", "#ED1D24", 22.3), ln("B", "B", "#007DC5", 22.30005), ln("C", "C", "#007DC5", 22.30005),
+          st("Bout", 114.1, 22.3, "ABC"), st("Fin", 114.14, 22.3, "ABC")]
+    got, rep = K.curve_city(fs, "x")
+    offs = {k: {o for _, o in v if o} for k, v in got.items()}
+    assert max(offs["gtfs:x:A"], key=abs) * max(offs["gtfs:x:B"], key=abs) < 0  # de chaque côté
+    assert offs["gtfs:x:B"] == offs["gtfs:x:C"]  # même couleur : le même trait
+    assert max(p[0] for c, _ in got["gtfs:x:A"] for p in c) < 114.1412  # la voie d'arrière-gare après « Fin » est coupée
+    assert K.KX == pytest.approx(111320 * 0.6580, abs=60)  # Paris retrouvé ensuite

@@ -98,7 +98,16 @@
       "https://dati.comune.milano.it/gtfs.zip",
       "https://files.mobilitydatabase.org/mdb-2666/latest.zip"
     ],
-    "country": "IT"
+    "country": "IT",
+    "prep": {
+      "colors": {
+        "metro:M1": "#E2001A",
+        "metro:M2": "#00893E",
+        "metro:M3": "#F9BE00",
+        "metro:M4": "#1F3C88",
+        "metro:M5": "#8E5BA6"
+      }
+    }
   },
   "toulouse": {
     "label": "Toulouse · Tisséo",

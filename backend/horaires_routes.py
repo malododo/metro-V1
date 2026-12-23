@@ -317,7 +317,7 @@ def ends_here(dest: str, here: str) -> bool:
     return bool(wa) and wa <= wb
 
 
-def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int = 2) -> List[dict]:
+def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int = 2, dirs: int = 2) -> List[dict]:
     """Les deux prochains départs de chaque direction (Autour de moi). V11 suite n°2, bug 5 : les directions sont
     regroupées par leur nom simplifié (« Cergy le Haut » et « Cergy-le-Haut » sont la même), sinon le 2e départ d'une
     direction tombait une heure plus loin (16:20 au lieu du train suivant, rangé sous l'autre orthographe)."""
@@ -330,7 +330,7 @@ def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int =
             continue
         names.setdefault(key, dest)
         by_dest.setdefault(key, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
-    return [{"destination": names[k], "minutes": v[:keep]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+    return [{"destination": names[k], "minutes": v[:keep]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:dirs]
 
 
 @router.get("/around")
@@ -691,7 +691,7 @@ async def stop_next(station: S.Station, split: int = 0):
             deps = []
         # 16/12 (Malesherbes à 12 min à pied, trains à 2, 3, 5 et 7 min : pas de « Partez dans… ») : cinq passages par
         # sens, pour trouver le premier qu'on peut attraper en marchant
-        out = {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": S.group_by_destination(deps, st.name, now, keep=5)}
+        out = {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": S.group_by_destination(deps, st.name, now, keep=5, dirs=4 if st.id.startswith("gtfs:hongkong:") else 2)}  # Sha Tin : Admiralty, Lo Wu et Lok Ma Chau
         hk = S.hk_state(st.id, ln.id)  # V14 (VILLE-02) : « pas de direct » quand la source ne répond pas
         return {**out, "live": hk["state"]} if hk else out
 

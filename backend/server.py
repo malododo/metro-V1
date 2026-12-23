@@ -103,6 +103,7 @@ async def lifespan(_app):
     # V13 (point 32) : la ponctualité relevée de chaque ligne, 60 jours
     await db.punctuality.create_index("at", expireAfterSeconds=reliability.KEEP_DAYS * 86400)
     await db.punctuality.create_index([("station", 1), ("line", 1), ("day", 1)])
+    await db.rt_match.create_index("at", expireAfterSeconds=30 * 86400)  # V14 (VILLE-01) : la part du direct retrouvée, 30 jours
     await db.hk_trains.create_index([("line", 1), ("station", 1)])  # V14 (VILLE-05) : les premiers et derniers trains relevés à Hong Kong
     await db.home_trips.create_index("until", expireAfterSeconds=0)  # « Prévenir la maison » : effacé après l'arrivée
     await db.home_trips.create_index("device_id")  # V13 : les bancs d'essai de la carte, 60 jours
@@ -126,6 +127,7 @@ async def lifespan(_app):
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)
+    match_task = asyncio.create_task(rt_match_loop()) if not os.environ.get("PYTEST_CURRENT_TEST") else None  # V14 (VILLE-01)
     hk_task = asyncio.create_task(hk_record_loop()) if os.environ.get("HK_RECORD", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None  # V14 (VILLE-05)
     pin_task = asyncio.create_task(gtfs_pin_warm()) if os.environ.get("GTFS_PIN_WARM", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None
     import push_routes as _pr
@@ -138,6 +140,9 @@ async def lifespan(_app):
     if sweep_task:
         sweep_task.cancel()
     rames_task.cancel()
+    for x in (match_task, hk_task):
+        if x:
+            x.cancel()
     if punct_task:
         punct_task.cancel()
     if task:
@@ -2357,22 +2362,24 @@ async def hk_departures(sid: str, rid: str, key: str) -> List[dict]:
     return deps
 
 
-def hk_warm(sids: list) -> None:
-    """Les stations de métro à l'écran (les plus proches du centre, six au plus) : leur direct est demandé d'avance, pour que
-    la fiche réponde tout de suite quand on en touche une."""
+def hk_warm(sids: list, most: int = 16) -> None:
+    """Les stations à l'écran (les plus proches du centre) : leur direct est demandé d'avance, pour que la fiche réponde tout
+    de suite quand on en touche une. Le métro d'abord, puis les arrêts de bus ; seize demandes au plus."""
     hit = _GTFS.get("hongkong")
     if not hit:
         return
-    g, n = hit[1], 0
-    for sid in sids:
-        st = g.station(sid)
-        lines = [r["id"] for r in g.station_lines(sid) if r["mode"] == "metro"] if st else []
-        for rid in lines:
-            for _, u, _ in hongkong.urls_of(st["children"], rid):
-                asyncio.create_task(hongkong.ask(u, wait=6))
-        n += bool(lines)
-        if n >= 6:
-            return
+    g, urls = hit[1], []
+    for heavy in (True, False):
+        for sid in sids:
+            st = g.station(sid)
+            for r in g.station_lines(sid) if st else []:
+                if (r["mode"] == "metro") == heavy:
+                    k = g.route_list.index(r["id"])
+                    urls += [u for _, u, _ in hongkong.urls_of([q for q in st["children"] if k in g.stop_routes.get(q, ())], r["id"]) if u not in urls]
+            if len(urls) >= most:
+                break
+    for u in urls[:most]:
+        asyncio.create_task(hongkong.ask(u, wait=6))
 
 
 def hk_state(station_id: str, line_id: str) -> Optional[dict]:
@@ -2397,7 +2404,7 @@ def hk_traffic(pairs: list) -> Optional[dict]:
     ln, x = next(((ln, x) for ln, x in bad if x["alert"]), bad[0])
     text = x["alert"] or "Trains retardés"
     return {"normal": False, "text": f"{ln.code} : {text}", "short": "Service modifié" if x["alert"] else "Trains retardés", "level": 2 if x["alert"] else 1,
-            "line": ln.model_dump(), "n": len(bad)}
+            "line": ln.id, "n": len(bad)}
 
 
 async def hk_record_loop():
@@ -3771,7 +3778,6 @@ async def _idf_traces_file() -> Path:
                             out.write(chunk)
             if tmp.stat().st_size < 1000:
                 raise RuntimeError("fichier vide")
-            await tidy(tmp)
             tmp.replace(f)
             return f
         except Exception as e:  # noqa: BLE001
@@ -3823,7 +3829,7 @@ async def _traces_load(net: str):
         use_osm = net != "idf" or os.environ.get("OSM_IDF") == "1"
         osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES")) if use_osm else None
         if osm and data:
-            n_osm = await asyncio.to_thread(L.refine_osm, data, osm, stops=_line_stops(net))
+            n_osm = await asyncio.to_thread(L.refine_osm, data, osm, stops=_line_stops(net), keep_rest=NETWORKS.get(net, {}).get("country") in ("IT", "HK"))
             logger.info("Tracés %s : %d lignes sur les voies d'OpenStreetMap", net, n_osm)
         tr = await asyncio.to_thread(L.Traces, data)
         _TRACES[net] = (time.time(), tr)
@@ -4816,6 +4822,7 @@ async def labo_serveur():
             "gtfs_load_s": dict(sorted(_GTFS_LOAD_S.items(), key=lambda x: -x[1])[:40]),
             "gtfs_cut_s": dict(sorted(_GTFS_CUT_S.items(), key=lambda x: -x[1])),
             "hongkong": {**{k: v for k, v in hongkong.STATS.items() if k != "ms"}, "ms": sorted(hongkong.STATS["ms"])[len(hongkong.STATS["ms"]) // 2] if hongkong.STATS["ms"] else None},
+            "italie": await rt_match_view(),
             "gtfs_loading": sorted(n for n, t in _GTFS_TASKS.items() if not t.done())}
 
 
@@ -5016,6 +5023,69 @@ async def trial_sweep(nets: Optional[List[str]] = None) -> dict:
         except Exception as e:  # noqa: BLE001
             _trial_sweep_last[net] = {"at": time.time(), "live": 0, "error": f"{type(e).__name__}: {e}"[:200]}
     return _trial_sweep_last
+
+
+# V14 lot 10 (VILLE-01) : « au moins 80 % des courses en direct retrouvées dans les horaires, trois jours de suite ». Le serveur
+# le mesure lui-même, une fois par heure de 7 h à 21 h, et le garde 30 jours : /labo/serveur le montre ville par ville.
+RT_MATCH_GOAL = 0.8
+
+
+async def rt_match_once() -> dict:
+    import sqlite3
+    out: dict = {}
+    for net, meta in LISTED_NETWORKS.items():
+        if meta.get("country") != "IT" or not meta.get("rt"):
+            continue
+        rt = await gtfs_rt(net)
+        cut = GTFS_DIR / f"{net}.cut"
+        trips = [t for t in rt if not t.startswith("~")]
+        if not trips or not cut.exists():
+            continue
+
+        def count(path=str(cut), ids=tuple(trips)) -> int:
+            db_ = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+            try:
+                want = set(ids)
+                return sum(1 for (tid,) in db_.execute("SELECT id FROM trip") if tid in want)
+            finally:
+                db_.close()
+        n = await asyncio.to_thread(count)
+        out[net] = (n, len(trips))
+        await db.rt_match.update_one({"_id": f"{datetime.now(PARIS).date().isoformat()}|{net}"},
+                                     {"$inc": {"found": n, "total": len(trips), "reads": 1}, "$set": {"net": net, "at": datetime.now(timezone.utc)}}, upsert=True)
+    return out
+
+
+async def rt_match_view() -> dict:
+    """Par ville : la part retrouvée chaque jour (les plus récents d'abord) et combien de jours de suite au-dessus de l'objectif."""
+    out: dict = {}
+    try:
+        docs = await db.rt_match.find({}).sort("_id", -1).to_list(400)
+    except Exception:  # noqa: BLE001
+        _quiet()
+        return out
+    for d in docs:
+        x = out.setdefault(d["net"], {"days": [], "row": 0, "ok": False})
+        x["days"].append([d["_id"].split("|")[0], round(d["found"] / max(1, d["total"]), 3), d["total"]])
+    for x in out.values():
+        for _, share, _n in x["days"]:
+            if share < RT_MATCH_GOAL:
+                break
+            x["row"] += 1
+        x["ok"] = x["row"] >= 3
+        x["days"] = x["days"][:7]
+    return out
+
+
+async def rt_match_loop():
+    await asyncio.sleep(420)
+    while True:
+        if 7 <= datetime.now(PARIS).hour < 21:
+            try:
+                logger.info("Italie, direct retrouvé : %s", await rt_match_once())
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Italie, direct retrouvé : %s", e)
+        await asyncio.sleep(3600)
 
 
 async def trial_sweep_loop():

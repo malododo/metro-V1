@@ -1,17 +1,16 @@
 // V14 (HOR-08, maquette F5 validée le 22/12) : les lignes d'une gare rangées par moment. « Bientôt » (moins d'1 h 30, en
 // minutes), puis plus tard dans la journée et demain, avec l'heure ; les lignes sans horaire connu restent écrites : le
 // nombre annoncé est toujours celui affiché. Calcul pur, testé dans scripts/test-stations.mjs.
+import { hourIn } from "./cityTime";
+
 type L = { id: string; code: string; mode?: string | null; color?: string; text_color?: string };
 type Dir = { destination: string; minutes: number[] };
 export const FAR_MIN = 90;
 
 /** « 5:30 » : l'heure qu'il sera dans tant de minutes. */
-export const clockIn = (min: number, now = Date.now()) => {
-  const d = new Date(now + min * 60000);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+export const clockIn = (min: number, now = Date.now(), stationId?: string | null) => hourIn(now + min * 60000, stationId);
 /** « 12 min », et à partir d'1 h 30 l'heure (« 5:30 »), jamais « 355 min ». */
-export const whenText = (min: number, now = Date.now()) => (min >= FAR_MIN ? clockIn(min, now) : `${min} min`);
+export const whenText = (min: number, now = Date.now(), stationId?: string | null) => (min >= FAR_MIN ? clockIn(min, now, stationId) : `${min} min`);
 
 const same = (a: L, b: L) => (a.mode || "metro") === (b.mode || "metro") && a.code === b.code;
 /** Une même ligne une seule fois, dans l'ordre de leur numéro. */

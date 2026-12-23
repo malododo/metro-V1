@@ -77,6 +77,68 @@ def osm_stations(path: str) -> dict:
     return {c: (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)) for c, ps in pts.items()}
 
 
+def osm_tracks(path: str) -> dict:
+    """Référence (« EAL », « 610 ») → les parcours d'OpenStreetMap, chacun en un seul trait continu sur ses voies."""
+    out = collections.defaultdict(list)
+    for e in json.load(gzip.open(path))["elements"]:
+        t = e.get("tags") or {}
+        if e.get("type") != "relation" or t.get("route") not in ("subway", "light_rail") or "MTR" not in (t.get("operator") or "") + (t.get("name") or "") + (t.get("network") or ""):
+            continue
+        ways = [[(p["lon"], p["lat"]) for p in m.get("geometry") or [] if p] for m in e.get("members") or []
+                if m.get("type") == "way" and not (m.get("role") or "").startswith(("platform", "stop"))]
+        pts = follow([w for w in ways if len(w) > 1])
+        if len(pts) > 1:
+            out[t.get("ref") or ""].append(pts)
+    return out
+
+
+def follow(ways: list) -> list:
+    """Les voies d'un parcours mises bout à bout, chacune dans le bon sens. Un trou de plus de 400 m : le parcours est refusé."""
+    if not ways:
+        return []
+    gap = lambda a, b: dist_m((a[1], a[0]), (b[1], b[0]))  # noqa: E731
+    first = ways[0]
+    if len(ways) > 1 and min(gap(first[0], p) for p in (ways[1][0], ways[1][-1])) < min(gap(first[-1], p) for p in (ways[1][0], ways[1][-1])):
+        first = first[::-1]
+    out = list(first)
+    for w in ways[1:]:
+        if gap(out[-1], w[-1]) < gap(out[-1], w[0]):
+            w = w[::-1]
+        if gap(out[-1], w[0]) > 400:
+            return []
+        out += w[1:] if gap(out[-1], w[0]) < 1 else w
+    return out
+
+
+def rail_shape(tracks: dict, ref: str, stops: list) -> list:
+    """La portion du parcours qui passe par ces stations, dans leur ordre ; [] si aucune ne les suit toutes à moins de 300 m."""
+    best = None
+    for pts in tracks.get(ref) or []:
+        ring = dist_m((pts[0][1], pts[0][0]), (pts[-1][1], pts[-1][0])) < 60  # une ligne en boucle (705, 706) part d'où l'on veut
+        for q in (pts + pts[1:], pts[::-1] + pts[::-1][1:]) if ring else (pts, pts[::-1]):
+            at, far, ok = 0, 0.0, True
+            idx = []
+            for _, la, lo in stops:
+                # le point le plus proche, sans jamais revenir en arrière (une boucle passe deux fois au même endroit)
+                ds = [(dist_m((la, lo), (y, x)), i) for i, (x, y) in enumerate(q[at:], at)]
+                if not ds:
+                    ok = False
+                    break
+                near = min(ds)[0]
+                d, i = next((d, i) for d, i in ds if d <= near + 40)
+                while i + 1 < len(q) and dist_m((la, lo), (q[i + 1][1], q[i + 1][0])) < d:
+                    i += 1
+                    d = dist_m((la, lo), (q[i][1], q[i][0]))
+                far = max(far, d)
+                at = i
+                idx.append(i)
+            if ok and far < 300 and idx[-1] > idx[0]:
+                score = (far, len(q))
+                if best is None or score < best[0]:
+                    best = (score, q[idx[0]:idx[-1] + 1])
+    return best[1] if best else []
+
+
 def day_kinds(mask: list) -> list[str]:
     """[dim, lun, mar, …] → « week », « sat », « sun » (un service de semaine roule au moins trois jours ouvrés)."""
     m = [str(x) == "1" for x in mask]
@@ -110,7 +172,7 @@ def merge_tables(a: dict, b: dict) -> dict:
 def main(crawl: str, wp: str, osm: str, out: str) -> None:
     d = json.load(open(os.path.join(crawl, "routeFareList.min.json"), encoding="utf-8"))
     routes_in, stops_in, twins = d["routeList"], d["stopList"], d["stopMap"]
-    where = osm_stations(osm)
+    where, tracks = osm_stations(osm), osm_tracks(osm)
     # les numéros exploités ensemble par KMB et Citybus (tunnels) : une seule ligne
     joint = {r["route"] for r in routes_in.values() if {"kmb", "ctb"} <= set(r["co"])}
     flip: dict[str, bool] = {}  # Citybus appelle « aller » ce que KMB appelle « retour », selon la ligne
@@ -195,6 +257,16 @@ def main(crawl: str, wp: str, osm: str, out: str) -> None:
                 k = f"{di}|{dest}"
                 old = times.setdefault(rid, {}).get(k)
                 times[rid][k] = {"from": orig, "st": st, "days": tab} if not old else {**old, "days": merge_tables(old["days"], tab)}
+    # les vraies voies du métro et du tram (sans elles, les stations sont trop loin les unes des autres pour deviner le chemin)
+    for n, (rid, di, dest, seq, copies, shp) in enumerate(trips):
+        if rid.startswith(("MTR:", "LR:")):
+            pts = rail_shape(tracks, lines[rid][0], [used[x] for x in seq])
+            if pts:
+                key = f"{rid}|{di}|{dest}|{len(seq)}"
+                shapes[key] = pts
+                trips[n] = (rid, di, dest, seq, copies, key)
+            else:
+                skipped[f"{lines[rid][0]} vers {dest} sans voies"] += 1
     for f in ("AEL", "TCL", "TML", "TKL", "EAL", "SIL", "TWL", "ISL", "KTL", "DRL"):
         assert f"MTR:{f}" in lines, f"la ligne {f} manque"
     # la couleur de chaque ligne du tram, celle d'OpenStreetMap (la même que sur ses plans)
@@ -238,7 +310,7 @@ def main(crawl: str, wp: str, osm: str, out: str) -> None:
         z.writestr("hk_horaires.json", json.dumps({"lines": times, "flip": sorted(k for k, v in flip.items() if v)}, ensure_ascii=False, separators=(",", ":")))
     c = collections.Counter(x[2] for x in lines.values())
     print(f"Hong Kong : {c['1']} métros, {c['0']} trams, {c['3']} bus ; {len(used)} arrêts ; {len(trips)} parcours ; {len(shapes)} tracés de bus ; "
-          f"{len(times)} lignes de bus avec leurs fréquences ; zip {os.path.getsize(out) / 1e6:.1f} Mo ; {dict(skipped)}")
+          f"{len(times)} lignes de bus avec leurs fréquences ; {sum(1 for x in shapes if "|" in x)} parcours sur leurs voies ; zip {os.path.getsize(out) / 1e6:.1f} Mo ; {dict(skipped)}")
 
 
 def shape_of(wp: str, key: str, shapes: dict, stops: list) -> bool:

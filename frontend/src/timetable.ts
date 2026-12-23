@@ -1,6 +1,7 @@
 // Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station, un jour de semaine, un samedi ou un
 // dimanche, rangés par heure (serveur : /lines/timetable). Ici, la demande au serveur et ce qu'on en tire.
 import { api } from "@/src/api";
+import type { HkCard } from "@/src/cityTime";
 
 export type TimetableDay = "week" | "sat" | "sun";
 export type Timetable = {
@@ -15,6 +16,7 @@ export type Timetable = {
   source?: string;
   loading?: boolean;
   unsupported?: boolean;
+  card?: HkCard; // V14 (VILLE-05) : Hong Kong, qui ne publie pas ses horaires : premier, dernier, fréquence
   bands?: { from: string; to: string; lo: number; hi: number; now: boolean }[]; // V10 : métro et tram en fréquence
 };
 

@@ -27,7 +27,7 @@ import zipfile
 from collections import Counter
 
 MARK = "optigo_prep.txt"
-VERSION = "1"
+VERSION = "2"
 
 
 def headers_for(url: str) -> dict:
@@ -89,8 +89,7 @@ def _italian(s: str, shout: bool) -> str:
 def namer(conf: dict):
     """La correction d'un nom (arrêt ou terminus) ; un nom tout en capitales le reste, l'appli le remet en forme ensuite."""
     rules = [(re.compile(a, re.I), b) for a, b in (conf.get("names") or [])]
-    if conf.get("italian"):
-        rules += [(re.compile(a, re.I), b) for a, b in _IT]
+    short = [(re.compile(a, re.I), b) for a, b in _IT] if conf.get("italian") else []
     memo: dict[str, str] = {}
 
     def fix(n: str) -> str:
@@ -98,8 +97,11 @@ def namer(conf: dict):
             out = n
             for a, b in rules:
                 out = a.sub(b, out)
+            shout = out.isupper()  # avant de déplier « P.ZA » : sinon « Piazza DI Porta Maggiore »
+            for a, b in short:
+                out = a.sub(b, out)
             if conf.get("italian"):
-                out = _italian(out, out.isupper())
+                out = _italian(out, shout)
             memo[n] = re.sub(r"\s+", " ", out).strip(" -,") if out.strip(" -,") else ("" if out != n else n)
         return memo[n]
     return fix
@@ -158,7 +160,7 @@ def prepare(path: str, conf: dict, modes: dict) -> bool:
             r[ix["route_type"]] = conf["modes"][code]
         mode = modes.get(r[ix["route_type"]] if "route_type" in ix else "3", "bus")
         r[ix["route_short_name"]] = code
-        fixed = colors.get(f"{mode}:{code}")
+        fixed = colors.get(f"{mode}:{code}") or (colors.get(f"metro:M{code}") if mode == "metro" and code.isdigit() else None)  # Milan : « 1 »
         color = _hex(fixed or "") or _hex(r[ix["route_color"]])
         if not color or color in ("FFFFFF", "000000"):  # pas de couleur, ou du blanc sur blanc : celle du genre
             color = _hex(colors.get(mode) or "")

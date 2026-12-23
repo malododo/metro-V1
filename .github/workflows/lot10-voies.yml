@@ -18,6 +18,11 @@ jobs:
       - working-directory: backend
         env: { GTFS_CACHE_DIR: "${{ runner.temp }}/gtfs", OSM_ROUTES: "${{ runner.temp }}/osm/osm_routes.json.gz", SEULEMENT: "roma torino napoli venezia padova trieste hongkong milan" }
         run: python build_maps.py "$RUNNER_TEMP/cartes" 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - run: |
+          pip install -q numpy scipy
+          mkdir -p "$RUNNER_TEMP/cartes/osm" && cp "$RUNNER_TEMP"/osm/*.gz "$RUNNER_TEMP/cartes/osm/"
+          python backend/build_tiles.py "$RUNNER_TEMP/cartes" "$RUNNER_TEMP/net.geojson" 2>&1 | tee "$RUNNER_TEMP/tuiles.log"
+          gzip -c "$RUNNER_TEMP/net.geojson" > "$RUNNER_TEMP/cartes/net.geojson.gz"
       - if: always()
         env: { TOKEN: "${{ github.token }}" }
         run: |

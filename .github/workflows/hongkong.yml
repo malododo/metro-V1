@@ -30,7 +30,7 @@ jobs:
           cat > q.txt <<'Q'
           [out:json][timeout:180];
           relation["route"~"^(subway|light_rail)$"](22.15,113.82,22.57,114.45);
-          out body;
+          out body geom;
           node(r)["ref"];
           out body;
           Q

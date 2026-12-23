@@ -14,7 +14,8 @@ import { StationIcon } from "@/src/components/StationIcon";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { clockIn } from "@/src/passages";
+import { cityOf, isHK } from "@/src/cityTime";
+import { clockIn as clockOf } from "@/src/passages";
 import { families, ringColors, stationKind, type StationKind } from "@/src/map/stationKind";
 import { type BlockKey, cardBlocks, type Dep, lineCodes, lineRows } from "@/src/map/cardRows";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
@@ -134,6 +135,7 @@ export function StopBody(p: {
   stop: MapStop;
   big: boolean;
   rows: CardDep[];
+  off?: boolean; // V14 (VILLE-02) : la source du direct ne répond pas (Hong Kong : pas d'horaires pour la remplacer)
   loading: boolean; // la première réponse n'est pas là, ou le réseau se lit encore
   answered: boolean;
   traffic?: StopTraffic | null;
@@ -153,6 +155,11 @@ export function StopBody(p: {
   const { stop, big, gare } = p;
   const { alertOpen } = p;
   const idf = stop.lines.some((l) => l.id.includes("IDFM"));
+  // V14 (VILLE-03) : une heure de départ est celle de la ville de la station
+  const clockIn = (min: number) => clockOf(min, Date.now(), stop.id);
+  const city = cityOf(stop.id);
+  // Hong Kong : le métro et le tram ne donnent que des trains en direct ; un bus peut n'être que prévu : sans le signe
+  const live = (r: CardDep) => idf || (isHK(stop.id) && r.line.mode !== "bus");
   const sep = { borderTopWidth: 1, borderTopColor: tone.sep };
   const heavy = uniq(stop.lines.filter((l) => l.mode !== "bus"));
 
@@ -169,7 +176,7 @@ export function StopBody(p: {
       <RowBadge line={r.line} />
       <Text style={s.dest} numberOfLines={1}>{r.destination}</Text>
       <View style={s.times}>
-        {idf ? <Live color={tone.green} /> : null}
+        {live(r) ? <Live color={tone.green} /> : null}
         <Text style={[s.min, { color: tone.green }]}>
           {far(r) ? clockIn(r.minutes[0]) : r.minutes[0]}
           <Text style={s.then}>{far(r) ? r.minutes.slice(1, 3).map((x) => `, ${clockIn(x)}`).join("") : r.minutes.length > 1 ? `, ${r.minutes.slice(1, 3).join(", ")} min` : " min"}</Text>
@@ -233,7 +240,7 @@ export function StopBody(p: {
   const lr = lineRows(stop.lines, p.rows);
   const times = (r: CardDep, size: "one" | "two") => (
     <View style={s.times}>
-      {idf ? <Live color={tone.green} /> : null}
+      {live(r) ? <Live color={tone.green} /> : null}
       <Text style={[s.min, { color: tone.green }, size === "two" && s.minTwo]}>
         {far(r) ? clockIn(r.minutes[0]) : r.minutes[0]}
         <Text style={[s.then, size === "two" && s.minTwo]}>{far(r) ? r.minutes.slice(1, 2).map((x) => `, ${clockIn(x)}`).join("") : r.minutes.length > 1 ? `, ${r.minutes.slice(1, 2).join(", ")} min` : " min"}</Text>
@@ -252,7 +259,7 @@ export function StopBody(p: {
             </Pressable>
           ))
         ) : (
-          <Text style={[s.nearSub, { lineHeight: 36 }]} numberOfLines={1}>{p.loading ? "…" : t("Pas de passage annoncé")}</Text>
+          <Text style={[s.nearSub, { lineHeight: 36 }]} numberOfLines={1}>{p.loading ? "…" : t(p.off ? "Pas de direct" : "Pas de passage annoncé")}</Text>
         )}
       </View>
     </View>
@@ -273,7 +280,7 @@ export function StopBody(p: {
     ls.length ? (
       <View key={key} style={[s.dep, sep, { flexWrap: "wrap", gap: 6 }]} testID="map-card-quiet">
         {ls.map((l) => <RowBadge key={l.id} line={l} size={21} />)}
-        <Text style={[s.nearSub, { marginLeft: 4 }]}>{t("Pas de passage annoncé")}</Text>
+        <Text style={[s.nearSub, { marginLeft: 4 }]}>{t(p.off ? "Pas de direct" : "Pas de passage annoncé")}</Text>
       </View>
     ) : null;
   const silent = p.answered && !p.loading ? [...lr.heavy.filter((x) => !x.dirs.length).map((x) => x.line), ...lr.bus.filter((l) => !lr.busRows.some((r) => r.line.code === l.code))] : [];
@@ -313,7 +320,7 @@ export function StopBody(p: {
     const b = quiet(silent.filter((l) => l.mode === "bus"), "b");
     if (h || b) blocks.push(box("quiet", <>{h}{b}</>));
   }
-  const right = gare ? `${gare.source} ${t("en direct")} · ${gare.updated}` : idf ? `${t("temps réel")} · ${p.clock}` : `${t("mis à jour à")} ${p.clock}`;
+  const right = gare ? `${gare.source} ${t("en direct")} · ${gare.updated}` : idf ? `${t("temps réel")} · ${p.clock}` : `${t("mis à jour à")} ${p.clock}${city ? ` (${city.city})` : ""}`;
   // réduite, les lignes sont là tout de suite, même avant leurs passages ; « aucun passage » seulement quand tout est vide
   const empty = !gare && !p.rows.length && (big || !p.loading || !lr.heavy.length);
   return (
@@ -326,7 +333,7 @@ export function StopBody(p: {
       {empty ? (
         <View style={[s.box, s.wait, { backgroundColor: tone.box }]} testID={p.loading ? "map-card-loading" : "map-card-none"}>
           {p.loading ? <ActivityIndicator size="small" color={colors.muted} /> : null}
-          <Text style={s.nearSub}>{t(p.loading ? "Horaires en chargement…" : "Aucun passage prévu pour le moment")}</Text>
+          <Text style={s.nearSub}>{t(p.loading ? "Horaires en chargement…" : p.off ? "Pas de direct pour l’instant" : "Aucun passage prévu pour le moment")}</Text>
         </View>
       ) : (
         <View style={{ gap: 10 }} testID="map-card-next">{blocks}</View>

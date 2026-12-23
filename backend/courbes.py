@@ -29,6 +29,12 @@ DETOUR_M, DETOUR_NEAR_M = 3000.0, 170.0                          # un train qui 
 SIDE_MODES = ("metro", "rer")
 
 
+def at(lat: float = 48.85) -> None:
+    """V14 lot 10 (VILLE-04) : les mètres d'une autre ville (un degré de longitude fait 73 km à Paris, 103 km à Hong Kong)."""
+    global KX
+    KX = 111320 * math.cos(math.radians(lat))
+
+
 def to_xy(part) -> np.ndarray:
     a = np.asarray([(p[0], p[1]) for p in part], float)
     return a * (KX, KY)
@@ -265,12 +271,88 @@ def curve_features(feats: list, osm: dict) -> dict:
     return n
 
 
+def trim_ends(parts: list, stops: np.ndarray, near_m: float = 90.0, keep_m: float = 25.0) -> list:
+    """Les voies de garage et d'arrière-gare après un terminus (North Point, Colosseo) : pas dessinées. Un bout libre est
+    coupé juste après la dernière station de la ligne ; un bout qui touche un autre morceau de la ligne ne bouge pas."""
+    parts = [resample(p) for p in parts if len(p) > 1]
+    if not len(stops):
+        return parts
+    trees = [cKDTree(p) for p in parts]
+    ts = cKDTree(stops)
+    out = []
+    for i, p in enumerate(parts):
+        a, b = 0, len(p)
+        near = np.flatnonzero(ts.query(p)[0] < near_m)
+        for side in (0, -1):
+            if any(trees[j].query(p[side])[0] < 30 for j in range(len(parts)) if j != i) or np.hypot(*(p[0] - p[-1])) < 60:
+                continue
+            if not len(near):
+                continue
+            # le point le plus près de la station du bout, et quelques mètres de plus
+            k = near[0] if side == 0 else near[-1]
+            s = stops[ts.query(p[k])[1]]
+            k = int(np.hypot(*(p - s).T).argmin())
+            if side == 0:
+                a = max(0, k - int(keep_m / STEP))
+            else:
+                b = min(len(p), k + 1 + int(keep_m / STEP))
+        if b - a > 2:
+            out.append(p[a:b])
+    return out
+
+
+def curve_city(feats: list, net: str) -> tuple[dict, dict]:
+    """V14 lot 10 (VILLE-04, Malo : « que les tracés soient aussi bien que ce qu'on a fait en Île-de-France ») : le métro et le
+    tram d'une autre ville, déjà posés sur leurs vraies voies (lines.refine_osm), redessinés de la même façon : courbes
+    d'un seul geste, lignes de couleurs différentes côte à côte, correspondances sur leurs lignes. Modifie `feats` ; renvoie
+    ({identifiant de la ligne: [(points, décalage)]}, un relevé)."""
+    mine = [f for f in feats if (f.get("properties") or {}).get("kind") == "line" and str(f["properties"].get("id")).startswith(f"gtfs:{net}:")
+            and f["properties"].get("mode") in ("metro", "tram")]
+    if not mine:
+        return {}, {}
+    ys = [p[1] for f in mine for c in f["geometry"]["coordinates"] for p in (c if f["geometry"]["type"] == "MultiLineString" else [c])]
+    at(sorted(ys)[len(ys) // 2])
+    try:
+        lines, group, at_line = [], {}, defaultdict(list)
+        for f in feats:
+            pr = f.get("properties") or {}
+            if pr.get("kind") == "st":
+                c = f["geometry"]["coordinates"]
+                for x in json.loads(pr.get("lines") or "[]"):
+                    at_line[x.get("id")].append((pr.get("lon0", c[0]), pr.get("lat0", c[1])))
+        for f in mine:
+            g, pr = f["geometry"], f["properties"]
+            parts = [to_xy(c) for c in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]) if len(c) > 1]
+            parts = trim_ends(join(parts), to_xy(at_line[pr["id"]]) if at_line[pr["id"]] else np.zeros((0, 2)))
+            if parts:
+                lines.append((pr["id"], pr["mode"], [c for c in curve_line(parts, pr["mode"]) if len(c) > 1]))
+                group[pr["id"]] = f"{pr['mode']} {(pr.get('color') or '').upper()}"
+        pieces: dict = defaultdict(list)
+        for k, c, off in side_by_side(lines, ("metro", "tram"), group):
+            if length(c) > 5:
+                pieces[k].append((c, off))
+        for f in mine:
+            got = pieces.get(f["properties"]["id"])
+            if got:
+                f["geometry"] = {"type": "MultiLineString", "coordinates": [to_ll(c) for c, _ in got]}
+        sts = [f for f in feats if (f.get("properties") or {}).get("kind") == "st" and f"gtfs:{net}:" in str(f["properties"].get("lines"))]
+        import lines as L
+        L.snap_stations(mine + sts)  # chaque station sur sa ligne redessinée ; les correspondances, là où leurs lignes se croisent
+        hubs = place_hubs({k: [c for c, _ in v] for k, v in pieces.items()}, sts)
+        out = {k: [(to_ll(c), off) for c, off in v] for k, v in pieces.items()}
+        return out, {"lignes": len(lines), "morceaux": sum(map(len, out.values())), "côte à côte": sum(1 for v in out.values() for _, o in v if o), "correspondances": hubs}
+    finally:
+        at()
+
+
 # ---------------------------------------------------------------------- côte à côte
-def side_by_side(lines: list) -> list:
-    """`lines` : [(clé, mode, morceaux en mètres)]. Renvoie [(clé, points, off)] : les morceaux à dessiner ; `off` est le
+def side_by_side(lines: list, modes: tuple = SIDE_MODES, group: dict | None = None) -> list:
+    """`group` (V14 lot 10) : clé → groupe ; deux lignes du même groupe (même couleur : le B et le B1 de Rome, tous les trams
+    de Turin) restent sur le même trait. `lines` : [(clé, mode, morceaux en mètres)]. Renvoie [(clé, points, off)] : les morceaux à dessiner ; `off` est le
     décalage vers la droite du sens du tracé, en largeurs de trait (0 : seule dans son couloir)."""
-    segs = [(k, resample(p)) for k, m, parts in lines if m in SIDE_MODES for p in parts if len(p) > 1]
-    out = [(k, thin(p), 0.0) for k, m, parts in lines if m not in SIDE_MODES for p in parts if len(p) > 1]
+    names = [k for k, m, parts in lines if m in modes for p in parts if len(p) > 1]
+    segs = [((group or {}).get(k, k), resample(p)) for k, m, parts in lines if m in modes for p in parts if len(p) > 1]
+    out = [(k, thin(p), 0.0) for k, m, parts in lines if m not in modes for p in parts if len(p) > 1]
     trees = [cKDTree(p) for _, p in segs]
     tang = [tangents(p) for _, p in segs]
     need = int(SIDE_MIN_M / STEP)
@@ -298,15 +380,15 @@ def side_by_side(lines: list) -> list:
             if m.any():
                 members[(i, j)] = (m, ii)
     # le même sens de dessin pour toutes les lignes d'un couloir, en partant des plus longs parcours communs
-    flip, group = [1] * len(segs), list(range(len(segs)))
+    flip, corridor = [1] * len(segs), list(range(len(segs)))
     for (i, j), v in sorted(vote.items(), key=lambda x: -abs(x[1])):
-        if group[i] == group[j]:
+        if corridor[i] == corridor[j]:
             continue
         s = flip[i] * flip[j] * (1 if v > 0 else -1)
-        gi, gj = group[i], group[j]
+        gi, gj = corridor[i], corridor[j]
         for x in range(len(segs)):
-            if group[x] == gj:
-                group[x], flip[x] = gi, flip[x] * s
+            if corridor[x] == gj:
+                corridor[x], flip[x] = gi, flip[x] * s
     right: dict = defaultdict(float)
     for (i, j), v in side.items():  # b à droite de a = a à gauche de b : un seul avis par couple de lignes
         right[(segs[i][0], segs[j][0])] += v * flip[i]
@@ -314,7 +396,7 @@ def side_by_side(lines: list) -> list:
     for i, (k, p) in enumerate(segs):
         near = {j: members[(i, j)] for j in range(len(segs)) if (i, j) in members}
         if not near:
-            out.append((k, thin(p), 0.0))
+            out.append((names[i], thin(p), 0.0))
             continue
         n = len(p)
         mid, off = p.copy(), np.zeros(n)
@@ -340,7 +422,7 @@ def side_by_side(lines: list) -> list:
         for a, b in zip(cut, cut[1:]):
             piece = c[a:min(n, b + 1)]
             if len(piece) > 1:
-                out.append((k, thin(piece), float(off[a])))
+                out.append((names[i], thin(piece), float(off[a])))
     return out
 
 
