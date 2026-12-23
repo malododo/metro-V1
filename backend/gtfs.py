@@ -616,10 +616,16 @@ class Gtfs:
                 real = int(when.timestamp()) + d  # le flux ne donne que le retard
             t = datetime.fromtimestamp(real, self.tz) if real else when
             out.append({"time": t, "destination": self.trip_head[k] or self.routes[route_id]["name"], "direction_id": self.trip_dir[k],
-                        "realtime": bool(real)})
+                        "realtime": bool(real), "_same": (when, s, self.trip_head[k], self.trip_dir[k])})
         out = [d for d in out if d["time"] >= now - timedelta(seconds=30)]
-        out.sort(key=lambda d: d["time"])
-        return out[:limit]
+        # V14 lot 10 (Naples : « 4:38, 4:38 ») : la même course publiée deux fois, dans deux calendriers. Même heure prévue, même
+        # destination, même quai : une seule reste, celle qui est en direct.
+        once: dict = {}
+        for d in out:
+            k = d.pop("_same")
+            if k not in once or (d["realtime"] and not once[k]["realtime"]):
+                once[k] = d
+        return sorted(once.values(), key=lambda d: d["time"])[:limit]
 
     def _dwell(self, s: str, when: datetime, k: int) -> int:
         """Secondes d'arrêt à quai de la course k (0 si on ne sait pas)."""
@@ -703,8 +709,7 @@ class Gtfs:
                     continue
                 seen.add(k)
                 out.append((a[i], self.trip_head[k] or self.routes[route_id]["name"]))
-        out.sort()
-        return out
+        return sorted(set(out))  # (la même course publiée dans deux calendriers : une fois)
 
     def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
         """Les deux sens d'une ligne à une station : le terminus le plus fréquent, puis les autres (services partiels)."""

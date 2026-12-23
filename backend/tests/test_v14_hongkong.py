@@ -262,3 +262,23 @@ def test_un_seul_des_deux_sens():
     assert L._dist_to_parts((12.515, 41.9025), got, L._xy(41.9)) < 5
     assert L.one_side([main, side], [(12.505, 41.90)]) == [main]
     assert len(L.one_side([main, side], [(12.515, 41.90), (12.515, 41.9025)])) == 2, "deux rues, deux arrêts : les deux restent"
+
+
+def test_course_publiee_deux_fois():
+    """Naples : la même course dans deux calendriers. Une seule à l'écran, celle qui est en direct ; une seule dans la fiche."""
+    g = G.Gtfs(zip_of({"routes.txt": "route_id,route_short_name,route_type\nR,R2,3\n",
+                       "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nS,Ici,40.8,14.2\nT,Bout,40.9,14.2\n",
+                       "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id\nR,D,A,Bout,0\nR,E,B,Bout,0\nR,D,C,Bout,0\n",
+                       "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" + "".join(
+                           f"{t},08:{m}:00,08:{m}:00,S,1\n{t},09:00:00,09:00:00,T,2\n" for t, m in (("A", "10"), ("B", "10"), ("C", "25"))),
+                       "calendar_dates.txt": "service_id,date,exception_type\nD,20261223,1\nE,20261223,1\n"}))
+    now = datetime(2026, 12, 23, 8, 0, tzinfo=PARIS)
+    d = g.departures("S", "R", now, {"B": {"S": int(now.timestamp()) + 720}})
+    assert [(x["time"].minute, x["realtime"]) for x in d] == [(12, True), (25, False)] and "_same" not in d[0]
+    assert len(g.timetable("S", "R", now.date())) == 2
+
+
+def test_nom_sans_prefixe_du_transporteur():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import build_hongkong as B
+    assert B.title("[KMB Tour HK] TSIM SHA TSUI") == "Tsim Sha Tsui"

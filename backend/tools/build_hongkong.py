@@ -46,6 +46,7 @@ LOWER = {"of", "the", "and", "at", "to", "in", "on", "near", "via", "for", "from
 def title(s: str) -> str:
     """« TSIM SHA TSUI BBI - MIDDLE ROAD (TS101) » → « Tsim Sha Tsui BBI - Middle Road » (le code de l'arrêt n'aide personne)."""
     s = re.sub(r"\s*\([A-Z]{2}\d{3}[A-Z]?\)\s*$", "", re.sub(r"\s+", " ", (s or "").replace("<br>", " ")).strip())
+    s = re.sub(r"^\[[^\]]*\]\s*", "", s)  # « [KMB Tour HK] TSIM SHA TSUI… »
     letters = [c for c in s if c.isalpha()]
     if not letters or not all(c.isupper() for c in letters):
         return s

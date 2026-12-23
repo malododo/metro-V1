@@ -790,8 +790,8 @@ def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point], whole: bool = F
             x, y = xy(p)
             cx, cy, k = int(x // 25), int(y // 25), int(STOP_NEAR_M // 25)
             return any((cx + i, cy + j) in g for i in range(-k, k + 1) for j in range(-k, k + 1) if i * i + j * j <= k * k)
-        # sans aucun tracé publié (les trams 1, 16 et 19 de Milan, en travaux) : les trois quarts des arrêts suffisent
-        return sum(1 for p in stops if hit(p)) >= (0.7 if whole and not old else STOP_COVER) * len(stops)
+        # sans vrai tracé publié (les trams 1, 16 et 19 de Milan, en travaux) : les trois quarts des arrêts suffisent
+        return sum(1 for p in stops if hit(p)) >= (0.7 if whole and not any(is_drawn(o) for o in old) else STOP_COVER) * len(stops)
 
     for pool, share in ((named, 0.4),) if whole else ((named, 0.6), ([r for rs in osm.by_ref.values() for r in rs if r.get("t") in types], 0.9)):
         rels = [r for r in pool if here(r) and along(r) >= share]

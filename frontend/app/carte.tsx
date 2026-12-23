@@ -36,7 +36,7 @@ import { StopSheet } from "@/src/map/StopSheet";
 import type { Snap } from "@/src/map/stopSheetRules";
 import { beside, withLines } from "@/src/map/cardRows";
 import { trainLine, useGareBoard } from "@/src/trains";
-import { cityOf, hourIn } from "@/src/cityTime";
+import { cityOf, hourIn, isHK } from "@/src/cityTime";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { getLang, t } from "@/src/i18n";
 import { satelliteHere, velibHere } from "@/src/map/style";
@@ -762,7 +762,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {want === "lines" ? (
         <StopActions
           walk={selWalk && !selWalk.from ? selWalk.w : null}
-          onGo={() => goTo(st.name, st.lat, st.lon, selKind === "bus" ? "bus" : "train-front")}
+          onGo={isHK(st.id) ? undefined : () => goTo(st.name, st.lat, st.lon, selKind === "bus" ? "bus" : "train-front")}
           actions={[
             {
               id: "map-follow-line",

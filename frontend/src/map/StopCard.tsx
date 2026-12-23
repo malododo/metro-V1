@@ -100,14 +100,14 @@ function uniq(lines: Line[]) {
 
 export type CardAction = { id: string; icon: string; label: string; on: () => void; off?: boolean };
 /** Les boutons, tous pareils ; le premier, en bleu, y emmène (le temps de marche s'il est connu, sinon « Itinéraire »). */
-export function StopActions({ walk, onGo, actions }: { walk: number | null; onGo: () => void; actions: CardAction[] }) {
+export function StopActions({ walk, onGo, actions }: { walk: number | null; onGo?: () => void; actions: CardAction[] }) {
   const go = t(actions.length > 2 ? "Y aller" : "Itinéraire"); // V14 : cinq boutons, « Itinéra… » ne tenait pas
   const s = useStyles();
   const { colors } = useTheme();
   const tone = useTones();
   return (
     <View style={s.acts} testID="map-card-actions">
-      <PressableScale testID="map-go" onPress={onGo} scaleTo={0.96} accessibilityLabel={walk != null ? `${t("Itinéraire")}, ${walk} ${t("min à pied")}` : t("Itinéraire")} style={[s.act, { backgroundColor: colors.brandPrimary }]}>
+      {!!onGo && <PressableScale testID="map-go" onPress={onGo} scaleTo={0.96} accessibilityLabel={walk != null ? `${t("Itinéraire")}, ${walk} ${t("min à pied")}` : t("Itinéraire")} style={[s.act, { backgroundColor: colors.brandPrimary }]}>
         {walk != null ? (
           <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
             <Circle cx={13} cy={4} r={2} stroke={colors.onBrandPrimary} strokeWidth={2} />
@@ -117,7 +117,7 @@ export function StopActions({ walk, onGo, actions }: { walk: number | null; onGo
           <Lucide name="navigation" size={18} color={colors.onBrandPrimary} />
         )}
         <Text style={[s.actText, { color: colors.onBrandPrimary }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{walk != null ? `${walk} min` : go}</Text>
-      </PressableScale>
+      </PressableScale>}
       {actions.map((a) => (
         <PressableScale key={a.id} testID={a.id} onPress={a.off ? undefined : a.on} scaleTo={0.96} style={[s.act, { backgroundColor: tone.btn, opacity: a.off ? 0.45 : 1 }]}>
           <Lucide name={a.icon as any} size={19} color={colors.brandPrimary} />
