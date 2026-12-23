@@ -1,0 +1,30 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-23 17:36 UTC
+01-lot9-accueil.png : UI-02 · l'accueil et la barre du bas en pilule
+02-lot9-telephone.png : UI-02 · l'onglet choisi
+OK · UI-03 : 50 glissements, positions au repos : {0: 18, 415: 29, -415: 3}
+04-lot9-glissement.png : UI-03 · après 50 glissements
+05-lot9-transport.png : Transport, comme avant
+06-lot9-ajouter.png : EDIT-02 · Ajouter une ligne : la recherche en haut, les lignes autour du lieu, un + pour ajouter
+07-lot9-ajouter-lieu.png : EDIT-02 · le menu du lieu (UI-04)
+08-lot9-style.png : EDIT-03 · Style
+09-lot9-sur-mesure.png : EDIT-03 · Sur mesure : l'aperçu en grand, Mettre à l'écran
+10-lot9-cases.png : EDIT-03 · les cases de Sur mesure
+11-lot9-editeur.png : EDIT-01 · l'éditeur de l'accueil
+12-lot9-case.png : EDIT-01 · la fiche d'une case, sur la moitié de l'écran
+13-lot9-case-type.png : EDIT-01 · Changer de case
+14-lot9-compte.png : COMPTE-01 · Compte, déconnecté
+15-lot9-compte-creer.png : COMPTE-01 · Créer un compte
+16-lot9-compte-connecte.png : COMPTE-01 · une fois connecté
+17-lot9-espace.png : COMPTE-01 · la page de connexion du site
+18-lot9-horaires-jour.png : HOR-09 · Abbesses en journée
+19-lot9-horaires-prevenir.png : HOR-09 · Me prévenir : quelle direction
+20-lot9-horaires-alerte.png : ALERTE-02 · la même feuille depuis Fiches horaires
+21-lot9-horaires-nuit.png : HOR-09 · la nuit : premiers passages, prévus, en noir
+22-lot9-horaires-chatelet.png : HOR-09 · Châtelet : rien n'a changé
+23-lot9-fiche-abbesses.png : FICHE-07, ALERTE-02 · Abbesses dans la fiche de la carte
+24-lot9-alerte-abbesses.png : ALERTE-02 · l'alerte dans sa feuille
+25-lot9-fiche-chatelet.png : FICHE-07, ALERTE-02 · Châtelet - Les Halles dans la fiche de la carte
+26-lot9-alerte-chatelet.png : ALERTE-02 · l'alerte dans sa feuille
+27-lot9-alerte-autres.png : ALERTE-02 · les autres infos
+28-lot9-trajet.png : UI-05 · la réponse d'un trajet
+29-lot9-trajet-detail.png : UI-05 · le détail du trajet
