@@ -1,0 +1,736 @@
+{
+ "nouveau": [
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": 9.0,
+   "go": true,
+   "dz": 2.054,
+   "ms": 1249,
+   "side": 0.2,
+   "frames": 76,
+   "idle": 1,
+   "last_idle_z": 15.646,
+   "end_z": 15.646
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": -12.4,
+   "go": true,
+   "dz": -2.842,
+   "ms": 1332,
+   "side": 0.1,
+   "frames": 82,
+   "idle": 1,
+   "last_idle_z": 11.836,
+   "end_z": 11.836
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": 7.3,
+   "go": true
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": -7.7,
+   "go": true,
+   "dz": -1.763,
+   "ms": 1229,
+   "side": 0.1,
+   "frames": 73,
+   "idle": 1,
+   "last_idle_z": 11.14,
+   "end_z": 11.14
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": 9.5,
+   "go": true,
+   "dz": 2.176,
+   "ms": 1260,
+   "side": 0.3,
+   "frames": 76,
+   "idle": 1,
+   "last_idle_z": 14.279,
+   "end_z": 14.279
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": -10.2,
+   "go": true,
+   "dz": -2.346,
+   "ms": 1291,
+   "side": 0.1,
+   "frames": 79,
+   "idle": 1,
+   "last_idle_z": 10.931,
+   "end_z": 10.931
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": 8.8,
+   "go": true,
+   "dz": 2.007,
+   "ms": 1244,
+   "side": 0.3,
+   "frames": 74,
+   "idle": 1,
+   "last_idle_z": 13.945,
+   "end_z": 13.945
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": -10.2,
+   "go": true,
+   "dz": -2.339,
+   "ms": 1288,
+   "side": 0.1,
+   "frames": 76,
+   "idle": 1,
+   "last_idle_z": 10.578,
+   "end_z": 10.578
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": 10.0,
+   "go": true,
+   "dz": 2.295,
+   "ms": 1282,
+   "side": 0.3,
+   "frames": 78,
+   "idle": 1,
+   "last_idle_z": 13.653,
+   "end_z": 13.653
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": -9.4,
+   "go": true,
+   "dz": -2.149,
+   "ms": 1263,
+   "side": 0.0,
+   "frames": 76,
+   "idle": 1,
+   "last_idle_z": 10.515,
+   "end_z": 10.515
+  },
+  {
+   "type": "petit décalage",
+   "lag": 40,
+   "sens": "écarte",
+   "v": 12.5,
+   "go": true,
+   "dz": 2.861,
+   "ms": 1338,
+   "side": 0.2,
+   "frames": 82,
+   "idle": 1,
+   "last_idle_z": 14.019,
+   "end_z": 14.019
+  },
+  {
+   "type": "petit décalage",
+   "lag": 50,
+   "sens": "resserre",
+   "v": -10.0,
+   "go": true,
+   "dz": -2.298,
+   "ms": 1275,
+   "side": 0.1,
+   "frames": 78,
+   "idle": 1,
+   "last_idle_z": 10.755,
+   "end_z": 10.755
+  },
+  {
+   "type": "petit décalage",
+   "lag": 60,
+   "sens": "écarte",
+   "v": 7.7,
+   "go": true,
+   "dz": 1.767,
+   "ms": 1228,
+   "side": 0.1,
+   "frames": 75,
+   "idle": 1,
+   "last_idle_z": 13.591,
+   "end_z": 13.591
+  },
+  {
+   "type": "petit décalage",
+   "lag": 70,
+   "sens": "resserre",
+   "v": -10.1,
+   "go": true,
+   "dz": -2.309,
+   "ms": 1281,
+   "side": 0.1,
+   "frames": 79,
+   "idle": 1,
+   "last_idle_z": 10.194,
+   "end_z": 10.194
+  },
+  {
+   "type": "petit décalage",
+   "lag": 80,
+   "sens": "écarte",
+   "v": 10.6,
+   "go": true,
+   "dz": 2.437,
+   "ms": 1294,
+   "side": 0.5,
+   "frames": 77,
+   "idle": 1,
+   "last_idle_z": 13.627,
+   "end_z": 13.627
+  },
+  {
+   "type": "petit décalage",
+   "lag": 90,
+   "sens": "resserre",
+   "v": -10.1,
+   "go": true,
+   "dz": -2.32,
+   "ms": 1284,
+   "side": 0.1,
+   "frames": 78,
+   "idle": 1,
+   "last_idle_z": 10.423,
+   "end_z": 10.423
+  },
+  {
+   "type": "petit décalage",
+   "lag": 100,
+   "sens": "écarte",
+   "v": 7.5,
+   "go": true,
+   "dz": 1.714,
+   "ms": 1222,
+   "side": 0.2,
+   "frames": 75,
+   "idle": 1,
+   "last_idle_z": 13.161,
+   "end_z": 13.161
+  },
+  {
+   "type": "petit décalage",
+   "lag": 110,
+   "sens": "resserre",
+   "v": -7.1,
+   "go": true,
+   "dz": -1.618,
+   "ms": 1193,
+   "side": 0.1,
+   "frames": 74,
+   "idle": 1,
+   "last_idle_z": 10.505,
+   "end_z": 10.505
+  },
+  {
+   "type": "petit décalage",
+   "lag": 120,
+   "sens": "écarte",
+   "v": 12.4,
+   "go": true,
+   "dz": 2.844,
+   "ms": 1325,
+   "side": 0.6,
+   "frames": 81,
+   "idle": 1,
+   "last_idle_z": 14.336,
+   "end_z": 14.336
+  },
+  {
+   "type": "petit décalage",
+   "lag": 140,
+   "sens": "resserre",
+   "v": -8.9,
+   "go": true,
+   "dz": -2.034,
+   "ms": 1252,
+   "side": 0.1,
+   "frames": 78,
+   "idle": 1,
+   "last_idle_z": 11.23,
+   "end_z": 11.23
+  },
+  {
+   "type": "grand décalage",
+   "lag": 170,
+   "sens": "écarte",
+   "v": 7.3,
+   "go": true,
+   "dz": 1.676,
+   "ms": 1194,
+   "side": 0.1,
+   "frames": 71,
+   "idle": 1,
+   "last_idle_z": 14.056,
+   "end_z": 14.056
+  },
+  {
+   "type": "grand décalage",
+   "lag": 190,
+   "sens": "resserre",
+   "v": -9.4,
+   "go": true,
+   "dz": -2.164,
+   "ms": 1267,
+   "side": 0.1,
+   "frames": 78,
+   "idle": 1,
+   "last_idle_z": 10.895,
+   "end_z": 10.895
+  },
+  {
+   "type": "grand décalage",
+   "lag": 210,
+   "sens": "écarte",
+   "v": 9.9,
+   "go": true,
+   "dz": 2.269,
+   "ms": 1281,
+   "side": 0.2,
+   "frames": 79,
+   "idle": 1,
+   "last_idle_z": 13.971,
+   "end_z": 13.971
+  },
+  {
+   "type": "grand décalage",
+   "lag": 230,
+   "sens": "resserre",
+   "v": -7.3,
+   "go": true,
+   "dz": -1.663,
+   "ms": 1178,
+   "side": 0.1,
+   "frames": 72,
+   "idle": 1,
+   "last_idle_z": 11.254,
+   "end_z": 11.254
+  },
+  {
+   "type": "grand décalage",
+   "lag": 250,
+   "sens": "écarte",
+   "v": 7.2,
+   "go": true,
+   "dz": 1.638,
+   "ms": 1204,
+   "side": 0.2,
+   "frames": 74,
+   "idle": 1,
+   "last_idle_z": 13.987,
+   "end_z": 13.987
+  },
+  {
+   "type": "grand décalage",
+   "lag": 280,
+   "sens": "resserre",
+   "v": -12.6,
+   "go": true,
+   "dz": -2.892,
+   "ms": 1330,
+   "side": 0.0,
+   "frames": 81,
+   "idle": 1,
+   "last_idle_z": 10.152,
+   "end_z": 10.152
+  },
+  {
+   "type": "grand décalage",
+   "lag": 310,
+   "sens": "écarte",
+   "v": 12.4,
+   "go": true,
+   "dz": 2.843,
+   "ms": 1329,
+   "side": 0.5,
+   "frames": 82,
+   "idle": 1,
+   "last_idle_z": 13.933,
+   "end_z": 13.933
+  },
+  {
+   "type": "grand décalage",
+   "lag": 340,
+   "sens": "resserre",
+   "v": -9.0,
+   "go": true,
+   "dz": -2.062,
+   "ms": 1260,
+   "side": 0.1,
+   "frames": 75,
+   "idle": 1,
+   "last_idle_z": 10.894,
+   "end_z": 10.894
+  },
+  {
+   "type": "grand décalage",
+   "lag": 380,
+   "sens": "écarte",
+   "v": 12.5,
+   "go": true,
+   "dz": 2.869,
+   "ms": 1325,
+   "side": 0.4,
+   "frames": 81,
+   "idle": 1,
+   "last_idle_z": 14.748,
+   "end_z": 14.748
+  },
+  {
+   "type": "grand décalage",
+   "lag": 420,
+   "sens": "resserre",
+   "v": -8.5,
+   "go": true,
+   "dz": -1.942,
+   "ms": 1219,
+   "side": 0.0,
+   "frames": 75,
+   "idle": 1,
+   "last_idle_z": 11.896,
+   "end_z": 11.896
+  }
+ ],
+ "ancien": [
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 40,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 50,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 60,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 70,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 80,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 90,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 100,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 110,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 120,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 140,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 170,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 190,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 210,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 230,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 250,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 280,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 310,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 340,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 380,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 420,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  }
+ ],
+ "essais": [
+  [
+   "Les 30 pincements ont leur élan",
+   false,
+   "29 sur 30"
+  ],
+  [
+   "Aucun saut de côté",
+   false,
+   "999 px au plus"
+  ],
+  [
+   "La distance suit la vitesse (vitesse × 0,23 s)",
+   true,
+   "de 0.99 à 1.00 fois la valeur prévue"
+  ],
+  [
+   "L'appli sait où la carte s'est arrêtée",
+   false,
+   "29 sur 30"
+  ],
+  [
+   "Pincement lent, ensemble : la carte reste",
+   false,
+   "{} pas de lâcher vu"
+  ],
+  [
+   "Pincement lent, un doigt en retard : la carte reste",
+   false,
+   "{} pas de lâcher vu"
+  ],
+  [
+   "Un doigt gardé déplace la carte après 24 points",
+   true,
+   "repris 349 ms après le lâcher ; la carte a suivi de 213 et 128 px (attendu : environ 240 et 144)"
+  ],
+  [
+   "Un doigt reposé arrête l'élan",
+   true,
+   "{\"dz\": 1.277, \"ms\": 112, \"side\": 0.1, \"frames\": 10, \"idle\": 1, \"last_idle_z\": 17.024, \"end_z\": 17.024}"
+  ],
+  [
+   "Deux pincements sans lever le second doigt",
+   true,
+   "[(7.8, True), (-8.0, True)]"
+  ],
+  [
+   "10 glissements à un doigt : l'élan d'avant",
+   true,
+   "10 sur 10 — [(1088, 749, 'fin pas dite'), (1026, 712, 'fin pas dite'), (824, 639, 'fin pas dite'), (1095, 734, 'fin pas dite'), (1346, 825, 'fin pas dite'), (1042, 731, 'fin pas dite'), (885, 683, 'fin pas dite'), (1039, 737, 'fin pas dite'), (1053, 706, 'fin pas dite'), (1039, 732, 'fin pas dite')]"
+  ],
+  [
+   "10 doubles touchers",
+   true,
+   "10 sur 10 — [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]"
+  ],
+  [
+   "Zoom à un doigt (double toucher puis glisser)",
+   true,
+   "0.80 niveaux"
+  ],
+  [
+   "La feuille de la carte tirée 10 fois",
+   false,
+   "9 sur 10 — [(1735, 1735), (1735, 2185), (2185, 1735), (1735, 2185), (2185, 1735), (1735, 2185), (2185, 1735), (1735, 2185), (2185, 1735), (1735, 2185)]"
+  ],
+  [
+   "10 stations touchées : la fiche s'ouvre",
+   true,
+   "10 sur 10 — [('Châtelet', True, [561, 1202], (0, -70)), ('République', True, [558, 1199], (0, 0)), ('Bastille', True, [558, 1204], (0, 0)), ('Madeleine', True, [560, 1204], (0, 0)), ('Gare de Lyon', True, [558, 1198], (0, 70)), ('Charles de Gaulle', True, [561, 1199], (0, 0)), ('Montparnasse', True, [560, 1204], (0, 0)), ('Nation', True, [559, 1199], (0, 0)), ('Opéra', True, [559, 1204], (0, 0)), ('Abbesses', True, [559, 1201], (0, 0))]"
+  ],
+  [
+   "L'onglet « Pincement » est là",
+   true,
+   ""
+  ],
+  [
+   "Le curseur glisse et la page ne défile pas",
+   true,
+   ""
+  ],
+  [
+   "« Copier mes valeurs »",
+   false,
+   ""
+  ],
+  [
+   "Le réglage agit sur la carte sans relancer l'appli",
+   true,
+   "0.328 s (0,23 au départ)"
+  ],
+  [
+   "« Revenir aux valeurs de départ »",
+   true,
+   ""
+  ],
+  [
+   "Glisse à un doigt, avec la fin dite : une seule fois, au bon endroit",
+   false,
+   "0 sur 6 — [(0, False), (0, False), (0, False), (0, False), (0, False), (0, False)]"
+  ],
+  [
+   "Interrupteur éteint : l'élan d'avant, et la carte répond",
+   false,
+   ""
+  ]
+ ]
+}
