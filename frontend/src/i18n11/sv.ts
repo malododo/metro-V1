@@ -4213,5 +4213,6 @@ const T: Record<string, string> = {
   "Entre {0} et {1}": "Mellan {0} och {1}",
   "heure de Hong Kong": "Hongkongtid",
   "Où": "Var",
+  "Compte, écran et partage": "Konto, skärm och delning",
 };
 export default T;

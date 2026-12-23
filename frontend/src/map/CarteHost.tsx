@@ -33,7 +33,7 @@ export function CarteHost() {
   // fondue (la transparence animée d'une vue dessinée par le moteur de carte scintille, et on voyait l'ancien endroit
   // sauter jusqu'au lieu). Un voile uni passe par-dessus : il se pose (0,14 s), la carte est montrée ou cachée d'un
   // coup dessous et a le temps d'aller au lieu, puis le voile s'efface (0,2 s).
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   const op = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const veil = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
@@ -47,13 +47,13 @@ export function CarteHost() {
       op.setValue(visible ? 1 : 0);
       return;
     }
-    Animated.timing(veil, { toValue: 1, duration: visible ? 140 : 110, useNativeDriver: true }).start(({ finished }) => {
+    Animated.timing(veil, { toValue: 1, duration: visible ? 110 : 90, useNativeDriver: true }).start(({ finished }) => {
       if (!finished) return;
       op.setValue(visible ? 1 : 0);
-      Animated.timing(veil, { toValue: 0, delay: visible ? 200 : 40, duration: visible ? 200 : 150, useNativeDriver: true }).start();
+      Animated.timing(veil, { toValue: 0, delay: visible ? 130 : 20, duration: visible ? 180 : 140, useNativeDriver: true }).start();
     });
   }, [visible, op, veil]);
-  const veilColor = scheme === "dark" ? ink.night : "#EFEDE8";
+  const veilColor = scheme === "dark" ? ink.night : colors.surfaceSecondary; // V14 (23/12) : le gris des pages, plus d'éclair beige
   if (!on) return null;
   return (
     <>

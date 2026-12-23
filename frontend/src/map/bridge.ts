@@ -34,6 +34,8 @@ export type RamesView = { feed: RamesFeed; skew: number; sel: string | null; fol
 export type VectorMapHandle = {
   flyTo: (p: LatLon, zoom?: number) => void;
   region: () => Region;
+  /** V14 (23/12) : posée là tout de suite, sans vol (pendant que le voile d'ouverture la cache) */
+  jumpTo?: (p: LatLon, zoom?: number) => void;
   /** V12 (point 1) : une photo de la carte telle qu'elle est dessinée (un fichier sur le téléphone), si le moteur sait la faire */
   snap?: () => Promise<string | null>;
   /** V13 (banc d'essai de la fluidité) : un déplacement animé, zoom de la carte elle-même (sans le +1 de l'appli) */

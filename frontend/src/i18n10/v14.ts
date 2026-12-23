@@ -125,4 +125,5 @@ export const P: Record<string, Row10> = {
   "Les {0} autres infos": ["The {0} other notices", "Gli altri {0} avvisi", "Die {0} weiteren Meldungen", "其他 {0} 条信息", "Los otros {0} avisos", "Os outros {0} avisos", "{0} अन्य सूचनाएँ", "Другие сообщения: {0}", "De {0} andere meldingen", "Diğer {0} bilgi", "ほかの情報{0}件", "다른 안내 {0}개"],
   "Entre {0} et {1}": ["Between {0} and {1}", "Tra {0} e {1}", "Zwischen {0} und {1}", "{0}与{1}之间", "Entre {0} y {1}", "Entre {0} e {1}", "{0} और {1} के बीच", "Между {0} и {1}", "Tussen {0} en {1}", "{0} ile {1} arasında", "{0}～{1}間", "{0}~{1} 구간"],
   "Où": ["Where", "Dove", "Wo", "地点", "Dónde", "Onde", "कहाँ", "Где", "Waar", "Nerede", "場所", "위치"],
+  "Compte, écran et partage": ["Account, screen and sharing", "Account, schermo e condivisione", "Konto, Bildschirm und Teilen", "账户、屏幕和共享", "Cuenta, pantalla y compartir", "Conta, tela e compartilhamento", "खाता, स्क्रीन और शेयरिंग", "Аккаунт, экран и общий доступ", "Account, scherm en delen", "Hesap, ekran ve paylaşım", "アカウント、画面、共有", "계정, 화면 및 공유"],
 };

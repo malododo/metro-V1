@@ -21,6 +21,7 @@ import { ridesOf } from "@/src/trip";
 import { Crowd } from "@/src/crowding";
 import { haptic } from "@/src/a11y";
 import { fold, frameOf, hhmm, lineFeatures, metersApart, sameDay, type End, walkOf } from "@/src/journey/common";
+import { RouteSketch } from "@/src/journey/sketch";
 import { useStyles } from "@/src/journey/styles";
 
 /** le nom, avec ce qu'on a tapé en gras */
@@ -170,6 +171,7 @@ const THUMB_PHOTOS = new Map<string, string>(); // V14 (MAP-08) : clé du trajet
 
 function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; height?: number; onPress: () => void }) {
   const s = useStyles();
+  const { colors } = useTheme();
   const ref = useRef<VectorMapHandle>(null);
   const H = height;
   // V14 (Malo, 13/12 : « la photo de l'itinéraire conseillé grésille et bug quelquefois ») : chaque petit changement
@@ -211,6 +213,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
   const [prev, setPrev] = useState<string | null>(null); // la photo d'avant, gardée dessous pendant que la nouvelle s'affiche
   const [readyKey, setReadyKey] = useState("");
   const fullKey = useRef("");
+  const fullAt = useRef(0);
   const live = !!v && photo?.key !== key;
   const photoSrc = useMemo(() => (photo ? { uri: photo.uri } : null), [photo?.uri]); // eslint-disable-line react-hooks/exhaustive-deps
   const prevSrc = useMemo(() => (prev ? { uri: prev } : null), [prev]);
@@ -229,7 +232,11 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
     const take = async () => {
       // V14 (22/12, photo de l'émulateur sur un réseau lent : le tracé sans les rues, gardé pour toute la session) : la photo
       // attend que toute la vue soit dessinée, 7 s au plus
-      if (fullKey.current !== key && Date.now() - t0 < 7000) return void (id = setTimeout(take, 300));
+      // V14 (23/12) : prise dès que la carte dit avoir tout dessiné après son ouverture (avant : 0,7 s d'attente fixe, puis par pas
+      // de 0,3 s) ; dite plus tôt, elle ne compte qu'au bout de 0,7 s, comme avant
+      const age = Date.now() - t0;
+      const done = fullKey.current === key && (fullAt.current > t0 + 60 || age >= 700);
+      if (!done && age < 7000) return void (id = setTimeout(take, 60));
       const raw = await Promise.resolve(ref.current?.snap?.()).catch(() => null);
       if (raw) {
         const uri = /^(file|data|https?):/.test(raw) ? raw : `file://${raw}`;
@@ -240,7 +247,7 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
       }
       else if (tries++ < 2) id = setTimeout(take, 1500);
     };
-    id = setTimeout(take, 700); // le tracé et les tuiles gardées ; le reste : onFull
+    id = setTimeout(take, 120);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, readyKey]);
@@ -249,14 +256,16 @@ function RouteThumbIn({ shape, a, b, look, dark, width, height = 176, onPress }:
     <Pressable onPress={() => press.current()} style={[s.thumb, { height: H, marginBottom: H < 176 ? 0 : 10 }]} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
       {live ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} onFull={() => (fullKey.current = key)} testID="journey-thumb-map" />
+          <VectorMap key={key} ref={ref} initial={v.center} initialZoom={v.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={sa} pin={b} shape={shape} onReady={() => setReadyKey(key)} onFull={() => ((fullKey.current = key), (fullAt.current = Date.now()))} testID="journey-thumb-map" />
         </View>
       ) : null}
       {/* V14 (MAP-08 bis, vidéo du 22/12) : le cache reste sous la photo qui arrive en fondu ; retiré d'un coup, il laissait
           un éclair blanc */}
       {!prevSrc ? (
         // le cache uni, au-dessus de la carte qui se dessine (une vue posée dessus la cache, même sur sa propre surface)
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? ink.night : "#EFEDE8" }]} pointerEvents="none" testID="journey-thumb-wait" />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? ink.night : "#EFEDE8" }]} pointerEvents="none" testID="journey-thumb-wait">
+          <RouteSketch shape={shape} a={sa} b={b} center={v.center} zoom={v.zoom} width={width} height={H} accent={colors.brandPrimary} />
+        </View>
       ) : null}
       {prevSrc ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">

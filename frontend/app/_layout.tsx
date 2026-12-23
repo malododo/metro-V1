@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { CarteHost } from "@/src/map/CarteHost";
 import { backInside } from "@/src/backStack";
+import { PageShade } from "@/src/components/PageShade";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { IosGuide } from "@/src/components/IosGuide";
 import { WebGate } from "@/src/components/WebGate";
@@ -94,6 +95,16 @@ function ThemedStack() {
   const reduce = useReduceMotion();
   const wide = useWide(); // V14 (SITE-02) : sur ordinateur, les pages simples tiennent dans une colonne au milieu
   useBackGuard();
+  // V14 (film du 23/12) : le fond de la fenêtre du téléphone, au gris des pages : presque blanc, il se voyait une image à
+  // droite quand une page revenait
+  useEffect(() => {
+    if (isWeb) return;
+    try {
+      require("expo-system-ui").setBackgroundColorAsync(scheme === "dark" ? colors.surface : colors.surfaceSecondary)?.catch?.(quiet("layout:fond"));
+    } catch {
+      /* ancien APK */
+    }
+  }, [scheme, colors.surface, colors.surfaceSecondary]);
   // 8.0 : changer de langue redessine toute l'appli, mais garde l'historique (on reste sur la page Langue, un seul retour
   // suffit). Un voile de la couleur de la page cache le redessin, puis s'efface : un fondu au lieu d'un clignotement.
   const path = usePathname();
@@ -122,6 +133,7 @@ function ThemedStack() {
         <WebGate>
         <PinGate>
           <Stack
+            screenLayout={({ children, navigation, route }: any) => <PageShade navigation={navigation} route={route}>{children}</PageShade>}
             screenOptions={({ route }: any) => ({
               headerShown: false,
               contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" || route.name === "welcome" || route.name.startsWith("setup/") ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },

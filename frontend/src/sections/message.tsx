@@ -93,13 +93,16 @@ export default function MessageSettings() {
   // suite de la liste et le serveur l'oublie aussi (il ne revient pas sur un autre téléphone)
   const [gone, setGone] = useState<string[]>([]);
   const [askClear, setAskClear] = useState(false);
-  const history = (m.v?.message_history ?? d?.message_history ?? []).filter((h) => h !== msg?.text && !gone.includes(h)).slice(0, 5);
+  // V14 (vidéo du 23/12 : effacés, puis revenus en rouvrant la page) : la liste de l'écran, à jour dès qu'on efface, passe avant
+  // celle de l'accueil, relue quelques secondes plus tard. « Tout effacer » compte et efface aussi ceux qui ne tiennent pas ici.
+  const all = (d?.message_history ?? m.v?.message_history ?? []).filter((h) => h !== msg?.text && !gone.includes(h));
+  const history = all.slice(0, 5);
   const forget = (h: string) => {
     setGone((g) => [...g, h]);
     m.patchDevice({ message_forget: [h] } as any, { message_history: (d?.message_history ?? []).filter((x) => x !== h) } as any);
   };
   const forgetAll = () => {
-    setGone((g) => [...g, ...history]);
+    setGone((g) => [...g, ...all]);
     m.patchDevice({ message_forget_all: true } as any, { message_history: [] } as any);
   };
 
@@ -186,7 +189,7 @@ export default function MessageSettings() {
         <Group title="Récents" action={{ label: "Tout effacer", onPress: () => setAskClear(true), testID: "recent-clear" }}>
           {history.map((h, i) => (
             <SwipeRow key={h} label="Supprimer" icon="trash-2" width={124} onRemove={() => forget(h)} testID={`recent-${i}`}>
-              <Row label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color={ink.blue} />} />
+              <Row label={h} clip onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color={ink.blue} />} />
             </SwipeRow>
           ))}
         </Group>
@@ -199,7 +202,7 @@ export default function MessageSettings() {
 
       <ClearSheet
         visible={askClear}
-        count={history.length}
+        count={all.length}
         onClose={() => setAskClear(false)}
         onClear={() => {
           setAskClear(false);

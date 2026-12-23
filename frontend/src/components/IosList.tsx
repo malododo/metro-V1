@@ -127,12 +127,14 @@ export function Row({
   center,
   badge,
   oneLine,
+  clip,
   testID,
 }: {
   icon?: string;
   tint?: string;
   label: string;
   oneLine?: boolean; // V14 (BUG-21) : le libellé reste sur une ligne, quoi qu'il arrive à droite (la page ne bouge pas)
+  clip?: boolean; // V14 (23/12) : un texte écrit par quelqu'un, sur une ligne : « … » au bout s'il est trop long
   sub?: string;
   value?: string;
   onPress?: () => void;
@@ -154,7 +156,7 @@ export function Row({
           tiennent pas côte à côte */}
       <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 8 }}>
         <View style={[s.labelLine, center && { justifyContent: "center" }]}>
-          <Text {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)} style={[s.label, center && { flexGrow: 0, flexShrink: 1, flexBasis: "auto", textAlign: "center" }, accent && { color: colors.brandPrimary }, danger && { color: colors.error }]}>{t(label)}</Text>
+          <Text {...(clip ? { numberOfLines: 1 } : oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)} style={[s.label, clip && { flex: 1 }, center && { flexGrow: 0, flexShrink: 1, flexBasis: "auto", textAlign: "center" }, accent && { color: colors.brandPrimary }, danger && { color: colors.error }]}>{t(label)}</Text>
           {value ? <Text style={s.value}>{t(value)}</Text> : null}
         </View>
         {sub ? <Text style={s.sub}>{t(sub)}</Text> : null}
@@ -373,7 +375,14 @@ export function AfterTransition({ children, height, placeholder }: { children: R
   }, []);
   if (!ready) return <>{placeholder ?? <View style={{ height }} />}</>;
   const still = !!(globalThis as any).__STATIC || !!(globalThis as any).__QUAI_RENDER_ALL || reduceMotionNow();
-  return still ? <>{children}</> : <RA.View entering={FadeIn.duration(DUR.small)}>{children}</RA.View>;
+  if (still) return <>{children}</>;
+  // V14 (vidéo du 23/12) : la place vide reste dessous pendant le fondu ; sans elle, on voyait un instant le bois du cadre
+  return (
+    <View>
+      {placeholder ? <View style={{ position: "absolute", left: 0, right: 0, top: 0 }}>{placeholder}</View> : null}
+      <RA.View entering={FadeIn.duration(DUR.small)}>{children}</RA.View>
+    </View>
+  );
 }
 
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé
