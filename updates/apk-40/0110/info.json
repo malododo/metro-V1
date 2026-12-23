@@ -1,0 +1,16 @@
+{
+ "label": "13.6.39",
+ "notes": [
+  "Écrans et cases redessinés, avec les caractères de l'appli sur l'objet",
+  "Sur mesure se met à l'écran en un geste",
+  "Compte refait, avec le bandeau bleu",
+  "Info trafic : quand, où et tout le texte",
+  "Minutes en grand pour les petites stations",
+  "Fiches horaires : premiers passages la nuit",
+  "Mon écran ne reste plus entre deux pages"
+ ],
+ "created_at": "2026-12-23T17:45:33.248Z",
+ "apk": 40,
+ "commit": "f07675d1a118e1724625c26045fb484ff4225d24",
+ "channel": "beta"
+}

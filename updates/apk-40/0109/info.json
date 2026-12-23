@@ -1,0 +1,10 @@
+{
+ "label": "13.6.38",
+ "notes": [
+  "Carte : après un pincement, un doigt resté posé ne fige plus la carte et ne choisit plus de point tout seul"
+ ],
+ "created_at": "2026-12-23T14:49:23.196Z",
+ "apk": 40,
+ "commit": "9b38555d2f4694586a9392e5b1a42526ec5b499b",
+ "channel": "beta"
+}

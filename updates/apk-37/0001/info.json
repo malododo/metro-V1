@@ -1,0 +1,10 @@
+{
+ "label": "12.4",
+ "notes": [
+  "APK V13 ter : réglages de la carte actifs (élan, mémoire, préchargement, compteur), icône rame bleue par défaut."
+ ],
+ "created_at": "2026-12-07T11:49:05.208Z",
+ "apk": 37,
+ "commit": "a0797b5ad65213d3f1548db55317754fcf3526be",
+ "channel": "beta"
+}

@@ -1,0 +1,14 @@
+{
+ "label": "13.6.40",
+ "notes": [
+  "Une ombre entre deux pages qui glissent",
+  "La carte s'ouvre plus vite et directement au bon endroit",
+  "L'aperçu de la carte ne laisse plus de trou gris",
+  "Le tracé du trajet s'affiche tout de suite",
+  "Les messages effacés ne reviennent plus"
+ ],
+ "created_at": "2026-12-23T22:59:27.849Z",
+ "apk": 39,
+ "commit": "1c72423c0a28a6060b4fd9649fd3b57bc7e88b18",
+ "channel": "beta"
+}

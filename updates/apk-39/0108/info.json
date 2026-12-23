@@ -1,0 +1,11 @@
+{
+ "label": "13.6.37",
+ "notes": [
+  "Carte : le zoom à deux doigts garde son élan, même si un doigt se lève en retard (avec l'APK n° 40)",
+  "Développeur : l'onglet « Pincement » pour régler cet élan"
+ ],
+ "created_at": "2026-12-23T13:25:18.767Z",
+ "apk": 39,
+ "commit": "9020fe6d1d327d6f9960f5997e68f20f97b96308",
+ "channel": "beta"
+}

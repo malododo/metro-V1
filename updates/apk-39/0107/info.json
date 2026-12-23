@@ -1,0 +1,14 @@
+{
+ "label": "13.6.36",
+ "notes": [
+  "Hong Kong en direct : métro, tram léger et bus",
+  "Huit villes d'Italie : Rome, Naples, Turin, Bologne, Bari, Venise, Padoue et Trieste",
+  "Chaque ville à son heure",
+  "Milan : toutes les lignes de métro et de tram sur la carte",
+  "Recherche plus rapide"
+ ],
+ "created_at": "2026-12-23T03:10:30.642Z",
+ "apk": 39,
+ "commit": "20879dfb3e62f0c4408b2251cbfa90a7c728ad51",
+ "channel": "beta"
+}

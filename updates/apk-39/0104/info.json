@@ -1,0 +1,10 @@
+{
+ "label": "13.6.31",
+ "notes": [
+  "Fiche d'une station : remonter la liste ne réduit plus la feuille, plus de vide ni de saut quand on la tire. Tracés des lignes un peu plus fins."
+ ],
+ "created_at": "2026-12-22T15:13:29.617Z",
+ "apk": 39,
+ "commit": "16f8efd2f14500cf25d5a6bc5752a4709c01df84",
+ "channel": "beta"
+}

@@ -1,0 +1,10 @@
+{
+ "label": "13.6.35",
+ "notes": [
+  "Vos réglages (apparence, accueil, raccourcis, gares, carte, favoris) suivent votre compte, dans l'appli et sur optigoing.fr"
+ ],
+ "created_at": "2026-12-22T22:37:16.597Z",
+ "apk": 39,
+ "commit": "4c68897d746a3feb3e624e0968a7eb247b13a973",
+ "channel": "beta"
+}
