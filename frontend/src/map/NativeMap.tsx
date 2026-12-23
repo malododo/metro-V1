@@ -17,7 +17,7 @@ import { ringProps } from "@/src/map/stationKind";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
-import { loadGlide } from "@/src/map/glide";
+import { getPinch, loadGlide } from "@/src/map/glide";
 import { noteMapFrame } from "@/src/map/perf";
 import { mapBackend, mapFrames, setGlide } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
@@ -556,7 +556,41 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     }
     cb.current.onPress?.({ lat, lon });
   };
+  // V14 (lot 12, 23/12, 14 h 45 : « ça a figé et ça a choisi une localisation ») : après un pincement, le doigt resté posé
+  // peut reprendre la carte (PinchGlide.kt lui fait un geste neuf) ; s'il s'arrête, Android y voit un appui long et l'appli
+  // posait un point. On reconnaît ce doigt-là : la carte vient de lâcher un pincement (geste annulé à deux doigts), et le
+  // « nouveau » doigt porte le numéro du doigt resté posé, là où il devait reprendre. Un vrai appui long marche comme avant.
+  const fingers = useRef<{ two: Record<string, [number, number]> | null; cut: { at: number; pos: Record<string, [number, number]> } | null; late: boolean }>({ two: null, cut: null, late: false });
+  const noteFingers = (e: any) => {
+    const ts: any[] = e?.nativeEvent?.touches ?? [];
+    if (ts.length === 2) fingers.current.two = Object.fromEntries(ts.map((x) => [String(x.identifier), [x.pageX, x.pageY]]));
+  };
+  const onTouchStart = (e: any) => {
+    const f = fingers.current;
+    const ts: any[] = e?.nativeEvent?.touches ?? [];
+    if (ts.length === 1) {
+      const id = String(ts[0].identifier);
+      const p = f.cut && Date.now() - f.cut.at < 5000 ? f.cut.pos[id] : null;
+      // un doigt posé pour de vrai porte toujours le numéro 0 ; le doigt resté posé peut aussi l'avoir : il reprend alors la
+      // carte juste après avoir glissé de « regrab » points, ni plus près ni beaucoup plus loin
+      const far = p ? Math.hypot(ts[0].pageX - p[0], ts[0].pageY - p[1]) - getPinch().regrab : 0;
+      f.late = !!p && (id !== "0" || (far > -6 && far < 20));
+      f.cut = null;
+      f.two = null;
+    }
+    noteFingers(e);
+  };
+  const onTouchEnd = (e: any) => {
+    if ((e?.nativeEvent?.touches ?? []).length < 2) fingers.current.two = null;
+  };
+  const onTouchCancel = () => {
+    const f = fingers.current;
+    f.cut = f.two ? { at: Date.now(), pos: f.two } : null;
+    f.two = null;
+  };
+
   const onLongPress = (e: any) => {
+    if (fingers.current.late) return;
     const ev = e?.nativeEvent ?? e;
     const ll = ev?.lngLat ?? ev?.coordinates ?? ev?.geometry?.coordinates;
     if (!ll) return;
@@ -599,6 +633,10 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     <View
       style={{ flex: 1, backgroundColor: msg.bg }}
       testID={p.testID}
+      onTouchStart={onTouchStart}
+      onTouchMove={noteFingers}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
       onLayout={(e) => {
         size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
       }}
