@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
-          pip install -q -r backend/requirements.txt numpy scipy playwright==1.63.0
+          pip install -q -r backend/requirements.txt numpy scipy requests playwright==1.63.0
           sudo apt-get -qq update && sudo apt-get -qq install -y tippecanoe >/dev/null
           corepack enable
           mkdir -p "$RUNNER_TEMP/osm" "$RUNNER_TEMP/cartes/osm"
