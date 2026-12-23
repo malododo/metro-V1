@@ -184,7 +184,7 @@ const useStyles = makeStyles((c) => ({
   perk: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
   perkIcon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
   perkTitle: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
-  formBox: { borderRadius: radii.card, borderWidth: 1, borderColor: c.border, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 },
+  formBox: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 22 },
   card: { borderRadius: radii.card, padding: 18, gap: 10 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   cardIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },

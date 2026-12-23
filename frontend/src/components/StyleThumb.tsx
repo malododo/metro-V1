@@ -71,10 +71,10 @@ export function StyleThumb({ k, line, station }: { k: StyleKey; line?: Line | nu
   else if (k === "tableau")
     body = (
       <>
-        <Case dark style={[row, { height: 16, paddingVertical: 0 }]}>
-          <Text allowFontScaling={false} style={T(8, true, PAPER)}>Prochains départs</Text>
-          <Text allowFontScaling={false} style={T(8, true, PAPER)}>8:46</Text>
-        </Case>
+        <View style={[row, { height: 16, paddingHorizontal: 3, borderBottomWidth: 1.5, borderBottomColor: "#000000" }]}>
+          <Text allowFontScaling={false} style={T(8)}>Prochains départs</Text>
+          <Text allowFontScaling={false} style={T(8)}>8:46</Text>
+        </View>
         <Case style={[row, { flex: 1 }]}>
           {stationRow()}
           <Text allowFontScaling={false} style={T(14)}>7 min</Text>

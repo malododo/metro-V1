@@ -271,7 +271,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }
     const bw = badgeW(22, e.line?.code ?? "?", m);
-    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w - 50, e.station ?? "", "B24");
+    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w, e.station ?? "", "B24");
     out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74 + ruleDrop(), w, e, "R18"));
     const yb = y + 206;
     const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R18"), textW(e.time, "N42")) + 20 : 0;

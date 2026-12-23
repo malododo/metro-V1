@@ -358,8 +358,8 @@ export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof Scr
           scrollEventThrottle={16}
         />
       </GestureDetector>
-      {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[StyleSheet.absoluteFill, { bottom: undefined, height: FADE_TOP }]} /> : null}
-      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={[StyleSheet.absoluteFill, { top: undefined, height: FADE_BOTTOM }]} /> : null}
+      {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: FADE_TOP }} /> : null}
+      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: FADE_BOTTOM }} /> : null}
     </View>
   );
 });

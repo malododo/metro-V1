@@ -189,7 +189,7 @@ export default function Timetables() {
             </View>
           </React.Fragment>
         ))}
-        {at && groups.length ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${hourIn(at.getTime(), station.id)}`}</Text> : null}
+        {at && groups.length ? <Text style={s.note}>{next.data?.lines.some((x) => x.directions.some((d) => d.rt ?? d.minutes[0] < FAR_MIN)) ? `${t("En direct")} · ${t("mis à jour à")} ${hourIn(at.getTime(), station.id)}` : t("Horaires prévus")}</Text> : null}
       </SubPage>
     );
   }

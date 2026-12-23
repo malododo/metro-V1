@@ -332,7 +332,7 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }  // plein écran : le bloc reste groupé, au milieu
     int bw = badge(x, y + 22, 22, e["line"]["code"] | "?", mode);
-    bool inv = transitHead(x, x + bw + 14, y + 31, w - 50, e["station"] | "", F_B24);
+    bool inv = transitHead(x, x + bw + 14, y + 31, w, e["station"] | "", F_B24);
     stationLine(x + bw + 14, y + 31, w - bw - 14 - 50, e, F_B24);
     transitHeadEnd(inv);
     directionLine(x, y + 74 + ruleDrop(F_R18), w, e, F_R18);

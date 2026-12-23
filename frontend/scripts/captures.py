@@ -3100,8 +3100,23 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             except Exception:  # noqa: BLE001
                 route.continue_()
 
-        def ctx9(extra="", dev=True):
-            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        def lines_of(route):
+            st = CH9 if "chatelet" in route.request.url else ABB
+            J9(route, {"demo": False, "station": st | {"distance_m": 0}})
+
+        def status9(route):  # l'envoi d'e-mails est activé sur le vrai serveur
+            try:
+                resp = route.fetch()
+                d = resp.json()
+                d.setdefault("keys", {})["mail"] = True
+                route.fulfill(response=resp, json=d)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def ctx9(extra="", dev=True, ua=None):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris", **({"user_agent": ua} if ua else {}))
+            c.route("**/api/stations/lines**", lines_of)
+            c.route("**/api/status**", status9)
             c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
             c.route("**/api/stop/next**", lambda r: next9(r) if r.request.method == "POST" else r.fallback())
             if dev:
@@ -3153,15 +3168,29 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 shot(page, "lot9-case-type", "EDIT-01 · Changer de case")
 
         def account9(c):
+            c = ctx9(ua="Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1")
             page = open_page(c, "/reglages/compte", 5000)
             shot(page, "lot9-compte", "COMPTE-01 · Compte, déconnecté")
             tap(page, "account-mode-signup", 1500)
             shot(page, "lot9-compte-creer", "COMPTE-01 · Créer un compte")
+            page.close()
+            c.close()
+            c = ctx9()
+            acc = {"email": "malo@exemple.fr", "name": "Malo", "devices": [{"id": CODE, "name": "Mon écran"}], "shared": [], "prefs": {}, "birthday": None, "city": "Paris", "email_verified": True,
+                   "mail_ready": True, "auto_backup": True, "backup_at": "2026-12-23T03:00:00Z", "color": "#0A84FF"}
+            c.add_init_script('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));')
+            c.route("**/api/account", lambda r: J9(r, acc))
+            page = open_page(c, "/reglages/compte", 5000)
+            shot(page, "lot9-compte-connecte", "COMPTE-01 · une fois connecté")
+            page.close()
+            c.close()
+            c = ctx9()
             page = open_page(c, "/espace", 6000)
+            page.get_by_test_id("space-form").first.scroll_into_view_if_needed(timeout=4000)
             shot(page, "lot9-espace", "COMPTE-01 · la page de connexion du site")
 
         def hours9(c):
-            u = "/horaires?station=" + _up9.quote(json.dumps(ABB))
+            u = "/horaires?station=" + _up9.quote(json.dumps({k: v for k, v in ABB.items() if k != "lines"}))
             page = open_page(c, u, 4500)
             shot(page, "lot9-horaires-jour", "HOR-09 · Abbesses en journée")
             if tap(page, "station-warn", 1500):
@@ -3172,7 +3201,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "lot9-horaires-nuit", "HOR-09 · la nuit : premiers passages, prévus, en noir")
             page.close()
             night["on"] = False
-            page = open_page(c, "/horaires?station=" + _up9.quote(json.dumps(CH9)), 4500)
+            page = open_page(c, "/horaires?station=" + _up9.quote(json.dumps({k: v for k, v in CH9.items() if k != "lines"})), 4500)
             shot(page, "lot9-horaires-chatelet", "HOR-09 · Châtelet : rien n'a changé")
 
         def card9(c):
@@ -3185,7 +3214,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     frame.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", json.dumps({"type": "stop", "id": st["id"], "st": st}))
                 page.wait_for_timeout(5000)
                 shot(page, f"lot9-fiche-{key}", f"FICHE-07, ALERTE-02 · {st['name']} dans la fiche de la carte")
-                if tap(page, "map-card-traffic", 2000):
+                if page.get_by_test_id("map-card-traffic").count():
+                    page.get_by_test_id("map-card-mid").first.get_by_test_id("map-card-traffic").first.dispatch_event("click")
+                    page.wait_for_timeout(2000)
                     shot(page, f"lot9-alerte-{key}", "ALERTE-02 · l'alerte dans sa feuille")
                     if key == "chatelet" and tap(page, "alert-others", 1200):
                         shot(page, "lot9-alerte-autres", "ALERTE-02 · les autres infos")
@@ -3194,10 +3225,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         def trip9(c):
             page = open_page(c, "/itineraire?to=" + _up9.quote(json.dumps({"id": "2.33240;48.84620", "name": "École", "icon": "school"})) + "&from=" + _up9.quote(json.dumps({"id": "2.33810;48.88450", "name": "Domicile", "icon": "house"})), 10000)
             shot(page, "lot9-trajet", "UI-05 · la réponse d'un trajet")
-            for word in ("Tout le détail", "Le détail"):
-                if page.get_by_text(word, exact=True).count():
-                    page.get_by_text(word, exact=True).first.click(timeout=5000, force=True)
-                    page.wait_for_timeout(2500)
+            page.get_by_test_id("journey-thumb").first.dispatch_event("click")
+            page.wait_for_timeout(5000)
             shot(page, "lot9-trajet-detail", "UI-05 · le détail du trajet")
 
         for nm, fn in (("accueil", home9), ("lignes", lines9), ("sur mesure", custom9), ("cases", cases9), ("compte", account9), ("horaires", hours9), ("fiche", card9), ("trajet", trip9)):
