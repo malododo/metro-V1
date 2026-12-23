@@ -142,10 +142,32 @@ class AppIconModule : Module() {
   private var glideMoved = false
   private var glideCb: android.view.Choreographer.FrameCallback? = null
   private var watchedWindow: android.view.Window? = null
+  // V14 (lot 12) : l'élan du zoom à deux doigts (PinchGlide.kt)
+  private val pinch = PinchGlide()
+  @Volatile private var pinchWanted = true
 
   private fun stopGlide() {
-    glideCb?.let { android.view.Choreographer.getInstance().removeFrameCallback(it) }
+    val cb = glideCb ?: return
+    android.view.Choreographer.getInstance().removeFrameCallback(cb)
+    endGlide()
+  }
+
+  // V14 (lot 12) : la glisse à un doigt ne dit pas à l'appli où la carte s'arrête (elle croit être restée à l'endroit du
+  // lâcher ; mesuré le 23/12). Corrigé ici, mais éteint tant que Malo ne l'a pas demandé (setGlideTells)
+  @Volatile private var glideTells = false
+  private var told: Any? = null
+  private fun tellGlide() {
+    val m = glideMap
+    if (glideTells && glideCb != null && told == null && m != null) {
+      told = m
+      pinch.tell(m, true)
+    }
+  }
+
+  private fun endGlide() {
     glideCb = null
+    told?.let { pinch.tell(it, false) }
+    told = null
   }
 
   private fun mapUnder(x: Float, y: Float): Pair<android.view.View, Any>? {
@@ -205,7 +227,7 @@ class AppIconModule : Module() {
             override fun doFrame(now: Long) {
               if (glideCb !== this) return
               if (!sc.computeScrollOffset()) {
-                glideCb = null
+                endGlide()
                 return
               }
               val dx = sc.currX - px
@@ -215,10 +237,10 @@ class AppIconModule : Module() {
               try {
                 if (dx != 0 || dy != 0) scroll.invoke(map, dx.toFloat(), dy.toFloat())
               } catch (x: Throwable) {
-                glideCb = null
+                endGlide()
                 return
               }
-              if (sc.isFinished) glideCb = null else ch.postFrameCallback(this)
+              if (sc.isFinished) endGlide() else ch.postFrameCallback(this)
             }
           }
           glideCb = cbA
@@ -243,10 +265,10 @@ class AppIconModule : Module() {
             try {
               scroll.invoke(map, dx.toFloat(), dy.toFloat())
             } catch (x: Throwable) {
-              glideCb = null
+              endGlide()
               return
             }
-            if (Math.hypot(vx, vy) > 12.0) ch.postFrameCallback(this) else glideCb = null
+            if (Math.hypot(vx, vy) > 12.0) ch.postFrameCallback(this) else endGlide()
           }
         }
         glideCb = cb
@@ -286,10 +308,23 @@ class AppIconModule : Module() {
         val orig = w.callback ?: return false
         val p = java.lang.reflect.Proxy.newProxyInstance(android.view.Window.Callback::class.java.classLoader, arrayOf(android.view.Window.Callback::class.java)) { _, m, args ->
           if (m.name == "dispatchTouchEvent" && args != null && args.isNotEmpty() && args[0] is android.view.MotionEvent) {
-            try { onWindowTouch(args[0] as android.view.MotionEvent) } catch (x: Throwable) {}
+            val e = args[0] as android.view.MotionEvent
+            // V14 (lot 12) : le pincement d'abord ; il garde pour lui le doigt en retard, et rend null pour tout le reste
+            val done = pinch.touch(e, { glideMoved = true }) { x ->
+              try { onWindowTouch(x) } catch (y: Throwable) {}
+              try {
+                (m.invoke(orig, x) as Boolean).also { tellGlide() }
+              } catch (y: java.lang.reflect.InvocationTargetException) {
+                throw y.targetException ?: y
+              }
+            }
+            if (done != null) return@newProxyInstance done
+            try { onWindowTouch(e) } catch (x: Throwable) {}
           }
           try {
-            if (args == null) m.invoke(orig) else m.invoke(orig, *args)
+            val r = if (args == null) m.invoke(orig) else m.invoke(orig, *args)
+            if (m.name == "dispatchTouchEvent") tellGlide()
+            r
           } catch (x: java.lang.reflect.InvocationTargetException) {
             throw x.targetException ?: x
           }
@@ -719,6 +754,8 @@ class AppIconModule : Module() {
                   // V13 : l'élan calculé par nous, image par image (ralentissement progressif, comme Google Maps) ; celui du
                   // moteur n'est coupé que si le nôtre a bien pu se brancher
                   val ours = glideOn && attachGlide(act, mv, map)
+                  // V14 (lot 12) : l'élan du zoom, si le nôtre est là (« Ancien élan » du Labo coupe les deux)
+                  if (ours) pinch.attach(mv, map)
                   diag["élan"] = if (ours) "le nôtre" else if (glideOn) "celui du moteur (le nôtre n'a pas pu se brancher)" else "celui du moteur (Labo)"
                   set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, !ours)
                   set("setScaleVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
@@ -760,6 +797,8 @@ class AppIconModule : Module() {
       parts.add("moteur " + MapBackend.active + " (" + MapBackend.note + ")")
       parts.add("écran $hz Hz")
       parts.add("images vues $totalFrames")
+      parts.add("pincement : " + (if (pinch.on && glideOn) "" else "éteint, ") + pinch.last)
+      parts.add("connexion : " + NetKeep.note)
       for ((k, v) in diag) parts.add("$k : $v")
       parts.joinToString(" | ")
     }
@@ -779,6 +818,21 @@ class AppIconModule : Module() {
     Function("setGlide") { on: Boolean ->
       glideOn = on
       if (!on) stopGlide()
+      pinch.on = on && pinchWanted
+      true
+    }
+
+    // V14 (lot 12) : les réglages de l'élan du zoom à deux doigts (Développeur › Réglage de l'élan › Pincement) : allumé,
+    // force, durée du ralentissement (s), vitesses maxi et mini (niveaux de zoom par seconde), glissement (points) à
+    // partir duquel le doigt en retard reprend la carte
+    Function("setPinchParams") { on: Boolean, boost: Double, tau: Double, maxV: Double, minV: Double, regrab: Double ->
+      pinchWanted = on
+      pinch.on = on && glideOn
+      pinch.boost = boost.coerceIn(0.1, 5.0)
+      pinch.tau = tau.coerceIn(0.03, 2.0)
+      pinch.maxV = maxV.coerceIn(1.0, 60.0)
+      pinch.minV = minV.coerceIn(0.0, 20.0)
+      pinch.regrab = regrab.coerceIn(2.0, 200.0)
       true
     }
 
@@ -790,6 +844,12 @@ class AppIconModule : Module() {
       BOOST = boost.coerceIn(0.5, 3.0)
       MINV = minV.coerceIn(50.0, 2000.0)
       MAXV = maxV.coerceIn(2000.0, 40000.0)
+      true
+    }
+
+    // V14 (lot 12) : la glisse à un doigt dit aussi à l'appli où la carte s'arrête (éteint au départ)
+    Function("setGlideTells") { on: Boolean ->
+      glideTells = on
       true
     }
 

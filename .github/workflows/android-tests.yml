@@ -25,6 +25,10 @@ on:
         description: "Partie « stations » de voir : seulement celles-ci (foch,massena,valmy,capitole,bordeaux,blanche,gdl,laval,brigue,malesherbes,lazare)"
         required: false
         default: ""
+      pincement:
+        description: "V14 (lot 12) : essayer l'élan du zoom à deux doigts (30 pincements mesurés, et les gestes voisins)"
+        type: boolean
+        default: false
   workflow_call:
   push:
     branches: [main]
@@ -81,9 +85,14 @@ jobs:
           D=$(date -d "+9 days" "+%-d %-m"); curl -fsS -X PUT http://localhost:8001/api/devices/CAPT01 -H "Content-Type: application/json" \
             -d "{\"birthdays\":[{\"id\":\"b1\",\"name\":\"Maman\",\"day\":${D% *},\"month\":${D#* }}]}" -o /dev/null -w "anniversaire : %{http_code}\n" || true
           if [ -n "${{ inputs.voir }}" ]; then nohup python ../frontend/scripts/relai.py 8002 8001 > relai.log 2>&1 & sleep 1; curl -s -o /dev/null -w "relais : %{http_code}\n" http://localhost:8002/api/ping || true; fi
-      - name: Installer les dépendances de l'appli
+      - name: Installer les dépendances de l'appli (les mêmes paquets que le dernier APK)
         working-directory: frontend
-        run: corepack enable && yarn install
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
+          gh release download "$TAG" -p yarn.lock -D . && echo "Paquets de $TAG" || echo "::warning::Pas de yarn.lock d'un APK : derniers paquets"
+          corepack enable && yarn install
       # La partie native de l'APK de test : gardée tant que les paquets, app.json, les plugins et les modules natifs
       # ne changent pas (sinon environ 20 minutes de compilation)
       - name: APK de test déjà prêt ?
@@ -91,7 +100,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/apk
-          key: apk-test-v1-${{ hashFiles('frontend/package.json', 'frontend/app.json', 'frontend/app.config.js', 'frontend/plugins/**', 'frontend/modules/**') }}
+          key: apk-test-v2-${{ hashFiles('frontend/yarn.lock', 'frontend/package.json', 'frontend/app.json', 'frontend/app.config.js', 'frontend/plugins/**', 'frontend/modules/**') }}
       - name: Compiler l'APK de test (seulement s'il n'est pas déjà prêt)
         if: steps.apk.outputs.cache-hit != 'true'
         working-directory: frontend
@@ -169,6 +178,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             RELAI="${{ inputs.voir && '8002' || '8001' }}" SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+            if [ "${{ inputs.pincement }}" = "true" ]; then python3 frontend/scripts/android_pinch.py "$RUNNER_TEMP/shots"; fi
             if [ -n "${{ inputs.voir }}" ]; then STATIONS="${{ inputs.stations }}" VOIR="${{ inputs.voir }}" python3 frontend/scripts/voir.py "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"; fi
             if [ -n "${{ inputs.parcours }}" ]; then bash frontend/scripts/parcours.sh "${{ inputs.parcours }}" "$RUNNER_TEMP/shots"; fi
       - name: Ranger les photos sur la branche « android-tests »

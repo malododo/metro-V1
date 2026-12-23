@@ -12,6 +12,13 @@ import { fetchBeta } from "@/src/beta";
 let organizer = false; // déjà reconnu depuis l'ouverture de l'appli : la page s'ouvre aussi sans réseau
 const BUILT = process.env.EXPO_PUBLIC_INTERNAL === "1" || __DEV__;
 
+/** V14 (lot 12) : la même question pour un morceau de page (l'onglet « Pincement » de Réglage de l'élan). */
+export function useInternal(): boolean {
+  const q = useQuery({ queryKey: ["beta-state", "settings"], queryFn: fetchBeta, staleTime: 5 * 60_000, retry: false, enabled: !BUILT });
+  if (q.data) organizer = !!q.data.admin;
+  return BUILT || organizer;
+}
+
 export function internalOnly<P extends object>(Page: React.ComponentType<P>): React.ComponentType<P> {
   if (BUILT) return Page;
   return function Guarded(props: P) {

@@ -1,5 +1,6 @@
 # V10, point 8 bis : « Publier la mise à jour de l'appli » (Actions › Publier la mise à jour de l'appli › Run workflow).
-# Fabrique la mise à jour (pages, textes, langues, couleurs, carte…) pour le DERNIER APK publié dans « Releases », la range
+# Fabrique la mise à jour (pages, textes, langues, couleurs, carte…) pour le DERNIER APK publié dans « Releases », et pour
+# les APK d'avant qui savent encore la lancer (frontend/native-compat.json, V14 lot 12), la range
 # dans la branche « ota » ; le serveur netcup la recopie dans les 5 minutes (deploy/update.sh) et la signe à chaque
 # demande avec sa clé (deploy/ota-keys.sh). Les téléphones la trouvent dans Réglages › Mise à jour de l'appli.
 # Refusée si la partie native a changé depuis cet APK (module, permission, widget, version d'Expo) : il faut alors un APK.
@@ -39,9 +40,41 @@ jobs:
   gestes:
     if: ${{ inputs.avec_gestes }}
     uses: ./.github/workflows/android-tests.yml
-  publier:
+  # V14 (lot 12) : pour quels APK, et sous quel numéro de dossier. Le numéro est le même pour tous les APK : « Donner à tout
+  # le monde » retient ce numéro, et doit valoir pour chacun d'eux.
+  quels:
     needs: gestes
     if: ${{ always() && (needs.gestes.result == 'success' || needs.gestes.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apks: ${{ steps.q.outputs.apks }}
+      dernier: ${{ steps.q.outputs.dernier }}
+      seq: ${{ steps.q.outputs.seq }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: q
+        run: |
+          TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
+          [ -n "$TAG" ] || { echo "::error::Aucun APK dans « Releases »"; exit 1; }
+          N=${TAG#apk-}
+          # le plus ancien d'abord : si l'un échoue, le dernier APK n'est pas en avance sur les autres
+          APKS=$(jq -c --argjson n "$N" '(.[($n|tostring)] // []) + [$n]' frontend/native-compat.json)
+          git fetch -q --depth 1 origin +ota:refs/remotes/origin/ota || true
+          LAST=$( (git ls-tree --full-tree -r -d --name-only origin/ota updates 2>/dev/null || true) | grep -oE '^updates/apk-[0-9]+/[0-9]{4}$' | grep -oE '[0-9]{4}$' | sort | tail -1 )
+          SEQ=$(printf "%04d" $(( 10#${LAST:-0} + 1 )))
+          echo "APK : $APKS ; dossier $SEQ"
+          { echo "apks=$APKS"; echo "dernier=$N"; echo "seq=$SEQ"; } >> "$GITHUB_OUTPUT"
+
+  publier:
+    needs: quels
+    if: ${{ always() && needs.quels.result == 'success' }}
+    strategy:
+      max-parallel: 1
+      matrix:
+        apk: ${{ fromJSON(needs.quels.outputs.apks) }}
     runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 30
     outputs:
@@ -49,6 +82,8 @@ jobs:
     env:
       EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
       GH_TOKEN: ${{ github.token }}
+      SEQ: ${{ needs.quels.outputs.seq }}
+      DERNIER: ${{ needs.quels.outputs.dernier }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,12 +102,11 @@ jobs:
           fi
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Le dernier APK (son runtime, son empreinte, ses dépendances)
+      - name: L'APK (son runtime, son empreinte, ses dépendances)
         run: |
           [ -n "$EXPO_PUBLIC_BACKEND_URL" ] || { echo "::error::Variable BACKEND_URL absente"; exit 1; }
-          TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
-          [ -n "$TAG" ] || { echo "::error::Aucun APK dans « Releases »"; exit 1; }
-          N=${TAG#apk-}
+          N=${{ matrix.apk }}
+          TAG=apk-$N
           rm -rf /tmp/apk && mkdir -p /tmp/apk  # le serveur garde /tmp d'un lancement à l'autre
           if ! gh release download "$TAG" -p native.json -p yarn.lock -D /tmp/apk; then
             echo "::error::L'APK n°$N date d'avant les mises à jour de l'appli : il faut d'abord refaire un APK (Actions › APK Android)."
@@ -91,12 +125,22 @@ jobs:
       - name: Vérifier que l'APK sait lancer cette mise à jour
         working-directory: frontend
         run: |
+          # V14 (lot 12) : un APK d'avant n'a pas les nouveautés de nos modules natifs, et l'appli s'en passe (native-compat.json).
+          # On vérifie que rien d'AUTRE n'a changé : avec nos modules tels qu'ils étaient dans cet APK, l'empreinte doit être la sienne.
+          if [ "$APK_N" != "$DERNIER" ]; then
+            git fetch -q origin "refs/tags/apk-$APK_N:refs/tags/apk-$APK_N" || true
+            rm -rf modules plugins && git checkout "apk-$APK_N" -- modules plugins
+          fi
           NOW=$(node scripts/native-fingerprint.js | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).hash')
           THEN=$(node -pe 'require("/tmp/apk/native.json").fingerprint')
           echo "Empreinte de l'APK : $THEN ; maintenant : $NOW"
           if [ "$NOW" != "$THEN" ]; then
             echo "::error::La partie native a changé depuis l'APK n°$APK_N (module, permission, widget ou version d'Expo) : cette fois il faut un nouvel APK, pas une mise à jour."
             exit 1
+          fi
+          if [ "$APK_N" != "$DERNIER" ]; then
+            git rm -rq --cached modules plugins && rm -rf modules plugins && git checkout HEAD -- modules plugins
+            [ -z "$(git status --porcelain -- modules plugins)" ] || { echo "::error::Modules natifs mal remis"; exit 1; }
           fi
 
       - name: Fabriquer la mise à jour
@@ -111,9 +155,7 @@ jobs:
           # l'ancienne, la mise à jour reprenait le numéro 0001 et écrasait la précédente
           git fetch -q origin +ota:refs/remotes/origin/ota || true
           # --full-tree : lancé depuis frontend/, ls-tree ne montrait que ce qui est sous « frontend/ » (rien) → toujours 0001
-          LAST=$( (git ls-tree --full-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
-          K=$(( 10#${LAST:-0} + 1 ))
-          SEQ=$(printf "%04d" "$K")
+          K=$(( 10#$SEQ ))
           # V10 : la version de l'appli (src/changelog.ts : « 10.0 » → mises à jour 10.1, 10.2…)
           # la version de l'APK lui-même (native.json, ex. « 10.2 ») + le numéro de la mise à jour : 10.3, 10.4…
           BASE=$(node -pe 'String(require("/tmp/apk/native.json").version || "")')
@@ -126,7 +168,6 @@ jobs:
           export LABEL_V="$LABEL"
           echo "LABEL=$LABEL" >> "$GITHUB_ENV"
           echo "label=$LABEL" >> "$GITHUB_OUTPUT"
-          echo "SEQ=$SEQ" >> "$GITHUB_ENV"
           # le nom de version montré dans l'appli (À propos, Mise à jour de l'appli) et la date de la mise à jour
           node -e '
             const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
