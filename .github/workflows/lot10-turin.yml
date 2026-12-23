@@ -1,0 +1,24 @@
+name: Turin (essai)
+on:
+  push: { branches: [essai-turin] }
+permissions: { contents: read }
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          pip install -q gtfs-realtime-bindings requests
+          python3 - <<'P'
+          import requests,zipfile,io,csv,collections
+          from google.transit import gtfs_realtime_pb2 as g
+          H={"X-BusOne-Client":"OptiGo","X-BusOne-Use":"personal"}
+          for net in("gtt","anm"):
+              r=requests.get(f"https://proxy.busone.app/{net}/gtfs.zip",headers=H); print(net,r.status_code,len(r.content),{k:v for k,v in r.headers.items() if k.lower() in("last-modified","etag","age","cache-control")})
+              z=zipfile.ZipFile(io.BytesIO(r.content)); print([(i.filename,i.date_time) for i in z.infolist()][:3])
+              T={t["trip_id"]:t for t in csv.DictReader(io.TextIOWrapper(z.open("trips.txt"),"utf-8-sig"))}
+              if "feed_info.txt" in z.namelist(): print(z.read("feed_info.txt")[:400])
+              f=g.FeedMessage(); f.ParseFromString(requests.get(f"https://proxy.busone.app/{net}/gtfs-rt/trip-updates.pb",headers=H).content)
+              ids=[e.trip_update.trip for e in f.entity]; ok=[t for t in ids if t.trip_id in T]
+              print("direct",len(ids),"retrouvées",len(ok)); print("ex direct",[(t.trip_id,t.route_id,t.start_date,t.start_time) for t in ids[:5]]); print("ex horaires",list(T)[:5])
+          P
