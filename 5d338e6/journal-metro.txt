@@ -1,0 +1,10 @@
+Starting project at /home/runner/work/metro-V1/metro-V1/frontend
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+
+Waiting on http://localhost:8081
+
+Logs for your project will appear below.
+Android Bundled 18635ms index.js (2768 modules)
+Android Bundled 35516ms index.js (2800 modules)
+Android Bundled 477ms index.js (1 module)
