@@ -1,0 +1,737 @@
+INFO:     Started server process [2707]
+INFO:     Waiting for application startup.
+2026-12-23 14:00:04,350 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:45084 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45090 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45090 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45090 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:00:05,099 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45090 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45104 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45114 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45120 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45134 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45142 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45148 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45150 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:00:10,120 - server - INFO - Recherche de loin : 2502 noms de stations
+2026-12-23 14:00:45,079 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-23 14:00:45,554 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-23 14:00:48,259 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.8 s (21 Mo)
+2026-12-23 14:00:48,517 - server - INFO - GTFS fr81f6adfdf7 : 2803 stations, 672 lignes (2804 demandées), lu en 0.3 s
+2026-12-23 14:00:48,518 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
+2026-12-23 14:00:49,300 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-23 14:00:50,028 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-23 14:00:57,610 - server - INFO - GTFS lyon découpé en 5.7 s (53 Mo)
+2026-12-23 14:00:57,952 - server - INFO - GTFS lyon : 160 stations, 679 lignes (160 demandées), lu en 0.3 s
+2026-12-23 14:00:57,952 - server - INFO - GTFS lyon prêt d'avance (9 s)
+2026-12-23 14:00:58,892 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-23 14:01:02,341 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 2.2 s
+2026-12-23 14:01:02,341 - server - INFO - GTFS marseille prêt d'avance (4 s)
+2026-12-23 14:01:02,978 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:01:07,983 - server - INFO - GTFS lille découpé en 3.9 s (38 Mo)
+2026-12-23 14:01:08,242 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.3 s
+2026-12-23 14:01:08,242 - server - INFO - GTFS lille prêt d'avance (6 s)
+2026-12-23 14:01:09,127 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-23 14:01:13,267 - server - INFO - GTFS toulouse découpé en 3.0 s (28 Mo)
+2026-12-23 14:01:13,472 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.2 s
+2026-12-23 14:01:13,473 - server - INFO - GTFS toulouse prêt d'avance (5 s)
+2026-12-23 14:01:14,439 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 14:01:21,757 - server - INFO - GTFS bordeaux découpé en 5.3 s (42 Mo)
+2026-12-23 14:01:21,907 - server - INFO - GTFS bordeaux : 139 stations, 202 lignes (140 demandées), lu en 0.2 s
+2026-12-23 14:01:21,907 - server - INFO - GTFS bordeaux prêt d'avance (8 s)
+2026-12-23 14:01:22,393 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-23 14:01:23,239 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-23 14:01:35,258 - server - INFO - GTFS nantes découpé en 10.2 s (73 Mo)
+2026-12-23 14:01:35,895 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.6 s
+2026-12-23 14:01:35,895 - server - INFO - GTFS nantes prêt d'avance (14 s)
+2026-12-23 14:01:36,591 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-23 14:01:40,394 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 2.5 s
+2026-12-23 14:01:40,394 - server - INFO - GTFS strasbourg prêt d'avance (4 s)
+2026-12-23 14:01:40,882 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-23 14:01:48,012 - server - INFO - GTFS rennes découpé en 6.0 s (33 Mo)
+2026-12-23 14:01:48,150 - server - INFO - GTFS rennes : 28 stations, 154 lignes (28 demandées), lu en 0.1 s
+2026-12-23 14:01:48,150 - server - INFO - GTFS rennes prêt d'avance (8 s)
+2026-12-23 14:01:49,301 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-23 14:01:51,698 - server - INFO - GTFS montpellier découpé en 2.3 s (15 Mo)
+2026-12-23 14:01:51,850 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.2 s
+2026-12-23 14:01:51,850 - server - INFO - GTFS montpellier prêt d'avance (4 s)
+2026-12-23 14:01:52,689 - httpx - INFO - HTTP Request: GET https://dati.comune.milano.it/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:05,278 - httpx - INFO - HTTP Request: GET https://raw.githubusercontent.com/malododo/metro-V1/hongkong/hongkong.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:06,641 - server - INFO - GTFS hongkong : 3650 stations, 1113 lignes, lu en 1.3 s
+2026-12-23 14:02:07,166 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=AIR&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:08,782 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=AWE&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:09,438 - server - INFO - GTFS milan découpé en 13.7 s (69 Mo)
+2026-12-23 14:02:10,037 - server - INFO - GTFS milan : 471 stations, 169 lignes (471 demandées), lu en 0.6 s
+2026-12-23 14:02:10,037 - server - INFO - GTFS milan prêt d'avance (18 s)
+2026-12-23 14:02:10,321 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=HOK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:10,817 - httpx - INFO - HTTP Request: GET https://romamobilita.it/sites/default/files/rome_static_gtfs.zip "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:02:11,227 - httpx - INFO - HTTP Request: GET https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:12,515 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=KOW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:14,082 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=TSY&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:15,952 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=DRL&sta=DIS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:17,532 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=DRL&sta=SUN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:19,210 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=ADM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:20,767 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=EXC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:22,361 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=FAN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:24,402 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=FOT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:26,016 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=HUH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:27,601 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=KOT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:29,224 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=LMC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:30,952 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=LOW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:32,533 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=MKK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:34,124 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=SHT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:35,632 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=SHS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:37,228 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=TAP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:38,934 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=TAW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:39,961 - server - INFO - GTFS roma découpé en 22.8 s (124 Mo)
+2026-12-23 14:02:40,561 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=TWO&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:40,620 - server - INFO - GTFS roma : 143 stations, 430 lignes (143 demandées), lu en 0.7 s
+2026-12-23 14:02:40,620 - server - INFO - GTFS roma prêt d'avance (31 s)
+2026-12-23 14:02:40,961 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:42,361 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=UNI&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:43,442 - server - INFO - GTFS napoli découpé en 1.6 s (16 Mo)
+2026-12-23 14:02:43,481 - server - INFO - GTFS napoli : 80 stations, 111 lignes (80 demandées), lu en 0.0 s
+2026-12-23 14:02:43,481 - server - INFO - GTFS napoli prêt d'avance (3 s)
+2026-12-23 14:02:43,745 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:43,873 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=ADM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:45,466 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=CAB&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:47,083 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=CEN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:48,684 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=CHW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:50,369 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=FOH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:51,986 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=HFC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:53,571 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=HKU&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:54,963 - server - INFO - GTFS torino découpé en 6.0 s (49 Mo)
+2026-12-23 14:02:55,181 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=KET&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:55,241 - server - INFO - GTFS torino : 233 stations, 215 lignes (233 demandées), lu en 0.3 s
+2026-12-23 14:02:55,241 - server - INFO - GTFS torino prêt d'avance (12 s)
+2026-12-23 14:02:56,028 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:02:57,008 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=NOP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:02:58,598 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=QUB&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:00,137 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=SWH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:01,766 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=SYP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:03,531 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=SKW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:05,043 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=SHW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:06,595 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=TAK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:08,148 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=TIH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:09,656 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=WAC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:10,197 - server - INFO - GTFS venezia découpé en 3.9 s (31 Mo)
+2026-12-23 14:03:10,299 - server - INFO - GTFS venezia : 39 stations, 97 lignes (39 demandées), lu en 0.1 s
+2026-12-23 14:03:10,299 - server - INFO - GTFS venezia prêt d'avance (15 s)
+2026-12-23 14:03:10,638 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/tper/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:03:11,411 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=CHH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:13,023 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=DIH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:14,801 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=HOM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:16,174 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=KOB&lang=en "HTTP/1.1 429 Too Many Requests"
+2026-12-23 14:03:17,097 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=KOB&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:18,131 - server - INFO - GTFS bologna découpé en 2.0 s (19 Mo)
+2026-12-23 14:03:18,143 - server - INFO - GTFS bologna : 0 stations, 388 lignes (0 demandées), lu en 0.0 s
+2026-12-23 14:03:18,143 - server - INFO - GTFS bologna prêt d'avance (8 s)
+2026-12-23 14:03:18,462 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/amtab/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:03:18,653 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=KOT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:20,254 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=KWT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:20,529 - server - INFO - GTFS bari découpé en 0.4 s (4 Mo)
+2026-12-23 14:03:20,532 - server - INFO - GTFS bari : 0 stations, 67 lignes (0 demandées), lu en 0.0 s
+2026-12-23 14:03:20,532 - server - INFO - GTFS bari prêt d'avance (2 s)
+2026-12-23 14:03:20,771 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:03:21,800 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=LAT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:23,348 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=LOF&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:24,174 - server - INFO - GTFS padova découpé en 2.0 s (11 Mo)
+2026-12-23 14:03:24,198 - server - INFO - GTFS padova : 25 stations, 98 lignes (25 demandées), lu en 0.0 s
+2026-12-23 14:03:24,199 - server - INFO - GTFS padova prêt d'avance (4 s)
+2026-12-23 14:03:24,539 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:03:24,905 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=MOK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:26,504 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=NTK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:28,079 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=PRE&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:29,651 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=SKM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:29,670 - server - INFO - GTFS trieste découpé en 2.1 s (21 Mo)
+2026-12-23 14:03:29,701 - server - INFO - GTFS trieste : 13 stations, 303 lignes (13 demandées), lu en 0.0 s
+2026-12-23 14:03:29,701 - server - INFO - GTFS trieste prêt d'avance (6 s)
+2026-12-23 14:03:29,701 - server - INFO - GTFS hongkong prêt d'avance (0 s)
+2026-12-23 14:03:31,910 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=TIK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:33,772 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=WHA&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:35,536 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=WTS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:37,072 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=YMT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:38,527 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=YAT&lang=en "HTTP/1.1 429 Too Many Requests"
+2026-12-23 14:03:39,664 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=YAT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:41,097 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=ADM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:42,676 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=LET&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:44,349 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=OCP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:45,926 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=SOH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:48,232 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=WCH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:49,752 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=HOK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:51,442 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=KOW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:53,032 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=LAK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:54,618 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=NAC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:56,403 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=OLY&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:57,997 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=SUN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:03:59,582 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=TSY&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:01,183 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=TUC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:02,792 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=HAH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:04,714 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=LHP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:06,297 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=NOP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:07,947 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=POA&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:09,708 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=QUB&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:11,281 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=TIK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:12,905 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=TKO&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:14,558 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=YAT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:16,098 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=AUS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:18,169 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=CKT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:19,742 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=CIO&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:21,332 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=DIH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:23,060 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=ETS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:24,841 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=HEO&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:26,399 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=HIK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:28,008 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=HOM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:29,581 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=HUH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:31,310 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=KAT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:32,894 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=KSR&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:34,743 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=LOP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:36,315 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=MOS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:37,855 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=MEF&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:39,441 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=NAC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:41,196 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=STW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:42,774 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=SHM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:44,723 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=SIH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:46,462 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=SUW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:48,058 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TSH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:49,650 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TAW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:51,219 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TIS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:53,125 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TKW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:54,965 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TWW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:56,584 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TUM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:04:58,436 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=WKS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:00,771 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=YUL&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:02,296 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=ADM&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39577 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 14:05:03,878 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=CEN&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39577 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:05:05,642 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=CSW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:07,238 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=JOR&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:07,383 - realtime - WARNING - SIRI marseille : liste des arrêts indisponible ()
+INFO:     127.0.0.1:39577 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39577 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:05:08,100 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-aix?apiKey=020c7c326b6c5e750b168064336e344c61213521 "HTTP/1.1 200 OK"
+2026-12-23 14:05:08,812 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=KWF&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39577 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+2026-12-23 14:05:09,777 - server - INFO - GTFS aix : 509 stations, 63 lignes, lu en 0.7 s
+2026-12-23 14:05:10,431 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=KWH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:10,474 - realtime - WARNING - SIRI aix : liste des arrêts indisponible ()
+INFO:     127.0.0.1:39577 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39577 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39577 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55913 - "GET /api/map/base.json HTTP/1.1" 200 OK
+2026-12-23 14:05:11,039 - httpx - INFO - HTTP Request: GET https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery "HTTP/1.1 401 Unauthorized"
+2026-12-23 14:05:11,042 - realtime - WARNING - SIRI strasbourg : liste des arrêts indisponible (Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401)
+INFO:     127.0.0.1:55913 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47359 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+2026-12-23 14:05:12,410 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=LCK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:12,561 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs/SEM "HTTP/1.1 200 OK"
+2026-12-23 14:05:29,696 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=LAK&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41099 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 14:05:31,287 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=MEF&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:32,948 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=MOK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:34,138 - server - INFO - GTFS grenoble : 1028 stations, 131 lignes, lu en 2.8 s
+2026-12-23 14:05:34,262 - httpx - INFO - HTTP Request: GET https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update "HTTP/1.1 403 Forbidden"
+2026-12-23 14:05:34,470 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=PRE&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:34,823 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update "HTTP/1.1 404 Not Found"
+2026-12-23 14:05:34,824 - realtime - WARNING - GTFS-RT grenoble : https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update : HTTPStatusError ; https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update : HTTPStatusError
+2026-12-23 14:05:35,166 - httpx - INFO - HTTP Request: POST https://ara-api.enroute.mobi/transvilles/siri "HTTP/1.1 200 OK"
+2026-12-23 14:05:35,937 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip "HTTP/1.1 200 OK"
+2026-12-23 14:05:35,998 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=SSP&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:37,585 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=TWH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:38,719 - server - INFO - GTFS valenciennes : 829 stations, 118 lignes, lu en 1.4 s
+2026-12-23 14:05:38,906 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/transvilles/gtfs "HTTP/1.1 200 OK"
+2026-12-23 14:05:39,289 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=TST&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:39,456 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/mulhouse/TRANSPORT_GTFS/SOLEA.GTFS_current.zip "HTTP/1.1 200 OK"
+2026-12-23 14:05:41,031 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=TSW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:05:41,865 - server - INFO - GTFS mulhouse : 480 stations, 49 lignes, lu en 1.5 s
+2026-12-23 14:05:42,538 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/solea-mulhouse-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 14:05:42,568 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=YMT&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55615 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:05:43,975 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55615 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 14:05:47,080 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=1 "HTTP/1.1 200 OK"
+2026-12-23 14:05:47,351 - server - INFO - GTFS perpignan : 672 stations, 174 lignes, lu en 2.1 s
+INFO:     127.0.0.1:55615 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:05:47,981 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55615 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "POST /api/crash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:05:49,312 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55615 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36515 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36515 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/map/stops/region?lat=48.86&lon=2.35&split=2 HTTP/1.1" 200 OK
+2026-12-23 14:05:50,493 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=920 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36515 - "GET /api/map/networks HTTP/1.1" 200 OK
+2026-12-23 14:05:50,881 - server - INFO - GTFS larochelle : 539 stations, 123 lignes, lu en 0.5 s
+2026-12-23 14:05:51,147 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:05:51,332 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo/ "HTTP/1.1 502 Bad Gateway"
+2026-12-23 14:05:51,333 - realtime - WARNING - GTFS-RT larochelle : https://gtfs.bus-tracker.fr/gtfs-rt/yelo : HTTPStatusError
+2026-12-23 14:05:52,168 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:05:53,104 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56827 - "GET /api/map/tiles/14/8298/5636.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56635 - "GET /api/map/tiles/14/8298/5637.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47577 - "GET /api/map/tiles/10/518/352.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56635 - "GET /api/map/tiles/14/8299/5636.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47577 - "GET /api/map/tiles/14/8299/5637.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56827 - "GET /api/map/tiles/14/8299/5635.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57761 - "GET /api/map/tiles/14/8298/5635.pbf?v=1798034390 HTTP/1.1" 200 OK
+2026-12-23 14:05:53,520 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=260 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55615 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36515 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55615 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+2026-12-23 14:05:55,945 - server - INFO - GTFS chambery : 433 stations, 26 lignes, lu en 1.7 s
+2026-12-23 14:05:56,421 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:05:56,544 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=425 "HTTP/1.1 200 OK"
+2026-12-23 14:05:57,043 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 200 OK"
+2026-12-23 14:05:58,063 - httpx - INFO - HTTP Request: GET https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip "HTTP/1.1 200 OK"
+2026-12-23 14:05:59,354 - server - INFO - GTFS lorient : 1182 stations, 132 lignes, lu en 0.3 s
+2026-12-23 14:05:59,908 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=580 "HTTP/1.1 200 OK"
+2026-12-23 14:06:00,234 - httpx - INFO - HTTP Request: GET https://feed-rdla-lorient.ratpdev.com/GTFS-RT "HTTP/1.1 200 OK"
+2026-12-23 14:06:01,114 - httpx - INFO - HTTP Request: GET https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:06:01,766 - httpx - INFO - HTTP Request: POST https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS "HTTP/1.1 200 OK"
+2026-12-23 14:06:02,199 - server - INFO - GTFS niort : 316 stations, 23 lignes, lu en 0.2 s
+2026-12-23 14:06:02,828 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip "HTTP/1.1 200 OK"
+2026-12-23 14:06:03,247 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=400 "HTTP/1.1 200 OK"
+2026-12-23 14:06:04,406 - server - INFO - GTFS arras : 431 stations, 53 lignes, lu en 0.5 s
+2026-12-23 14:06:04,983 - httpx - INFO - HTTP Request: GET https://api.pysae.com/api/v4/groups/keolis-arras-8H8k/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 14:06:06,264 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=590 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56227 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56263 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 14:06:07,998 - httpx - INFO - HTTP Request: GET https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56227 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+2026-12-23 14:06:09,294 - server - INFO - GTFS blois : 407 stations, 73 lignes, lu en 0.3 s
+INFO:     127.0.0.1:43435 - "GET /api/map/tiles/12/2074/1409.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49225 - "GET /api/map/tiles/12/2074/1408.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56031 - "GET /api/map/tiles/8/129/88.pbf?v=1798034390 HTTP/1.1" 200 OK
+2026-12-23 14:06:10,193 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=10 "HTTP/1.1 200 OK"
+2026-12-23 14:06:10,231 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/realtime/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04 "HTTP/1.1 200 OK"
+2026-12-23 14:06:11,208 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 14:06:12,407 - server - INFO - GTFS carcassonne : 391 stations, 54 lignes, lu en 0.1 s
+2026-12-23 14:06:12,847 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 14:06:13,385 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip "HTTP/1.1 404 Not Found"
+2026-12-23 14:06:13,386 - server - WARNING - GTFS tarbes : https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip injoignable (Client error '404 Not Found' for url 'https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404)
+2026-12-23 14:06:13,612 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=100 "HTTP/1.1 200 OK"
+2026-12-23 14:06:13,877 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b "HTTP/1.1 302 FOUND"
+2026-12-23 14:06:14,664 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/84f7501c-de7b-46d9-8e0c-14c30d9fa58b/20261208-085055/gtfs-aero-l5-07122026.zip "HTTP/1.1 200 OK"
+2026-12-23 14:06:16,651 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=110 "HTTP/1.1 200 OK"
+2026-12-23 14:06:16,838 - server - INFO - GTFS tarbes : 398 stations, 26 lignes, lu en 0.9 s
+2026-12-23 14:06:17,243 - httpx - INFO - HTTP Request: GET https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites "HTTP/1.1 200 OK"
+2026-12-23 14:06:17,834 - httpx - INFO - HTTP Request: GET https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip "HTTP/1.1 200 OK"
+2026-12-23 14:06:18,600 - server - INFO - GTFS auxerre : 227 stations, 36 lignes, lu en 0.1 s
+2026-12-23 14:06:19,093 - httpx - INFO - HTTP Request: GET https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS "HTTP/1.1 200 OK"
+2026-12-23 14:06:19,668 - httpx - INFO - HTTP Request: GET https://romamobilita.it/sites/default/files/rome_rtgtfs_trip_updates_feed.pb "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:06:19,992 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=120 "HTTP/1.1 200 OK"
+2026-12-23 14:06:20,062 - httpx - INFO - HTTP Request: GET https://romamobilita.it/wp-content/uploads/shared/rome_rtgtfs_trip_updates_feed.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:21,322 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:22,106 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:23,373 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/tper/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:23,397 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=130 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49553 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 14:06:23,901 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:24,811 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:25,946 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:06:26,744 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=140 "HTTP/1.1 200 OK"
+2026-12-23 14:06:27,067 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49553 - "GET /api/map/rames?w=2.2455&s=48.7967&e=2.4397&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49553 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44241 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36593 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49553 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:06:30,382 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=15 "HTTP/1.1 200 OK"
+2026-12-23 14:06:33,709 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=150 "HTTP/1.1 200 OK"
+2026-12-23 14:06:37,036 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=160 "HTTP/1.1 200 OK"
+2026-12-23 14:06:40,367 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=170 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41841 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32883 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 14:06:43,964 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=180 "HTTP/1.1 200 OK"
+2026-12-23 14:06:47,398 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=190 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57675 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:06:50,730 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=20 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57675 - "GET /api/map/rames?w=2.3398&s=48.8654&e=2.3541&n=48.8748 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57675 - "GET /api/stop/warm?lat=48.87010&lon=2.34697&r=326 HTTP/1.1" 200 OK
+2026-12-23 14:06:54,050 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=200 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57675 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45933 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45933 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57675 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+2026-12-23 14:06:57,788 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=212 "HTTP/1.1 200 OK"
+2026-12-23 14:07:01,116 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=220 "HTTP/1.1 200 OK"
+2026-12-23 14:07:04,581 - server - INFO - Italie, direct retrouvé : {'roma': (1157, 1157), 'napoli': (137, 274), 'torino': (1260, 1260), 'bologna': (557, 557), 'bari': (247, 247), 'venezia': (528, 546), 'padova': (416, 416), 'trieste': (111, 222)}
+2026-12-23 14:07:04,713 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/tper/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:04,727 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=230 "HTTP/1.1 200 OK"
+2026-12-23 14:07:04,764 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:04,916 - httpx - INFO - HTTP Request: GET https://romamobilita.it/sites/default/files/rome_rtgtfs_trip_updates_feed.pb "HTTP/1.1 301 Moved Permanently"
+2026-12-23 14:07:05,309 - httpx - INFO - HTTP Request: GET https://romamobilita.it/wp-content/uploads/shared/rome_rtgtfs_trip_updates_feed.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:05,517 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:05,541 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:05,707 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:05,715 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 14:07:05,794 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:40655 - "GET /api/map/tiles/11/1037/704.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60753 - "GET /api/map/rames?w=2.3373&s=48.8635&e=2.3566&n=48.8762 HTTP/1.1" 200 OK
+2026-12-23 14:07:08,097 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=240 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60753 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39457 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50603 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49905 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:07:11,432 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=250 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60753 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:07:14,791 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=265 "HTTP/1.1 200 OK"
+2026-12-23 14:07:18,155 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=270 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42253 - "GET /api/map/tiles/6/32/22.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58921 - "GET /api/map/tiles/6/32/21.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58921 - "GET /api/map/tiles/9/259/175.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42253 - "GET /api/map/tiles/9/259/176.pbf?v=1798034390 HTTP/1.1" 200 OK
+2026-12-23 14:07:21,479 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=275 "HTTP/1.1 200 OK"
+2026-12-23 14:07:24,838 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=280 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:47603 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53547 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37895 - "GET /api/map/tiles/7/64/44.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47603 - "GET /api/map/rames?w=2.2499&s=48.7968&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:07:28,154 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=295 "HTTP/1.1 200 OK"
+2026-12-23 14:07:31,569 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=30 "HTTP/1.1 200 OK"
+2026-12-23 14:07:34,910 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=300 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60233 - "GET /api/map/rames?w=2.3405&s=48.8659&e=2.3534&n=48.8744 HTTP/1.1" 200 OK
+2026-12-23 14:07:38,236 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=310 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60233 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45807 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:07:41,575 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=320 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60233 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+2026-12-23 14:07:44,888 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=330 "HTTP/1.1 200 OK"
+2026-12-23 14:07:48,218 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=340 "HTTP/1.1 200 OK"
+2026-12-23 14:07:51,388 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=350 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55385 - "GET /api/map/rames?w=2.3348&s=48.8615&e=2.3592&n=48.8776 HTTP/1.1" 200 OK
+2026-12-23 14:07:54,418 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=360 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55385 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33855 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49441 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54755 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:07:57,478 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=370 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55385 - "GET /api/map/rames?w=2.2499&s=48.7968&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:08:00,499 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=380 "HTTP/1.1 200 OK"
+2026-12-23 14:08:03,516 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=390 "HTTP/1.1 200 OK"
+2026-12-23 14:08:07,178 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=40 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:53193 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36547 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47399 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:08:10,507 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=430 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:36547 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:08:13,890 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=435 "HTTP/1.1 200 OK"
+2026-12-23 14:08:17,680 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=445 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:50235 - "GET /api/map/rames?w=2.3406&s=48.8660&e=2.3534&n=48.8744 HTTP/1.1" 200 OK
+2026-12-23 14:08:21,961 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=448 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:50235 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53957 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:08:25,317 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=450 "HTTP/1.1 200 OK"
+2026-12-23 14:08:28,718 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=455 "HTTP/1.1 200 OK"
+2026-12-23 14:08:32,388 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=460 "HTTP/1.1 200 OK"
+2026-12-23 14:08:35,757 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=468 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39741 - "GET /api/map/rames?w=2.3401&s=48.8656&e=2.3539&n=48.8747 HTTP/1.1" 200 OK
+2026-12-23 14:08:39,174 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=480 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:39741 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33369 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54149 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59687 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+2026-12-23 14:08:42,879 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=490 "HTTP/1.1 200 OK"
+2026-12-23 14:08:46,481 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=50 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55641 - "GET /api/map/tiles/10/518/351.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35049 - "GET /api/map/tiles/10/518/353.pbf?v=1798034390 HTTP/1.1" 200 OK
+2026-12-23 14:08:50,128 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=500 "HTTP/1.1 200 OK"
+2026-12-23 14:08:53,737 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=510 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:35241 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49845 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48849 - "GET /api/map/tiles/12/2075/1409.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35241 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+2026-12-23 14:08:57,351 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=520 "HTTP/1.1 200 OK"
+2026-12-23 14:09:01,014 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=530 "HTTP/1.1 200 OK"
+2026-12-23 14:09:04,357 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=540 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52121 - "GET /api/map/rames?w=2.3401&s=48.8656&e=2.3538&n=48.8746 HTTP/1.1" 200 OK
+2026-12-23 14:09:08,043 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=550 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52121 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59327 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:09:11,753 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=560 "HTTP/1.1 200 OK"
+2026-12-23 14:09:15,399 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=570 "HTTP/1.1 200 OK"
+2026-12-23 14:09:18,780 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=60 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45801 - "GET /api/map/rames?w=2.3355&s=48.8621&e=2.3585&n=48.8772 HTTP/1.1" 200 OK
+2026-12-23 14:09:22,292 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=600 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45801 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36611 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42689 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35791 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45801 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 14:09:25,923 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=70 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:38479 - "GET /api/map/tiles/13/4149/2817.pbf?v=1798034390 HTTP/1.1" 200 OK
+2026-12-23 14:09:29,545 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=75 "HTTP/1.1 200 OK"
+2026-12-23 14:09:33,141 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=80 "HTTP/1.1 200 OK"
+2026-12-23 14:09:36,773 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=90 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:40009 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47389 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32955 - "GET /api/map/tiles/12/2075/1409.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56897 - "GET /api/map/tiles/12/2075/1408.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47389 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47325 - "GET /api/map/rames?w=2.3283&s=48.8589&e=2.3616&n=48.8808 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47325 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59807 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59493 - "GET /api/map/tiles/13/4149/2817.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53915 - "GET /api/map/tiles/13/4149/2818.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57037 - "GET /api/map/tiles/14/8298/5634.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53509 - "GET /api/map/tiles/14/8299/5634.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43371 - "GET /api/map/rames?w=2.3258&s=48.8590&e=2.3681&n=48.8868 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43371 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43371 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58559 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50609 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57097 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46791 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34549 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54243 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55633 - "GET /api/map/tiles/7/64/44.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39605 - "GET /api/map/rames?w=2.3240&s=48.8576&e=2.3699&n=48.8878 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39605 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44365 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39605 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51801 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43563 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35999 - "GET /api/map/rames?w=2.3240&s=48.8576&e=2.3699&n=48.8878 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35999 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35999 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39311 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47349 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38637 - "GET /api/map/rames?w=2.3278&s=48.8605&e=2.3661&n=48.8857 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38637 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58795 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38637 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56557 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40397 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42237 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42237 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36005 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48581 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55895 - "GET /api/map/rames?w=2.3255&s=48.8587&e=2.3684&n=48.8869 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55895 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56403 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44757 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55895 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59719 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38955 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38955 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46937 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46985 - "GET /api/map/rames?w=2.3289&s=48.8613&e=2.3650&n=48.8851 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46985 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46985 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56129 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42269 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44175 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57845 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57845 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34193 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50065 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56717 - "GET /api/map/rames?w=2.3241&s=48.8576&e=2.3699&n=48.8877 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56717 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48665 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56717 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45555 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60045 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51177 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59133 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51177 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40601 - "GET /api/map/rames?w=2.3282&s=48.8608&e=2.3657&n=48.8854 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40601 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40601 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34475 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34785 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38043 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42101 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44721 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35863 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42101 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56951 - "GET /api/map/rames?w=2.3258&s=48.8589&e=2.3681&n=48.8868 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56951 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/home/plan?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/map/base.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/ping HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51903 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39067 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47507 - "GET /api/stop/warm?lat=48.86060&lon=2.34700&r=1500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35233 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35233 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49397 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35233 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42477 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42477 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46847 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40059 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37299 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42477 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56753 - "GET /api/map/tiles/13/4149/2817.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44821 - "GET /api/map/tiles/13/4149/2818.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38287 - "GET /api/map/rames?w=2.3116&s=48.8430&e=2.3832&n=48.8901 HTTP/1.1" 200 OK
+2026-12-23 14:15:13,059 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+2026-12-23 14:15:13,062 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:33097 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38287 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38287 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45011 - "GET /api/map/rames?w=2.3228&s=48.8524&e=2.3712&n=48.8842 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45011 - "GET /api/stop/warm?lat=48.86829&lon=2.34697&r=1105 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45011 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33313 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32901 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45011 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59483 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59483 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39651 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37909 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34041 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59483 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60533 - "GET /api/map/tiles/10/519/352.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58897 - "GET /api/map/tiles/10/519/351.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60533 - "GET /api/map/tiles/10/519/353.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52769 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35091 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52769 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35837 - "GET /api/map/rames?w=2.3173&s=48.8482&e=2.3767&n=48.8872 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35837 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60413 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35837 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52559 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51027 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52559 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54643 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46885 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53221 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52559 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40331 - "GET /api/map/rames?w=2.3141&s=48.8453&e=2.3803&n=48.8889 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41811 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40331 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40331 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59655 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36113 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59655 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36741 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36741 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59879 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38205 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57041 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36741 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57177 - "GET /api/map/rames?w=2.3152&s=48.8465&e=2.3789&n=48.8883 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59279 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58019 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57177 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57177 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53921 - "GET /api/map/rames?w=2.3211&s=48.8511&e=2.3729&n=48.8852 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53921 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38809 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60539 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57609 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33569 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38135 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60539 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36767 - "GET /api/map/tiles/7/64/43.pbf?v=1798034390 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48689 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48495 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53639 - "GET /api/map/rames?w=2.2811&s=48.8206&e=2.4129&n=48.9072 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53639 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37751 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60385 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49651 - "GET /api/map/rames?w=2.3058&s=48.8387&e=2.3889&n=48.8933 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49651 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57995 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40397 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44111 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47343 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55337 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47343 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33885 - "GET /api/map/rames?w=2.3081&s=48.8399&e=2.3871&n=48.8919 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35145 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33885 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33885 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9244 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/map/rames?w=2.3346&s=48.8614&e=2.3594&n=48.8777 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39995 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33993 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49535 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/beta/state?device=CAPT01&version=14.0&runtime= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44517 - "GET /api/map/rames?w=2.2499&s=48.7968&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54011 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49141 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41587 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54011 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35539 - "GET /api/map/rames?w=2.3146&s=48.8465&e=2.3790&n=48.8888 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35539 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55361 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34613 - "GET /api/map/rames?w=2.3350&s=48.8617&e=2.3589&n=48.8775 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34613 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35555 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57433 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51203 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34613 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46827 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32937 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46827 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44587 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57611 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39047 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56733 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33941 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41809 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53717 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42251 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60505 - "GET /api/map/rames?w=2.2499&s=48.7968&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60505 - "GET /api/map/rames?w=2.3335&s=48.8606&e=2.3605&n=48.8783 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60505 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46787 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37215 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44607 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44607 - "GET /api/map/rames?w=2.2499&s=48.7967&e=2.4441&n=48.9245 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47489 - "GET /api/map/rames?w=2.3155&s=48.8470&e=2.3782&n=48.8883 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47489 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38161 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57377 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58647 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59201 - "GET /api/map/rames?w=2.3353&s=48.8619&e=2.3587&n=48.8773 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59201 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44783 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+2026-12-23 14:22:04,835 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=AIR&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:06,776 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=AWE&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:08,530 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=HOK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:10,124 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=KOW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:11,710 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=TSY&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:13,435 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=DRL&sta=DIS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:15,052 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=DRL&sta=SUN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:16,574 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=ADM&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:18,132 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=EXC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:19,764 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=FAN&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:21,286 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=FOT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:22,865 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=HUH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:24,565 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=KOT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:26,080 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=LMC&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:27,686 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=LOW&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:29,310 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=MKK&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:30,901 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=SHT&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:33,238 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=SHS&lang=en "HTTP/1.1 200 OK"
+2026-12-23 14:22:34,856 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=TAP&lang=en "HTTP/1.1 200 OK"
