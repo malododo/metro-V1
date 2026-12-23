@@ -55,7 +55,7 @@ export function PagerPan({ x, pw, n, onStart, onLand, onRest, children }: PagerP
   const pan = usePanGesture({
     activeOffsetX: [-8, 8],
     failOffsetY: [-12, 12],
-    ...(home ? { block: home.pan } : null),
+    block: home?.pan, // sans « … » : la fabrication pour Android ne sait pas lire un objet étalé dans un geste
     onBegin: () => {
       "worklet";
       // dès que le doigt se pose sur l'aperçu, le glissement d'un accueil à l'autre est mis de côté pour ce geste
