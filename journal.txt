@@ -1,0 +1,55 @@
+hk_mtr_lines.csv 200 14161 0.09s text/csv last-mod Tue, 21 Nov 2023 10:09:07 GMT cache None etag True
+hk_lr_stops.csv 200 14204 0.02s text/csv last-mod Sat, 04 Jul 2026 16:58:02 GMT cache None etag True
+hk_mtr_dict.pdf 200 280890 1.66s application/pdf last-mod Thu, 13 Mar 2025 06:31:39 GMT cache None etag True
+hk_kmb_route.json 200 345298 1.22s application/json; charset=utf-8 last-mod None cache max-age=300; etag True
+hk_kmb_stop.json 200 1051766 1.27s application/json; charset=utf-8 last-mod None cache max-age=300; etag True
+hk_kmb_route_stop.json 200 3019901 0.77s application/json; charset=utf-8 last-mod None cache max-age=300; etag True
+hk_ctb_route.json 200 112842 16.39s application/json; charset=utf-8 last-mod None cache max-age=300 etag False
+hk_ctb_rs_1.json 200 2432 0.02s application/json; charset=utf-8 last-mod None cache max-age=300 etag False
+hk_ctb_eta.json 200 1943 0.36s application/json; charset=utf-8 last-mod None cache max-age=45 etag False
+hk_ctb_batch.json 200 22174 0.42s application/json; charset=utf-8 last-mod None cache max-age=45 etag False
+hk_td_gtfs.zip 200 13814559 0.34s application/zip last-mod Mon, 21 Dec 2026 09:03:31 GMT cache None etag True
+hk_sched_TWL_TST.json 200 1028 0.36s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+hk_sched_EAL_ADM.json 200 719 0.44s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+hk_sched_AEL_HOK.json 200 618 0.32s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+hk_sched_TKL_NOP.json 200 615 0.82s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+hk_lr_600.json 200 2845 0.65s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+hk_lr_600b.json 200 5071 0.41s application/json; charset=utf-8 last-mod None cache public, must-revalidate, max-age=10 etag False
+it_roma.zip 200 68362061 3.40s application/zip last-mod Tue, 22 Dec 2026 19:57:04 GMT cache None etag False
+it_roma_rt0_1.pb 200 131320 0.25s None last-mod Wed, 23 Dec 2026 00:34:56 GMT cache None etag False
+it_roma_rt0_2.pb 200 130189 0.35s None last-mod Wed, 23 Dec 2026 00:35:25 GMT cache None etag False
+it_napoli.zip 200 6413022 1.00s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_napoli_rt0_1.pb 200 7958 0.14s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:24 GMT cache no-cache etag False
+it_napoli_rt0_2.pb 200 7958 0.16s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:24 GMT cache no-cache etag False
+it_torino.zip 200 14252088 1.09s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_torino_rt0_1.pb 200 105085 0.14s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:30 GMT cache no-cache etag False
+it_torino_rt0_2.pb 200 105085 0.24s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:30 GMT cache no-cache etag False
+it_bologna.zip 200 14903631 0.73s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_bologna_rt0_1.pb 200 6395 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:31 GMT cache no-cache etag False
+it_bologna_rt0_2.pb 200 6395 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:31 GMT cache no-cache etag False
+it_bari.zip 200 3521058 0.74s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_bari_rt0_1.pb 200 15 0.33s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:31 GMT cache no-cache etag False
+it_bari_rt0_2.pb 200 15 0.19s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:31 GMT cache no-cache etag False
+it_venezia.zip 200 20963320 1.28s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_venezia_rt0_1.pb 200 25186 0.24s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:41 GMT cache no-cache etag False
+it_venezia_rt1_1.pb 200 490 0.52s application/x-protobuf last-mod None cache None etag False
+it_venezia_rt0_2.pb 200 25186 0.15s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:41 GMT cache no-cache etag False
+it_venezia_rt1_2.pb 200 490 0.11s application/x-protobuf last-mod None cache None etag False
+it_venezia_nav.zip 200 2061742 0.65s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_venezia_nav_rt0_1.pb 200 2420 0.17s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:40 GMT cache no-cache etag False
+it_venezia_nav_rt1_1.pb 200 1972 0.11s application/x-protobuf last-mod None cache None etag False
+it_venezia_nav_rt0_2.pb 200 2420 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:40 GMT cache no-cache etag False
+it_venezia_nav_rt1_2.pb 200 1972 0.11s application/x-protobuf last-mod None cache None etag False
+it_padova.zip 200 9368248 1.15s application/zip last-mod Tue, 22 Dec 2026 23:00:00 GMT cache public, max-age=3600 etag True
+it_padova_rt0_1.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:25 GMT cache no-cache etag False
+it_padova_rt0_2.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:25 GMT cache no-cache etag False
+it_trieste.zip 200 35739113 1.48s application/zip last-mod Tue, 22 Dec 2026 23:00:03 GMT cache public, max-age=3600 etag True
+it_trieste_rt0_1.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:53 GMT cache no-cache etag False
+it_trieste_rt0_2.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:53 GMT cache no-cache etag False
+it_firenze.zip 200 206997344 6.02s application/zip last-mod Tue, 22 Dec 2026 23:00:01 GMT cache public, max-age=3600 etag True
+it_firenze_rt0_1.pb 200 22818 0.16s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:51 GMT cache no-cache etag False
+it_firenze_rt0_2.pb 200 22820 0.15s application/x-protobuf last-mod Wed, 23 Dec 2026 00:36:02 GMT cache no-cache etag False
+it_verona.zip 200 10160978 0.79s application/zip last-mod Tue, 22 Dec 2026 23:59:32 GMT cache public, max-age=3600 etag True
+it_verona_rt0_1.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:45 GMT cache no-cache etag False
+it_verona_rt0_2.pb 200 15 0.12s application/x-protobuf last-mod Wed, 23 Dec 2026 00:35:45 GMT cache no-cache etag False
+osm hk https://overpass-api.de/api/interpreter 200 9617998

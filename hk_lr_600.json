@@ -1,0 +1,110 @@
+{
+  "platform_list": [
+    {
+      "platform_id": 2,
+      "route_list": [
+        {
+          "train_length": 1,
+          "arrival_departure": "D",
+          "dest_en": "Tuen Mun Ferry Pier",
+          "dest_ch": "屯門碼頭",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "18 mins",
+          "time_ch": "18 分鐘",
+          "special": 0,
+          "route_no": "614",
+          "stop": 0
+        }
+      ]
+    },
+    {
+      "platform_id": 3,
+      "route_list": [
+        {
+          "train_length": 2,
+          "arrival_departure": "D",
+          "dest_en": "Tuen Mun Ferry Pier",
+          "dest_ch": "屯門碼頭",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "4 mins",
+          "time_ch": "4 分鐘",
+          "special": 0,
+          "route_no": "610",
+          "stop": 0
+        },
+        {
+          "train_length": 1,
+          "arrival_departure": "D",
+          "dest_en": "Tuen Mun Ferry Pier",
+          "dest_ch": "屯門碼頭",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "12 mins",
+          "time_ch": "12 分鐘",
+          "special": 0,
+          "route_no": "610",
+          "stop": 0
+        }
+      ]
+    },
+    {
+      "platform_id": 4,
+      "route_list": [
+        {
+          "train_length": 1,
+          "arrival_departure": "D",
+          "dest_en": "Tuen Mun Ferry Pier",
+          "dest_ch": "屯門碼頭",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "14 mins",
+          "time_ch": "14 分鐘",
+          "special": 0,
+          "route_no": "615",
+          "stop": 0
+        }
+      ]
+    },
+    {
+      "platform_id": 5,
+      "route_list": [
+        {
+          "train_length": 2,
+          "arrival_departure": "D",
+          "dest_en": "Tin Yat",
+          "dest_ch": "天逸",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "2 mins",
+          "time_ch": "2 分鐘",
+          "special": 0,
+          "route_no": "761P",
+          "stop": 0
+        },
+        {
+          "train_length": 2,
+          "arrival_departure": "D",
+          "dest_en": "Tin Yat",
+          "dest_ch": "天逸",
+          "additionalInfo1": "",
+          "routeRemarkEng2": "",
+          "routeRemarkChi2": "",
+          "time_en": "9 mins",
+          "time_ch": "9 分鐘",
+          "special": 0,
+          "route_no": "761P",
+          "stop": 0
+        }
+      ]
+    }
+  ],
+  "status": 1,
+  "system_time": "2026-12-23 08:35:21"
+}
