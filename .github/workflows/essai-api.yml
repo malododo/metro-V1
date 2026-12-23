@@ -66,6 +66,46 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « villes » (V14 lot 10) : Hong Kong et l'Italie sur le vrai serveur : le temps de réponse, les passages, le direct, les fiches
+          if [ "${CHEMINS%% *}" = villes ]; then
+            python3 - <<'PY'
+          import json, urllib.request, urllib.parse, time, statistics as S
+          B = "https://optigoing.fr/api"; q = urllib.parse.quote
+          def call(u, b=None):
+              t = time.time()
+              r = urllib.request.Request(B + u, data=json.dumps(b).encode() if b else None, headers={"Content-Type": "application/json"})
+              d = json.load(urllib.request.urlopen(r, timeout=40)); return d, round((time.time() - t) * 1000)
+          V = {"hongkong": "admiralty,tsim sha tsui,mong kok,sha tin,siu hong,star ferry,central,kwun tong,tung chung,disneyland resort", "roma": "termini,colosseo,ottaviano,battistini,san giovanni", "napoli": "garibaldi,dante,vanvitelli,municipio",
+               "torino": "porta nuova,porta susa,lingotto,fermi", "bologna": "autostazione,stazione centrale,piazza maggiore", "bari": "piazza moro,stazione,poggiofranco", "venezia": "mestre centro,piazzale roma,stazione mestre", "padova": "eremitani,santo,stazione", "trieste": "stazione centrale,piazza goldoni,opicina", "milan": "duomo,cadorna,loreto"}
+          for net, names in V.items():
+              t1, t2, tt, n, dep, rt, fiches, tried = [], [], [], 0, 0, 0, 0, 0
+              for name in names.split(","):
+                  try:
+                      st = next((s for s in call("/stations/search?q=" + q(name))[0]["stations"] if s["network"] == net), None)
+                      if not st: print("  ", net, "introuvable :", name); continue
+                      n += 1; r, a = call("/stop/next", {**st, "distance_m": 0}); t1.append(a)
+                      for _ in range(3):
+                          if not r.get("partial"): break
+                          time.sleep(1.2); r, _x = call("/stop/next", {**st, "distance_m": 0})
+                      r, b = call("/stop/next", {**st, "distance_m": 0}); t2.append(b)
+                      ds = [d for l in r["lines"] for d in l["directions"] if d.get("minutes")]
+                      dep += bool(ds); rt += sum(1 for d in ds if d.get("realtime") or any(x for x in d.get("live") or []))
+                      l = st["lines"][0]; tried += 1
+                      g = call(f"/stations/directions?station_id={q(st['id'])}&line_id={q(l['id'])}&lat={st['lat']}&lon={st['lon']}")[0]["groups"]
+                      if g:
+                          f, c = call(f"/lines/timetable?station_id={q(st['id'])}&line_id={q(l['id'])}&direction={q(g[0]['name'])}&group={q('|'.join(g[0]['names']))}&day=week"); tt.append(c)
+                          fiches += bool(f.get("hours") or f.get("rows") or f.get("card") or f.get("times"))
+                          if len(tt) == 1: print("  ", net, "fiche", st["name"], l["code"], json.dumps(f, ensure_ascii=False)[:230])
+                      if n == 1: print("  ", net, st["name"], [(x["line"]["code"], d.get("name") or d.get("destination"), d.get("minutes", [])[:3]) for x in r["lines"] for d in x["directions"]][:4])
+                  except Exception as e: print("  ", net, name, "ERREUR", repr(e)[:120])
+              m = lambda x: S.median(x) if x else None
+              print(f"== {net} : {n} arrêts, {dep} avec un passage, {rt} sens en direct, fiches {fiches}/{tried} · 1re réponse {m(t1)} ms (max {max(t1 or [0])}), suivantes {m(t2)} ms, fiche {m(tt)} ms")
+          c = call("/realtime/coverage")[0]
+          print("couverture", [(x.get("id") or x.get("network"), x.get("status") or x.get("state"), x.get("reason") or x.get("why")) for k in c.values() if isinstance(k, list) for x in k if isinstance(x, dict) and x.get("country") in ("IT", "HK")])
+          PY
+            curl -sS --max-time 20 https://optigoing.fr/labo/serveur | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("hongkong", "italie")}, ensure_ascii=False)[:3000])' || true
+            CHEMINS=""
+          fi
           # « ota-etat » : les mises à jour que le serveur a pour l'APK le plus récent (pour tous, et en bêta)
           if [ "${CHEMINS%% *}" = ota-etat ]; then
             docker exec deploy-api-1 python -c '
