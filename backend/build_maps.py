@@ -54,7 +54,8 @@ async def one_city(net: str) -> str:
 async def main() -> None:
     S.TRACES_KEEP = 10
     report = []
-    for net in S.HEAVY_NETWORKS:
+    only = os.environ.get("SEULEMENT", "").split()  # quelques villes (essais) ; vide : toutes
+    for net in [n for n in S.HEAVY_NETWORKS if not only or n in only]:
         try:
             r = await one_city(net)
         except Exception as e:  # noqa: BLE001

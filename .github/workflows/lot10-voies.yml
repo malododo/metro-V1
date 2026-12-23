@@ -1,0 +1,26 @@
+name: Lot 10 · voies et cartes (essai)
+on:
+  push: { branches: [lot10], paths: [".github/workflows/lot10-voies.yml"] }
+permissions: { contents: write }
+concurrency: lot10-voies
+jobs:
+  voies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r backend/requirements.txt
+      - run: |
+          mkdir -p "$RUNNER_TEMP/osm"
+          python -u backend/tools/osm_overpass.py "$RUNNER_TEMP/osm/osm_routes.json.gz" "" roma torino napoli venezia padova trieste hongkong milan 2>&1 | tee "$RUNNER_TEMP/osm.log"
+      - working-directory: backend
+        env: { GTFS_CACHE_DIR: "${{ runner.temp }}/gtfs", OSM_ROUTES: "${{ runner.temp }}/osm/osm_routes.json.gz", SEULEMENT: "roma torino napoli venezia padova trieste hongkong milan" }
+        run: python build_maps.py "$RUNNER_TEMP/cartes" 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - if: always()
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd "$RUNNER_TEMP/cartes" && mkdir -p osm && cp "$RUNNER_TEMP"/osm/*.gz osm/ ; cp "$RUNNER_TEMP"/*.log . ; ls -la
+          git init -q && git checkout -q -b lot10-cartes && git add -A && git -c user.name=bot -c user.email=b@b commit -qm c
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" lot10-cartes
