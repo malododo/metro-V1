@@ -33,6 +33,9 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
+              /* V14 (COMPTE-01) : le gris de l'appli jusqu'en bas de l'écran (avant, une bande blanche sous la page sur iPhone) */
+              html, body { background-color: ${ink.paleGray}; }
+              @media (prefers-color-scheme: dark) { html, body { background-color: ${ink.black}; } }
               body > div:first-child { position: fixed !important; top: 0; left: 0; right: 0; bottom: 0; }
               [role="tablist"] [role="tab"] * { overflow: visible !important; }
               [role="heading"], [role="heading"] * { overflow: visible !important; }

@@ -375,6 +375,7 @@ export function EinkGrid({
         <TransportScreen
           widgets={shown}
           banner={numbered ? null : banner}
+          also={numbered ? null : (view?.info_bar?.also ?? null)}
           message={numbered ? null : message}
           board={board}
           londonLight={!!view?.london_light}

@@ -13,6 +13,7 @@ import { Text } from "@/src/components/TText";
 import { api, cardStyleLabel } from "@/src/api";
 import { LitPreview, useLit } from "@/src/components/LitPreview";
 import { GareSheet } from "@/src/components/GareSheet";
+import { OnScreenPill } from "@/src/components/OnScreenPill";
 import { TransportLines } from "@/src/components/TransportLines";
 import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PressableScale } from "@/src/components/ui";
@@ -22,22 +23,22 @@ import { Beside, useTransportStyle } from "@/src/transportStyle";
 import { useMetro } from "@/src/useMetro";
 
 const BESIDE: MenuOption<Beside>[] = [
-  { value: "rien", label: "Rien", sub: "Les départs prennent toute la largeur" },
-  { value: "agenda", label: "L’agenda", sub: "Les rendez-vous du jour et des suivants" },
-  { value: "anniv", label: "Les anniversaires", sub: "Le prochain en grand" },
-  { value: "journee", label: "Agenda et anniversaires", sub: "L’un au-dessus de l’autre" },
+  { value: "rien", label: "Rien" },
+  { value: "agenda", label: "Agenda" },
+  { value: "anniv", label: "Anniversaires" },
+  { value: "journee", label: "Les deux" },
 ];
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
 // V13 (09/12, Malo : idée A, avec la gare en vedette de l'idée C) : le tableau et les trains en petits menus
 type Board = "departs" | "arrivees";
 type Trains = "tous" | "grandes" | "rer";
 const BOARDS: MenuOption<Board>[] = [
-  { value: "departs", label: "Départs", sub: "Les trains qui partent, et leur destination" },
-  { value: "arrivees", label: "Arrivées", sub: "Les trains qui arrivent, et d’où ils viennent" },
+  { value: "departs", label: "Départs" },
+  { value: "arrivees", label: "Arrivées" },
 ];
 const TRAINS: MenuOption<Trains>[] = [
-  { value: "tous", label: "Tous les trains" },
-  { value: "grandes", label: "Grandes lignes", sub: "TGV, OUIGO, Intercités, TER" },
+  { value: "tous", label: "Tous" },
+  { value: "grandes", label: "Grandes lignes" },
   { value: "rer", label: "RER et Transilien" },
 ];
 const TRAINS_SHORT: Record<Trains, string> = { tous: "Tous", grandes: "Grandes lignes", rer: "RER" };
@@ -97,7 +98,7 @@ export default function TransportSettings() {
   const { lit, light } = useLit();
 
   return (
-    <SubPage title="Transport" testID="settings-transport">
+    <SubPage title="Transport" testID="settings-transport" footer={<OnScreenPill />}>
       {/* V12.1 (point 5) : « Fond noir » et « Heure et météo en bas » s'allument en orange sur l'aperçu */}
       <LitPreview lit={lit} transport caption={false} />
 
@@ -154,7 +155,7 @@ export default function TransportSettings() {
       ) : null}
 
       {style !== "gare" ? (
-      <Group title={`${t("Options")} · ${t(cur.label)}`}>
+      <Group title={style === "custom" ? "Options" : `${t("Options")} · ${t(cur.label)}`}>
         {style === "epure" ? (
           <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite" value={beside ?? "rien"} valueLabel={BESIDE_SHORT[beside ?? "rien"]} options={BESIDE} onChange={setBeside} />
         ) : null}
@@ -162,7 +163,7 @@ export default function TransportSettings() {
           <ToggleRow icon="sun" tint={TINT.yellow} label="Fond blanc" value={!!m.device?.london_light} onChange={(x) => m.patchDevice({ london_light: x }, { london_light: x })} testID="toggle-london-light" />
         ) : null}
         {style === "custom" ? (
-          <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" sub="Glisser, agrandir, ajouter, retirer" onPress={() => router.push("/screen-editor")} />
+          <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" value={`${p?.widgets?.length ?? 0} ${t("cases")}`} onPress={() => router.push("/screen-editor")} />
         ) : null}
         {style !== "londres" ? (
           <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => (m.patchDevice({ transport_dark: x }, { transport_dark: x }), light(x ? t("Fond noir, texte blanc") : t("Fond blanc, texte noir"), 0.5))} testID="toggle-transport-dark" />

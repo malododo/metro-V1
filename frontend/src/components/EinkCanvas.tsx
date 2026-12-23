@@ -7,13 +7,15 @@ import { Animated, View } from "react-native";
 import { ResolvedWidget } from "@/src/api";
 import { useTheme } from "@/src/theme";
 import { BANNER_H, CARDS_AIR, CARDS_FRAME, CARDS_LINES, COLS, CW, GAP, PX, PY, Rule, SCREEN_H, SCREEN_W, VG, cellW, cellX, setInkCards, type Ctx, resetKeys } from "@/src/components/EinkCore";
-import { AlertBand, FRAMES_OFF, Filets, MessageOnRule, Widget, type BarItem, setFramesOff } from "@/src/components/EinkWidgets";
-import { Board, Gare, London, Magazine, Quai, Trip, type BoardStyle, type GareView, type TripView } from "@/src/components/EinkBoards";
+import { AlertBand, eventText, FRAMES_OFF, Filets, MessageOnRule, Widget, type BarItem, setFramesOff } from "@/src/components/EinkWidgets";
+import { Magazine, Trip, type BoardStyle, type TripView } from "@/src/components/EinkBoards";
+import { Board, EpureFoot, Gare, London, Quai, type GareView } from "@/src/components/EinkInfo";
 
 // les autres fichiers prennent tout ici, comme avant le découpage
 export * from "@/src/components/EinkCore";
 export * from "@/src/components/EinkWidgets";
 export * from "@/src/components/EinkBoards";
+export * from "@/src/components/EinkInfo";
 
 // ------------------------------------------------------------------ éditeur : chaque case glisse vers sa nouvelle place
 // Place d'une case dans l'éditeur (4 rangées égales, sans bandeau) : la même que celle que l'écran lui donne
@@ -78,12 +80,13 @@ export function EinkCase({ wd, style, width, cropW }: { wd: ResolvedWidget; styl
   );
 }
 
-export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards, trip }: {
+export function TransportScreen({ widgets, banner, also, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards, trip }: {
   trip?: TripView | null; // 10.0 : le trajet en cours remplace l'écran (drawTrip)
   lift?: { id: string; pan: Animated.ValueXY } | null; // éditeur : la case qu'on fait glisser suit le doigt
   cards?: string | null; // style des cases de cet écran (« cadre » : l'écran Maison), sinon celui de l'appareil
   widgets: ResolvedWidget[];
   banner?: BarItem | null;
+  also?: BarItem | null; // V14 (OBJ-03) : l’autre info, pour Tableau à une ligne
   message?: string | null;
   overlay?: (rect: { id: string; left: number; top: number; width: number; height: number }) => React.ReactNode;
   empty?: (cell: { x: number; y: number; left: number; top: number; width: number; height: number }) => React.ReactNode; // éditeur : les places libres
@@ -95,11 +98,11 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   const { colors } = useTheme();
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
   resetKeys();
-  const bands = { banner, message };
+  const bands = { banner, message, also };
   if (trip) return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Trip(c, trip, { banner: banner && (banner as any).kind !== "event" ? banner : null })}</View>;
   if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets, bands)}</View>;
   if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets, bands)}</View>;
-  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
+  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare)}</View>;
   if (board === "quai") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Quai(c, widgets, bands)}</View>;
   if (board === "magazine") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Magazine(c, widgets, bands)}</View>;
   if (cards) setInkCards(cards);
@@ -146,11 +149,17 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
     }
     return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
   }
+  // V14 (OBJ-03) : Épuré avec trois lignes ou plus : pas de bandeau posé sur la dernière ligne ; l'info descend à gauche de
+  // l'heure et de la météo, sur la même ligne
+  const tr = widgets.find((w) => w.type === "transit" && w.x === 0 && w.y === 0 && w.w === COLS && w.h === 3);
+  if (footer && !overlay && (banner || message) && (tr?.data?.entries ?? []).length >= 3 && widgets.every((w) => w === tr || (w.y === 3 && (w.type === "clock" || w.type === "weather"))))
+    return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{[...Widget(c, tr!, true, () => 14, () => 372), ...EpureFoot(c, widgets, bands)]}</View>;
   const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift, rowsH));
   if (CARDS_LINES) nodes.push(...Filets(c, widgets, footer, (y) => rowTop(y) + shift));
-  if (banner) nodes.push(AlertBand(c, ruleY, banner));
-  else if (((footer && !footEmpty) || message) && !CARDS_AIR) nodes.push(Rule(c, ruleY)); // « espace seul » : pas de trait
-  if (message && !banner) nodes.push(MessageOnRule(c, ruleY, message));
+  const line = banner ? eventText(banner) : message; // OBJ-03 : le bandeau noir pour les perturbations ; le reste sur le trait
+  if (banner && !line) nodes.push(AlertBand(c, ruleY, banner));
+  else if (((footer && !footEmpty) || line) && !CARDS_AIR) nodes.push(Rule(c, ruleY)); // « espace seul » : pas de trait
+  if (line) nodes.push(MessageOnRule(c, ruleY, line));
   // cases numérotées (éditeur « Sur mesure »)
   if (overlay)
     for (const wd of widgets) {

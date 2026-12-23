@@ -137,6 +137,7 @@ uint8_t fontFromName(const char* s) {
 // l'une des trois tailles de la police : aucune police de plus dans l'objet.
 // Les petites et moyennes tailles d'origine de la police (cran 3), pour les grilles qui ne grandissent pas
 const uint8_t *F0_R14 = u8g2_font_helvR14_tf, *F0_R18 = u8g2_font_helvR18_tf, *F0_B14 = u8g2_font_helvB14_tf, *F0_B18 = u8g2_font_helvB18_tf;
+const uint8_t *F0_R24 = u8g2_font_helvR24_tf, *F0_B24 = u8g2_font_helvB24_tf;
 void setScreenFont(uint8_t f, uint8_t step = 3) {
   const uint8_t *R[3], *B[3];
   switch (f) {
@@ -155,13 +156,36 @@ void setScreenFont(uint8_t f, uint8_t step = 3) {
       R[0] = u8g2_font_helvR14_tf; R[1] = u8g2_font_helvR18_tf; R[2] = u8g2_font_helvR24_tf;
       B[0] = u8g2_font_helvB14_tf; B[1] = u8g2_font_helvB18_tf; B[2] = u8g2_font_helvB24_tf;
   }
-  F0_R14 = R[0]; F0_R18 = R[1]; F0_B14 = B[0]; F0_B18 = B[1];  // tailles d'origine (grilles fixes : calendrier)
+  F0_R14 = R[0]; F0_R18 = R[1]; F0_B14 = B[0]; F0_B18 = B[1]; F0_R24 = R[2]; F0_B24 = B[2];  // tailles d'origine (grilles fixes : calendrier)
   uint8_t r[3];
   textStepRoles(step, r);
   // FreeUniversal 25 dépasse 24 px : les petits textes des listes (22 px d'écart) se toucheraient, ils restent à 17
   if (f == FONT_MODERNE && r[0] == 2) r[0] = 1;
   F_R14 = R[r[0]]; F_R18 = R[r[1]]; F_R24 = R[r[2]];
   F_B14 = B[r[0]]; F_B18 = B[r[1]]; F_B24 = B[r[2]];
+}
+
+// Les textes de l'appli le temps d'un dessin (voir gInter, plus bas), puis ceux d'avant
+extern bool gInter;
+extern const uint8_t INTER_R14[], INTER_R18[], INTER_R24[], INTER_B14[], INTER_B18[], INTER_B24[];
+extern uint8_t gFont, gTextStep;
+const uint8_t* gKeep[12];
+void interBegin() {
+  if (gInter || gFont != 0) return;  // une autre police choisie dans l'appli : elle reste
+  const uint8_t* k[12] = {F_R14, F_R18, F_R24, F_B14, F_B18, F_B24, F0_R14, F0_R18, F0_R24, F0_B14, F0_B18, F0_B24};
+  memcpy(gKeep, k, sizeof k);
+  const uint8_t *R[3] = {INTER_R14, INTER_R18, INTER_R24}, *B[3] = {INTER_B14, INTER_B18, INTER_B24};
+  uint8_t r[3];
+  textStepRoles(gTextStep, r);
+  F_R14 = R[r[0]]; F_R18 = R[r[1]]; F_R24 = R[r[2]]; F_B14 = B[r[0]]; F_B18 = B[r[1]]; F_B24 = B[r[2]];
+  F0_R14 = R[0]; F0_R18 = R[1]; F0_R24 = R[2]; F0_B14 = B[0]; F0_B18 = B[1]; F0_B24 = B[2];
+  gInter = true;
+}
+void interEnd() {
+  if (!gInter) return;
+  F_R14 = gKeep[0]; F_R18 = gKeep[1]; F_R24 = gKeep[2]; F_B14 = gKeep[3]; F_B18 = gKeep[4]; F_B24 = gKeep[5];
+  F0_R14 = gKeep[6]; F0_R18 = gKeep[7]; F0_R24 = gKeep[8]; F0_B14 = gKeep[9]; F0_B18 = gKeep[10]; F0_B24 = gKeep[11];
+  gInter = false;
 }
 
 // Couleurs du dessin : encre et papier. Le « fond noir » (réglage de l'appli) les échange.
@@ -297,26 +321,59 @@ void paperFill() {
 // 10.0 : « chiffres plus gras » (page Police) : les grands chiffres des écrans Transport et Maison sont dessinés une
 // seconde fois, un pixel plus loin (deux pour les plus grands). Les cadrans de l'horloge ont leur propre épaisseur.
 bool digitFont(const uint8_t* f) { return f == u8g2_font_logisoso92_tn || f == u8g2_font_logisoso58_tf || f == u8g2_font_logisoso42_tf; }
+#include "inter_v14.h"
+// V14 (OBJ-05, Malo le 23/12 : « je veux les mêmes ») : les écrans de transport et les cases s'écrivent avec les caractères
+// de l'appli (Inter), quand la police choisie est celle d'origine. Les cadrans de l'Horloge gardent les leurs.
+bool gInter = false;
+inline bool rawNum(const uint8_t* f) { return f[0] == 0xFF && f[1] == 0x49; }  // grands chiffres en images (inter_v14.h)
+const uint8_t* fontNow(const uint8_t* f) {
+  if (!gInter) return f;
+  return f == u8g2_font_logisoso92_tn ? INTER_N92 : f == u8g2_font_logisoso78_tn ? INTER_N78 : f == u8g2_font_logisoso58_tf ? INTER_N58 : f == u8g2_font_logisoso42_tf ? INTER_N42 : f;
+}
+const uint8_t* rawGlyph(const uint8_t* f, char c) { for (int i = 0; i < f[3]; i++) if (f[4 + 8 * i] == (uint8_t)c) return f + 4 + 8 * i; return nullptr; }
+int rawWidth(const uint8_t* f, const char* s) { int w = 0; for (; *s; s++) { if ((uint8_t)*s == 0xC2) continue; const uint8_t* g = rawGlyph(f, *s); if (g) w += (int8_t)g[5]; } return w; }
+// Dessine les chiffres ; k = 2 : deux fois plus grands, bords lissés
+void rawDraw(int x, int base, const char* s, const uint8_t* f, int k, uint16_t color) {
+  const uint8_t* bits = f + 4 + 8 * f[3];
+  for (; *s; s++) {
+    if ((uint8_t)*s == 0xC2) continue;  // « ° » : 0xC2 0xB0
+    const uint8_t* g = rawGlyph(f, *s);
+    if (!g) continue;
+    int w = g[1], h = g[2], bw = (w + 7) / 8, ox = x + k * (int8_t)g[3], oy = base - k * (h + (int8_t)g[4]);
+    const uint8_t* m = bits + (g[6] << 8 | g[7]);
+    auto P = [&](int i, int j) -> bool { return i >= 0 && j >= 0 && i < w && j < h && (m[j * bw + i / 8] >> (7 - i % 8) & 1); };
+    for (int j = 0; j < h; j++)
+      for (int i = 0; i < w; i++) {
+        bool p = P(i, j);
+        if (k == 1) { if (p) display.drawPixel(ox + i, oy + j, color); continue; }
+        bool A = P(i, j - 1), B = P(i + 1, j), C = P(i - 1, j), D = P(i, j + 1);
+        if ((C == A && C != D && A != B) ? A : p) display.drawPixel(ox + 2 * i, oy + 2 * j, color);
+        if ((A == B && A != C && B != D) ? B : p) display.drawPixel(ox + 2 * i + 1, oy + 2 * j, color);
+        if ((D == C && D != B && C != A) ? C : p) display.drawPixel(ox + 2 * i, oy + 2 * j + 1, color);
+        if ((B == D && B != A && D != C) ? D : p) display.drawPixel(ox + 2 * i + 1, oy + 2 * j + 1, color);
+      }
+    x += k * (int8_t)g[5];
+  }
+}
 void drawDigits(int x, int y, const char* s, const uint8_t* font) {
+  font = fontNow(font);
+  if (rawNum(font)) { rawDraw(x, y, s, font, 1, u8g2.u8g2.font_decode.fg_color); return; }
   u8g2.drawUTF8(x, y, s);
   if (!gBoldDigits || gMode == MODE_CLOCK || !digitFont(font)) return;
   u8g2.drawUTF8(x + 1, y, s);
   if (font == u8g2_font_logisoso92_tn) u8g2.drawUTF8(x + 2, y, s);
 }
 void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = false) {
+  font = fontNow(font);
+  if (rawNum(font)) { drawDigits(alignRight ? x - rawWidth(font, s) - font[2] * 5 / 100 : x, y, s, font); return; }
   u8g2.setFont(font);
   if (alignRight) x -= u8g2.getUTF8Width(s);
   drawDigits(x, y, s, font);
 }
 
-// 10.0 : la police choisie si « s » y tient (largeur maxW, hauteur des capitales maxH), sinon celle d'origine
-const uint8_t* fitOrBase(const uint8_t* f, const uint8_t* f0, const char* s, int maxW, int maxH) {
-  if (f == f0) return f;
-  u8g2.setFont(f);
-  return u8g2.getUTF8Width(s) <= maxW && u8g2.getFontAscent() <= maxH ? f : f0;
-}
-
 int textWidth(const char* s, const uint8_t* font) {
+  font = fontNow(font);
+  if (rawNum(font)) return rawWidth(font, s);
   u8g2.setFont(font);
   return u8g2.getUTF8Width(s);
 }
@@ -344,8 +401,15 @@ void iconCloud(int x, int y, int k = 1) {
   display.fillCircle(x + 22 * k, y + 17 * k, 6 * k - t, PAPER);
   display.fillRect(x + 9 * k, y + 15 * k, 13 * k, 6 * k + (k == 1 ? 0 : 2 * k - t - 1), PAPER);
 }
+void pic(const char* n, int x, int y, int s, bool inv);  // tiles_v14.h
 void iconWeather(const char* icon, int x, int y, int k = 1) {
   String s = icon ? icon : "sun";
+  if (gInter) {  // V14 (OBJ-05) : les mêmes dessins que l'appli
+    if (s != "moon" && s != "cloud-sun" && s != "cloud" && s != "fog" && s != "rain" && s != "snow" && s != "storm") s = "sun";
+    s.replace("-", "_");
+    pic(s.c_str(), x, y - 2 * k, 32 * k, false);
+    return;
+  }
   if (s == "sun") { iconSun(x, y, k); return; }
   if (s == "cloud-sun") { iconSun(x - 4 * k, y - 5 * k, k); display.fillRect(x + 2 * k, y + 8 * k, 26 * k, 18 * k, PAPER); iconCloud(x + 2 * k, y + 2 * k, k); return; }
   iconCloud(x, y, k);
@@ -399,12 +463,13 @@ void drawDisplay(JsonDocument& d) {
     else text(M, H - M, "OptiGo · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
     if (!d["trip"].isNull()) drawTrip(d);                                  // 10.0 : « En route » (trajet lancé par « Partir »)
-    else if (gBoard == 3) drawGare(d);                                      // grande gare : trains au départ
+    else if (interBegin(), gBoard == 3) drawGare(d);                                      // grande gare : trains au départ
     else if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);   // tableau des départs
     else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir ou blanc)
     else if (gBoard == 4 && !(d["custom_layout"] | false)) drawQuai(d);      // 10.0 : thèmes
     else if (gBoard == 5 && !(d["custom_layout"] | false)) drawMagazine(d);
     else drawWidgets(d);
+    interEnd();
   } else {
     drawMessage("OptiGo", "Rien à afficher : activez au moins une information dans l'app.");
   }

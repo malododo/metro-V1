@@ -10,6 +10,8 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { haptic } from "@/src/a11y";
 import type { Line, MapStop } from "@/src/api";
+import { useGrouped } from "@/src/components/IosList";
+import { Sheet } from "@/src/components/Sheet";
 import { StationIcon } from "@/src/components/StationIcon";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
@@ -23,7 +25,8 @@ import { addMinutes, GareRow, trainLine } from "@/src/trains";
 
 export type CardDep = Dep<Line>;
 /** L'état du trafic d'une station : `short` et `line` pour la pastille et la phrase, `n` : combien d'alertes. */
-export type StopTraffic = { normal: boolean; text?: string; short?: string; line?: string | null; n?: number };
+export type AlertInfo = { line: string | null; title: string; when: string; place: string; full: string; level: number };
+export type StopTraffic = { normal: boolean; text?: string; short?: string; line?: string | null; n?: number; info?: AlertInfo; more?: AlertInfo[] };
 const WALK = ["m7 21 3-6 2 2v5", "m16 21-2-6-3-3 1-4 3 3h3", "m7 11 1-3 4-1"];
 
 function useTones() {
@@ -143,7 +146,7 @@ export function StopBody(p: {
   gare: GareInfo; // le tableau de la gare, quand des grandes lignes y passent
   near: MapStop[]; // « À côté »
   onRow: (r: CardDep) => void;
-  alertOpen: boolean; // la même pour les deux hauteurs
+  alertOpen: boolean; // ouverte sur place (sans feuille : Hong Kong, un ancien serveur)
   onAlert: () => void;
   onMore: () => void;
   onBoard: (() => void) | null;
@@ -159,7 +162,7 @@ export function StopBody(p: {
   const clockIn = (min: number) => clockOf(min, Date.now(), stop.id);
   const city = cityOf(stop.id);
   // Hong Kong : le métro et le tram ne donnent que des trains en direct ; un bus peut n'être que prévu : sans le signe
-  const live = (r: CardDep) => idf || (isHK(stop.id) && r.line.mode !== "bus");
+  const live = (r: CardDep) => ((r as { rt?: boolean }).rt === false ? false : idf || (isHK(stop.id) && r.line.mode !== "bus"));
   const sep = { borderTopWidth: 1, borderTopColor: tone.sep };
   const heavy = uniq(stop.lines.filter((l) => l.mode !== "bus"));
 
@@ -215,6 +218,8 @@ export function StopBody(p: {
   const codes = heavy.slice(0, 6).map((l) => l.code);
   // V14 (FICHE-02) : l'alerte tient sur une ligne (la pastille, puis la phrase) ; on la touche pour tout lire
   const hit = tr && !tr.normal && tr.line ? stop.lines.find((l) => l.id === tr.line) : null;
+  // V14 (ALERTE-02, maquette A) : fermée, le titre et l'endroit, en entier ; « En savoir plus » ouvre la feuille
+  const inf = tr && !tr.normal && tr.info?.full ? tr.info : null;
   const traffic = !tr ? null : tr.normal ? (
     <View style={[s.box, s.near, { backgroundColor: tone.box, marginTop: 14 }]} testID="map-card-traffic">
       <View style={[s.dot, { backgroundColor: tone.halo }]}>
@@ -225,6 +230,15 @@ export function StopBody(p: {
         {codes.length ? <Text style={s.nearSub} numberOfLines={1}>{codes.length > 1 ? `${t("Lignes")} ${codes.join(", ")}` : `${t("Ligne")} ${codes[0]}`}</Text> : null}
       </View>
     </View>
+  ) : inf ? (
+    <Pressable onPress={() => (haptic("select"), p.onAlert())} style={({ pressed }) => [s.box, s.alert, { backgroundColor: tone.box }, pressed && { opacity: 0.6 }]} testID="map-card-traffic" accessibilityRole="button" accessibilityLabel={`${hit ? `${hit.code}, ` : ""}${inf.title}. ${placeText(inf.place)}. ${t("En savoir plus")}`}>
+      {hit ? <RowBadge line={hit} /> : <View style={[s.dot, { backgroundColor: tone.orangeHalo }]}><Lucide name="triangle-alert" size={15} color={tone.orange} /></View>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.alertTitle}>{inf.title}</Text>
+        <Text style={s.alertText} numberOfLines={3}>{placeText(inf.place) || inf.full}</Text>
+        <Text style={[s.alertMore, { color: colors.brandPrimary }]}>{t("En savoir plus")}</Text>
+      </View>
+    </Pressable>
   ) : (
     <Pressable onPress={() => (haptic("select"), p.onAlert())} style={({ pressed }) => [s.box, s.near, { backgroundColor: tone.box, marginTop: 14, paddingVertical: 9 }, pressed && { opacity: 0.6 }]} testID="map-card-traffic" accessibilityRole="button" accessibilityLabel={tr.text} accessibilityState={{ expanded: alertOpen }}>
       <View style={[s.dot, { backgroundColor: tone.orangeHalo }]}>
@@ -246,6 +260,26 @@ export function StopBody(p: {
         <Text style={[s.then, size === "two" && s.minTwo]}>{far(r) ? r.minutes.slice(1, 2).map((x) => `, ${clockIn(x)}`).join("") : r.minutes.length > 1 ? `, ${r.minutes.slice(1, 2).join(", ")} min` : " min"}</Text>
       </Text>
     </View>
+  );
+  // V14 (FICHE-07) : une petite station (trois lignes au plus) : une rangée par direction, la minute en grand, les suivants à
+  // leur heure dessous. Au-delà (Châtelet), rien ne change.
+  const small = heavy.length ? heavy.length <= 3 : stop.lines.length <= 3;
+  const bigDep = (r: CardDep, k: number) => (
+    <Pressable key={`${r.line.id}-${r.destination}-${k}`} onPress={() => p.onRow(r)} style={({ pressed }) => [s.dep, { minHeight: 62, gap: 13, paddingHorizontal: 16 }, pressed && { opacity: 0.6 }]} accessibilityRole="button" testID={`map-card-big-${k}`} accessibilityLabel={`${r.line.code}, ${r.destination}, ${far(r) ? clockIn(r.minutes[0]) : `${r.minutes[0]} min`}`}>
+      {k ? <View style={[s.bigSep, { backgroundColor: tone.sep }]} /> : null}
+      <RowBadge line={r.line} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.bigDest} numberOfLines={1}>{r.destination}</Text>
+        {r.minutes.length > 1 ? <Text style={s.nearSub} numberOfLines={1}>{`${t("puis")} ${r.minutes.slice(1, big ? 3 : 2).map((x) => clockIn(x)).join(" · ")}`}</Text> : null}
+      </View>
+      <View style={s.times}>
+        {live(r) ? <Live color={tone.green} /> : null}
+        <Text style={[s.bigMin, { color: live(r) ? tone.green : colors.onSurface }]}>
+          {far(r) ? clockIn(r.minutes[0]) : r.minutes[0]}
+          {far(r) ? null : <Text style={s.bigUnit}> min</Text>}
+        </Text>
+      </View>
+    </Pressable>
   );
   const lineRow = (x: (typeof lr.heavy)[number], k: number) => (
     <View key={`${x.line.mode}-${x.line.code}`} style={[s.two, k > 0 && sep]} testID={`map-card-line-${x.line.code}`}>
@@ -289,7 +323,11 @@ export function StopBody(p: {
   if (!big && lr.heavy.length) {
     const gl = gare ? gare.rows.filter((r) => r.group !== "local") : [];
     if (gl.length) blocks.push(box("gl", <><Sys f="train" label="Grandes lignes et TER" />{gl.slice(0, 1).map(train)}</>));
-    blocks.push(box("lines", <>{lr.heavy.map(lineRow)}</>));
+    const rows = lr.heavy.flatMap((x) => x.dirs.slice(0, 2));
+    if (small && rows.length) {
+      const none = lr.heavy.filter((x) => !x.dirs.length);
+      blocks.push(box("lines", <>{rows.map(bigDep)}{none.map((x) => lineRow(x, 1))}</>));
+    } else blocks.push(box("lines", <>{lr.heavy.map(lineRow)}</>));
     if (lr.bus.length) blocks.push(busRow());
   } else if (gare) {
     // une gare d'Île-de-France avec des grandes lignes : son tableau, puis le métro et le tram de la station
@@ -307,8 +345,8 @@ export function StopBody(p: {
       box(
         b.family,
         <>
-          <Sys f={b.family} />
-          {b.rows.map(dep)}
+          {small && bs.length === 1 ? null : <Sys f={b.family} />}
+          {b.rows.map(small ? bigDep : dep)}
           {big && p.onBoard && b.family === (bs.some((x) => x.family === "train") ? "train" : "rer") ? link("Tableau de la gare (voies, arrivées)", p.onBoard, "map-card-board") : null}
           {more && i === bs.length - 1 ? link("Plus de départs", p.onMore, "map-card-all") : null}
         </>,
@@ -362,7 +400,129 @@ export function StopBody(p: {
   );
 }
 
+/** « Pigalle - Jules Joffrin » → « Entre Pigalle et Jules Joffrin » ; « après Porte de Versailles » → majuscule. */
+export const placeText = (x: string) => {
+  const m = /^(.+) - (.+)$/.exec(x);
+  return m ? t(`Entre ${m[1]} et ${m[2]}`) : x ? `${x[0].toUpperCase()}${x.slice(1)}` : "";
+};
+
+/** V14 (ALERTE-02, maquette A) : l'alerte d'une station dans une feuille : quand, où, tout le texte (rien de coupé), un trajet
+ *  sans cette ligne, et les autres infos de la station. */
+export function AlertSheet({ stop, traffic, visible, onClose, onAvoid }: { stop: MapStop | null; traffic: StopTraffic | null; visible: boolean; onClose: () => void; onAvoid: (line: Line) => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const [at, setAt] = React.useState(0);
+  const [list, setList] = React.useState(false);
+  React.useEffect(() => {
+    if (visible) {
+      setAt(0);
+      setList(false);
+    }
+  }, [visible, stop?.id]);
+  const all = traffic?.info ? [traffic.info, ...(traffic.more ?? [])] : [];
+  const a = all[at] ?? all[0];
+  const lineOf = (x?: AlertInfo) => stop?.lines.find((l) => l.id === x?.line) ?? null;
+  const line = lineOf(a);
+  const others = all.length - 1;
+  const where = a ? a.place.replace(" - ", " ↔ ").replace(/^./, (c) => c.toUpperCase()) : "";
+  return (
+    <Sheet
+      visible={visible && !!a}
+      grouped
+      title={a?.title ?? ""}
+      onClose={onClose}
+      testID="alert-sheet"
+      header={
+        <View style={s.aHead}>
+          {list ? (
+            <Pressable onPress={() => setList(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Retour")} testID="alert-back"><Lucide name="chevron-left" size={24} color={colors.brandPrimary} /></Pressable>
+          ) : line ? <RowBadge line={line} /> : null}
+          <Text style={s.aTitle} numberOfLines={2} accessibilityRole="header">{list ? stop?.name : a?.title}</Text>
+          <Pressable onPress={onClose} hitSlop={10} style={[s.close, { backgroundColor: g.card }]} accessibilityRole="button" accessibilityLabel={t("Fermer")} testID="alert-close"><Lucide name="x" size={17} color={colors.muted} /></Pressable>
+        </View>
+      }
+    >
+      {list ? (
+        <View style={[s.aCard, { backgroundColor: g.card }]}>
+          {all.map((x, i) => {
+            const l = lineOf(x);
+            return (
+              <Pressable key={i} testID={`alert-item-${i}`} onPress={() => (haptic("select"), setAt(i), setList(false))} style={({ pressed }) => [s.aRow, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                {i ? <View style={[s.aSep, { backgroundColor: colors.divider }]} /> : null}
+                {l ? <RowBadge line={l} /> : <Lucide name="info" size={22} color={colors.muted} />}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.nearName}>{x.title}</Text>
+                  {x.when ? <Text style={s.nearSub}>{x.when}</Text> : null}
+                </View>
+                <Lucide name="chevron-right" size={18} color={colors.chevron} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : a ? (
+        <>
+          {a.when || where ? (
+            <View style={[s.aCard, { backgroundColor: g.card }]}>
+              {([["calendar", ink.orange, "Quand", a.when], ["map-pin", ink.red, "Où", where]] as const)
+                .filter((x) => x[3])
+                .map(([icon, tint, label, value], i) => (
+                  <View key={label} style={s.aRow}>
+                    {i ? <View style={[s.aSep, { backgroundColor: colors.divider }]} /> : null}
+                    <View style={[s.aTile, { backgroundColor: tint }]}><Lucide name={icon} size={18} color={ink.white} /></View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={s.nearSub}>{t(label)}</Text>
+                      <Text style={s.nearName}>{value}</Text>
+                    </View>
+                  </View>
+                ))}
+            </View>
+          ) : null}
+          <View style={[s.aCard, s.aBody, { backgroundColor: g.card }]}>
+            <Text style={s.aText} selectable testID="alert-text">{a.full}</Text>
+          </View>
+          {(line && /^line:IDFM:C\d{5}$/.test(line.id)) || others > 0 ? (
+            <View style={[s.aCard, { backgroundColor: g.card }]}>
+              {line && /^line:IDFM:C\d{5}$/.test(line.id) ? (
+                <Pressable testID="alert-avoid" onPress={() => (haptic("select"), onAvoid(line))} style={({ pressed }) => [s.aRow, { minHeight: 54 }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                  <View style={[s.aTile, { backgroundColor: ink.blue }]}><Lucide name="route" size={18} color={ink.white} /></View>
+                  <Text style={[s.nearName, { flex: 1 }]}>{t(`Trajet sans la ligne ${line.code}`)}</Text>
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
+                </Pressable>
+              ) : null}
+              {others > 0 ? (
+                <Pressable testID="alert-others" onPress={() => (haptic("select"), setList(true))} style={({ pressed }) => [s.aRow, { minHeight: 54 }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                  {line ? <View style={[s.aSep, { backgroundColor: colors.divider }]} /> : null}
+                  <View style={[s.aTile, { backgroundColor: ink.gray }]}><Lucide name="triangle-alert" size={18} color={ink.white} /></View>
+                  <Text style={[s.nearName, { flex: 1 }]}>{t(others === 1 ? "Une autre info" : `Les ${others} autres infos`)}</Text>
+                  <Lucide name="chevron-right" size={18} color={colors.chevron} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  alert: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 13, marginTop: 14 },
+  alertTitle: { fontFamily: fonts.semibold, fontSize: fs.body, lineHeight: 23, color: c.onSurface },
+  alertText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, marginTop: 1 },
+  alertMore: { fontFamily: fonts.semibold, fontSize: fs.text, marginTop: 9 },
+  bigSep: { position: "absolute", left: 16, right: 0, top: 0, height: 1 },
+  bigDest: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.onSurface },
+  bigMin: { fontFamily: fonts.bold, fontSize: fs.title, fontVariant: ["tabular-nums"] },
+  bigUnit: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
+  aHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12 },
+  aTitle: { flex: 1, fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.4, color: c.onSurface },
+  aCard: { borderRadius: radii.card, overflow: "hidden", marginBottom: 14 },
+  aRow: { flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 16, paddingVertical: 10, minHeight: 62 },
+  aSep: { position: "absolute", left: 16, right: 0, top: 0, height: 1 },
+  aTile: { width: 31, height: 31, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  aBody: { paddingHorizontal: 17, paddingVertical: 15 },
+  aText: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 24, color: c.onSurface },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   title: { flex: 1, fontFamily: fonts.bold, fontSize: fs.large, lineHeight: 34, letterSpacing: -0.3, color: c.onSurface },

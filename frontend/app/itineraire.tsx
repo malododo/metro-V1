@@ -57,7 +57,7 @@ import { HeroCard, ListDrag, PlaceTile, RoundActs, RouteThumb, TripLine } from "
 import { JourneyBody } from "@/src/journey/detail";
 
 export default function JourneyPage() {
-  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string; who?: string; at?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string; who?: string; at?: string; sans?: string; sansCode?: string }>();
   // V13 (point 32) : ouvert depuis Réglages › La maison pour régler le trajet du matin de quelqu'un
   const whoParam = (params.who ?? "").slice(0, 30);
   const s = useStyles();
@@ -103,7 +103,7 @@ export default function JourneyPage() {
     return { mode: "arrive", at: d };
   });
   const [profile, setProfile] = useState<JourneyProfile>("best");
-  const [avoid, setAvoid] = useState<string[]>([]);
+  const [avoid, setAvoid] = useState<string[]>(() => (/^line:IDFM:C\d{5}$/.test(params.sans ?? "") ? [params.sans!] : [])); // V14 (ALERTE-02) : « Trajet sans la ligne A »
   const [sheet, setSheet] = useState<null | "time" | "options">(null);
   const [recent, setRecent] = useState<[End, End][]>([]);
   const [favs, setFavs] = useState<[End, End][]>([]);
@@ -782,7 +782,7 @@ export default function JourneyPage() {
               <View style={s.sheetTitleRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.sheetTitle} numberOfLines={1}>{`${mapJ.dep} → ${mapJ.arr}`}</Text>
-                  {to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Vers")} ${t(to.name)}`}</Text> : null}
+                  <Text style={s.sheetSubtitle} numberOfLines={1}>{`${mapJ.minutes} min${to ? ` · ${t(`vers ${t(to.name)}`)}` : ""}`}</Text>
                 </View>
                 <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => share(mapJ)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card, marginRight: 10 }]}>
                   <Lucide name="share" size={17} color={colors.brandPrimary} />
@@ -1147,7 +1147,7 @@ export default function JourneyPage() {
         </View>
         <Text style={[s.sheetHead, { marginTop: 10 }]}>{t("Éviter")}</Text>
         <View style={s.chips}>
-          {AVOIDS.map((a) => {
+          {[...(params.sans ? [{ v: params.sans, label: `Ligne ${(params.sansCode ?? "").slice(0, 6)}`, icon: "route" }] : []), ...AVOIDS].map((a) => {
             const on = avoid.includes(a.v);
             return (
               <Pressable key={a.v} testID={`journey-avoid-${a.v}`} onPress={() => setAvoid(on ? avoid.filter((x) => x !== a.v) : [...avoid, a.v])} style={[s.chip, { backgroundColor: on ? colors.error : colors.surfaceTertiary }]}>

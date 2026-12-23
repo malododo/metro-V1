@@ -15,17 +15,17 @@ import { LearnMore } from "@/src/components/LearnMore";
 import { fonts, makeStyles, useTheme, fs, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-export const RINGTONES: { value: Ringtone; label: string; sub: string }[] = [
-  { value: "bips", label: "Bips", sub: "Le réveil d’origine" },
-  { value: "carillon", label: "Carillon", sub: "Quatre notes d’horloge" },
-  { value: "quai", label: "Quai", sub: "Ding, dang, dong" },
-  { value: "montee", label: "Montée", sub: "Un arpège qui réveille en douceur" },
-  { value: "oiseaux", label: "Oiseaux", sub: "Des gazouillis aigus" },
-  { value: "pulsation", label: "Pulsation", sub: "Deux tons rapides" },
-  { value: "aube", label: "Au matin", sub: "Grieg, le lever du soleil" },
-  { value: "elise", label: "Lettre à Élise", sub: "Beethoven" },
-  { value: "joie", label: "Ode à la joie", sub: "Beethoven" },
-  { value: "valse", label: "Gran Vals", sub: "Tárrega, l’air que tout le monde connaît" },
+export const RINGTONES: { value: Ringtone; label: string; detail?: string }[] = [
+  { value: "bips", label: "Bips" },
+  { value: "carillon", label: "Carillon" },
+  { value: "quai", label: "Quai" },
+  { value: "montee", label: "Montée" },
+  { value: "oiseaux", label: "Oiseaux" },
+  { value: "pulsation", label: "Pulsation" },
+  { value: "aube", label: "Au matin", detail: "Grieg" },
+  { value: "elise", label: "Lettre à Élise", detail: "Beethoven" },
+  { value: "joie", label: "Ode à la joie", detail: "Beethoven" },
+  { value: "valse", label: "Gran Vals", detail: "Tárrega" },
 ];
 
 export default function SoundSettings() {
@@ -35,7 +35,7 @@ export default function SoundSettings() {
   const m = useMetro();
   const snd: Sound = { ...DEFAULT_SOUND, ...(m.device?.sound ?? {}) };
   const file = m.device?.sound_file ?? null;
-  const tones = file ? [...RINGTONES, { value: "fichier" as Ringtone, label: file.name, sub: `Votre son · ${file.seconds} s` }] : RINGTONES;
+  const tones = file ? [...RINGTONES, { value: "fichier" as Ringtone, label: file.name, detail: `${file.seconds} s` }] : RINGTONES;
   const [sent, setSent] = useState(false);
   const [picked, setPicked] = useState<{ uri: string; name: string } | null>(null);
   const [name, setName] = useState("");

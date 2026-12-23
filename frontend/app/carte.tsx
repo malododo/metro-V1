@@ -28,7 +28,7 @@ import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
-import { StopActions, StopBody, StopHead, type StopTraffic } from "@/src/map/StopCard";
+import { AlertSheet, StopActions, StopBody, StopHead, type StopTraffic } from "@/src/map/StopCard";
 import { useOfflineOffer } from "@/src/map/offlineOffer";
 import { ringColors, stationKind } from "@/src/map/stationKind";
 import { PassageWarn, type WarnRow } from "@/src/map/PassageWarn";
@@ -1378,6 +1378,19 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           ) : null}
         </Animated.View>
       ) : null}
+      {/* V14 (ALERTE-02) : l'alerte de la station, en entier */}
+      <AlertSheet
+        stop={selStop}
+        traffic={next.data?.traffic ?? null}
+        visible={!!selStop && alertFor === selStop.id && !!next.data?.traffic?.info?.full}
+        onClose={() => setAlertFor(null)}
+        onAvoid={(line) => {
+          setAlertFor(null);
+          if (!selStop) return;
+          const end = { id: `${selStop.lon.toFixed(5)};${selStop.lat.toFixed(5)}`, name: selStop.name, icon: "train-front" };
+          setTimeout(() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(end), sans: line.id, sansCode: line.code } } as any), 260);
+        }}
+      />
       <PassageWarn row={warnRow} defWhen={prefs.warn} onClose={() => setWarnRow(null)} onDone={(msg) => (setWarnRow(null), setToast(msg))} />
       {toast ? (
         <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 260) + 16, backgroundColor: colors.surface }]} pointerEvents={act ? "box-none" : "none"} testID="map-toast">

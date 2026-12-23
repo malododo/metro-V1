@@ -204,13 +204,13 @@ const useStyles = makeStyles((c) => ({
   bar: {
     flexDirection: "row",
     padding: 4,
-    borderRadius: radii.card,
+    borderRadius: radii.round, // V14 (UI-02) : ronde jusqu'au bout (54 de haut)
     shadowColor: ink.black,
     shadowOpacity: 0.14,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
-  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: radii.card },
+  knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: radii.round },
   tab: { height: 46, alignItems: "center", justifyContent: "center" },
 }));

@@ -27,7 +27,7 @@ from fastapi.responses import PlainTextResponse, Response
 from fetes import fete_du_jour
 from pathlib import Path
 from pydantic import ValidationError
-from transit import MAIN_ID, MAX_ALARMS, append_battery_log, battery_estimate, battery_shown, battery_view, birthday_text, birthdays_on, clean_alert_text, clean_order, clock_style_for, delay_hint_from, device_api_url, disrupted_lines, event_label, fireflies_step, first_snow_day, flap_rows, ghost_departure, info_bar, line_warn, matches_direction, message_left_minutes, mine_or_default, moon_phase, next_alarm, next_birthdays, order_entries, parse_hhmm, pause_remaining_minutes, precip_text, scheduled_screen, season_start, short_alert, shown_count, soonest, summarize_departures, sun_times, text_step_of, tiny_alert, traffic_adjusted, trip_view, upcoming_events, velib_view, visible_entries, walk_for_stop
+from transit import MAIN_ID, MAX_ALARMS, alert_state, alert_where, append_battery_log, battery_estimate, battery_shown, battery_view, birthday_text, birthdays_on, clean_alert_text, clean_order, clock_style_for, delay_hint_from, device_api_url, disrupted_lines, event_label, fireflies_step, first_snow_day, flap_rows, ghost_departure, info_bar, line_warn, matches_direction, message_left_minutes, mine_or_default, moon_phase, next_alarm, next_birthdays, order_entries, parse_hhmm, pause_remaining_minutes, precip_text, scheduled_screen, season_start, short_alert, shown_count, soonest, summarize_departures, sun_times, text_step_of, tiny_alert, traffic_adjusted, trip_view, upcoming_events, velib_view, visible_entries, walk_for_stop
 from typing import Any, List, Literal, Optional
 from zoneinfo import ZoneInfo
 
@@ -38,6 +38,18 @@ router = APIRouter()
 
 def profile_shown_count(p: "Profile") -> int:
     return shown_count(p.transport_count, [p.main_visible] + [x.visible for x in p.extras])
+
+
+def my_layout(p: "Profile") -> List[S.Widget]:
+    """Les cases de « Sur mesure » : celles à l'écran, sinon les dernières gardées, sinon quatre cases de départ."""
+    if p.widgets is not None and p.sur_mesure is not False:
+        return p.widgets
+    if p.my_widgets:
+        return p.my_widgets
+    return [S.Widget(id="m-transit", type="transit", x=0, y=0, w=2, h=2, settings={"count": 1}),
+            S.Widget(id="m-agenda", type="agenda", x=2, y=0, w=2, h=2),
+            S.Widget(id="m-clock", type="clock", x=0, y=2, w=2, h=2, settings={"show_date": True}),
+            S.Widget(id="m-weather", type="weather", x=2, y=2, w=2, h=2, settings={"mode": "hourly"})]
 
 
 def default_home_widgets(p: "Profile") -> List[S.Widget]:
@@ -185,6 +197,55 @@ def weather_view(raw: dict) -> dict:
     return out
 
 
+CHORE_ICONS = (("poubelle|tri |recycl|verre|déchet|encombrant", "trash"), ("plante|arros|jardin|fleur|pelouse", "sprout"),
+               ("lessive|linge|repass|machine", "shirt"), ("course|marché|supermarché", "cart"), ("vaisselle|cuisine|repas|dîner", "food"),
+               ("chat|chien|litière|poisson|promen", "paw"), ("lit|draps|chambre", "bed"),
+               ("ménage|aspirat|salle de bain|nettoy|poussière|toilette|douche|sol|vitre", "brush"))
+
+
+def chore_icon(title: str) -> str:
+    """Le dessin d'une tâche de la maison, d'après ses mots (OBJ-05) ; « check » sinon."""
+    t = str(title or "").lower() + " "
+    return next((ic for words, ic in CHORE_ICONS if re.search(words, t)), "check")
+
+
+def alert_rows(lines: list, items: list) -> List[dict]:
+    """Case « Info trafic » : une rangée par ligne affichée (les lignes touchées d'abord), sans doublon."""
+    out, seen = [], set()
+    for ln in lines:
+        if ln.id in seen:
+            continue
+        seen.add(ln.id)
+        a = next((x for x in items if ln.id in (x.get("lines") or []) or (not x.get("lines") and ln.code in (x.get("line_codes") or []))), None)
+        row = {"code": ln.code, "mode": ln.mode, "k": "Normal", "t": "Trafic normal", "s": ""}
+        if a:
+            st = alert_state(a)
+            row.update(k=st, t={"Interrompu": "Trafic interrompu", "Travaux": "Travaux"}.get(st, "Trafic perturbé"),
+                       s=S.screen_text(str(a.get("short") or a.get("text") or ""))[:110], w=S.screen_text(alert_where(a)))
+        out.append(row)
+    return sorted(out, key=lambda r: r["k"] == "Normal")[:4]
+
+
+def month_next(view: dict, today, tz) -> List[dict]:
+    """Case « Mois » : les deux prochains rendez-vous après aujourd'hui, à côté du calendrier (OBJ-05)."""
+    out = []
+    for e in sorted(view.get("_dev_agenda") or [], key=lambda x: x["start"]):
+        d = datetime.fromtimestamp(e["start"], tz).date()
+        if today < d <= today + timedelta(days=31):
+            out.append({"d": f"{S.DAYS_LONG[d.weekday()]} {d.day}", "t": S.screen_text(str(e.get("title") or ""))[:40]})
+    return out[:2]
+
+
+def sun_frac(sun: dict, local: datetime) -> Optional[float]:
+    """La place du soleil entre son lever et son coucher (0 à 1), rien la nuit."""
+    try:
+        a, b = (int(h) * 60 + int(m) for h, m in (str(sun[k]).split(":") for k in ("rise", "set")))
+    except (KeyError, ValueError):
+        return None
+    k = (local.hour * 60 + local.minute - a) / max(1, b - a)
+    return round(k, 3) if 0 <= k <= 1 else None
+
+
 def shown_lines(p: "Profile") -> List[S.Line]:
     """Lignes affichées sur l'écran (pour les alertes et le réveil selon le trafic)."""
     if p.transport_count and p.line:
@@ -246,7 +307,7 @@ async def air_view(lat: float, lon: float) -> dict:
         async with httpx.AsyncClient(timeout=8) as hc:
             r = await hc.get("https://air-quality-api.open-meteo.com/v1/air-quality",
                              params={"latitude": lat, "longitude": lon, "timezone": "auto",
-                                     "current": "european_aqi,pm2_5,pm10," + ",".join(S.POLLENS)})
+                                     "current": "european_aqi,pm2_5,pm10,ozone," + ",".join(S.POLLENS)})
         cur = r.json().get("current") or {}
         aqi = cur.get("european_aqi")
         if aqi is not None:
@@ -256,11 +317,18 @@ async def air_view(lat: float, lon: float) -> dict:
                 v = cur.get(k)
                 if v and v >= 10:  # grains/m³ : au-dessus de 10, ça se sent
                     rows.append({"l": name, "r": "élevé" if v >= 50 else "moyen"})
-            pm = cur.get("pm2_5")
+            pm, o3 = cur.get("pm2_5"), cur.get("ozone")
+            level = next(i for i, (lim, _) in enumerate(S.AQI_LEVELS, 1) if aqi <= lim)
+            # V14 (OBJ-05) : la barre de 1 à 6, les particules, l'ozone et le pollen le plus fort
+            top = max(rows, key=lambda r: r["r"] == "élevé") if rows else None
+            parts = ([{"l": "Particules fines", "s": "PM2.5", "r": str(round(pm))}] if pm is not None else []) \
+                + ([{"l": "Ozone", "r": str(round(o3))}] if o3 is not None else []) \
+                + [{"l": f"Pollen : {top['l'].lower()}" if top else "Pollens", "s": "Pollens", "r": top["r"] if top else "aucun"}]
             out = {"label": "Qualité de l'air", "g": "w", "right": f"indice {round(aqi)}", "hero": word,
                    "heroSub": f"Indice {round(aqi)}" + (f" · PM2,5 {round(pm)} µg/m³" if pm is not None else ""),
                    "rows": rows or [{"l": "Pollens", "r": "faibles"}], "strip": f"Air : {word.lower()} ({round(aqi)})"
-                   + (f" · {rows[0]['l']} {rows[0]['r']}" if rows else "")}
+                   + (f" · {rows[0]['l']} {rows[0]['r']}" if rows else ""), "level": level, "parts": parts,
+                   "pollen": f"{top['l']} : {top['r']}" if top else "pas de pollen"}
         S.cache_set(key, out, 1800)
     except Exception as e:  # noqa: BLE001
         S.logger.info("air quality failed: %s", e)
@@ -315,7 +383,10 @@ async def holiday_view(today, zone: str) -> dict:
     rows = [{"l": n, "r": S._in_days((d - today).days) if d >= today else "en cours"} for d, n in days[:5]]
     first = days[0] if days else None
     out = {"label": "Fériés et vacances", "g": "c", "right": f"zone {zone}", "rows": rows[1:] if first else [],
-           "empty": "Rien à venir"}
+           "empty": "Rien à venir",
+           # V14 (OBJ-05) : chaque date en entier, pour les cases de toutes les tailles
+           "list": [{"l": n, "d": f"{S.DAYS_SHORT[d.weekday()]} {'1er' if d.day == 1 else d.day} {S.MONTHS_FR[d.month - 1]}",
+                     "dl": f"{S.DAYS_LONG[d.weekday()]} {'1er' if d.day == 1 else d.day} {S.MONTHS_LONG[d.month - 1]}", "n": (d - today).days} for d, n in days[:5]]}
     if first:
         n = (first[0] - today).days
         out["hero"] = first[1]
@@ -337,7 +408,8 @@ def countdown_view(s: dict, today) -> dict:
         except ValueError:  # 29 février
             target = target.replace(year=today.year + 1, day=28)
     days = (target - today).days
-    return {"title": title, "days": days, "date": f"{S.DAYS_SHORT[target.weekday()]} {target.day} {S.MONTHS_FR[target.month - 1]}"}
+    return {"title": title, "days": days, "date": f"{S.DAYS_SHORT[target.weekday()]} {target.day} {S.MONTHS_FR[target.month - 1]}",
+            "date_long": f"{S.DAYS_LONG[target.weekday()]} {target.day} {S.MONTHS_LONG[target.month - 1]}"}
 
 
 def agenda_view(events: list, now: datetime, tz, limit: int = 4, hours: int = 36) -> list:
@@ -1274,7 +1346,7 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         return {"time": S.hhmm(local), "city": s.get("city") or S.CITIES.get(tz, tz.split("/")[-1].replace("_", " ")),
                 "date": f"{S.DAYS_FR[local.weekday()]} {local.day} {S.MONTHS_FR[local.month - 1]}",
                 "date_long": f"{S.DAYS_LONG[local.weekday()]} {local.day} {S.MONTHS_LONG[local.month - 1]}",
-                "show_date": bool(s.get("show_date", False))}
+                "show_date": bool(s.get("show_date", False)), "week": local.isocalendar()[1]}
     if w.type == "weather":
         mode = s.get("mode", "now")
         if s.get("lat") is not None and s.get("lon") is not None:
@@ -1289,7 +1361,10 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
                 "precip": (wx or {}).get("precip") if p.rain_alert else None}
     if w.type == "alerts":
         items = station_alerts if s.get("scope") == "station" else view.get("alerts", [])
-        return {"scope": s.get("scope", "line"), "items": items[:3]}
+        out = {"scope": s.get("scope", "line"), "items": items[:3]}
+        if s.get("scope") != "station":  # V14 (OBJ-05) : une rangée par ligne affichée, « Trafic normal » compris
+            out["lines"] = alert_rows(shown_lines(p), items)
+        return out
     if w.type == "text":
         return {"text": str(s.get("text", ""))}
     if w.type == "agenda":
@@ -1299,7 +1374,8 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         return S.countdown_view(s, now.astimezone(ZoneInfo(p.timezone)).date())
     if w.type == "quote":
         q = S.quote_of_day(now.astimezone(ZoneInfo(p.timezone)).date())
-        return {"label": "Pensée du jour", "g": "q", "para": q, "strip": q}
+        return {"label": "Pensée du jour", "g": "q", "para": q, "strip": q,
+                "mid": S.quote_of_day(now.astimezone(ZoneInfo(p.timezone)).date(), 30), "tiny": S.quote_of_day(now.astimezone(ZoneInfo(p.timezone)).date(), 21)}
     if w.type == "air":
         src = p.address or p.station
         return await S.air_view(src.lat, src.lon) if src else {"label": "Qualité de l'air", "g": "w", "empty": "Ajoutez votre adresse"}
@@ -1325,7 +1401,7 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
 
         rows = [{"l": S.screen_text(i["title"])[:40], "c": 0, **({"r": due(i.get("due"))} if due(i.get("due")) else {})} for i in got[:8]]
         return {"label": title, "g": "t", "right": f"{len(got)} restante{'s' if len(got) > 1 else ''}" if got else "",
-                "rows": rows, "empty": "Tout est fait",
+                "rows": rows, "left": len(got), "empty": "Tout est fait",
                 "strip": (f"{title} : " + ", ".join(r["l"] for r in rows[:4])) if rows else f"{title} : tout est fait"}
     if w.type == "todo":
         items = [i for i in (s.get("items") or []) if isinstance(i, dict) and str(i.get("t", "")).strip()][:8]
@@ -1333,7 +1409,7 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         title = str(s.get("title") or "À faire")[:24]
         rows = [{"l": str(i["t"])[:40], "c": 1 if i.get("done") else 0} for i in left + [i for i in items if i.get("done")]]
         return {"label": title, "g": "t", "right": f"{len(left)} restant{'s' if len(left) > 1 else ''}" if items else "",
-                "rows": rows, "empty": "Ajoutez des choses à faire dans l'appli",
+                "rows": rows, "left": len(left), "empty": "Ajoutez des choses à faire dans l'appli",
                 "strip": (f"{title} : " + ", ".join(str(i["t"]) for i in left[:4])) if left else f"{title} : tout est fait"}
     if w.type == "mail":
         tz = ZoneInfo(p.timezone)
@@ -1379,10 +1455,13 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         for k in range(1, 7):
             for i in items:
                 if (wd + k) % 7 in (i.get("days") or []) and i not in today and str(i["t"]) not in [x["t"] for x in later]:
-                    later.append({"t": str(i["t"]), "d": S.DAYS_SHORT[(wd + k) % 7]})
+                    later.append({"t": str(i["t"]), "d": S.DAYS_SHORT[(wd + k) % 7], "n": k, "dl": "demain" if k == 1 else S.DAYS_LONG[(wd + k) % 7]})
         left = sum(1 for r in rows if not r["c"])
         return {"label": str(s.get("title") or "Maison")[:24], "g": "k",
                 "right": f"{left} aujourd'hui" if rows else "", "rows": rows + [{"l": x["t"][:40], "r": x["d"]} for x in later[:3]],
+                # V14 (OBJ-05) : un dessin par tâche, et le jour en toutes lettres
+                "list": [{**r, "r": "aujourd'hui", "n": 0, "i": chore_icon(r["l"])} for r in rows]
+                + [{"l": x["t"][:40], "r": x["dl"], "n": x["n"], "i": chore_icon(x["t"])} for x in later[:6]],
                 "empty": "Ajoutez les tâches de la maison dans l'appli",
                 "strip": ("Aujourd'hui : " + ", ".join(r["l"] for r in rows if not r["c"])) if left else "Maison : rien à faire aujourd'hui"}
     if w.type == "month":
@@ -1397,12 +1476,15 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         nxt = (first + timedelta(days=32)).replace(day=1)
         return {"year": local.year, "month": local.month, "today": local.day, "first_weekday": first.weekday(),
                 "days": (nxt - first).days, "label": f"{S.MONTHS_LONG[local.month - 1]} {local.year}",
-                "marks": sorted(marks), "birthdays": sorted(set(bdays))}
+                "marks": sorted(marks), "birthdays": sorted(set(bdays)), "next": month_next(view, local, ZoneInfo(p.timezone))}
     if w.type == "sky":
         sun = S.sun_view(p, now)
         tz = ZoneInfo(p.timezone)
         moon = moon_phase(now.astimezone(tz))
         out = {"sun": sun, "moon": moon}
+        frac = sun_frac(sun, now.astimezone(tz)) if sun else None
+        if frac is not None:
+            out["p"] = frac  # V14 (OBJ-05) : où en est le soleil sur son arc, de 0 (lever) à 1 (coucher)
         if sun:
             src = p.address or p.station
             rise, sset = sun_times(src.lat, src.lon, now.astimezone(tz).date(), tz)
@@ -1419,8 +1501,12 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         allx = view.get("transit") or []
         entries = allx[: S.profile_shown_count(p)] if p.transport_count else visible_entries(allx)
         wide = w.w >= 3  # toute la largeur (ou presque)
-        cap = (4 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
-        n = max(1, min(int(s.get("count", 3)), len(entries) or 1, cap))
+        cased = p.widgets is not None or bool(view.get("_mine"))
+        if not cased:
+            cap = (4 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
+        else:  # V14 (OBJ-05) : une rangée par ligne, à chaque taille
+            cap = w.w if w.h == 1 else (3 if w.w == 1 else 2) if w.h == 2 else 4 if wide else w.h
+        n = max(1, min(int(s.get("count", 4 if cased else 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:
             e = dict(e)
@@ -1507,17 +1593,19 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     # Choix de la disposition (aucune E/S) …
     weekend_now = S.is_rest_day(now.date())
     use_weekend = not home and (layout == "weekend" or (layout is None and p.weekend_enabled and weekend_now))
-    view["layout"] = "home" if home else "weekend" if use_weekend else "week"
+    view["layout"] = "home" if home else "mine" if layout == "mine" else "weekend" if use_weekend else "week"
     view["weekend_enabled"] = p.weekend_enabled
     view["home_enabled"] = True  # V11 (D23)
     if home:
         widgets = p.home_widgets if p.home_widgets is not None else S.default_home_widgets(p)
+    elif layout == "mine":  # V14 (EDIT-03) : les cases de Sur mesure, même quand un autre style est à l'écran
+        widgets = my_layout(p)
     elif use_weekend:
         base = p.widgets if p.widgets is not None else S.default_widgets(p)
         widgets = p.widgets_weekend if p.widgets_weekend is not None else base
     else:
         widgets = p.widgets if p.widgets is not None else S.default_widgets(p)
-    view["widgets_custom"] = home or p.widgets is not None
+    view["widgets_custom"] = home or layout == "mine" or p.widgets is not None
     view["cards"] = dev.home_cards if home else dev.card_style  # séparation des cases (cadres, traits, bandeaux)
     # écran Maison sans case de transport : aucun appel aux horaires (quota PRIM, batterie)
     needs_transit = not home or any(w.type in S.TRANSIT_WIDGETS for w in widgets)
@@ -1619,10 +1707,12 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     view["_dev_id"] = dev.device_id
     view["_messages_on"] = dev.messages_on
     view["_messages_text"] = dev.messages_text
+    view["_mine"] = layout == "mine"
     view["widgets"] = []
     for w in widgets:
-        view["widgets"].append({**w.model_dump(), "hidden": S.widget_hidden(w, p.toggles, home or p.widgets is not None) or S.widget_off_now(w, now, ZoneInfo(p.timezone)),
+        view["widgets"].append({**w.model_dump(), "hidden": S.widget_hidden(w, p.toggles, home or layout == "mine" or p.widgets is not None) or S.widget_off_now(w, now, ZoneInfo(p.timezone)),
                                 **S.case_style(w), "data": await S.widget_data(w, p, view, now, station_alerts or [])})
+    view.pop("_mine", None)
     view.pop("_dev_agenda", None)
     view.pop("_dev_birthdays", None)
     view.pop("_dev_mail", None)
@@ -1640,8 +1730,8 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
             if want and e.get("direction") and e["direction"] != want}
     bar = info_bar(line_alerts if not has_alert_widget and not home else [], events, now, tz,
                    alerts_on=dev.info_alerts, lead=dev.info_lead, band=view["day_band"], ends=ends)
-    for it in bar["items"]:  # les polices de l'objet n'ont ni émoji ni tiret long : « 14–15 » devient « 14-15 »
-        for k in ("title", "text", "short", "tiny"):
+    for it in [*bar["items"], *([bar["also"]] if bar.get("also") else [])]:  # les polices de l'objet n'ont ni émoji ni tiret long : « 14–15 » devient « 14-15 »
+        for k in ("title", "text", "short", "tiny", "where"):
             if isinstance(it.get(k), str):
                 it[k] = S.screen_text(it[k])
     view["info_bar"] = bar
@@ -1678,7 +1768,7 @@ def live_left(device_id: str) -> int:
 
 @router.get("/dashboard/{device_id}")
 async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] = None,
-                    layout: Optional[Literal["week", "weekend"]] = None, screen: Optional[Literal["home"]] = None,
+                    layout: Optional[Literal["week", "weekend", "mine"]] = None, screen: Optional[Literal["home"]] = None,
                     request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await S.load_device(device_id, request)
     S.check_pin(dev, x_pin)
@@ -2351,7 +2441,8 @@ async def _display_payload(dev: S.Device) -> dict:
         "custom_layout": bool(v.get("widgets_custom")),  # disposition « Sur mesure » : le style de tableau ne s'applique pas
         "widgets": widgets,
         # 10.0 : la barre d'info (programme 24 et plus) ; les plus anciens lisent toujours « alert_banner » et « day_band »
-        "info_bar": v.get("info_bar") if not board else None,
+        # V14 (OBJ-03) : Tableau et Londres la montrent aussi, à leur façon, à partir du programme 68
+        "info_bar": v.get("info_bar") if not board or fw >= S.BOARDS_FIRMWARE else None,
         "alert_banner": ({**{k: v["alert_banner"].get(k) for k in ("kind", "title", "text", "line_codes")},
                           "short": v["alert_banner"].get("short") or short_alert(v["alert_banner"].get("text", "")),
                           "tiny": v["alert_banner"].get("tiny") or tiny_alert(v["alert_banner"].get("text", ""))}

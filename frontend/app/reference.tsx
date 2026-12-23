@@ -44,7 +44,7 @@ function Sample() {
       <Text style={s.head}>Tuiles</Text>
       <View style={s.tiles}>
         <PhoneCard testID="ref-tile" icon="table-2" tint={TINT.teal} title="Horaires" />
-        <PhoneCard testID="ref-tile-on" icon="bell-ring" tint={TINT.orange} title="Me prévenir" on />
+        <PhoneCard testID="ref-tile-on" icon="bell" tint={TINT.orange} title="Me prévenir" on />
       </View>
       <Text style={s.head}>Boutons et pastilles</Text>
       <View style={{ gap: 12 }}>

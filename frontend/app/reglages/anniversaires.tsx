@@ -30,10 +30,10 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme, radii, fs, ink } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-const DISPLAY: { v: BirthdayDisplay; label: string; sub: string }[] = [
-  { v: "wake", label: "Au réveil", sub: "Pendant une heure après votre réveil" },
-  { v: "day", label: "Toute la journée", sub: "Sur le trait, jusqu’à minuit" },
-  { v: "never", label: "Jamais", sub: "Seulement dans l’appli" },
+const DISPLAY: { v: BirthdayDisplay; label: string }[] = [
+  { v: "wake", label: "Au réveil" },
+  { v: "day", label: "Toute la journée" },
+  { v: "never", label: "Jamais" },
 ];
 const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
@@ -169,7 +169,7 @@ export default function BirthdaysSettings() {
           tint={TINT.blue}
           label="Sur l’écran"
           value={m.device?.birthday_display ?? "wake"}
-          options={DISPLAY.map((d) => ({ value: d.v, label: d.label, sub: d.sub }))}
+          options={DISPLAY.map((d) => ({ value: d.v, label: d.label }))}
           onChange={(v) => m.patchDevice({ birthday_display: v }, { birthday_display: v })}
         />
         {/* V14 (point 9) : plus de notification le matin (le téléphone et Google Agenda le font déjà) : les anniversaires restent sur l'écran */}

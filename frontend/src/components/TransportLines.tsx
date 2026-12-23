@@ -4,21 +4,22 @@
 // lignes suit tout seul (plus de chiffres 1 à 4 à part). « Ajouter une ligne » est la dernière rangée et ouvre une feuille
 // sur place : la recherche, les stations proches de chaque lieu, puis la ligne et le sens.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { haptic } from "@/src/a11y";
-import { fetchAround, homeAddress, orderLines, Place, searchRefetch, searchStations, Station, walkMinutes } from "@/src/api";
+import { addLine, fetchAround, homeAddress, MAX_EXTRAS, orderLines, Place, searchRefetch, searchStations, Station, walkMinutes } from "@/src/api";
+import { iosAlert } from "@/src/components/Dialog";
 import { DragList } from "@/src/components/DragList";
 import { FollowSheet, FollowTarget } from "@/src/components/FollowSheet";
-import { useGrouped } from "@/src/components/IosList";
+import { PopMenu, useGrouped } from "@/src/components/IosList";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { useScreenCount } from "@/src/components/ScreenCount";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
-import { LineBadge } from "@/src/components/ui";
+import { LineBadge, PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
 import { afterDrag } from "@/src/transportRules";
@@ -41,18 +42,20 @@ export function TransportLines() {
   const live = new Map((m.v?.transit ?? []).map((e) => [e.id, e]));
   const [open, setOpen] = useState<ScreenLine | null>(null);
   const [adding, setAdding] = useState(false);
-  const [pendingNew, setPendingNew] = useState<string | null>(null);
+  const [pendingNew, setPendingNew] = useState<string[]>([]);
   const placeOf = (id: string | null) => places.find((p) => p.id === id);
 
   // une ligne ajoutée par la feuille : elle va sur l'écran s'il reste de la place
   useEffect(() => {
-    if (!pendingNew || !lines.some((l) => l.id === pendingNew)) return;
-    const ids = lines.map((l) => l.id).filter((x) => x !== pendingNew);
-    if (shown < max) {
-      ids.splice(shown, 0, pendingNew);
-      apply(ids, shown + 1);
+    const come = pendingNew.filter((id) => lines.some((l) => l.id === id)); // V14 : on peut en ajouter plusieurs de suite
+    if (!come.length) return;
+    const ids = lines.map((l) => l.id).filter((x) => !come.includes(x));
+    const put = come.slice(0, Math.max(0, max - shown));
+    if (put.length) {
+      ids.splice(shown, 0, ...put);
+      apply([...ids, ...come.slice(put.length)], shown + put.length);
     }
-    setPendingNew(null);
+    setPendingNew((p) => p.filter((x) => !come.includes(x)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingNew, lines.map((l) => l.id).join("|")]);
 
@@ -163,24 +166,31 @@ export function TransportLines() {
       <AddLineSheet
         visible={adding}
         places={places}
-        followed={lines.map((l) => ({ stationId: l.station.id, lineId: l.line.id }))}
+        followed={sorted.map((l, i) => ({ stationId: l.station.id, lineId: l.line.id, shown: i < shown }))}
         onMap={() => {
           setAdding(false);
           router.push("/carte?want=lines&pick=1" as any);
         }}
-        onAdded={(id) => setPendingNew(id)}
+        onAdded={(id) => setPendingNew((p) => [...p, id])}
         onClose={() => setAdding(false)}
       />
     </>
   );
 }
 
-/** « Ajouter une ligne » : chercher, ou choisir parmi les stations proches d'un lieu ; puis la ligne et le sens. */
-function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { visible: boolean; places: Place[]; followed: { stationId: string; lineId: string }[]; onMap: () => void; onAdded: (id: string) => void; onClose: () => void }) {
+// un arrêt d'« Autour » et la ligne suivie, rangée par le serveur sous son vrai identifiant : la même station
+const sameStop = (a: string, b: string) => a === b || a.split(":").pop() === b.split(":").pop();
+type Followed = { stationId: string; lineId: string; shown: boolean };
+
+/** « Ajouter une ligne » (V14, EDIT-02, maquette A « La liste rangée ») : la recherche, un lieu à la fois (petit menu), et une
+ *  rangée par ligne : sa pastille, la station, la marche. « + » l'ajoute tout de suite, sans quitter la feuille ; toucher la
+ *  rangée laisse choisir la direction. */
+function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { visible: boolean; places: Place[]; followed: Followed[]; onMap: () => void; onAdded: (id: string) => void; onClose: () => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
   const m = useMetro();
+  const qc = useQueryClient();
   const [placeId, setPlaceId] = useState<string | null>(null);
   // sans lieu enregistré : l'adresse de chez soi (celle du trajet principal) sert de point de départ
   const home = homeAddress(m.device);
@@ -188,6 +198,9 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
   const [q, setQ] = useState("");
   const [deb, setDeb] = useState("");
   const [target, setTarget] = useState<FollowTarget | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [just, setJust] = useState<string[]>([]); // ajoutées à l'instant : « à l'écran » s'écrit sans attendre le serveur
+  const pill = useRef<any>(null);
   useEffect(() => {
     const h = setTimeout(() => setDeb(q.trim()), 220);
     return () => clearTimeout(h);
@@ -196,6 +209,7 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
     if (!visible) {
       setQ("");
       setDeb("");
+      setJust([]);
     }
   }, [visible]);
   const lat = place?.address.lat;
@@ -214,71 +228,114 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
     staleTime: 60000,
   });
   const pace = m.profile?.pace ?? "normal";
-  const list: { st: Station; walk: number; dist: number }[] =
+  const stops: { st: Station; walk: number }[] =
     deb.length >= 2
-      ? (found.data?.stations ?? []).filter((x) => x.lines?.length).slice(0, 10).map((x) => ({ st: { id: x.id, name: x.name, lat: x.lat, lon: x.lon, distance_m: x.distance_m ?? 0, lines: x.lines } as Station, walk: walkMinutes(x.distance_m ?? 0, pace), dist: x.distance_m ?? 0 }))
-      : (near.data?.stations ?? []).slice(0, 8).map((x) => ({ st: { id: x.id, name: x.name, lat: lat!, lon: lon!, distance_m: x.distance_m, lines: x.lines.map((l) => l.line) } as Station, walk: x.walk_minutes, dist: x.distance_m }));
+      ? (found.data?.stations ?? []).filter((x) => x.lines?.length).slice(0, 8).map((x) => ({ st: { id: x.id, name: x.name, lat: x.lat, lon: x.lon, distance_m: x.distance_m ?? 0, lines: x.lines } as Station, walk: walkMinutes(x.distance_m ?? 0, pace) }))
+      : (near.data?.stations ?? []).slice(0, 10).map((x) => ({ st: { id: x.id, name: x.name, lat: lat!, lon: lon!, distance_m: x.distance_m, lines: x.lines.map((l) => l.line) } as Station, walk: x.walk_minutes }));
+  const rows = stops.flatMap((x) => x.st.lines.slice(0, deb.length >= 2 ? 12 : 6).map((line) => ({ ...x, line, key: `${x.st.id}|${line.id}` }))).slice(0, 24);
   const busy = deb.length >= 2 ? found.isFetching && !found.data : near.isLoading;
-  const dist = (d: number) => (d >= 1000 ? `${(d / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(d / 10) * 10} m`);
+  const stateOf = (x: (typeof rows)[number]) => {
+    const f = followed.find((y) => sameStop(y.stationId, x.st.id) && y.lineId === x.line.id);
+    return f ? (f.shown ? "à l’écran" : "en réserve") : just.includes(x.key) ? "ajoutée" : null;
+  };
+  const add = (x: (typeof rows)[number]) => {
+    if (m.profile?.station && (m.profile.extras?.length ?? 0) >= MAX_EXTRAS)
+      return iosAlert(t("L’écran est plein"), t("8 lignes au plus. Retirez-en une dans Mes lieux pour en suivre une autre."), [{ text: "OK" }]);
+    const id = `x${Date.now().toString(36)}`;
+    haptic("success");
+    setJust((j) => [...j, x.key]);
+    addLine({
+      id,
+      station: { id: x.st.id, name: x.st.name, lat: x.st.lat, lon: x.st.lon, distance_m: x.st.distance_m, lines: x.st.lines },
+      line: x.line,
+      direction: null,
+      both_directions: true,
+      direction_group: [],
+      walk_minutes: x.walk > 60 ? 30 : 0, // 0 : le serveur compte la marche depuis le lieu
+      place_id: place?.id || null,
+    })
+      .catch(() => setJust((j) => j.filter((k) => k !== x.key)))
+      .finally(() => qc.invalidateQueries({ queryKey: ["dashboard"] }));
+    onAdded(id);
+  };
   return (
     <>
-      <Sheet visible={visible && !target} title={t("Ajouter une ligne")} onClose={onClose} testID="add-line-sheet">
-        <View style={{ gap: 10 }}>
-          <View style={[s.search, { backgroundColor: g.card }]}>
-            <Lucide name="search" size={18} color={colors.muted} />
-            <TextInput testID="add-line-input" value={q} onChangeText={setQ} placeholder={t("Une station, une ligne…")} placeholderTextColor={colors.muted} autoCorrect={false} style={s.input} />
-          </View>
-          {places.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {places.map((p) => {
-                const on = p.id === place?.id;
-                return (
-                  <Pressable key={p.id} testID={`add-line-place-${p.id}`} onPress={() => setPlaceId(p.id)} style={[s.chip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}>
-                    <Text style={[s.chipText, { color: on ? colors.surface : colors.onSurface }]} numberOfLines={1}>{deb.length >= 2 ? p.name : `${t("Près de")} ${p.name}`}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-          {busy ? <ActivityIndicator color={colors.muted} style={{ paddingVertical: 12 }} /> : null}
-          {list.length ? (
-            <View style={[s.listCard, { backgroundColor: g.card }]}>
-              {list.map((x, i) => {
-                const mine = x.st.lines.filter((l) => followed.some((f) => f.stationId === x.st.id && f.lineId === l.id)).length;
-                return (
-                  <Pressable key={x.st.id} testID={`add-line-st-${i}`} onPress={() => setTarget({ station: x.st, walk: x.walk, far: x.walk > 30 })} style={[s.stRow, i > 0 && s.sepTop]}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={s.name} numberOfLines={1}>{x.st.name}</Text>
-                      <Text style={s.sub} numberOfLines={1}>{[dist(x.dist), mine ? t("déjà là") : null].filter(Boolean).join(" · ")}</Text>
-                    </View>
-                    <View style={s.badges}>
-                      {x.st.lines.slice(0, 4).map((l) => <LineBadge key={l.id} line={l} />)}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-          {!busy && deb.length >= 2 && found.data && !list.length ? <Text style={s.note}>{t("Aucune station trouvée.")}</Text> : null}
-          <Pressable testID="add-line-map" onPress={onMap} style={s.mapLink}>
-            <Lucide name="map" size={16} color={colors.brandPrimary} />
-            <Text style={[s.mapText, { color: colors.brandPrimary }]}>{t("Choisir sur la carte")}</Text>
+      <Sheet
+        visible={visible && !target}
+        grouped
+        title={t("Ajouter une ligne")}
+        right={
+          <Pressable onPress={onClose} hitSlop={10} style={[s.close, { backgroundColor: g.card }]} accessibilityRole="button" accessibilityLabel={t("Fermer")} testID="add-line-close">
+            <Lucide name="x" size={17} color={colors.muted} />
           </Pressable>
+        }
+        onClose={onClose}
+        testID="add-line-sheet"
+      >
+        <View style={[s.search, { backgroundColor: g.card }]}>
+          <Lucide name="search" size={20} color={colors.muted} />
+          <TextInput testID="add-line-input" value={q} onChangeText={setQ} placeholder={t("Une station, une ligne…")} placeholderTextColor={colors.muted} autoCorrect={false} style={s.input} />
         </View>
-      </Sheet>
-      {place ? (
-        <FollowSheet
-          target={target}
-          place={place}
-          followed={followed}
-          addLabel="Ajouter à l’écran"
-          onAdded={onAdded}
-          onClose={() => {
-            setTarget(null);
-            onClose();
+        {place ? (
+          <View style={s.near}>
+            <Text style={s.nearText}>{t(deb.length >= 2 ? "À pied depuis" : "Près de")}</Text>
+            <View ref={pill} collapsable={false}>
+              <Pressable
+                testID="add-line-place"
+                disabled={places.length < 2}
+                onPress={() => (haptic("select"), pill.current?.measureInWindow((x: number, y: number, w: number, h: number) => setMenu({ x, y, w, h })))}
+                style={[s.placePill, { backgroundColor: g.card }]}
+              >
+                <Lucide name={place.icon as any} size={17} color={colors.brandPrimary} />
+                <Text style={[s.placeText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(place.name)}</Text>
+                {places.length > 1 ? <Lucide name="chevrons-up-down" size={14} color={colors.brandPrimary} /> : null}
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+        {busy ? <ActivityIndicator color={colors.muted} style={{ paddingVertical: 12 }} /> : null}
+        {rows.length ? (
+          <View style={[s.listCard, { backgroundColor: g.card }]}>
+            {rows.map((x, i) => {
+              const st = stateOf(x);
+              return (
+                <Pressable key={x.key} testID={`add-line-st-${i}`} disabled={!!st} onPress={() => setTarget({ station: { ...x.st, lines: [x.line] }, walk: x.walk, far: x.walk > 30 })} style={({ pressed }) => [s.stRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                  {i ? <View style={[s.rowSep, { backgroundColor: colors.divider }]} /> : null}
+                  <LineBadge line={x.line} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.stName} numberOfLines={1}>{x.st.name}</Text>
+                    <Text style={s.sub} numberOfLines={1}>{x.walk > 60 ? `${t("à")} ${Math.round(x.st.distance_m / 1000)} km` : t(`${x.walk} min à pied`)}</Text>
+                  </View>
+                  {st ? (
+                    <Text style={s.state} testID={`add-line-state-${i}`}>{t(st)}</Text>
+                  ) : (
+                    <Pressable testID={`add-line-plus-${i}`} onPress={() => add(x)} hitSlop={10} style={[s.plus, { backgroundColor: colors.brandHalo }]} accessibilityRole="button" accessibilityLabel={`${t("Ajouter à l’écran")} : ${x.line.code}, ${x.st.name}`}>
+                      <Lucide name="plus" size={18} color={colors.brandPrimary} />
+                    </Pressable>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {!busy && deb.length >= 2 && found.data && !rows.length ? <Text style={s.note}>{t("Aucune station trouvée.")}</Text> : null}
+        <PressableScale testID="add-line-map" onPress={onMap} scaleTo={0.97} style={[s.mapLink, { backgroundColor: g.card }]}>
+          <Lucide name="map" size={18} color={colors.brandPrimary} />
+          <Text style={[s.mapText, { color: colors.brandPrimary }]}>{t("Choisir sur la carte")}</Text>
+        </PressableScale>
+        <PopMenu
+          anchor={menu}
+          testID="add-line-places"
+          value={place?.id}
+          options={places.map((p) => ({ value: p.id, label: p.name }))}
+          onClose={() => setMenu(null)}
+          onSelect={(id) => {
+            setMenu(null);
+            setPlaceId(String(id));
           }}
         />
-      ) : null}
+      </Sheet>
+      {place ? <FollowSheet target={target} place={place} followed={followed} addLabel="Ajouter à l’écran" onAdded={onAdded} onClose={() => setTarget(null)} /> : null}
     </>
   );
 }
@@ -306,15 +363,20 @@ const useStyles = makeStyles((c) => ({
   add: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 54 },
   addSep: { borderTopWidth: 0.5, borderTopColor: c.border },
   addText: { fontFamily: fonts.medium, fontSize: fs.body },
-  search: { height: 46, borderRadius: radii.chip, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  search: { height: 50, borderRadius: radii.round, paddingHorizontal: 17, flexDirection: "row", alignItems: "center", gap: 11 },
+  close: { width: 32, height: 32, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
+  near: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 18, marginBottom: 10, paddingLeft: 6, paddingRight: 6 },
+  nearText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
+  placePill: { height: 34, borderRadius: radii.round, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 220 },
+  placeText: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: fs.text },
+  rowSep: { position: "absolute", left: 16, right: 0, top: 0, height: 1 },
+  stName: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  state: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted },
+  plus: { width: 30, height: 30, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
-  chip: { paddingHorizontal: 14, height: 34, borderRadius: radii.round, alignItems: "center", justifyContent: "center", maxWidth: 220 },
-  chipText: { fontFamily: fonts.semibold, fontSize: fs.text },
-  listCard: { borderRadius: radii.tile, overflow: "hidden" },
-  stRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 56, paddingVertical: 8 },
-  sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },
-  badges: { flexDirection: "row", gap: 4, flexShrink: 0 },
+  listCard: { borderRadius: radii.card, overflow: "hidden" },
+  stRow: { flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 16, minHeight: 62, paddingVertical: 8 },
   note: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
-  mapLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },
-  mapText: { fontFamily: fonts.medium, fontSize: fs.text },
+  mapLink: { height: 52, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: 16 },
+  mapText: { fontFamily: fonts.semibold, fontSize: fs.body },
 }));

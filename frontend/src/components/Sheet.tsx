@@ -358,8 +358,8 @@ export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof Scr
           scrollEventThrottle={16}
         />
       </GestureDetector>
-      {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={[StyleSheet.absoluteFill, { bottom: undefined, height: FADE_TOP }]} /> : null}
-      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={[StyleSheet.absoluteFill, { top: undefined, height: FADE_BOTTOM }]} /> : null}
+      {edges.top ? <LinearGradient pointerEvents="none" colors={[bg, clear]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: FADE_TOP }} /> : null}
+      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[clear, bg]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: FADE_BOTTOM }} /> : null}
     </View>
   );
 });
@@ -584,7 +584,7 @@ const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   grabZone: { alignSelf: "stretch", alignItems: "center", paddingBottom: 2, marginTop: -4, paddingTop: 4 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.chevron },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
   title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface },
   monthHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, paddingBottom: 8 },

@@ -34,7 +34,7 @@ ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
 # V14 (QA-04) : les parties longues ne tournent que si on les demande
-ON_DEMAND = {"v14lot7", "carte", "v14tailles", "v14voir", "v14memoire"}
+ON_DEMAND = {"v14lot7", "v14lot9", "carte", "v14tailles", "v14voir", "v14memoire"}
 
 
 def want(tag: str) -> bool:
@@ -3058,6 +3058,205 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             c.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"RATE · fiche et Prévenir : {e}"[:300])
+
+    if want("v14lot9"):
+        # V14, lot 9 (23/12) : les pages refaites d'après les maquettes. Les réponses du serveur sont des exemples (le banc n'a pas
+        # de clé) : c'est l'appli qui dessine.
+        import urllib.parse as _up9
+
+        J9 = lambda r, d, st=200: r.fulfill(status=st, json=d, headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"})
+        L9 = lambda i, c, col, m, txt="#FFFFFF": {"id": f"line:IDFM:{i}", "code": c, "color": col, "text_color": txt, "mode": m}
+        L12, B40 = L9("C01382", "12", "#00643C", "metro"), L9("C01091", "40", "#82C8E6", "bus", "#1C1C1E")
+        ABB = {"id": "idfmap:abbesses", "name": "Abbesses", "lat": 48.8844, "lon": 2.3384, "lines": [L12, B40]}
+        CH9 = {"id": "idfmap:chatelet", "name": "Châtelet - Les Halles", "lat": 48.8619, "lon": 2.3470,
+               "lines": [L9("C01742", "A", "#E3051C", "rer"), L9("C01743", "B", "#5291CE", "rer"), L9("C01371", "1", "#FFCD00", "metro", "#1C1C1E"), L9("C01374", "4", "#BB4D98", "metro"), L9("C01377", "7", "#F59FB3", "metro", "#1C1C1E")]}
+        night = {"on": False}
+        INFO = {"line": "line:IDFM:C01382", "title": "Trafic interrompu", "when": "Jusqu’à 18 h", "place": "Pigalle - Jules Joffrin", "level": 3,
+                "full": "Le trafic est interrompu entre Pigalle et Jules Joffrin en raison d’un incident technique. Reprise estimée à 18 h."}
+        INFA = {"line": "line:IDFM:C01742", "title": "Travaux", "when": "Du jeudi 24 au samedi 26 décembre, de 22 h 30 à la fin du service", "place": "Auber - La Défense", "level": 2,
+                "full": "En raison de travaux, le trafic est interrompu entre Auber et La Défense du jeudi 24 au samedi 26 décembre, de 22 h 30 à la fin du service. Des bus de remplacement circulent."}
+
+        def next9(route):
+            body = json.loads(route.request.post_data or "{}")
+            chat = "chatelet" in str(body.get("id"))
+            D = {"12": [("Mairie d’Issy", 6), ("Mairie d’Aubervilliers", 2)], "40": [("Le Peletier", 9), ("Mairie du 18e - Jules Joffrin", 4)]}
+            out = []
+            for i, ln in enumerate(body.get("lines") or []):
+                add = 300 if night["on"] else 0
+                out.append({"line": ln, "directions": [{"destination": a, "minutes": [m + add, m + add + 5, m + add + 11, m + add + 17], "rt": not night["on"]} for a, m in D.get(ln["code"], [("Mairie de Montreuil", 2 + i), ("La Défense", 4 + i)])]})
+            inf, more = (INFA, [INFO | {"line": "line:IDFM:C01374"}, INFA | {"line": "line:IDFM:C01377", "title": "Station fermée"}]) if chat else (INFO, [])
+            J9(route, {"id": body.get("id"), "name": body.get("name"), "lines": out, "traffic": {"normal": False, "level": 3, "line": inf["line"], "n": 1 + len(more), "short": inf["title"], "text": inf["full"], "info": inf, "more": more}})
+
+        IPL9 = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"lat": 48.8845, "lon": 2.3381, "label": "Abbesses"}},
+                {"id": "sch", "name": "École", "icon": "school", "address": {"lat": 48.8462, "lon": 2.3324, "label": "12 rue d’Assas"}}]
+
+        def dev9(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device_id" in data:
+                    data["places"] = IPL9
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def lines_of(route):
+            st = CH9 if "chatelet" in route.request.url else ABB
+            J9(route, {"demo": False, "station": st | {"distance_m": 0}})
+
+        def status9(route):  # l'envoi d'e-mails est activé sur le vrai serveur
+            try:
+                resp = route.fetch()
+                d = resp.json()
+                d.setdefault("keys", {})["mail"] = True
+                route.fulfill(response=resp, json=d)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def ctx9(extra="", dev=True, ua=None):
+            c = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris", **({"user_agent": ua} if ua else {}))
+            c.route("**/api/stations/lines**", lines_of)
+            c.route("**/api/status**", status9)
+            c.add_init_script(INIT + "localStorage.setItem('news_seen', JSON.stringify('14.0'));\n" + extra)
+            c.route("**/api/stop/next**", lambda r: next9(r) if r.request.method == "POST" else r.fallback())
+            if dev:
+                c.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), dev9)
+            return c
+
+        def part9(name, fn):
+            c = None
+            try:
+                c = ctx9()
+                fn(c)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"RATE · {name} : {e}"[:300])
+            finally:
+                if c:
+                    c.close()
+
+        put({"transport_style": "epure", "text_step": 3})
+
+        def home9(c):
+            page = open_page(c, "/dashboard", 6000)
+            shot(page, "lot9-accueil", "UI-02 · l'accueil et la barre du bas en pilule")
+            tap(page, "home-tab-telephone", 1500)
+            shot(page, "lot9-telephone", "UI-02 · l'onglet choisi")
+
+        def swipe9(c):
+            page = open_page(c, "/dashboard", 6000)
+            cdp = c.new_cdp_session(page)
+            where = lambda: page.evaluate("() => { const e = document.querySelector('[data-testid=\"pager-clock\"]') || document.querySelector('[data-testid^=\"pager-\"]'); return e ? Math.round(e.getBoundingClientRect().left) : null; }")
+            bad = []
+            for k in range(50):
+                dx = [-220, 220, -60, -140, 140, 90, -300, 300, -25, 25][k % 10]
+                y, x0 = 250, 330 if dx < 0 else 60
+                n = [2, 5, 12][k % 3]
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+                for i in range(1, n + 1):
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * i / n, "y": y}]})
+                    page.wait_for_timeout(12)
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel" if k % 7 == 6 else "touchEnd", "touchPoints": []})
+                page.wait_for_timeout(750)
+                at = where()
+                bad.append(at)
+            from collections import Counter
+            rest = Counter(bad)  # au repos : trois positions possibles seulement (avant, dessus, après)
+            done.append(f"{'OK' if len(rest) <= 3 and None not in rest else 'RATE'} · UI-03 : 50 glissements, positions au repos : {dict(rest)}")
+            shot(page, "lot9-glissement", "UI-03 · après 50 glissements")
+
+        def lines9(c):
+            page = open_page(c, "/reglages/transport", 5000)
+            shot(page, "lot9-transport", "Transport, comme avant")
+            if tap(page, "transport-add-line", 3500):
+                shot(page, "lot9-ajouter", "EDIT-02 · Ajouter une ligne : la recherche en haut, les lignes autour du lieu, un + pour ajouter")
+                tap(page, "add-line-place", 1200)
+                shot(page, "lot9-ajouter-lieu", "EDIT-02 · le menu du lieu (UI-04)")
+
+        def custom9(c):
+            page = open_page(c, "/reglages/style", 5000)
+            shot(page, "lot9-style", "EDIT-03 · Style")
+            page.get_by_test_id("style-custom").first.scroll_into_view_if_needed(timeout=5000)
+            if tap(page, "style-custom", 3500):
+                shot(page, "lot9-sur-mesure", "EDIT-03 · Sur mesure : l'aperçu en grand, Mettre à l'écran")
+                if tap(page, "custom-edit", 4500):
+                    shot(page, "lot9-cases", "EDIT-03 · les cases de Sur mesure")
+
+        def cases9(c):
+            page = open_page(c, "/screen-editor?screen=home", 6000)
+            shot(page, "lot9-editeur", "EDIT-01 · l'éditeur de l'accueil")
+            if tap(page, "slot-1", 2500):
+                shot(page, "lot9-case", "EDIT-01 · la fiche d'une case, sur la moitié de l'écran")
+                tap(page, "case-type", 1500)
+                shot(page, "lot9-case-type", "EDIT-01 · Changer de case")
+
+        def account9(c):
+            c = ctx9(ua="Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1")
+            page = open_page(c, "/reglages/compte", 5000)
+            shot(page, "lot9-compte", "COMPTE-01 · Compte, déconnecté")
+            tap(page, "account-mode-signup", 1500)
+            shot(page, "lot9-compte-creer", "COMPTE-01 · Créer un compte")
+            page.close()
+            c.close()
+            c = ctx9()
+            acc = {"email": "malo@exemple.fr", "name": "Malo", "devices": [{"id": CODE, "name": "Mon écran"}], "shared": [], "prefs": {}, "birthday": None, "city": "Paris", "email_verified": True,
+                   "mail_ready": True, "auto_backup": True, "backup_at": "2026-12-23T03:00:00Z", "color": "#0A84FF"}
+            c.add_init_script('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));')
+            c.route("**/api/account", lambda r: J9(r, acc))
+            page = open_page(c, "/reglages/compte", 5000)
+            shot(page, "lot9-compte-connecte", "COMPTE-01 · une fois connecté")
+            page.close()
+            c.close()
+            c = ctx9()
+            page = open_page(c, "/espace", 6000)
+            page.get_by_test_id("space-form").first.scroll_into_view_if_needed(timeout=4000)
+            shot(page, "lot9-espace", "COMPTE-01 · la page de connexion du site")
+
+        def hours9(c):
+            u = "/horaires?station=" + _up9.quote(json.dumps({k: v for k, v in ABB.items() if k != "lines"}))
+            page = open_page(c, u, 4500)
+            shot(page, "lot9-horaires-jour", "HOR-09 · Abbesses en journée")
+            if tap(page, "station-warn", 1500):
+                shot(page, "lot9-horaires-prevenir", "HOR-09 · Me prévenir : quelle direction")
+            page.get_by_test_id("station-traffic").first.dispatch_event("click")
+            page.wait_for_timeout(1500)
+            shot(page, "lot9-horaires-alerte", "ALERTE-02 · la même feuille depuis Fiches horaires")
+            page.close()
+            night["on"] = True
+            page = open_page(c, u, 4500)
+            shot(page, "lot9-horaires-nuit", "HOR-09 · la nuit : premiers passages, prévus, en noir")
+            page.close()
+            night["on"] = False
+            page = open_page(c, "/horaires?station=" + _up9.quote(json.dumps({k: v for k, v in CH9.items() if k != "lines"})), 4500)
+            shot(page, "lot9-horaires-chatelet", "HOR-09 · Châtelet : rien n'a changé")
+
+        def card9(c):
+            for st, key in ((ABB, "abbesses"), (CH9, "chatelet")):
+                page = c.new_page()
+                page.goto(f"{APP}/carte?want=lines", wait_until="load", timeout=90000)
+                page.wait_for_timeout(13000)
+                frame = next((fr for fr in page.frames if fr != page.main_frame), None)
+                if frame:
+                    frame.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", json.dumps({"type": "stop", "id": st["id"], "st": st}))
+                page.wait_for_timeout(5000)
+                shot(page, f"lot9-fiche-{key}", f"FICHE-07, ALERTE-02 · {st['name']} dans la fiche de la carte")
+                if page.get_by_test_id("map-card-traffic").count():
+                    page.get_by_test_id("map-card-mid").first.get_by_test_id("map-card-traffic").first.dispatch_event("click")
+                    page.wait_for_timeout(2000)
+                    shot(page, f"lot9-alerte-{key}", "ALERTE-02 · l'alerte dans sa feuille")
+                    if key == "chatelet" and tap(page, "alert-others", 1200):
+                        shot(page, "lot9-alerte-autres", "ALERTE-02 · les autres infos")
+                page.close()
+
+        def trip9(c):
+            page = open_page(c, "/itineraire?to=" + _up9.quote(json.dumps({"id": "2.33240;48.84620", "name": "École", "icon": "school"})) + "&from=" + _up9.quote(json.dumps({"id": "2.33810;48.88450", "name": "Domicile", "icon": "house"})), 10000)
+            shot(page, "lot9-trajet", "UI-05 · la réponse d'un trajet")
+            page.get_by_test_id("journey-thumb").first.dispatch_event("click")
+            page.wait_for_timeout(5000)
+            shot(page, "lot9-trajet-detail", "UI-05 · le détail du trajet")
+
+        for nm, fn in (("accueil", home9), ("glissement", swipe9), ("lignes", lines9), ("sur mesure", custom9), ("cases", cases9), ("compte", account9), ("horaires", hours9), ("fiche", card9), ("trajet", trip9)):
+            if not os.environ.get("SEUL9") or nm == os.environ["SEUL9"]:
+                part9(nm, fn)
 
     if want("v14voir"):
         # V14 (22/12) : les fiches « À voir » qui se vérifient sur la version web : le mode sombre de toutes les pages

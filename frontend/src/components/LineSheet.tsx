@@ -151,7 +151,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
           sub={line.walk ? undefined : place ? `${t("Calculé depuis")} ${place.name}` : t("Calculé d’après la distance")}
           value={line.walk}
           valueLabel={line.walk ? `${line.walk} min` : measured}
-          options={WALK_OPTIONS.map((m) => ({ value: m, label: m ? `${m} min` : t("Calculé d’après la distance"), sub: m ? undefined : measured }))}
+          options={WALK_OPTIONS.map((m) => ({ value: m, label: m ? `${m} min` : t("Automatique"), detail: m ? undefined : measured }))}
           onChange={(v) => patchLine(line.id, { walk_minutes: v })}
         />
         <ToggleRow testID="line-visible" icon="monitor" tint={TINT.blue} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />

@@ -306,9 +306,9 @@ export function delayText(e: Pick<TransitEntry, "delay_hint" | "time" | "realtim
 }
 // 10.0 : barre d'info de l'objet (calculée par le serveur) : 0, 1 ou 2 infos par priorité, qui alternent toutes les 5 min
 export type InfoBarItem =
-  | { kind: "alert"; cause: "travaux" | "perturbation"; title: string; text: string; short?: string; tiny?: string; line_codes?: string[]; level?: number }
+  | { kind: "alert"; cause: "travaux" | "perturbation"; title: string; text: string; short?: string; tiny?: string; line_codes?: string[]; level?: number; state?: string; head?: string; where?: string }
   | { kind: "event"; time: string; title: string; start: number; leave: string | null; leave_ts: number | null };
-export type InfoBar = { items: InfoBarItem[]; period: number; band?: string | null };
+export type InfoBar = { items: InfoBarItem[]; period: number; band?: string | null; also?: InfoBarItem | null }; // also : V14 (OBJ-03), l’autre info (Tableau à une ligne)
 export type InfoLead = 0 | 10 | 15 | 20 | 30 | 45 | 60;
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean; live?: boolean };
 export type Profile = {
@@ -329,6 +329,8 @@ export type Profile = {
   departures_count: number;
   widgets: Widget[] | null;
   widgets_weekend?: Widget[] | null;
+  my_widgets?: Widget[] | null; // V14 (EDIT-03) : les cases de « Sur mesure », gardées quand un autre style est à l’écran
+  sur_mesure?: boolean | null; // V14 : « Sur mesure » choisi (null : jamais choisi, deviné d’après les cases)
   home_widgets?: Widget[] | null; // écran Maison (null : disposition par défaut)
   weekend_enabled?: boolean;
   night_mode?: boolean;

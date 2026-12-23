@@ -110,6 +110,7 @@ export const fonts = {
 // V14 (DS-05) : les couleurs fixes (les mêmes de jour et de nuit) : une seule liste. Ce qui change avec le mode sombre est
 // dans « colors » (useTheme). Les couleurs des lignes et des dessins viennent de leurs données.
 export const ink = {
+  bandCard: "#4A9DFB", // V14 (COMPTE-01) : la carte du nom, sur le bandeau bleu
   white: "#FFFFFF",
   black: "#000000",
   night: "#1C1C1E",

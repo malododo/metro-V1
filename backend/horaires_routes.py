@@ -18,7 +18,7 @@ import unicodedata
 from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, Query
 from garename import gare_rank
-from transit import MODE_META, clean_alert_text, direction_names, line_neighbors, matches_direction, mock_headway, parse_hhmm, route_tables, short_alert, timetable_day, timetable_view
+from transit import MODE_META, alert_title, alert_when, alert_where, clean_alert_text, direction_names, line_neighbors, matches_direction, mock_headway, parse_hhmm, route_tables, short_alert, timetable_day, timetable_view
 from typing import Any, List, Literal, Optional
 from zoneinfo import ZoneInfo
 
@@ -595,7 +595,7 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     return {"nets": sorted(need)}
 
 
-def traffic_line(alerts: list) -> dict:
+def traffic_line(alerts: list, also: Optional[list] = None) -> dict:
     """L'alerte la plus grave d'une station, en une phrase. V14 (FICHE-02, 22/12 : « RER A : RER A: Adaptation… ») : le nom
     de la ligne une seule fois ; `code`, `color` : la pastille de la ligne, et `n` : combien d'alertes en tout."""
     a = sorted(alerts, key=lambda x: -int(x.get("level") or 0))[0]
@@ -605,10 +605,19 @@ def traffic_line(alerts: list) -> dict:
         if label:
             x = re.sub(rf"^(?:{re.escape(label)}|{re.escape(label.split()[-1])})\s*[:\-–]\s*", "", x, flags=re.I)
         return x[:1].upper() + x[1:]
+    now = datetime.now(S.PARIS)
+
+    def one(x: dict) -> dict:
+        """V14 (ALERTE-02) : une info rangée, pour la feuille : le titre, quand, où, tout le texte."""
+        place = alert_where(x)
+        return {"line": (x.get("lines") or [None])[0], "title": alert_title(x, now), "when": alert_when(x.get("periods") or [], now),
+                "place": place, "full": bare(x.get("full") or x.get("text") or x.get("short") or "") if x is a else (x.get("full") or x.get("text") or ""),
+                "level": int(x.get("level") or 0)}
+    rest = [x for x in [*alerts, *(also or [])] if x is not a]
     # `text` : la phrase entière (la fiche la montre sur une ligne, et en entier quand on la touche) ; `short` : la courte
     tiny, full = bare(a.get("tiny") or ""), bare(a.get("short") or a.get("tiny") or "")
     return {"normal": False, "text": f"{label} : {full}" if label else full, "short": tiny, "level": int(a.get("level") or 1),
-            "line": (a.get("lines") or [None])[0], "n": len(alerts)}
+            "line": (a.get("lines") or [None])[0], "n": len(alerts), "info": one(a), "more": [one(x) for x in rest[:12]]}
 
 
 @router.post("/stop/next")
@@ -692,6 +701,12 @@ async def stop_next(station: S.Station, split: int = 0):
         # 16/12 (Malesherbes à 12 min à pied, trains à 2, 3, 5 et 7 min : pas de « Partez dans… ») : cinq passages par
         # sens, pour trouver le premier qu'on peut attraper en marchant
         out = {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": S.group_by_destination(deps, st.name, now, keep=5, dirs=4 if st.id.startswith("gtfs:hongkong:") else 2)}  # Sha Tin : Admiralty, Lo Wu et Lok Ma Chau
+        # V14 (HOR-09) : « En direct » seulement quand le premier passage de ce sens l'est vraiment (la nuit : horaires prévus)
+        first: dict = {}
+        for d in sorted((d for d in deps if d["time"] >= now - timedelta(minutes=1)), key=lambda d: d["time"]):
+            first.setdefault(S.norm(S.clean_place(d["destination"]) or "?"), d)
+        for x in out["directions"]:
+            x["rt"] = bool((first.get(S.norm(x["destination"])) or {}).get("realtime"))
         hk = S.hk_state(st.id, ln.id)  # V14 (VILLE-02) : « pas de direct » quand la source ne répond pas
         return {**out, "live": hk["state"]} if hk else out
 
@@ -713,7 +728,7 @@ async def stop_next(station: S.Station, split: int = 0):
     traffic = None
     if want_alerts:
         alerts = [a for a in raw_alerts if not a.get("upcoming") and a.get("level", 0) >= 1]
-        traffic = {"normal": True} if not alerts else traffic_line(alerts)
+        traffic = {"normal": True} if not alerts else traffic_line(alerts, [a for a in raw_alerts if a.get("upcoming")])
     elif "hongkong" in by_net:
         traffic = S.hk_traffic(pairs)
     return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic, **({"partial": True} if partial else {})}
@@ -1774,7 +1789,8 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
         except ValueError:
             raise HTTPException(422, "Bad time")
     count = max(1, min(count, 6))
-    avoid_l = sorted({a for a in avoid.split(",") if a in S.JOURNEY_AVOID})
+    # V14 (ALERTE-02) : « Trajet sans la ligne A » : une ligne précise (son identifiant d'Île-de-France)
+    avoid_l = sorted({a for a in avoid.split(",") if a in S.JOURNEY_AVOID or re.fullmatch(r"line:IDFM:C\d{5}", a)})[:12]
     key = f"journey:{from_id}:{to_id}:{when.strftime('%Y%m%d%H%M') if at else 'now'}:{int(arrive)}:{profile}:{','.join(avoid_l)}"
     if (c := S.cache_get(key)) is not None:
         return c
@@ -1822,7 +1838,7 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
                 params["max_nb_transfers"] = 1
             elif profile == "accessible":
                 params["wheelchair"] = "true"
-            forb = [u for a in avoid_l for u in S.JOURNEY_AVOID[a]]
+            forb = [u for a in avoid_l for u in S.JOURNEY_AVOID.get(a, [a])]
             if forb:
                 params["forbidden_uris[]"] = forb
             data = await S.prim_get("/v2/navitia/journeys", params)

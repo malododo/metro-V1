@@ -29,10 +29,24 @@ const STEP_ROLES = [[0, 0, 1], [0, 1, 1], [0, 1, 2], [1, 1, 2], [1, 2, 2], [2, 2
 const ROLE_PX = [14, 18, 24];
 let ROLES = STEP_ROLES[2];
 export let BIG = false;
+let STEP = 3;
+// V14 (OBJ-05) : une case se dessine toujours avec les trois tailles d'origine (sinon le plus grand texte débordait et
+// coupait les mots) ; « Taille du texte » pousse les listes d'un cran, quand la place le permet
+export const textBump = () => (STEP <= 2 ? -1 : STEP >= 4 ? 1 : 0);
+export function withBaseText<T>(fn: () => T): T {
+  const keep = ROLES;
+  ROLES = STEP_ROLES[2];
+  try {
+    return fn();
+  } finally {
+    ROLES = keep;
+  }
+}
 export function setInkTextSize(size?: string | null, step?: number | null) {
   const k = step && step >= 1 && step <= 6 ? step : size === "grand" ? 5 : 3;
   ROLES = STEP_ROLES[k - 1];
   BIG = k >= 4;
+  STEP = k;
 }
 // 10.0 : « chiffres plus gras » (drawDigits de l'objet : les grands chiffres dessinés deux fois, décalés d'un pixel)
 let BOLD_DIGITS = false;
@@ -105,7 +119,7 @@ export function S(c: Ctx, s: React.ReactNode, f: FontKey) {
 
 export function badgeW(r: number, code: string, mode: TransitMode) {
   const bw = 2 * r;
-  const tw = textW(code, r > 20 ? "B18" : "B14");
+  const tw = withBaseText(() => textW(code, r > 20 ? "B18" : "B14"));
   const pad = r > 20 ? 24 : 18;
   if (mode === "metro" && tw + 10 > bw) return tw + pad + 2; // V14 (VILLE-02) : « TWL » : une pastille large, comme sur l'objet
   return mode === "bus" || mode === "tram" ? (tw + pad > bw ? tw + pad : bw + r / 2) : bw;
@@ -116,7 +130,7 @@ export function Badge(c: Ctx, x: number, cy: number, r: number, code: string, mo
   if (mode === "tram")  // tramway : le numéro entre deux barres
     return (
       <View key={key()} style={{ position: "absolute", left: x, top: cy - r, width: w, height: 2 * r, borderTopWidth: 4, borderBottomWidth: 4, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}>
-        <Text style={[fontStyle(r > 20 ? "B18" : "B14", c.ink), { lineHeight: undefined }]} numberOfLines={1}>
+        <Text style={[withBaseText(() => fontStyle(r > 20 ? "B18" : "B14", c.ink)), { lineHeight: undefined }]} numberOfLines={1}>
           {code}
         </Text>
       </View>
@@ -129,7 +143,7 @@ export function Badge(c: Ctx, x: number, cy: number, r: number, code: string, mo
         borderRadius: mode === "metro" ? r : mode === "rer" ? 7 : mode === "train" ? 10 : 4, alignItems: "center", justifyContent: "center",
       }}
     >
-      <Text style={[fontStyle(r > 20 ? "B18" : "B14", c.paper), { lineHeight: undefined }]} numberOfLines={1}>
+      <Text style={[withBaseText(() => fontStyle(r > 20 ? "B18" : "B14", c.paper)), { lineHeight: undefined }]} numberOfLines={1}>
         {code}
       </Text>
     </View>
@@ -201,13 +215,19 @@ export function shrink(num: string, f: FontKey, unit: string | undefined, fUnit:
   while (i < 2 && need(NUM_STEPS[i]) > TILE_W) i++;
   return [NUM_STEPS[i], need(NUM_STEPS[i]) > TILE_W ? undefined : unit];
 }
+// V14 : la place que prend la pile dans le coin en haut à droite (0 : pas affichée) ; l'heure se décale d'autant
+let BATTERY_W = 0;
+export function setInkBattery(on: boolean, percent?: boolean | null, shape?: string | null) {
+  BATTERY_W = !on ? 0 : percent && shape !== "chiffres" ? 112 : 58;
+}
+export const inkBattery = () => BATTERY_W;
 // 10.0 : d'où vient la minute, après « min » (liveMark de l'objet) : ((•)) en direct, « prévu » sinon ; rien si on ne
 // sait pas ou si « Direct ou prévu » est éteint
 let LIVE_ON = true;
 export function setInkLive(on?: boolean | null) {
   LIVE_ON = on !== false;
 }
-const liveMarkW = (e: Partial<TransitEntry>) => (!LIVE_ON || e.realtime == null || !ok(e) || !minUnit(e) ? 0 : e.realtime ? 26 : textW("prévu", "R14"));
+export const liveMarkW = (e: Partial<TransitEntry>) => (!LIVE_ON || e.realtime == null || !ok(e) || !minUnit(e) ? 0 : e.realtime ? 26 : textW("prévu", "R14"));
 function liveMark(c: Ctx, e: Partial<TransitEntry>) {
   if (!liveMarkW(e)) return null;
   return e.realtime ? (
@@ -230,6 +250,8 @@ function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: Font
 // « Traits » et « Étiquettes » n'y changeaient rien, et l'écran Transport n'a souvent que ces cases. Le nom de la station
 // joue maintenant le rôle du titre : blanc sur un bandeau noir, souligné d'un trait fin, ou dans une étiquette (comme
 // drawTransitOne de l'objet). sx : où commence le nom (après la pastille) ; base : sa ligne ; big : grande case.
+// « Traits » : le trait passe sous le nom de la station ; la direction descend un peu pour ne pas le toucher
+const ruleDrop = () => (CARDS_BLACK || CARDS_TAG || CARDS_FRAME || CARDS_AIR || CARDS_LINES ? 0 : STEP >= 5 ? 12 : 8);
 function transitHead(c: Ctx, out: React.ReactNode[], x: number, sx: number, base: number, w: number, name: string, f: FontKey): Ctx {
   const up = f === "B24" ? 29 : f === "B18" ? 23 : 19, hh = f === "B24" ? 38 : f === "B18" ? 30 : 26, dn = f === "B24" ? 19 : f === "B18" ? 12 : 9;
   const tw = Math.min(x + w - sx, textW(name, f) + 4);
@@ -249,8 +271,8 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }
     const bw = badgeW(22, e.line?.code ?? "?", m);
-    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w - 50, e.station ?? "", "B24");
-    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
+    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w, e.station ?? "", "B24");
+    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74 + ruleDrop(), w, e, "R18"));
     const yb = y + 206;
     const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R18"), textW(e.time, "N42")) + 20 : 0;
     out.push(minutes(c, x, yb, e, "N92", "B24", x + w - rw));
@@ -290,7 +312,7 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   const pre: React.ReactNode[] = [];
   const hc = transitHead(c, pre, cx, cx + bw + 12, y + r + 7, cw - reserveRight, e.station ?? "", "B18");
   const out: React.ReactNode[] = [...pre, Badge(c, cx, y + r, r, e.line?.code ?? "?", m), ...stationT(hc, cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, "B18")];
-  if (roomy) out.push(dir(c, cx, y + 66, cw, e, "R14"));
+  if (roomy) out.push(dir(c, cx, y + 66 + ruleDrop(), cw, e, "R14"));
   const yb = roomy ? y + 206 : y + 100;
   out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18", cx + cw));
   if (!ok(e)) return [...out, T(c, cx, yb + 40, "Aucun départ", "B18", { w: cw })];
@@ -341,7 +363,7 @@ function Transit(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, w: n
   return TransitRows(c, es, x, y, w, h);
 }
 
-// ------------------------------------------------------------------ cases « Sur mesure » : légende, valeur, détail
+// ------------------------------------------------------------------ formats des cases (le pied de page, le texte libre)
 export type Fmt = "strip" | "small" | "wide" | "tall" | "large";
 export function fmtOf(gy: number, gw: number, gh: number, footer: boolean): Fmt {
   if (footer && gy === 3) return "strip";
@@ -354,45 +376,6 @@ export function tileOf(f: Fmt, h = 999): Tile {
   if (f === "small" || f === "wide") return { label: 18, value: 72, detail: 98, step: 24, fLabel: "B14", fValue: "N42", fUnit: "B18", fDetail: "R14", r: 12, cap: 42 };
   if (f === "tall") return { label: 22, value: 104, detail: 140, step: 32, fLabel: "B18", fValue: "N58", fUnit: "B18", fDetail: "R18", r: 15, cap: 58 };
   return { label: 22, value: 140, detail: 182, step: 34, fLabel: "B18", fValue: "N92", fUnit: "B24", fDetail: "R18", r: 15, cap: 92 };
-}
-function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, line?: { code: string; mode: TransitMode }, warn = false) {
-  const out: React.ReactNode[] = [];
-  let dx = 0;
-  if (line) { out.push(Badge(c, x, y + t.label - (t.r > 12 ? 6 : 5), t.r, line.code, line.mode)); dx = badgeW(t.r, line.code, line.mode) + 10; }
-  // V13 : le nom de la station sert de titre (bandeau noir, trait, étiquette), comme tileLabel de l'objet
-  const hc = line ? transitHead(c, out, x, x + dx, y + t.label, w, s, t.fLabel) : c;
-  out.push(T(hc, x + dx, y + t.label, s, t.fLabel, { w: w - dx - (warn ? WARN_W : 0) }));
-  if (warn) out.push(Warn(hc, x + dx + Math.min(textW(s, t.fLabel), w - dx - WARN_W) + 8, y + t.label, t.fLabel === "B14" ? 14 : 18));
-  return out;
-}
-const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string, mark?: { e: Partial<TransitEntry>; w: number }) => {
-  const [f, u] = shrink(v, t.fValue, unit, t.fUnit);
-  // 10.0 : la marque « direct / prévu » à la suite de « min », si elle tient dans la case (tileStop de l'objet)
-  const vw = textW(v, f) + (u ? 10 + textW(u, t.fUnit) : 0);
-  const m = mark && u && liveMarkW(mark.e) && vw + 10 + liveMarkW(mark.e) <= mark.w ? liveMark(c, mark.e) : null;
-  return T(c, x - 2, y + t.value, u ? <>{v}{S(c, ` ${u}`, t.fUnit)}{m}</> : v, f);
-};
-function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h: number, s: string, k = 0) {
-  if (!s) return null;
-  if (f === "wide" && k === 0) return T(c, x + w, y + t.value, s, "R18", { w: w / 2, align: "right" });
-  const by = y + t.detail + k * t.step;
-  return by > y + h ? null : T(c, x, by, s, t.fDetail, { w });
-}
-function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e: Partial<TransitEntry>, withThen: boolean) {
-  const t = tileOf(f, h);
-  const good = ok(e);
-  const cap = !good ? "Aucun départ" : leaveShown(e) ? leaveTextE(e) : thenText(e);
-  const out = [
-    ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }, !!e.warn),
-    tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined, f !== "wide" ? { e, w } : undefined),
-    tileDetail(c, t, f, x, y, w, h, cap),
-  ];
-  if (!good) return out;
-  let k = 1;
-  const th = (withThen || CASE_STYLE === 2) && f !== "wide" && leaveShown(e) ? thenText(e) : "";
-  if (th) out.push(tileDetail(c, t, f, x, y, w, h, th, k++));
-  if (f !== "wide") out.push(tileDetail(c, t, f, x, y, w, h, walkText(e), k));
-  return out;
 }
 export const stripBase = (y: number, h: number) => y + h - 8;
 
@@ -412,17 +395,8 @@ export function TransitW(c: Ctx, es: Partial<TransitEntry>[], f: Fmt, x: number,
     }
     return out;
   }
-  if (f === "large") return Transit(c, es, x, y, w, h);
-  if (f === "small") return tileStop(c, f, x, y, w, h, es[0], false);
-  if (f === "wide") {
-    const k = Math.min(es.length, 2);
-    const cw = (w - GAP) / k;
-    return es.slice(0, k).flatMap((e, i) => tileStop(c, k === 1 ? "wide" : "small", x + i * (cw + GAP), y, cw, h, e, false));
-  }
-  const k = Math.min(es.length, 3);
-  if (k === 1) return h >= 300 ? StopColumn(c, es[0], x, y, w, h, x > PX ? 50 : 0) : tileStop(c, "tall", x, y, w, h, es[0], true);
-  const sh = Math.floor(h / k);
-  return es.slice(0, k).flatMap((e, i) => tileStop(c, sh >= 136 ? "tall" : "small", x, y + i * sh, w, sh, e, false));
+  if (es.length === 1 && f !== "large") return StopColumn(c, es[0], x, y, w, h, x > PX ? 50 : 0); // Épuré avec l’agenda à droite
+  return Transit(c, es, x, y, w, h);
 }
 
 export function NextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
@@ -437,6 +411,5 @@ export function NextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h
     if (d.leave != null) out.push(T(c, x + bw + textW(m, "B24") + 16, base, leaveTextE(d), "R18", { w: w - bw - textW(m, "B24") - 16 }));
     return out;
   }
-  if (f === "tall" && h >= 300) return StopColumn(c, d, x, y, w, h, x > PX ? 50 : 0);
-  return tileStop(c, f, x, y, w, h, d, true);
+  return StopColumn(c, d, x, y, w, h, x > PX ? 50 : 0);
 }

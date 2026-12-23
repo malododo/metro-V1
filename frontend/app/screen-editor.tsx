@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
+import { Pressable, Share, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "@/src/components/TText";
 
@@ -36,8 +36,7 @@ import {
   WidgetType,
 } from "@/src/api";
 import { CitySheet } from "@/src/components/CitySheet";
-import { EinkCase } from "@/src/components/EinkCanvas";
-import { haptic, useScreenReader } from "@/src/a11y";
+import { haptic } from "@/src/a11y";
 import { slotOrder } from "@/src/components/EinkGrid";
 import { useGoogle } from "@/src/googleTasks";
 import { Box, planLayout } from "@/src/gridLayout";
@@ -49,7 +48,9 @@ import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { EmptyScreen } from "@/src/components/LitPreview";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
-import { Segmented } from "@/src/components/ui";
+import { announce, OnScreenPill } from "@/src/components/OnScreenPill";
+import { PressableScale, Segmented } from "@/src/components/ui";
+import { useTransportStyle } from "@/src/transportStyle";
 import { daysLabel, hoursLabel } from "@/src/describe";
 import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme, fs, radii, ink } from "@/src/theme";
@@ -99,59 +100,12 @@ const CASE_SIZES = [
 ];
 const HOURS_LABEL: Record<string, string> = { "5-12": "Le matin", "12-18": "L’après-midi", "17-23": "Le soir", "22-7": "La nuit" };
 
-// Taille d'une case (8.0) : une rangée de miniatures de l'écran, la case dessinée à chaque taille possible, de la plus
-// petite à la plus grande — on voit tout de suite ce que ça donne. Les tailles qui ne tiennent pas sont pâles.
 // 10.0 : les trois styles d'une case de transport (fiche d'une case › Style), dessinés par l'objet (gCaseStyle)
-const CASE_STYLES: { value: "compact" | "normal" | "detail"; label: string; sub: string }[] = [
-  { value: "compact", label: "Compacte", sub: "La minute seule" },
-  { value: "normal", label: "Normale", sub: "Avec « Partir dans »" },
-  { value: "detail", label: "Détaillée", sub: "Passages suivants et marche" },
+const CASE_STYLES: { value: "compact" | "normal" | "detail"; label: string }[] = [
+  { value: "compact", label: "Compacte" },
+  { value: "normal", label: "Normale" },
+  { value: "detail", label: "Détaillée" },
 ];
-const MINI_W = 80, MINI_H = 50, MINI_PAD = 4, MINI_GAP = 2;
-function SizeStrip({ w, h, tint, can, onPick }: { w: number; h: number; tint: string; can: (w: number, h: number) => boolean; onPick: (w: number, h: number) => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const ref = React.useRef<any>(null);
-  const idx = WIDGET_SIZES.findIndex((z) => z.w === w && z.h === h);
-  const CELL = MINI_W + 18 + 10; // largeur d'une miniature et de son espace
-  React.useEffect(() => {
-    const tm = setTimeout(() => ref.current?.scrollTo?.({ x: Math.max(0, idx * CELL - 90), animated: false }), 40);
-    return () => clearTimeout(tm);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const cw = (MINI_W - 2 * MINI_PAD - 3 * MINI_GAP) / 4, ch = (MINI_H - 2 * MINI_PAD - 3 * MINI_GAP) / 4;
-  return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip} testID="size-picker">
-      {WIDGET_SIZES.map((z) => {
-        const on = z.w === w && z.h === h;
-        const ok = on || can(z.w, z.h);
-        return (
-          <Pressable
-            key={`${z.w}x${z.h}`}
-            testID={`size-${z.w}x${z.h}`}
-            disabled={!ok}
-            onPress={() => {
-              haptic("select");
-              onPick(z.w, z.h);
-            }}
-            style={[s.sizeCard, { borderColor: on ? tint : "transparent", backgroundColor: colors.surfaceSecondary, opacity: ok ? 1 : 0.35 }]}
-          >
-            <View style={[s.mini, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {/* les 16 places de l'écran, pâles, et la case posée dessus */}
-              {Array.from({ length: 16 }, (_, k) => (
-                <View key={k} style={{ position: "absolute", left: MINI_PAD + (k % 4) * (cw + MINI_GAP), top: MINI_PAD + Math.floor(k / 4) * (ch + MINI_GAP), width: cw, height: ch, borderRadius: 2, backgroundColor: colors.surfaceTertiary }} />
-              ))}
-              <View style={{ position: "absolute", left: MINI_PAD, top: MINI_PAD, width: z.w * cw + (z.w - 1) * MINI_GAP, height: z.h * ch + (z.h - 1) * MINI_GAP, borderRadius: 3, backgroundColor: on ? tint : colors.muted }} />
-            </View>
-            <Text style={[s.sizeName, on && { color: colors.onSurface, fontFamily: fonts.semibold }]} numberOfLines={1}>{t(z.label)}</Text>
-            <Text style={s.sizeDim}>{z.w} × {z.h}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
 export default function ScreenEditor() {
   const router = useRouter();
   const s = useStyles();
@@ -164,13 +118,16 @@ export default function ScreenEditor() {
   const profile = device?.profiles[profileKey];
   const params = useLocalSearchParams<{ screen?: string }>();
   const isHome = params.screen === "home";
+  // V14 (EDIT-03) : quand un autre style est à l'écran, on règle ses cases de côté (my_widgets) ; « Mettre à l'écran » les met
+  const { style: tStyle, putCustom } = useTransportStyle();
   const [layoutKey, setLayoutKey] = useState<"week" | "weekend" | "home">(isHome ? "home" : "week");
-  const field = layoutKey === "home" ? "home_widgets" : layoutKey === "weekend" ? "widgets_weekend" : "widgets";
+  const mine = layoutKey === "week" && !!profile && tStyle !== "custom";
+  const field = mine ? "my_widgets" : layoutKey === "home" ? "home_widgets" : layoutKey === "weekend" ? "widgets_weekend" : "widgets";
 
   const dash = useQuery({
-    queryKey: ["dashboard", device?.device_id, profileKey, layoutKey],
+    queryKey: ["dashboard", device?.device_id, profileKey, mine ? "mine" : layoutKey],
     enabled: !!device,
-    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}${layoutKey === "home" ? "&screen=home" : `&layout=${layoutKey}`}`),
+    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}${layoutKey === "home" ? "&screen=home" : `&layout=${mine ? "mine" : layoutKey}`}`),
   });
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
@@ -183,12 +140,9 @@ export default function ScreenEditor() {
   const [tab, setTab] = useState<"cases" | "modeles">("cases");
   const { width: screenW } = useWindowDimensions();
   const modelW = (Math.min(screenW, 520) - 32 - 12) / 2; // deux modèles par rangée
-  const caseW = Math.floor(Math.min(screenW, 520) - 40 - 24); // la case en direct, dans le cadre en bois de la feuille
-  const styleW = Math.floor((Math.min(screenW, 520) - 40 - 20) / 3 - 12); // trois aperçus de style dans la feuille
-  const screenReader = useScreenReader();
 
   const strip = (w: any): Widget => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings ?? {} });
-  const own = layoutKey === "home" ? profile?.home_widgets : layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
+  const own = mine ? profile?.my_widgets : layoutKey === "home" ? profile?.home_widgets : layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
   const presets = isHome ? HOME_PRESETS : SCREEN_PRESETS;
   const base = useMemo(() => (own ? own.map(strip) : dash.data?.widgets ? dash.data.widgets.map(strip) : null), [own, dash.data]);
   const layout = edited ?? base;
@@ -202,7 +156,7 @@ export default function ScreenEditor() {
     const prev = layout;
     setLayout(next);
     try {
-      await queueDevice({ profile_key: profileKey, profile: { [field]: next } });
+      await queueDevice({ profile_key: profileKey, profile: { [field]: next, ...(field === "widgets" ? { my_widgets: next, sur_mesure: true } : null) } });
       dash.refetch();
     } catch {
       setLayout(prev);
@@ -391,17 +345,25 @@ export default function ScreenEditor() {
     if (w.type === "clock") return st.city ?? undefined;
     if (w.type === "velib") return st.name || undefined;
     if (w.type === "countdown") return st.title || undefined;
-    if (w.type === "transit") return `${Math.min(Number(st.count ?? 3), transitCap(w))} ${t("transports")}`;
+    if (w.type === "transit") {
+      const n = Math.min(Number(st.count ?? 3), transitCap(w));
+      return n > 1 ? `${n} ${t("transports")}` : `1 ${t("transport")}`;
+    }
     return undefined;
   };
   // 10.0 : le petit ⚠ dans la case quand sa ligne est perturbée (barre d'info), qu'on peut couper case par case
   const warnRow = (w: Widget) => (
-    <ToggleRow icon="triangle-alert" tint={TINT.orange} key="warn" label="Icône de perturbation" sub="Un petit ⚠ quand la ligne est perturbée" value={w.settings.warn !== false} onChange={(v) => setSetting(w.id, { warn: v })} testID={`widget-warn-${w.id}`} />
+    <ToggleRow icon="triangle-alert" tint={TINT.orange} key="warn" label="Icône de perturbation" value={w.settings.warn !== false} onChange={(v) => setSetting(w.id, { warn: v })} testID={`widget-warn-${w.id}`} />
+  );
+  // V14 (EDIT-01, maquette B) : le style est une ligne ; l'écran du dessus le montre déjà
+  const styleRow = (w: Widget) => (
+    <MenuRow icon="sparkles" tint={TINT.pink} key="style" testID={`widget-style-${w.id}`} label="Style" value={(w.settings.style ?? "normal") as "compact" | "normal" | "detail"} options={CASE_STYLES} onChange={(v) => setSetting(w.id, { style: v === "normal" ? null : v })} />
   );
   const settingRows = (w: Widget) => {
     switch (w.type) {
       case "next":
         return [
+          styleRow(w),
           <Row icon="train-front" tint={TINT.blue} key="stop" testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />,
           ...(w.h >= 2 ? [<ToggleRow icon="list-ordered" tint={TINT.blue} key="then" label="Passages suivants" value={w.settings.show_then !== false} onChange={(v) => setSetting(w.id, { show_then: v })} testID={`widget-then-${w.id}`} />] : []),
           <ToggleRow icon="footprints" tint={TINT.purple} key="leave" label="Temps de marche" sub="« Partir dans 4 min »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
@@ -440,6 +402,7 @@ export default function ScreenEditor() {
       case "transit": {
         const cap = transitCap(w);
         return [
+          styleRow(w),
           ...(cap > 1
             ? [
                 <MenuRow icon="list" tint={TINT.blue}
@@ -452,7 +415,7 @@ export default function ScreenEditor() {
                 />,
               ]
             : []),
-          <Row icon="arrow-up-down" tint={TINT.teal} key="order" testID="widget-transit-order" label="Lignes et ordre" sub="Mes lieux" onPress={() => (setSheet(null), router.push("/departs"))} />,
+          <Row icon="arrow-up-down" tint={TINT.teal} key="order" testID="widget-transit-order" label="Lignes et ordre" value={profile?.station?.name ?? ""} onPress={() => (setSheet(null), router.push("/departs"))} />,
           warnRow(w),
         ];
       }
@@ -500,9 +463,9 @@ export default function ScreenEditor() {
             label="Zone des vacances"
             value={String(w.settings.zone ?? "C")}
             options={[
-              { value: "A", label: "Zone A", sub: "Lyon, Bordeaux, Grenoble…" },
-              { value: "B", label: "Zone B", sub: "Lille, Nancy, Nice, Marseille…" },
-              { value: "C", label: "Zone C", sub: "Paris, Créteil, Versailles, Toulouse…" },
+              { value: "A", label: "Zone A", detail: "Lyon" },
+              { value: "B", label: "Zone B", detail: "Lille, Nice" },
+              { value: "C", label: "Zone C", detail: "Paris" },
             ]}
             onChange={(z) => setSetting(w.id, { zone: z })}
           />
@@ -640,7 +603,23 @@ export default function ScreenEditor() {
   };
 
   return (
-    <SubPage title={isHome ? "Maison" : "Sur mesure"} back={isHome ? "Accueil" : "Transport"} testID="screen-editor">
+    <SubPage
+      title={isHome ? "Maison" : "Sur mesure"}
+      back={isHome ? "Accueil" : "Transport"}
+      testID="screen-editor"
+      footer={
+        mine ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 14, backgroundColor: g.page }}>
+            <PressableScale testID="editor-put" scaleTo={0.97} disabled={!layout?.length} onPress={() => (haptic("select"), putCustom(layout), announce("Sur mesure est à l’écran", true))} style={[s.put, { backgroundColor: colors.brandPrimary }]}>
+              <Lucide name="monitor" size={20} color={colors.onBrandPrimary} />
+              <Text style={s.putText}>{t("Mettre à l’écran")}</Text>
+            </PressableScale>
+          </View>
+        ) : (
+          <OnScreenPill />
+        )
+      }
+    >
       <View style={{ marginTop: 14, gap: 12 }}>
         {isHome ? (
           // V12 (point 15, « version simple ») : une phrase courte
@@ -781,6 +760,7 @@ export default function ScreenEditor() {
         </View>
       </Group>
 
+      {mine ? null : (
       <Group>
         <Row
           testID="reset-layout"
@@ -788,12 +768,13 @@ export default function ScreenEditor() {
           sub={isHome ? "Agenda, météo, tâches et anniversaires" : "1 à 4 transports, réglés dans la page Transport"}
           danger
           chevron={false}
-          onPress={() => queueDevice({ profile_key: profileKey, profile: { [field]: null } }).then(() => {
+          onPress={() => queueDevice({ profile_key: profileKey, profile: { [field]: null, ...(field === "widgets" ? { sur_mesure: false } : null) } }).then(() => {
             setLayout(null);
             dash.refetch();
           }).catch(() => setMsg("Enregistrement impossible"))}
         />
       </Group>
+      )}
 
       {/* Réglages d'une case : ce qu'elle montre, sa taille, ses options */}
       {/* V12 (point 16, maquette page 34, choix A) : le nom de la case et « Changer » en haut, la case elle-même en direct
@@ -806,21 +787,22 @@ export default function ScreenEditor() {
       <Sheet
         visible={sheet === "case" && !!selW}
         title={selW ? t(WIDGET_META[selW.type].label) : ""}
-        half={isHome}
+        half
+        grouped
         above={
-          isHome && selW ? (
+          selW ? (
             <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top + 12, paddingHorizontal: 16, justifyContent: "center" }} pointerEvents="box-none">
               <WalnutFrame testID="case-above">
                 <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
               </WalnutFrame>
               <Text style={[s.homeTip, { marginTop: 10 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                {t("Tirez le point bleu pour agrandir, ou choisissez dessous")}
+                {t("Tirez le point bleu, ou choisissez dessous")}
               </Text>
             </View>
           ) : undefined
         }
         header={
-          isHome && selW ? (
+          selW ? (
             <View style={s.halfHead}>
               <View style={[s.halfIcon, { backgroundColor: WIDGET_META[selW.type].tint }]}>
                 <Lucide name={WIDGET_META[selW.type].icon} size={19} color={ink.white} />
@@ -840,15 +822,10 @@ export default function ScreenEditor() {
             </View>
           ) : undefined
         }
-        right={
-          <Text testID="case-type" style={[s.typeChange, { color: colors.brandPrimary }]} onPress={() => setSheet("type")}>
-            {t("Changer")}
-          </Text>
-        }
         onClose={() => setSheet(null)}
         testID="case-sheet"
       >
-        {selW && isHome ? (
+        {selW ? (
           <>
             <View style={s.halfSizes} accessibilityRole="radiogroup" testID="case-size">
               {CASE_SIZES.map((z) => {
@@ -881,13 +858,13 @@ export default function ScreenEditor() {
               const hours = Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : null;
               const shown = [hours ? t(HOURS_LABEL[hours] ?? `${selW.settings.hours[0]} h – ${selW.settings.hours[1]} h`) : null, days ? days.map((k) => DAY_LETTERS[k]).join(" ") : null].filter(Boolean).join(" · ");
               return (
-                <Group title={list.length ? "Contenu" : undefined}>
-                  {[
-                    ...list,
-                    <Row key="case-when" testID="case-when" icon="clock" tint={TINT.gray} label="Afficher" value={shown || "Toujours"} onPress={() => setSheet("when")} />,
-                    <Row key="case-type" testID="case-type" icon="arrow-left-right" tint={TINT.blue} label="Changer de case" onPress={() => setSheet("type")} />,
-                  ]}
-                </Group>
+                <>
+                  {list.length ? <Group title="Contenu">{list}</Group> : null}
+                  <Group>
+                    <Row testID="case-type" icon="arrow-left-right" tint={TINT.blue} label="Changer de case" onPress={() => setSheet("type")} />
+                    <Row testID="case-when" icon="clock" tint={TINT.gray} label="Afficher" value={shown || "Toujours"} onPress={() => setSheet("when")} />
+                  </Group>
+                </>
               );
             })()}
             <Group>
@@ -905,102 +882,6 @@ export default function ScreenEditor() {
                 }}
               />
             </Group>
-          </>
-        ) : selW ? (
-          <>
-            {(() => {
-              const got = preview?.widgets?.find((x) => x.id === selW.id);
-              const data = got?.data && !(got as any).pending ? got : null;
-              return (
-                // une case haute (2 × 4, 4 × 4) garde une hauteur raisonnable : on la montre plus étroite, centrée
-                <WalnutFrame testID="case-preview">
-                  <View style={{ alignItems: "center" }}>
-                    {data ? <EinkCase wd={data} style={(selW.settings.style ?? "normal") as any} width={Math.min(caseW, 190 / ((selW.h * 480) / (selW.w * 800)))} /> : <View style={{ width: caseW, height: caseW * 0.3 }} />}
-                  </View>
-                </WalnutFrame>
-              );
-            })()}
-            <View style={[s.sizeSeg, { backgroundColor: colors.surfaceTertiary }]} accessibilityRole="radiogroup" testID="case-size">
-              {CASE_SIZES.map((z) => {
-                const on = selW.w === z.w && selW.h === z.h;
-                const ok = canSize(selW, z.w, z.h);
-                return (
-                  <Pressable
-                    key={z.label}
-                    testID={`case-size-${z.w}x${z.h}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on, disabled: !ok }}
-                    disabled={!ok}
-                    onPress={() => (haptic("select"), resize(selW, z.w, z.h))}
-                    style={[s.sizeItem, on && [s.sizeOn, { backgroundColor: colors.surface }], !ok && { opacity: 0.35 }]}
-                  >
-                    <Text style={[s.sizeBtnName, on && { fontFamily: fonts.semibold }]}>{t(z.label)}</Text>
-                    <Text style={s.sizeBtnDim}>{`${z.w} × ${z.h}`}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {/* 10.0 : « Style » (cases de transport) : trois aperçus de la case telle que l'objet la dessine. La taille ne
-                se choisit plus ici : elle se règle au doigt sur l'aperçu (avec un lecteur d'écran, les miniatures restent). */}
-            {selW.type === "transit" || selW.type === "next" ? (
-              <>
-                <Text style={s.groupTitle}>{t("Style")}</Text>
-                <View style={s.styles} accessibilityRole="radiogroup">
-                  {CASE_STYLES.map((st) => {
-                    const on = (selW.settings.style ?? "normal") === st.value;
-                    // l'aperçu : le premier arrêt de la case dans une case haute (2 × 2), dont on montre le début (le texte
-                    // est à gauche) : assez grand pour voir la différence entre les trois styles
-                    const got = preview?.widgets?.find((x) => x.id === selW.id);
-                    const data = got?.data && !(got as any).pending
-                      ? { ...got, w: 2, h: 2, data: got.type === "transit" ? { ...got.data, entries: (got.data.entries ?? []).slice(0, 1) } : got.data }
-                      : null;
-                    return (
-                      <Pressable
-                        key={st.value}
-                        testID={`case-style-${st.value}`}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={`${t(st.label)}, ${t(st.sub)}`}
-                        onPress={() => {
-                          haptic("select");
-                          setSetting(selW.id, { style: st.value === "normal" ? null : st.value });
-                        }}
-                        style={({ pressed }) => [s.styleCard, { borderColor: on ? colors.brandPrimary : colors.border, opacity: pressed ? 0.7 : 1 }]}
-                      >
-                        {data ? <EinkCase wd={data} style={st.value} width={styleW} cropW={250} /> : <View style={{ width: styleW, height: styleW * 0.62 }} />}
-                        <Text style={[s.styleName, on && { color: colors.brandPrimary, fontFamily: fonts.semibold }]} numberOfLines={1}>{t(st.label)}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
-            {(() => {
-              const rows = settingRows(selW);
-              const list = rows ? (Array.isArray(rows) ? rows : [rows]) : [];
-              const days: number[] | null = Array.isArray(selW.settings.days) ? selW.settings.days : null;
-              const hours = Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : null;
-              const shown = [hours ? t(HOURS_LABEL[hours] ?? `${selW.settings.hours[0]} h – ${selW.settings.hours[1]} h`) : null, days ? days.map((k) => DAY_LETTERS[k]).join(" ") : null].filter(Boolean).join(" · ");
-              return (
-                <Group title={list.length ? "Contenu" : undefined}>
-                  {[
-                    ...list,
-                    <Row key="case-when" testID="case-when" icon="clock" tint={TINT.gray} label="Afficher" value={shown || "Toujours"} onPress={() => setSheet("when")} />,
-                  ]}
-                </Group>
-              );
-            })()}
-            <Text
-              testID="case-remove"
-              style={[s.caseRemove, { color: colors.error }]}
-              onPress={() => {
-                removeCase(selW);
-                setSheet(null);
-                setSel(null);
-              }}
-            >
-              {t("Retirer cette case")}
-            </Text>
           </>
         ) : null}
       </Sheet>
@@ -1040,10 +921,10 @@ export default function ScreenEditor() {
                 value={Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : "all"}
                 options={[
                   { value: "all", label: "Toute la journée" },
-                  { value: "5-12", label: "Le matin", sub: "5 h – 12 h" },
-                  { value: "12-18", label: "L’après-midi", sub: "12 h – 18 h" },
-                  { value: "17-23", label: "Le soir", sub: "17 h – 23 h" },
-                  { value: "22-7", label: "La nuit", sub: "22 h – 7 h" },
+                  { value: "5-12", label: "Le matin", detail: "5 – 12 h" },
+                  { value: "12-18", label: "L’après-midi", detail: "12 – 18 h" },
+                  { value: "17-23", label: "Le soir", detail: "17 – 23 h" },
+                  { value: "22-7", label: "La nuit", detail: "22 – 7 h" },
                 ]}
                 onChange={(v) => setSetting(selW.id, { hours: v === "all" ? null : String(v).split("-").map(Number) })}
               />
@@ -1151,36 +1032,16 @@ const useStyles = makeStyles((c) => ({
   modelLabel: { flex: 1, fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 4 },
   dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
-  groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.semibold, fontSize: fs.text, color: c.onSurface, opacity: 0.8 },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 18, color: c.muted },
   msg: { fontFamily: fonts.medium, fontSize: fs.text, color: c.error, textAlign: "center" },
   typeRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radii.card, padding: 12, paddingRight: 16 },
   typeIcon: { width: 46, height: 46, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
   typeName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
   typeDesc: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 17, color: c.muted },
-  typeChange: { fontFamily: fonts.medium, fontSize: fs.text },
-  styles: { flexDirection: "row", gap: 10 },
-  styleCard: { flex: 1, alignItems: "center", gap: 8, borderRadius: radii.tile, borderWidth: 2, paddingTop: 8, paddingBottom: 9, paddingHorizontal: 4, backgroundColor: c.surface },
-  styleName: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
-  strip: { gap: 10, paddingVertical: 2, paddingRight: 8 },
-  sizeCard: { width: MINI_W + 18, alignItems: "center", gap: 3, paddingTop: 9, paddingBottom: 8, borderRadius: radii.tile, borderWidth: 2 },
-  mini: { width: MINI_W, height: MINI_H, borderRadius: 6, borderWidth: 1, marginBottom: 4 },
-  sizeName: { fontFamily: fonts.medium, fontSize: fs.micro, color: c.muted, maxWidth: MINI_W + 10 },
-  sizeDim: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
-  sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: radii.card, padding: 14, backgroundColor: c.surfaceSecondary },
-  sizeHint: { fontFamily: fonts.regular, fontSize: fs.small, lineHeight: 16, color: c.muted },
-  sizeGrid: { gap: 4 },
-  sizeRow: { flexDirection: "row", gap: 4 },
-  sizeCell: { width: 30, height: 19, borderRadius: 5 },
-  sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   homeLead: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
-  sizeSeg: { flexDirection: "row", borderRadius: radii.chip, padding: 3, marginTop: 4 },
-  sizeItem: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: radii.chip },
-  sizeOn: { shadowColor: ink.black, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   sizeBtnName: { fontFamily: fonts.medium, fontSize: fs.text, color: c.onSurface },
   sizeBtnDim: { fontFamily: fonts.regular, fontSize: fs.micro, color: c.muted },
-  caseRemove: { fontFamily: fonts.regular, fontSize: fs.body, paddingHorizontal: 16, paddingVertical: 12 },
   // V13 (point 14) : la demi-feuille de l'écran Maison
   halfHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   halfIcon: { width: 38, height: 38, borderRadius: radii.chip, alignItems: "center", justifyContent: "center" },
@@ -1199,6 +1060,8 @@ const useStyles = makeStyles((c) => ({
   choreDay: { width: 28, height: 28, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },
   choreDayText: { fontFamily: fonts.semibold, fontSize: fs.small },
   input: { flex: 1, minHeight: 40, borderRadius: radii.chip, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  put: { height: 56, borderRadius: radii.round, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  putText: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onBrandPrimary },
   go: { height: 40, paddingHorizontal: 14, borderRadius: radii.chip, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   goText: { fontFamily: fonts.semibold, fontSize: fs.text, color: c.onBrandPrimary },
 }));
