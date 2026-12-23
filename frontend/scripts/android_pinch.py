@@ -259,6 +259,49 @@ VIEW = ((int(b[0][0]) + int(b[0][2])) / 2, (int(b[0][1]) + int(b[0][3])) / 2) if
 print("centre de la carte", VIEW, flush=True)
 print("branché :", [x for x in log()[2].splitlines() if "branché" in x][-3:], flush=True)
 
+def follow(r0, r1, ms, tau, hold, up_first=0):
+    """Un pincement vif : un doigt se lève, l'autre continue sur sa lancée (sa vitesse divisée par e toutes les tau ms), puis
+    reste posé `hold` ms. C'est la main de Malo (23/12, 14 h 45) : l'élan se coupait et un point était choisi. """
+    ev = [e for e in pinch(r0, r1, ms, 1, ang=62) if not (e[2] == "u" and e[1] == 1 - up_first)]
+    f = 1 - up_first
+    end = max(e[0] for e in ev)
+    ps = [(e[0], e[3], e[4]) for e in ev if e[1] == f]
+    (t0_, x0_, y0_), (t1_, x1_, y1_) = ps[-2], ps[-1]
+    vx, vy = (x1_ - x0_) / (t1_ - t0_), (y1_ - y0_) / (t1_ - t0_)
+    for i in range(1, 46):
+        k = tau * (1 - math.exp(-i * 8.33 / tau))
+        ev.append((end + i * 8.33, f, "m", min(W - 20, max(20, x1_ + vx * k)), min(H * 0.62, max(80, y1_ + vy * k))))
+    ev.append((end + 46 * 8.33 + hold, f, "u", 0, 0))
+    return ev, math.hypot(vx, vy) * tau / DP
+
+
+def lancees(title):
+    """12 pincements avec un doigt qui continue : l'élan va-t-il au bout ? un point est-il choisi ?"""
+    print(f"\n— {title}", flush=True)
+    cut = pins = 0
+    for i in range(12):
+        carte(13.5)
+        out = i % 3 != 2
+        ev, far = follow(*((110, 300) if out else (330, 150)), random.choice((120, 150, 180)), random.choice((35, 50, 65)), 1100, up_first=i % 2)
+        t0, cams, ups, raw = play(ev, 1.6)
+        m = measure(t0, cams, ups[-1]["t"], z0=ups[-1]["z"]) if ups else None
+        took = "le doigt reprend" in raw
+        x = sh(DUMP)
+        pin = "map-rest-search" not in x
+        full = bool(m) and abs(m["dz"]) > 0.9 * abs(ups[-1]["v"]) * 0.23
+        cut += not full
+        pins += pin
+        print("  ", dict(glisse=round(far), v=round(ups[-1]["v"], 1) if ups else None, repris=took, elan_entier=full, dz=m and m["dz"], point_choisi=pin), flush=True)
+        if pin and pins == 1:
+            shot("s-point-choisi")
+    return cut, pins
+
+
+if os.environ.get("PINCE") == "suite":
+    cut, pins = lancees("un doigt continue sur sa lancée puis reste posé")
+    print(f"BILAN : {cut} élans coupés, {pins} points choisis, sur 12", flush=True)
+    sys.exit(1 if cut or pins else 0)
+
 print("\n— 30 pincements, le nouvel élan", flush=True)
 new = thirty()
 good = [r for r in new if r.get("go") and abs(r.get("dz", 0)) > 0.25 and r.get("ms", 0) > 200]
