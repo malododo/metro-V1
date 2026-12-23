@@ -88,6 +88,11 @@ def nodes() -> dict:
             except Exception as e:  # noqa: BLE001
                 print("  uiautomator illisible :", e)
         time.sleep(1)
+    if "device" not in adb("get-state", timeout=15):
+        print("::error::Le téléphone simulé s'est éteint : essai à relancer (ce n'est pas l'appli)", flush=True)
+        for r in results:
+            print(("OK   " if r[1] else "RATÉ ") + r[0], flush=True)
+        sys.exit(3)
     print("  uiautomator n'a pas pu lire l'écran (il bouge sans arrêt) : Maestro", flush=True)
     try:
         out = subprocess.run(["maestro", "hierarchy"], capture_output=True, text=True, timeout=120).stdout
@@ -304,6 +309,14 @@ if pg:
         act()
         time.sleep(1.6)
         page, seen = pager_state()
+        if page is None and seen is None and find("phone-leave", 6):
+            # au bout (Maison), un glissement de plus passe à « Mes transports » : voulu ; on revient, l'aperçu doit être posé
+            et = find("home-tab-ecran", 6)
+            if et:
+                sh(f"input tap {int(et['x'])} {int(et['y'])}")
+                time.sleep(2.5)
+            page, seen = pager_state()
+            name += " : Mes transports, puis retour"
         check(f"Aperçu de l'accueil posé pile ({name})", page is not None, f"{page or 'coincé'} · {seen}")
     for tab_id in ("mode-transport", "mode-home", "mode-clock"):
         b = find(tab_id, 4)
@@ -445,6 +458,42 @@ if len(r0) >= 2:
 else:
     check("Transport : au moins deux lignes à essayer", False, f"{len(r0)} ligne(s)")
 
+# 7 bis. V14 (vidéo du 23/12) : une page glisse par-dessus une autre : celle du dessous s'assombrit, puis redevient claire au retour.
+# La luminosité du gris du haut de la page (à droite du titre) est lue avant, pendant (dans un film) et après.
+def gray() -> int:
+    from io import BytesIO
+
+    from PIL import Image
+
+    raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    im = Image.open(BytesIO(raw)).convert("L")
+    return int(im.getpixel((int(im.width * 0.72), int(im.height * 0.045 + 24 * DP))))
+
+
+if open_link("/settings", "row-map"):
+    g0 = gray()
+    row = find("row-map", 6)
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 /sdcard/pages.mp4"])
+    time.sleep(1.5)
+    sh(f"input tap {int(row['x'])} {int(row['y'])}")
+    time.sleep(3)
+    sh("input keyevent KEYCODE_BACK")
+    rec.wait(timeout=40)
+    time.sleep(1)
+    adb("pull", "/sdcard/pages.mp4", os.path.join(OUT, "pages.mp4"))
+    back = find("row-map", 10)
+    g1 = gray()
+    shot("p1-retour-reglages", "Réglages au retour de la page Carte : la page est redevenue claire")
+    check("Pages : le retour montre la page d'avant", back is not None)
+    check("Pages : plus d'ombre une fois la page revenue", abs(g0 - g1) <= 3, f"gris {g0} avant, {g1} après")
+    if open_link("/reglages/carte", "map-preview"):
+        time.sleep(4)
+        shot("p2-carte", "Réglages › Carte : l'aperçu, sans ombre")
+        check("Pages : pas d'ombre sur la page ouverte", abs(gray() - g0) <= 3, f"gris {gray()} (attendu {g0})")
+    check("L'appli tourne toujours", bool(sh(f"pidof {PKG}").strip()))
+else:
+    check("Pages : Réglages s'ouvre", False, "introuvable")
+
 # 8. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte.
 #    La taille est posée directement dans ce que l'appli garde (les gestes de taille sont essayés plus haut), puis on
 #    vérifie la photo : assez de points de couleur vive dans la tuile, alors que le fond de carte est gris.
@@ -550,42 +599,6 @@ if sig:
         time.sleep(1)
 else:
     check("Icône : la bande Classique · Signature", False, "introuvable")
-
-# 8. V14 (vidéo du 23/12) : une page glisse par-dessus une autre : celle du dessous s'assombrit, puis redevient claire au retour.
-# La luminosité du gris du haut de la page (à droite du titre) est lue avant, pendant (dans un film) et après.
-def gray() -> int:
-    from io import BytesIO
-
-    from PIL import Image
-
-    raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
-    im = Image.open(BytesIO(raw)).convert("L")
-    return int(im.getpixel((int(im.width * 0.72), int(im.height * 0.045 + 24 * DP))))
-
-
-if open_link("/settings", "row-map"):
-    g0 = gray()
-    row = find("row-map", 6)
-    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 /sdcard/pages.mp4"])
-    time.sleep(1.5)
-    sh(f"input tap {int(row['x'])} {int(row['y'])}")
-    time.sleep(3)
-    sh("input keyevent KEYCODE_BACK")
-    rec.wait(timeout=40)
-    time.sleep(1)
-    adb("pull", "/sdcard/pages.mp4", os.path.join(OUT, "pages.mp4"))
-    back = find("row-map", 10)
-    g1 = gray()
-    shot("p1-retour-reglages", "Réglages au retour de la page Carte : la page est redevenue claire")
-    check("Pages : le retour montre la page d'avant", back is not None)
-    check("Pages : plus d'ombre une fois la page revenue", abs(g0 - g1) <= 3, f"gris {g0} avant, {g1} après")
-    if open_link("/reglages/carte", "map-preview"):
-        time.sleep(4)
-        shot("p2-carte", "Réglages › Carte : l'aperçu, sans ombre")
-        check("Pages : pas d'ombre sur la page ouverte", abs(gray() - g0) <= 3, f"gris {gray()} (attendu {g0})")
-    check("L'appli tourne toujours", bool(sh(f"pidof {PKG}").strip()))
-else:
-    check("Pages : Réglages s'ouvre", False, "introuvable")
 
 # Bilan
 ok = all(r[1] for r in results)
