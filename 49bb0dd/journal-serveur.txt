@@ -1,0 +1,100 @@
+INFO:     Started server process [2723]
+INFO:     Waiting for application startup.
+2026-12-23 20:21:36,113 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:53264 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53270 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53270 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53270 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 20:21:36,868 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:53270 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53276 - "GET /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53290 - "GET /api/stations/nearby?lat=48.8738&lon=2.295 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53296 - "GET /api/stations/nearby?lat=48.8443&lon=2.374 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53302 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53314 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53322 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53324 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-23 20:21:41,907 - server - INFO - Recherche de loin : 2502 noms de stations
+2026-12-23 20:22:16,811 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-23 20:22:17,295 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-23 20:22:20,020 - server - INFO - GTFS fr81f6adfdf7 découpé en 1.9 s (21 Mo)
+2026-12-23 20:22:20,282 - server - INFO - GTFS fr81f6adfdf7 : 2803 stations, 672 lignes (2804 demandées), lu en 0.3 s
+2026-12-23 20:22:20,282 - server - INFO - SNCF prêt d'avance : 2783 gares (4 s)
+2026-12-23 20:22:21,023 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8 "HTTP/1.1 302 FOUND"
+2026-12-23 20:22:21,822 - httpx - INFO - HTTP Request: GET https://gtech-transit-prod.apigee.net/v1/google/gtfs/odbl/lyon_tcl.zip?apikey=BasyG6OFZXgXnzWdQLTwJFGcGmeOs204&secret=gNo6F5PhQpsGRBCK "HTTP/1.1 200 OK"
+2026-12-23 20:22:32,159 - server - INFO - GTFS lyon découpé en 8.3 s (53 Mo)
+2026-12-23 20:22:32,556 - server - INFO - GTFS lyon : 160 stations, 679 lignes (160 demandées), lu en 0.4 s
+2026-12-23 20:22:32,556 - server - INFO - GTFS lyon prêt d'avance (12 s)
+2026-12-23 20:22:33,340 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659 "HTTP/1.1 200 OK"
+2026-12-23 20:22:38,112 - server - INFO - GTFS marseille : 1351 stations, 120 lignes, lu en 3.4 s
+2026-12-23 20:22:38,112 - server - INFO - GTFS marseille prêt d'avance (6 s)
+2026-12-23 20:22:38,783 - httpx - INFO - HTTP Request: GET https://media.ilevia.fr/opendata/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:22:45,329 - server - INFO - GTFS lille découpé en 5.3 s (38 Mo)
+2026-12-23 20:22:45,755 - server - INFO - GTFS lille : 93 stations, 157 lignes (93 demandées), lu en 0.4 s
+2026-12-23 20:22:45,755 - server - INFO - GTFS lille prêt d'avance (8 s)
+2026-12-23 20:22:46,638 - httpx - INFO - HTTP Request: GET https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/ "HTTP/1.1 200 OK"
+2026-12-23 20:22:52,467 - server - INFO - GTFS toulouse découpé en 4.5 s (28 Mo)
+2026-12-23 20:22:52,813 - server - INFO - GTFS toulouse : 62 stations, 123 lignes (62 demandées), lu en 0.3 s
+2026-12-23 20:22:52,813 - server - INFO - GTFS toulouse prêt d'avance (7 s)
+2026-12-23 20:22:53,768 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 20:23:03,228 - server - INFO - GTFS bordeaux découpé en 7.4 s (42 Mo)
+2026-12-23 20:23:03,412 - server - INFO - GTFS bordeaux : 139 stations, 202 lignes (140 demandées), lu en 0.2 s
+2026-12-23 20:23:03,412 - server - INFO - GTFS bordeaux prêt d'avance (11 s)
+2026-12-23 20:23:03,896 - httpx - INFO - HTTP Request: GET https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68 "HTTP/1.1 302 FOUND"
+2026-12-23 20:23:04,659 - httpx - INFO - HTTP Request: GET https://data.nantesmetropole.fr/explore/dataset/244400404_transports_commun_naolib_nantes_metropole_gtfs/files/0cc0469a72de54ee045cb66d1a21de9e/download/ "HTTP/1.1 200 OK"
+2026-12-23 20:23:17,795 - server - INFO - GTFS nantes découpé en 11.5 s (73 Mo)
+2026-12-23 20:23:18,484 - server - INFO - GTFS nantes : 84 stations, 96 lignes (84 demandées), lu en 0.7 s
+2026-12-23 20:23:18,485 - server - INFO - GTFS nantes prêt d'avance (15 s)
+2026-12-23 20:23:19,031 - httpx - INFO - HTTP Request: GET https://opendata.cts-strasbourg.eu/google_transit.zip "HTTP/1.1 200 OK"
+2026-12-23 20:23:24,695 - server - INFO - GTFS strasbourg : 572 stations, 46 lignes, lu en 3.4 s
+2026-12-23 20:23:24,696 - server - INFO - GTFS strasbourg prêt d'avance (6 s)
+2026-12-23 20:23:25,197 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip "HTTP/1.1 200 OK"
+2026-12-23 20:23:33,637 - server - INFO - GTFS rennes découpé en 7.1 s (33 Mo)
+2026-12-23 20:23:33,775 - server - INFO - GTFS rennes : 28 stations, 154 lignes (28 demandées), lu en 0.1 s
+2026-12-23 20:23:33,775 - server - INFO - GTFS rennes prêt d'avance (9 s)
+2026-12-23 20:23:34,976 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip "HTTP/1.1 200 OK"
+2026-12-23 20:23:37,380 - server - INFO - GTFS montpellier découpé en 2.3 s (15 Mo)
+2026-12-23 20:23:37,582 - server - INFO - GTFS montpellier : 112 stations, 45 lignes (112 demandées), lu en 0.2 s
+2026-12-23 20:23:37,582 - server - INFO - GTFS montpellier prêt d'avance (4 s)
+2026-12-23 20:23:38,426 - httpx - INFO - HTTP Request: GET https://dati.comune.milano.it/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:23:52,302 - server - INFO - GTFS milan découpé en 10.9 s (69 Mo)
+2026-12-23 20:23:52,971 - server - INFO - GTFS milan : 471 stations, 169 lignes (471 demandées), lu en 0.7 s
+2026-12-23 20:23:52,971 - server - INFO - GTFS milan prêt d'avance (15 s)
+2026-12-23 20:23:53,987 - httpx - INFO - HTTP Request: GET https://romamobilita.it/sites/default/files/rome_static_gtfs.zip "HTTP/1.1 301 Moved Permanently"
+2026-12-23 20:23:54,362 - httpx - INFO - HTTP Request: GET https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:26,034 - server - INFO - GTFS roma découpé en 24.8 s (124 Mo)
+2026-12-23 20:24:26,780 - server - INFO - GTFS roma : 143 stations, 430 lignes (143 demandées), lu en 0.7 s
+2026-12-23 20:24:26,780 - server - INFO - GTFS roma prêt d'avance (34 s)
+2026-12-23 20:24:27,866 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:31,595 - server - INFO - GTFS napoli découpé en 1.9 s (16 Mo)
+2026-12-23 20:24:31,676 - server - INFO - GTFS napoli : 80 stations, 111 lignes (80 demandées), lu en 0.1 s
+2026-12-23 20:24:31,676 - server - INFO - GTFS napoli prêt d'avance (5 s)
+2026-12-23 20:24:31,960 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:44,292 - server - INFO - GTFS torino découpé en 6.5 s (49 Mo)
+2026-12-23 20:24:44,600 - server - INFO - GTFS torino : 233 stations, 215 lignes (233 demandées), lu en 0.3 s
+2026-12-23 20:24:44,600 - server - INFO - GTFS torino prêt d'avance (13 s)
+2026-12-23 20:24:44,849 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:52,216 - server - INFO - GTFS venezia découpé en 4.8 s (31 Mo)
+2026-12-23 20:24:52,351 - server - INFO - GTFS venezia : 39 stations, 97 lignes (39 demandées), lu en 0.1 s
+2026-12-23 20:24:52,351 - server - INFO - GTFS venezia prêt d'avance (8 s)
+2026-12-23 20:24:52,635 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/tper/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:57,229 - server - INFO - GTFS bologna découpé en 2.3 s (19 Mo)
+2026-12-23 20:24:57,240 - server - INFO - GTFS bologna : 0 stations, 388 lignes (0 demandées), lu en 0.0 s
+2026-12-23 20:24:57,240 - server - INFO - GTFS bologna prêt d'avance (5 s)
+2026-12-23 20:24:57,484 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/amtab/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:24:59,114 - server - INFO - GTFS bari découpé en 0.6 s (4 Mo)
+2026-12-23 20:24:59,117 - server - INFO - GTFS bari : 0 stations, 67 lignes (0 demandées), lu en 0.0 s
+2026-12-23 20:24:59,117 - server - INFO - GTFS bari prêt d'avance (2 s)
+2026-12-23 20:24:59,414 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:25:03,162 - server - INFO - GTFS padova découpé en 2.0 s (11 Mo)
+2026-12-23 20:25:03,186 - server - INFO - GTFS padova : 25 stations, 98 lignes (25 demandées), lu en 0.0 s
+2026-12-23 20:25:03,186 - server - INFO - GTFS padova prêt d'avance (4 s)
+2026-12-23 20:25:03,724 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 20:25:09,553 - server - INFO - GTFS trieste découpé en 2.5 s (21 Mo)
+2026-12-23 20:25:09,581 - server - INFO - GTFS trieste : 13 stations, 303 lignes (13 demandées), lu en 0.0 s
+2026-12-23 20:25:09,581 - server - INFO - GTFS trieste prêt d'avance (6 s)
+2026-12-23 20:25:09,975 - httpx - INFO - HTTP Request: GET https://raw.githubusercontent.com/malododo/metro-V1/hongkong/hongkong.zip "HTTP/1.1 200 OK"
+2026-12-23 20:25:11,134 - server - INFO - GTFS hongkong : 3650 stations, 1113 lignes, lu en 1.1 s
+2026-12-23 20:25:11,134 - server - INFO - GTFS hongkong prêt d'avance (2 s)
