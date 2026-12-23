@@ -9,9 +9,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { fetchDirections, homeAddress, Line, lineNextPassage, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
+import { fetchDirections, homeAddress, Line, lineNextPassage, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, Place, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch, walkMinutes } from "@/src/api";
 import { GlassButton } from "@/src/components/GlassButton";
-import { PopMenu, SubPage, useGrouped } from "@/src/components/IosList";
+import { FollowSheet, FollowTarget } from "@/src/components/FollowSheet";
+import { Group, PopMenu, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { announce, OnScreenPill } from "@/src/components/OnScreenPill";
+import { haversine } from "@/src/geo";
+import { useMapPrefs } from "@/src/map/mapPrefs";
+import { PassageWarn, WarnRow } from "@/src/map/PassageWarn";
 import { SmallBadge } from "@/src/components/SmallBadge";
 import { Sheet } from "@/src/components/Sheet";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
@@ -131,6 +136,12 @@ export default function Timetables() {
     return () => clearTimeout(id);
   }, [query]);
   const near = homeAddress(m.device);
+  // V14 (HOR-09) : « Me prévenir » et « Mettre à l'écran », en bas de la page d'une station
+  const [prefs] = useMapPrefs();
+  const [warn, setWarn] = useState<WarnRow | null>(null);
+  const [warnMenu, setWarnMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [follow, setFollow] = useState<FollowTarget | null>(null);
+  const warnRef = useRef<any>(null);
   const found = useQuery({
     queryKey: ["tt-search", deb, near?.lat ?? 0],
     enabled: deb.length >= 2 && !line && !station,
@@ -187,7 +198,7 @@ export default function Timetables() {
     const st0 = { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) };
     const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: st0, line: l }))}&via=station` as any);
     // chaque ligne de la station a sa carte, même sans passage (alors « Aucun passage prévu pour le moment »)
-    const byLine = new Map<string, { line: Line; directions: { destination: string; minutes: number[] }[] }>();
+    const byLine = new Map<string, { line: Line; directions: { destination: string; minutes: number[]; rt?: boolean }[] }>();
     // 20/12 : une ligne sans aucun passage n'a pas de carte (Malo : « Bus 40 · Aucun passage » alors que le 40 passait) ;
     // une même ligne (même pastille) n'a qu'une carte, avec tous ses sens
     for (const x of next.data?.lines ?? []) {
@@ -204,9 +215,18 @@ export default function Timetables() {
     const updated = next.dataUpdatedAt ? new Date(next.dataUpdatedAt) : null;
     const hk = isHK(station.id); // V14 (VILLE-02) : tout y est en direct ou rien ; les heures sont celles de Hong Kong
     const clockIn = (m: number) => clockOf(m, next.dataUpdatedAt || Date.now(), station.id);
+    // V14 (HOR-09) : « En direct » seulement quand c'en est ; la nuit, les premiers passages, prévus, en noir
+    const liveD = (d: { minutes: number[]; rt?: boolean }) => hk || (d.rt ?? d.minutes[0] < FAR_MIN);
+    const anyLive = cards.some((c) => c.directions.some(liveD));
+    const firsts = cards.length > 0 && cards.every((c) => c.directions.every((d) => d.minutes[0] >= FAR_MIN));
+    // une petite station : une rangée par direction, avec sa pastille (sans la rangée « Ligne 12 ») ; au-delà, rien ne change
+    const small = !hk && !!heavy.length ? heavy.length <= 3 && cards.length <= 6 : !hk && cards.length <= 3;
+    const flat = cards.flatMap((c) => c.directions.map((d) => ({ line: c.line, d })));
+    const warnRowOf = (x: (typeof flat)[number]): WarnRow => ({ line: x.line, destination: x.d.destination, minutes: x.d.minutes, station: { id: station.id, name: station.name, lat: st0.lat ?? 0, lon: st0.lon ?? 0 }, walk: 0 });
+    const homePlace: Place = { id: "", name: t("Domicile"), icon: "house", address: near ?? { label: station.name, lat: st0.lat ?? 0, lon: st0.lon ?? 0 } } as Place;
     const off = hk && !!next.data?.lines.length && next.data.lines.every((x) => x.live === "off");
     return (
-      <SubPage title={station.name} back={via === "gare" ? "Gare" : "Fiches horaires"} testID="timetable-station">
+      <SubPage title={station.name} back={via === "gare" ? "Gare" : "Fiches horaires"} testID="timetable-station" footer={<OnScreenPill />}>
         {heavy.length ? (
           <View style={s.badgeRow} testID="station-badges">
             {heavy.slice(0, 10).map((l) => (
@@ -238,8 +258,26 @@ export default function Timetables() {
         {next.data?.loading ? <Text style={s.note}>{t("Horaires en chargement…")}</Text> : null}
         {stLines.isError || (!busy && next.isError && !next.data) ? <Text style={s.lead}>{t("Passages indisponibles pour l’instant. Réessayez dans un moment.")}</Text> : null}
         {!busy && next.data && !next.data.loading && !cards.length ? <Text style={s.lead}>{t(off ? "Pas de direct pour l’instant. Réessayez dans un moment." : "Aucun passage prévu pour le moment.")}</Text> : null}
-        {cards.length && !busy ? <Text style={s.groupHead}>{t("Prochains passages")}</Text> : null}
-        {busy
+        {cards.length && !busy ? <Text style={s.groupHead}>{t(firsts ? "Premiers passages" : "Prochains passages")}</Text> : null}
+        {!busy && small && flat.length ? (
+          <View style={[s.card, { backgroundColor: g.card }]} testID="station-flat">
+            {flat.map(({ line: l, d }, i) => (
+              <Pressable key={`${l.id}-${d.destination}-${i}`} testID={`station-row-${i}`} onPress={() => open(l)} style={({ pressed }) => [s.flatRow, pressed && { backgroundColor: colors.surfaceTertiary }]} accessibilityRole="button" accessibilityLabel={`${lineLabel(l)}, ${d.destination}, ${whenText(d.minutes[0], next.dataUpdatedAt || Date.now(), station.id)}`}>
+                {i ? <View style={[s.flatSep, { backgroundColor: colors.divider }]} /> : null}
+                <View style={s.flatBadge}><SmallBadge line={l} size={26} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.flatName} numberOfLines={2}>{d.destination}</Text>
+                  {d.minutes.length > 1 ? <Text style={s.rowSub} numberOfLines={1}>{`${t("puis")} ${d.minutes.slice(1, 3).map((x) => clockIn(x)).join(" · ")}`}</Text> : null}
+                </View>
+                <Text style={[s.dirMin, { color: liveD(d) && d.minutes[0] < FAR_MIN ? colors.success : colors.onSurface }]} numberOfLines={1}>
+                  {d.minutes[0] >= FAR_MIN ? clockIn(d.minutes[0]) : String(d.minutes[0])}
+                  {d.minutes[0] >= FAR_MIN ? null : <Text style={[s.dirUnit, { color: colors.muted, fontFamily: fonts.medium }]}> min</Text>}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {busy || small
           ? null
           : cards.map((c, ci) => (
               <View key={c.line.id} style={[s.card, { backgroundColor: g.card, marginTop: ci ? 14 : 0 }]} testID={`station-card-${c.line.code}`}>
@@ -255,7 +293,7 @@ export default function Timetables() {
                         <Text style={s.dirName} numberOfLines={1}>{d.destination}</Text>
                         {d.minutes.length > 1 ? <Text style={s.rowSub} numberOfLines={1}>{d.minutes[1] >= FAR_MIN ? t(`puis ${d.minutes.slice(1, 3).map((x) => clockIn(x)).join(" et ")}`) : t(`puis ${d.minutes.slice(1, 3).filter((x) => x < FAR_MIN).join(" et ")} min`)}</Text> : null}
                       </View>
-                      <Text style={[s.dirMin, { color: colors.success }]} numberOfLines={1}>
+                      <Text style={[s.dirMin, { color: liveD(d) && d.minutes[0] < FAR_MIN ? colors.success : colors.onSurface }]} numberOfLines={1}>
                         {d.minutes[0] >= FAR_MIN ? clockIn(d.minutes[0]) : String(d.minutes[0])}
                         {d.minutes[0] >= FAR_MIN ? null : <Text style={s.dirUnit}> min</Text>}
                       </Text>
@@ -268,7 +306,27 @@ export default function Timetables() {
                 )}
               </View>
             ))}
-        {updated && next.data && !next.data.loading ? <Text style={s.note}>{`${t("En direct")} · ${t("mis à jour à")} ${hourIn(updated.getTime(), station.id)}${hk ? `, ${t("heure de Hong Kong")}` : ""}`}</Text> : null}
+        {updated && next.data && !next.data.loading && cards.length ? <Text style={s.note} testID="station-live">{anyLive ? `${t("En direct")} · ${t("mis à jour à")} ${hourIn(updated.getTime(), station.id)}${hk ? `, ${t("heure de Hong Kong")}` : ""}` : t("Horaires prévus")}</Text> : null}
+        {!busy && flat.length && st0.lat != null && st0.lon != null ? (
+          <Group>
+            <View ref={warnRef} collapsable={false}>
+              <Row testID="station-warn" icon="bell" tint={TINT.orange} label="Me prévenir" onPress={() => (flat.length === 1 ? setWarn(warnRowOf(flat[0])) : warnRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setWarnMenu({ x, y, w, h })))} />
+            </View>
+            <Row testID="station-screen" icon="monitor" tint={TINT.blue} label="Mettre à l’écran" onPress={() => setFollow({ station: { id: station.id, name: station.name, lat: st0.lat, lon: st0.lon, distance_m: 0, lines: sortLines(ls.map((l) => ({ line: l }))).map((x) => x.line) } as Station, walk: near ? walkMinutes(haversine(near.lat, near.lon, st0.lat!, st0.lon!), p?.pace ?? "normal") : 0 })} />
+          </Group>
+        ) : null}
+        <PopMenu
+          anchor={warnMenu}
+          testID="station-warn-menu"
+          options={flat.map((x, i) => ({ value: i, label: x.d.destination, detail: x.line.code }))}
+          onClose={() => setWarnMenu(null)}
+          onSelect={(i) => {
+            setWarnMenu(null);
+            setTimeout(() => setWarn(warnRowOf(flat[Number(i)])), 220);
+          }}
+        />
+        <PassageWarn row={warn} defWhen={prefs.warn} onClose={() => setWarn(null)} onDone={(msg) => (setWarn(null), announce(msg, true))} />
+        <FollowSheet target={follow} place={homePlace} followed={lines.map((l) => ({ stationId: l.station.id, lineId: l.line.id }))} addLabel="Ajouter à l’écran" onAdded={() => announce("Ajoutée à l’écran", true)} onClose={() => setFollow(null)} />
       </SubPage>
     );
   }
@@ -791,6 +849,10 @@ function SearchRow({ x, q, onPress, added }: { x: SearchStation; q: string; onPr
 }
 
 const useStyles = makeStyles((c) => ({
+  flatRow: { flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 16, minHeight: 66, paddingVertical: 8 },
+  flatSep: { position: "absolute", left: 16, right: 0, top: 0, height: 1 },
+  flatBadge: { width: 36, alignItems: "flex-start" },
+  flatName: { fontFamily: fonts.medium, fontSize: fs.body, lineHeight: 21, color: c.onSurface },
   search: { marginTop: 16, height: 44, borderRadius: radii.chip, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
   searchInput: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface, paddingVertical: 0 },
   resIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },

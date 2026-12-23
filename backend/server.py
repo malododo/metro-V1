@@ -3125,6 +3125,19 @@ def alert_level(effect: str, kind: str, upcoming: bool) -> int:
     return 0
 
 
+def _periods(d: dict) -> list:
+    """Les périodes d'une perturbation, en secondes : [[début, fin], …] (les douze prochaines au plus)."""
+    out = []
+    for p in d.get("application_periods", []) or []:
+        try:
+            b, e = (datetime.strptime(p[k], "%Y%m%dT%H%M%S").replace(tzinfo=PARIS).timestamp() for k in ("begin", "end"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if e > time.time():
+            out.append([int(b), int(e)])
+    return sorted(out)[:12]
+
+
 def _alert_from(d: dict) -> Optional[dict]:
     status = d.get("status")
     upcoming = False
@@ -3159,7 +3172,7 @@ def _alert_from(d: dict) -> Optional[dict]:
     return {"id": d.get("id"), "kind": kind, "effect": effect, "severity": (d.get("severity") or {}).get("name", ""),
             "level": level, "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
             "text": text[:240], "full": text[:2000], "short": short_alert(text), "tiny": tiny_alert(text), "lines": lines, "upcoming": upcoming,
-            "begins": int(first.timestamp()) if upcoming else None,
+            "begins": int(first.timestamp()) if upcoming else None, "periods": _periods(d),
             "priority": (d.get("severity") or {}).get("priority", 100) + (1000 if upcoming else 0)}
 
 

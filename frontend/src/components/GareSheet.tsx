@@ -40,7 +40,7 @@ export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () 
               onPress={() => {
                 const gare = { ...gr, board: m.device?.gare?.board ?? "departs", trains: m.device?.gare?.trains ?? "tous" }; // V11 : l’onglet choisi reste (V13 : et les trains)
                 m.patchDevice({ gare, transport_style: "gare" }, { gare, transport_style: "gare" });
-                if (m.custom) m.patchProfile({ widgets: null });
+                if (m.custom) m.patchProfile({ ...(m.profile?.sur_mesure ? { my_widgets: m.profile.widgets } : null), widgets: null, sur_mesure: false });
                 if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
                 onClose();
               }}

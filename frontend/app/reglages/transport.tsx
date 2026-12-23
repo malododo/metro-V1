@@ -13,6 +13,7 @@ import { Text } from "@/src/components/TText";
 import { api, cardStyleLabel } from "@/src/api";
 import { LitPreview, useLit } from "@/src/components/LitPreview";
 import { GareSheet } from "@/src/components/GareSheet";
+import { OnScreenPill } from "@/src/components/OnScreenPill";
 import { TransportLines } from "@/src/components/TransportLines";
 import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PressableScale } from "@/src/components/ui";
@@ -97,7 +98,7 @@ export default function TransportSettings() {
   const { lit, light } = useLit();
 
   return (
-    <SubPage title="Transport" testID="settings-transport">
+    <SubPage title="Transport" testID="settings-transport" footer={<OnScreenPill />}>
       {/* V12.1 (point 5) : « Fond noir » et « Heure et météo en bas » s'allument en orange sur l'aperçu */}
       <LitPreview lit={lit} transport caption={false} />
 
@@ -154,7 +155,7 @@ export default function TransportSettings() {
       ) : null}
 
       {style !== "gare" ? (
-      <Group title={`${t("Options")} · ${t(cur.label)}`}>
+      <Group title={style === "custom" ? "Options" : `${t("Options")} · ${t(cur.label)}`}>
         {style === "epure" ? (
           <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite" value={beside ?? "rien"} valueLabel={BESIDE_SHORT[beside ?? "rien"]} options={BESIDE} onChange={setBeside} />
         ) : null}
@@ -162,7 +163,7 @@ export default function TransportSettings() {
           <ToggleRow icon="sun" tint={TINT.yellow} label="Fond blanc" value={!!m.device?.london_light} onChange={(x) => m.patchDevice({ london_light: x }, { london_light: x })} testID="toggle-london-light" />
         ) : null}
         {style === "custom" ? (
-          <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" sub="Glisser, agrandir, ajouter, retirer" onPress={() => router.push("/screen-editor")} />
+          <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" value={`${p?.widgets?.length ?? 0} ${t("cases")}`} onPress={() => router.push("/screen-editor")} />
         ) : null}
         {style !== "londres" ? (
           <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => (m.patchDevice({ transport_dark: x }, { transport_dark: x }), light(x ? t("Fond noir, texte blanc") : t("Fond blanc, texte noir"), 0.5))} testID="toggle-transport-dark" />

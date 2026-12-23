@@ -15,7 +15,7 @@ export function useScreenCount() {
   const setCount = (n: number) => {
     if (side && p?.widgets) {
       m.patchProfile({ widgets: p.widgets.map((w: Widget) => (w.type === "transit" ? { ...w, settings: { ...w.settings, count: n } } : w)) });
-    } else m.patchProfile({ transport_count: n, widgets: null });
+    } else m.patchProfile({ transport_count: n, widgets: null, sur_mesure: false });
     toTransport();
   };
   return { count: Math.min(count, max), max, setCount };

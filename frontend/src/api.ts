@@ -329,6 +329,8 @@ export type Profile = {
   departures_count: number;
   widgets: Widget[] | null;
   widgets_weekend?: Widget[] | null;
+  my_widgets?: Widget[] | null; // V14 (EDIT-03) : les cases de « Sur mesure », gardées quand un autre style est à l’écran
+  sur_mesure?: boolean | null; // V14 : « Sur mesure » choisi (null : jamais choisi, deviné d’après les cases)
   home_widgets?: Widget[] | null; // écran Maison (null : disposition par défaut)
   weekend_enabled?: boolean;
   night_mode?: boolean;

@@ -8,10 +8,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { ApiError, PinError, ScreenState, switchDevice, useDevice, useScreenStates } from "@/src/api";
-import { Account, applyRestore, BackupSummary, changePassword, countLabel, deleteAccount, exportBackup, listBackups, askLogout, logoutOthers, mailCode, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
-import { AccountForm, errText, Field } from "@/src/components/AccountForm";
+import { ApiError, PinError, ScreenState, switchDevice, useDevice, usePendingWrites, useScreenStates } from "@/src/api";
+import { Account, applyRestore, BackupSummary, changePassword, countLabel, deleteAccount, exportBackup, initials, listBackups, askLogout, logoutOthers, mailCode, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
+import { ACCOUNT_OVERLAP, AccountForm, errText, Field } from "@/src/components/AccountForm";
 import { Avatar } from "@/src/components/Avatar";
+import { BandPage } from "@/src/components/BandPage";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as DocumentPicker from "expo-document-picker";
@@ -67,10 +68,13 @@ export default function AccountPage() {
   if (vue === "email") return sub("Adresse e-mail", "settings-account-email", (a) => <EmailPage acc={a} />);
   // V14 (AUTH-02) : « J'ai déjà un compte » sur Bienvenue : la connexion d'abord, puis l'accueil du dernier écran
   const fromWelcome = mode === "connexion";
+  if (state) return <SubPage title="Compte" back={fromWelcome ? "Retour" : undefined} testID="settings-account">{state}</SubPage>;
+  // V14 (COMPTE-01, maquette B) : le bandeau bleu ; le formulaire à cheval dessus, ou la photo et le nom une fois connecté
+  if (acc) return <Profile />;
   return (
-    <SubPage title="Compte" back={fromWelcome ? "Retour" : undefined} testID="settings-account">
-      {state ?? (acc ? <Profile /> : fromWelcome ? <AccountForm start="login" onDone={() => router.replace("/")} /> : <AccountForm />)}
-    </SubPage>
+    <BandPage title="Compte" lead="Vos écrans et vos réglages vous suivent." overlap={ACCOUNT_OVERLAP} testID="settings-account">
+      <AccountForm onDone={fromWelcome ? () => router.replace("/") : undefined} />
+    </BandPage>
   );
 }
 
@@ -230,6 +234,8 @@ function backupWhen(acc: Account) {
 function SecurityPage() {
   const s = useStyles();
   const { colors } = useTheme();
+  const router = useRouter();
+  const { data: acc } = useAccount();
   const [pwSheet, setPwSheet] = useState(false);
   const [old, setOld] = useState("");
   const [nw, setNw] = useState("");
@@ -253,6 +259,7 @@ function SecurityPage() {
   return (
     <>
       <Group>
+        <Row testID="account-email" label="Adresse e-mail" value={acc?.email} onPress={() => router.push("/reglages/compte?vue=email" as any)} />
         <Row testID="account-password" label="Changer le mot de passe" onPress={() => (setMsg(null), setOld(""), setNw(""), setPwSheet(true))} />
       </Group>
       <Group title="Connecté sur" footer="Les écrans de ce téléphone sont reliés au compte tout seuls ; « Relier » les rattache s’il en manque.">
@@ -518,6 +525,7 @@ function Profile() {
   const { colors } = useTheme();
   const router = useRouter();
   const { data: acc } = useAccount();
+  const waiting = usePendingWrites();
   const [delSheet, setDelSheet] = useState(false);
   const [old, setOld] = useState("");
   const [code, setCode] = useState<string | null>(null); // V14 (point 11) : null = pas de code demandé
@@ -544,41 +552,50 @@ function Profile() {
       setBusy(false);
     }
   };
-  const auto = acc.auto_backup !== false;
-
   return (
-    <>
-      <View style={[s.meCard, { backgroundColor: g.card }]}>
-        <PressableScale testID="account-me" onPress={() => router.push("/reglages/compte?vue=moi" as any)} scaleTo={0.98} style={s.meRow}>
-          <Avatar acc={acc} size={44} />
+    <BandPage
+      title={acc.name || "Compte"}
+      overlap={62}
+      testID="settings-account"
+      head={
+        <PressableScale testID="account-me" onPress={() => router.push("/reglages/compte?vue=moi" as any)} scaleTo={0.98} style={s.meRow} accessibilityLabel={`${acc.name || acc.email}, ${t("Moi")}`}>
+          {acc.avatar ? (
+            <Avatar acc={acc} size={72} />
+          ) : (
+            <View style={s.meRound}>
+              <Text style={[s.meLetter, { color: colors.brandPrimary }]}>{initials(acc.name, acc.email)}</Text>
+            </View>
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.meName} numberOfLines={1}>{acc.name || acc.email}</Text>
-            <Text style={s.meSub} numberOfLines={1}>{t("Nom, anniversaire, ville, pas")}</Text>
+            <Text style={s.meName} numberOfLines={1}>{acc.name || t("Moi")}</Text>
+            <Text style={s.meSub} numberOfLines={1}>{acc.email}</Text>
           </View>
-          <Lucide name="chevron-right" size={18} color={colors.chevron} />
         </PressableScale>
-      </View>
-
-      {!acc.email_verified ? <VerifyCard acc={acc} /> : null}
-
+      }
+    >
       <Group>
-        <Row testID="account-email" icon="mail" tint={TINT.indigo} label="Adresse e-mail" onPress={() => router.push("/reglages/compte?vue=email" as any)} />
-        <Row testID="account-security" icon="key-round" tint={TINT.gray} label="Mot de passe et appareils" onPress={() => router.push("/reglages/compte?vue=securite" as any)} />
-        <Row testID="account-backup" icon="cloud" tint={TINT.blue} label="Sauvegarde" value={auto ? "Auto" : "Non"} onPress={() => router.push("/reglages/compte?vue=sauvegarde" as any)} />
-      </Group>
-
-      <OrganizerGroup />
-
-      <Group title="Mes écrans">
         <Row testID="account-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={String(acc.devices.length)} onPress={() => router.push("/reglages/objets")} />
+        <Row testID="account-sync" icon="cloud" tint={TINT.teal} label="Réglages" value={waiting ? t(`${waiting} en attente`) : t("à jour")} onPress={() => router.push("/reglages/hors-ligne" as any)} />
         <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
       </Group>
 
-      {/* V14 (inventaire, 5 suite) : les deux actions dans un même bloc blanc, centrées (Malo, 15/12) */}
-      <Group>
-        <Row testID="account-logout" label="Se déconnecter" accent center chevron={false} onPress={() => askLogout(() => router.replace("/"))} />
-        <Row testID="account-delete" label="Supprimer le compte" danger center chevron={false} onPress={() => (setMsg(null), setOld(""), setCode(null), setDelSheet(true))} />
-      </Group>
+      {!acc.email_verified ? <VerifyCard acc={acc} /> : null}
+
+      <View style={s.tight}>
+        <Group>
+          <Row testID="account-security" icon="key-round" tint={TINT.gray} label="Mot de passe et appareils" onPress={() => router.push("/reglages/compte?vue=securite" as any)} />
+          <Row testID="account-backup" icon="cloud-upload" tint={TINT.blue} label="Sauvegarde" onPress={() => router.push("/reglages/compte?vue=sauvegarde" as any)} />
+        </Group>
+      </View>
+
+      <OrganizerGroup />
+
+      <View style={s.tight}>
+        <Group>
+          <Row testID="account-logout" label="Se déconnecter" danger center chevron={false} onPress={() => askLogout(() => router.replace("/"))} />
+        </Group>
+      </View>
+      <Text testID="account-delete" accessibilityRole="button" style={s.deleteLink} onPress={() => (setMsg(null), setOld(""), setCode(null), setDelSheet(true))}>{t("Supprimer le compte")}</Text>
 
       <Sheet visible={delSheet} title="Supprimer le compte" onClose={() => setDelSheet(false)} testID="account-delete-sheet">
         <Text style={s.note}>
@@ -603,7 +620,7 @@ function Profile() {
           <PrimaryButton testID="del-confirm" label="Supprimer définitivement" disabled={code == null ? !old : code.trim().length < 4} loading={busy} onPress={del} />
         </View>
       </Sheet>
-    </>
+    </BandPage>
   );
 }
 
@@ -761,15 +778,14 @@ function EmailPage({ acc }: { acc: Account }) {
 }
 
 const useStyles = makeStyles((c) => ({
-  perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
-  perk: { flexDirection: "row", alignItems: "center", gap: 10 },
-  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 20, color: c.onSurface },
   hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
-  meCard: { marginTop: 10, borderRadius: radii.card, overflow: "hidden" },
-  meRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  meName: { fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },
-  meSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
-  heroIcon: { width: 60, height: 60, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  meRow: { flexDirection: "row", alignItems: "center", gap: 15, marginTop: 28, marginHorizontal: 1 },
+  meRound: { width: 72, height: 72, borderRadius: radii.round, backgroundColor: ink.white, alignItems: "center", justifyContent: "center" },
+  meLetter: { fontFamily: fonts.bold, fontSize: 30 },
+  meName: { fontFamily: fonts.bold, fontSize: fs.large, color: ink.white },
+  meSub: { fontFamily: fonts.regular, fontSize: fs.body, color: ink.white, opacity: 0.92, marginTop: 1 },
+  tight: { marginTop: -14 }, // les cartes à 16 points l'une de l'autre
+  deleteLink: { fontFamily: fonts.regular, fontSize: fs.text, color: c.muted, textAlign: "center", paddingVertical: 14, marginTop: 6 },
   heroTitle: { fontFamily: fonts.semibold, fontSize: fs.heading, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: fs.text, lineHeight: 19, color: c.muted, textAlign: "center" },
   avatar: { width: 76, height: 76, borderRadius: radii.round, alignItems: "center", justifyContent: "center", marginBottom: 6 },

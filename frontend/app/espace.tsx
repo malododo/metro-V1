@@ -141,7 +141,7 @@ export default function Space() {
             </View>
           </View>
           <View style={[s.formBox, wide ? { width: 420 } : null]} testID="space-form">
-            <AccountForm site start="signup" />
+            <AccountForm start="signup" />
           </View>
         </View>
       )}

@@ -1164,6 +1164,58 @@ def alert_state(a: dict) -> str:
     return "Interrompu" if level >= CUT_LEVEL else "Travaux" if a.get("kind") == "travaux" and level < GRAVE_LEVEL else "Perturbé"
 
 
+def _h(d: datetime) -> str:
+    return f"{d.hour} h {d.minute:02d}" if d.minute else f"{d.hour} h"
+
+
+def _dayname(d: datetime, now: datetime) -> str:
+    n = (d.date() - now.date()).days
+    return "aujourd’hui" if n == 0 else "demain" if n == 1 else f"{_DAYS_FULL[d.weekday()]} {d.day}" + ("" if n < 7 and d.month == now.month else f" {_MONTHS_FULL[d.month - 1]}")
+
+
+def alert_period(periods: list, now: datetime) -> Optional[tuple]:
+    """La période d'une alerte qui compte maintenant : celle en cours, sinon la prochaine. `periods` : [début, fin] en secondes."""
+    ps = [(datetime.fromtimestamp(b, now.tzinfo), datetime.fromtimestamp(e, now.tzinfo)) for b, e in periods or [] if b and e and e > b]
+    live = [p for p in ps if p[0] <= now <= p[1]]
+    later = sorted(p for p in ps if p[0] > now)
+    return live[0] if live else later[0] if later else None
+
+
+def alert_when(periods: list, now: datetime) -> str:
+    """V14 (ALERTE-02) : quand, en clair : « mercredi 23, toute la journée », « aujourd’hui, jusqu’à 15 h 30 »,
+    « demain, de 22 h 30 à 1 h », « jusqu’au vendredi 26 ». Rien si on ne sait pas."""
+    p = alert_period(periods, now)
+    if not p:
+        return ""
+    b, e = p
+    live = b <= now
+    last = e - timedelta(hours=5)  # une nuit appartient au jour où elle commence
+    if live:
+        if (last.date() - now.date()).days > 60:
+            return "en ce moment"
+        if last.date() > now.date():
+            return f"jusqu’au {_DAYS_FULL[last.weekday()]} {last.day} {_MONTHS_FULL[last.month - 1]}"
+        return "aujourd’hui, jusqu’à la fin du service" if e.hour in (0, 1, 2, 3, 4) or (e.hour, e.minute) >= (23, 30) else f"aujourd’hui, jusqu’à {_h(e)}"
+    day = _dayname(b, now)
+    if last.date() > (b - timedelta(hours=3)).date():
+        return f"{'du ' + day if day[0].isalpha() and day not in ('demain', 'aujourd’hui') else 'de ' + day} au {_DAYS_FULL[last.weekday()]} {last.day} {_MONTHS_FULL[last.month - 1]}"
+    if b.hour < 6 and (e.date() > b.date() or e.hour >= 23):
+        return f"{day}, toute la journée"
+    return f"{day}, de {_h(b)} à {_h(e)}"
+
+
+def alert_title(a: dict, now: datetime) -> str:
+    """« Très perturbé demain », « Interrompu », « Travaux ce soir » (ALERTE-02)."""
+    word = alert_state(a)
+    if word == "Perturbé" and int(a.get("level") or 0) == GRAVE_LEVEL:
+        word = "Très perturbé"
+    p = alert_period(a.get("periods") or [], now)
+    if not p or p[0] <= now:
+        return word
+    n = (p[0].date() - now.date()).days
+    return f"{word} {'ce soir' if n == 0 and p[0].hour >= 17 else 'aujourd’hui' if n == 0 else 'demain' if n == 1 else _dayname(p[0], now)}"
+
+
 def alert_head(a: dict) -> str:
     """« Ligne 12 perturbée », « RER A interrompu », « Travaux · Bus 40 » (OBJ-03)."""
     lab = str(next(iter(a.get("line_labels") or []), "") or next(iter(a.get("line_codes") or []), ""))

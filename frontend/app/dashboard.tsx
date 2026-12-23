@@ -30,7 +30,7 @@ import { usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useFreshDevice, useMyDevices } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, homeAddress, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, switchDevice, updateDevice, useFreshDevice, useMyDevices } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
@@ -547,10 +547,6 @@ export default function Dashboard() {
     if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: photoOn, title: t("Photo"), sub: photoOn ? t("À l’écran") : t("Envoyer une photo à l’écran"), mini: photoOn ? <MiniPicture kind="photo" v={v?.picture?.v} /> : undefined, right: pill(photoOn ? "Changer" : "Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
     return <ShortcutTile testID="quick-photo" icon="image" label="Photo" state="Envoyer" color={meta.tint} on={false} onPress={goPhoto} onLongPress={lp} />;
   };
-  const preset = m.custom ? SCREEN_PRESETS.find((x) => {
-    const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
-    return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
-  }) : undefined;
   // Programme des écrans : ce qui est prévu, en une ligne
   const sch = device?.screen_schedule;
   const NAME: Record<string, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
@@ -626,8 +622,8 @@ export default function Dashboard() {
       icon: "train-front",
       tint: TINT.blue,
       route: "/reglages/transport?from=home",
-      value: m.custom
-        ? preset?.label ?? "Sur mesure"
+      value: tStyle.style === "custom"
+        ? "Sur mesure"
         : [...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))].slice(0, 2).join(", ") || profile?.station?.name || "",
     },
     clock: { icon: "clock", tint: TINT.orange, route: "/reglages/horloge?from=home", value: CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? "" },
@@ -635,7 +631,7 @@ export default function Dashboard() {
   };
   const aff = AFFICHAGE[m.mode] ?? AFFICHAGE.transport;
   // V11 (C03) : les valeurs de la liste — le style de l'écran choisi, les heures du programme, l'état de l'objet
-  const affValue = m.mode === "transport" ? t(m.custom ? preset?.label ?? "Sur mesure" : tStyle.info.label) : AFFICHAGE[m.mode]?.value;
+  const affValue = m.mode === "transport" ? t(tStyle.info.label) : AFFICHAGE[m.mode]?.value;
   const schValue = sch?.enabled ? `${sch.start} – ${sch.end}` : t("Non");
   const objValue = !v?.device.paired ? t("À relier") : v.device.online === false ? t("Hors ligne") : t("Connecté");
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)

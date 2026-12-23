@@ -5,7 +5,6 @@
 import { useRouter } from "expo-router";
 
 import { BoardStyle, SCREEN_PRESETS, Widget } from "@/src/api";
-import { iosAlert } from "@/src/components/Dialog";
 import { TINT } from "@/src/components/IosList";
 import { useMetro } from "@/src/useMetro";
 
@@ -31,7 +30,11 @@ export function useTransportStyle() {
   const p = m.profile;
   // les dispositions « départs + agenda / anniversaires » restent du style épuré
   const types = (p?.widgets ?? []).map((w: Widget) => w.type).sort().join(",");
-  const beside: Beside | null = !m.custom
+  // V14 (EDIT-03) : « Sur mesure » est un choix en soi, gardé dans le profil ; avant, il était deviné d'après les cases, et des
+  // cases « transports, heure, météo, agenda » passaient pour Épuré
+  const beside: Beside | null = m.custom && p?.sur_mesure
+    ? null
+    : !m.custom
     ? "rien"
     : types === "agenda,clock,transit,weather"
       ? "agenda"
@@ -48,28 +51,31 @@ export function useTransportStyle() {
   };
   /** Prend le style k ; `needGare` : le style Gare sans gare choisie (à demander tout de suite). */
   const apply = (k: StyleKey, needGare: () => void) => {
-    if (k === "custom") return router.push("/screen-editor");
+    if (k === "custom") return putCustom();
     const go = () => {
       m.patchDevice({ transport_style: k }, { transport_style: k });
-      if (m.custom && !(k === "epure" && beside && beside !== "rien")) m.patchProfile({ widgets: null, transport_count: Math.min(4, Math.max(1, m.count)) });
+      // les cases de Sur mesure sont gardées : on les retrouve en y revenant
+      if (m.custom && !(k === "epure" && beside && beside !== "rien")) m.patchProfile({ ...(style === "custom" ? { my_widgets: p?.widgets ?? null } : null), widgets: null, sur_mesure: false, transport_count: Math.min(4, Math.max(1, m.count)) });
       toTransport();
       if (k === "gare" && !m.device?.gare) needGare();
     };
-    if (style === "custom")
-      return iosAlert("Quitter l’écran sur mesure ?", "L’écran reprend ce style ; vos cases sur mesure sont remplacées.", [
-        { text: "Annuler", style: "cancel" },
-        { text: "Changer", style: "destructive", onPress: go },
-      ]);
     go();
   };
+  /** Met « Sur mesure » à l'écran : ses cases à soi, sinon celles de départ (envoyées par le serveur, `mine`) */
+  const putCustom = (mine?: Widget[] | null) => {
+    const ws = mine ?? p?.my_widgets ?? null;
+    if (!ws?.length) return router.push("/screen-editor");
+    m.patchProfile({ widgets: ws, my_widgets: ws, sur_mesure: true });
+    toTransport();
+  };
   const setBeside = (b: Beside) => {
-    if (b === "rien") m.patchProfile({ widgets: null, transport_count: Math.min(4, Math.max(1, m.count)) });
+    if (b === "rien") m.patchProfile({ sur_mesure: false, widgets: null, transport_count: Math.min(4, Math.max(1, m.count)) });
     else {
       const ws = SCREEN_PRESETS.find((x) => x.id === BESIDE_PRESET[b])!.widgets().map((w) => (w.type === "transit" ? { ...w, settings: { ...w.settings, count: Math.max(1, Math.min(2, m.count)) } } : w));
-      m.patchProfile({ widgets: ws });
+      m.patchProfile({ widgets: ws, sur_mesure: false });
       if (m.device?.transport_style !== "epure") m.patchDevice({ transport_style: "epure" }, { transport_style: "epure" });
     }
     toTransport();
   };
-  return { style, info, beside, apply, setBeside, toTransport };
+  return { style, info, beside, apply, putCustom, setBeside, toTransport };
 }

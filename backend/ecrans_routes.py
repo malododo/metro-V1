@@ -1501,11 +1501,12 @@ async def _widget_data(w: S.Widget, p: S.Profile, view: dict, now: datetime, sta
         allx = view.get("transit") or []
         entries = allx[: S.profile_shown_count(p)] if p.transport_count else visible_entries(allx)
         wide = w.w >= 3  # toute la largeur (ou presque)
-        if p.widgets is None:
+        cased = p.widgets is not None or bool(view.get("_mine"))
+        if not cased:
             cap = (4 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
         else:  # V14 (OBJ-05) : une rangée par ligne, à chaque taille
             cap = w.w if w.h == 1 else (3 if w.w == 1 else 2) if w.h == 2 else 4 if wide else w.h
-        n = max(1, min(int(s.get("count", 3 if p.widgets is None else 4)), len(entries) or 1, cap))
+        n = max(1, min(int(s.get("count", 4 if cased else 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:
             e = dict(e)
@@ -1706,10 +1707,12 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     view["_dev_id"] = dev.device_id
     view["_messages_on"] = dev.messages_on
     view["_messages_text"] = dev.messages_text
+    view["_mine"] = layout == "mine"
     view["widgets"] = []
     for w in widgets:
-        view["widgets"].append({**w.model_dump(), "hidden": S.widget_hidden(w, p.toggles, home or p.widgets is not None) or S.widget_off_now(w, now, ZoneInfo(p.timezone)),
+        view["widgets"].append({**w.model_dump(), "hidden": S.widget_hidden(w, p.toggles, home or layout == "mine" or p.widgets is not None) or S.widget_off_now(w, now, ZoneInfo(p.timezone)),
                                 **S.case_style(w), "data": await S.widget_data(w, p, view, now, station_alerts or [])})
+    view.pop("_mine", None)
     view.pop("_dev_agenda", None)
     view.pop("_dev_birthdays", None)
     view.pop("_dev_mail", None)
