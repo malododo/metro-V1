@@ -137,6 +137,7 @@ uint8_t fontFromName(const char* s) {
 // l'une des trois tailles de la police : aucune police de plus dans l'objet.
 // Les petites et moyennes tailles d'origine de la police (cran 3), pour les grilles qui ne grandissent pas
 const uint8_t *F0_R14 = u8g2_font_helvR14_tf, *F0_R18 = u8g2_font_helvR18_tf, *F0_B14 = u8g2_font_helvB14_tf, *F0_B18 = u8g2_font_helvB18_tf;
+const uint8_t *F0_R24 = u8g2_font_helvR24_tf, *F0_B24 = u8g2_font_helvB24_tf;
 void setScreenFont(uint8_t f, uint8_t step = 3) {
   const uint8_t *R[3], *B[3];
   switch (f) {
@@ -155,7 +156,7 @@ void setScreenFont(uint8_t f, uint8_t step = 3) {
       R[0] = u8g2_font_helvR14_tf; R[1] = u8g2_font_helvR18_tf; R[2] = u8g2_font_helvR24_tf;
       B[0] = u8g2_font_helvB14_tf; B[1] = u8g2_font_helvB18_tf; B[2] = u8g2_font_helvB24_tf;
   }
-  F0_R14 = R[0]; F0_R18 = R[1]; F0_B14 = B[0]; F0_B18 = B[1];  // tailles d'origine (grilles fixes : calendrier)
+  F0_R14 = R[0]; F0_R18 = R[1]; F0_B14 = B[0]; F0_B18 = B[1]; F0_R24 = R[2]; F0_B24 = B[2];  // tailles d'origine (grilles fixes : calendrier)
   uint8_t r[3];
   textStepRoles(step, r);
   // FreeUniversal 25 dépasse 24 px : les petits textes des listes (22 px d'écart) se toucheraient, ils restent à 17
@@ -307,13 +308,6 @@ void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = fa
   u8g2.setFont(font);
   if (alignRight) x -= u8g2.getUTF8Width(s);
   drawDigits(x, y, s, font);
-}
-
-// 10.0 : la police choisie si « s » y tient (largeur maxW, hauteur des capitales maxH), sinon celle d'origine
-const uint8_t* fitOrBase(const uint8_t* f, const uint8_t* f0, const char* s, int maxW, int maxH) {
-  if (f == f0) return f;
-  u8g2.setFont(f);
-  return u8g2.getUTF8Width(s) <= maxW && u8g2.getFontAscent() <= maxH ? f : f0;
 }
 
 int textWidth(const char* s, const uint8_t* font) {

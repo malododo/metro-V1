@@ -5775,10 +5775,16 @@ SPECIAL_DAYS = {(1, 1): "Bonne année !", (2, 14): "Joyeuse Saint-Valentin", (4,
                 (12, 24): "Joyeux réveillon", (12, 25): "Joyeux Noël", (12, 31): "Bon réveillon !"}
 
 
-def quote_of_day(day) -> str:
-    return QUOTES[(day.toordinal() * 7) % len(QUOTES)]
+def quote_of_day(day, limit: int = 0) -> str:
+    """La pensée du jour ; avec `limit`, la même si elle est assez courte, sinon une courte du même jour (petites cases)."""
+    q = QUOTES[(day.toordinal() * 7) % len(QUOTES)]
+    if not limit or len(q) <= limit:
+        return q
+    short = [x for x in QUOTES if len(x) <= limit]
+    return short[(day.toordinal() * 7) % len(short)]
 
 
+BOARDS_FIRMWARE = 68  # V14 (OBJ-03) : la perturbation et le rendez-vous sur les styles Tableau et Londres
 HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison, les mails et les nouveaux cadrans
 MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER

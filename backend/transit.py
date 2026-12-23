@@ -1142,6 +1142,39 @@ def brief_alert(a: dict, end: Optional[str] = None) -> str:
     return "Travaux" if (a.get("kind") == "travaux" and level < 2) else _STATE.get(level, "Trafic perturbé")
 
 
+def alert_where(a: dict, brief: str = "") -> str:
+    """V14 (OBJ-03) : l'endroit d'une perturbation, court : « Pigalle - Jules Joffrin », « après Porte de Versailles »,
+    ou rien. Écrit à côté du nom de la ligne touchée sur Tableau, Quai et Londres."""
+    for s in (brief, short_alert(str(a.get("text") or ""), 400), str(a.get("title") or "")):
+        m = re.search(r"(?i)\bentre (?:les stations )?([^.,;:(]+?) et ([^.,;:(]+)", s)
+        if m:
+            b = re.split(r"(?i)\s(?:jusqu|dès|depuis|en raison|suite|pour|à partir|du \d|le \d|de \d)", m.group(2))[0]
+            w = f"{m.group(1).strip()} - {b.strip()}"
+            if len(w) <= 44:
+                return w
+        m = re.search(r"(?i)\baprès ([A-ZÀ-Ý][^.,;:(]+)", s)
+        if m and len(m.group(1)) <= 36:
+            return f"après {m.group(1).strip()}"
+    return ""
+
+
+def alert_state(a: dict) -> str:
+    """Un mot : « Interrompu », « Travaux » ou « Perturbé » (OBJ-03)."""
+    level = int(a.get("level") or 0)
+    return "Interrompu" if level >= CUT_LEVEL else "Travaux" if a.get("kind") == "travaux" and level < GRAVE_LEVEL else "Perturbé"
+
+
+def alert_head(a: dict) -> str:
+    """« Ligne 12 perturbée », « RER A interrompu », « Travaux · Bus 40 » (OBJ-03)."""
+    lab = str(next(iter(a.get("line_labels") or []), "") or next(iter(a.get("line_codes") or []), ""))
+    state = alert_state(a)
+    if not lab:
+        return {"Travaux": "Travaux", "Interrompu": "Trafic interrompu"}.get(state, "Trafic perturbé")
+    metro = re.fullmatch(r"M?(\d+(?: ?bis|b)?)", lab)
+    name = f"Ligne {metro.group(1)}" if metro else lab
+    return f"Travaux · {name}" if state == "Travaux" else f"{name} {state.lower()}{'e' if metro else ''}"
+
+
 def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool = True, lead: int = 20,
              band: Optional[str] = None, horizon_s: int = 3600, ends: Optional[dict] = None) -> dict:
     """La barre d'info : une info au plus, la plus urgente, et le mot du jour qui va sur le trait quand il n'y en a pas
@@ -1154,7 +1187,8 @@ def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool
         end = next((ends[x] for x in a.get("lines") or [] if ends and x in ends), None)
         brief = brief_alert(a, end)
         return {"kind": "alert", "cause": a.get("kind") or "perturbation", "title": a.get("title") or "", "text": str(a.get("text") or ""),
-                "short": brief, "tiny": brief, "line_codes": list(a.get("line_codes") or []), "level": int(a.get("level") or 1)}
+                "short": brief, "tiny": brief, "line_codes": list(a.get("line_codes") or []), "level": int(a.get("level") or 1),
+                "state": alert_state(a), "head": alert_head(a), "where": alert_where(a, brief)}
 
     def event_item(e: dict) -> dict:
         st = datetime.fromtimestamp(int(e["start"]), tz)
@@ -1172,7 +1206,11 @@ def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool
                   key=lambda e: e["start"])
     item = (alert_item(live[0]) if live and int(live[0].get("level") or 0) >= CUT_LEVEL
             else event_item(soon[0]) if soon else alert_item(live[0]) if live else None)
-    return {"items": [item] if item else [], "period": INFO_BAR_PERIOD, "band": None if item else band}
+    out = {"items": [item] if item else [], "period": INFO_BAR_PERIOD, "band": None if item else band}
+    # V14 (OBJ-03) : l'autre info, pour Tableau à une ligne où chacune a sa place (les autres écrans n'en montrent qu'une)
+    if live and soon and item:
+        out["also"] = event_item(soon[0]) if item["kind"] == "alert" else alert_item(live[0])
+    return out
 
 
 def disrupted_lines(alerts: list) -> tuple[set, set]:

@@ -432,7 +432,7 @@ void drawBattery(int right, int y, int level) {
   }
 }
 
-bool gBatOnInk = false;  // 10.0 : le coin est dans un bandeau noir (thème Quai) : la pile s'y dessine en blanc
+bool batteryCornerShown() { return batteryShown(gBatSetting, batteryLevel()); }
 void drawBatteryCorner() {
   if (gBatOnInk) { uint16_t t = INK; INK = PAPER; PAPER = t; }
   drawBattery(W - M, 12, batteryLevel());
@@ -736,7 +736,8 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
   if (color == GxEPD_BLACK + 2) color = INK;
   u8g2.setFont(font);
   int asc = u8g2.getFontAscent(), desc = -u8g2.getFontDescent();
-  int w = u8g2.getUTF8Width(s) + 4, h = asc + desc + 4;
+  const int up = 2 + asc / 4;  // les accents des capitales et « ° » montent plus haut que les capitales
+  int w = u8g2.getUTF8Width(s) + 4, h = asc + desc + up + 2;
   GFXcanvas1 cv(w, h);  // le texte est d'abord dessiné en petit, hors écran
   cv.fillScreen(0);
   u8g2.begin(cv);
@@ -744,13 +745,13 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
   u8g2.setForegroundColor(1);
   u8g2.setBackgroundColor(0);
   u8g2.setFont(font);
-  u8g2.drawUTF8(2, asc + 2, s);
+  u8g2.drawUTF8(2, asc + up, s);
   u8g2.begin(display);
   u8g2.setFontMode(1);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
   auto P = [&](int i, int j) -> bool { return i >= 0 && j >= 0 && i < w && j < h && cv.getPixel(i, j); };
-  int ox = x - 4, oy = base - 2 * (asc + 2);
+  int ox = x - 4, oy = base - 2 * (asc + up);
   for (int j = 0; j < h; j++)
     for (int i = 0; i < w; i++) {
       bool p = P(i, j), A = P(i, j - 1), B = P(i + 1, j), C = P(i - 1, j), D = P(i, j + 1);
@@ -1847,60 +1848,8 @@ void showClock(bool full) {
 // ------------------------------------------------------------------ 10.0 · thèmes de l'écran Transport
 // Quai (bandeaux noirs et majuscules, comme un panneau de quai), Magazine (serif, des phrases plutôt que des cases),
 // Minimal (beaucoup de blanc, une ligne d'info) et Gros texte (deux infos, énormes, pour lire de loin).
-// Mêmes données que le tableau des départs (boardEntries…), la perturbation et le message en bas (boardBands).
+// Mêmes données que le tableau des départs (boardEntries…). Quai est dans boards_v14.h (OBJ-03).
 
-// (majuscules françaises : upperFr, dans widgets_minimal.h)
-const char* DAYS_UP[7] = {"LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"};
-const char* MONTHS_UP[12] = {"JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"};
-
-// Quai : un bandeau noir (l'heure, le jour et la météo), puis une rangée par ligne : pastille, DESTINATION, la minute
-// en grand, la suivante en plus petit à droite ; un trait épais entre les rangées.
-void drawQuai(JsonDocument& d) {
-  int reserve = boardBands(d);
-  struct tm lt;
-  localTm(time(nullptr), gUtcOffset, &lt);
-  JsonArray es = boardEntries(d);
-  int n = es.size() < 4 ? es.size() : 4;
-  const int BAND = 96;
-  display.fillRect(0, 0, W, BAND, INK);
-  u8g2.setForegroundColor(PAPER);
-  u8g2.setBackgroundColor(INK);
-  String clk = boardClock(d), tmp = boardTemp(d);
-  text(PX, 72, clk.c_str(), u8g2_font_logisoso42_tf);
-  String day = String(DAYS_UP[mondayFirst(lt)]) + " " + lt.tm_mday + " " + MONTHS_UP[lt.tm_mon] + (tmp.length() ? String(" · ") + tmp : String(""));
-  text(W - PX, 62, day.c_str(), F_B24, true);
-  u8g2.setForegroundColor(INK);
-  u8g2.setBackgroundColor(PAPER);
-  gBatOnInk = true;
-  if (!n) { line(PX, BAND + 70, W - 2 * PX, "Aucun transport choisi", F_R18); return; }
-  int avail = H - BAND - 10 - (reserve ? reserve - 6 : 0);
-  // V13 (Malo : « l'écran ne prend pas toute la place ») : les rangées se partagent toute la hauteur ; grandes (une ou deux
-  // lignes), les minutes en plus grand et, sous le terminus, la station et les passages suivants
-  int rh = avail / n;
-  bool tall = rh >= 150, huge = rh >= 300;
-  for (int i = 0; i < n; i++) {
-    JsonObject e = es[i];
-    bool ok = entryOkE(e);
-    int y = BAND + i * rh, cy = y + rh / 2 - (tall ? 12 : 0);
-    int bw = badge(PX, cy, tall ? 24 : 20, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 18;
-    JsonArray f = e["following"];
-    String nxt = ok && f.size() ? String(f[0].as<const char*>()) : String("");
-    const int NEXT_W = 96, MIN_W = tall ? (huge ? 220 : 160) : 120;
-    line(PX + bw, cy + 9, W - 2 * PX - bw - NEXT_W - MIN_W, upperFr(destOf(e)), F_B24);
-    String num = ok ? minNum(e) : String("-");
-    if (huge) text(W - PX - NEXT_W, cy + 46, num.c_str(), u8g2_font_logisoso92_tn, true);
-    else if (tall) text(W - PX - NEXT_W, cy + 29, num.c_str(), u8g2_font_logisoso58_tf, true);
-    else text(W - PX - NEXT_W, cy + 21, num.c_str(), u8g2_font_logisoso42_tf, true);
-    if (nxt.length()) line(W - PX - NEXT_W + 16, cy + 9, NEXT_W - 16, nxt, F_B18, true);
-    if (tall) {
-      String st = String((const char*)(e["station"] | ""));
-      String then = thenOf(e, 2);
-      String sub = st + (st.length() && then.length() ? "  ·  " : "") + then;
-      if (sub.length()) line(PX + bw, cy + 46, W - 2 * PX - bw - NEXT_W - MIN_W, sub, F_R18);
-    }
-    if (i < n - 1 || !tall) display.fillRect(PX, y + rh - 2, W - 2 * PX, 3, INK);
-  }
-}
 
 // Magazine : la date et la météo sur un filet, l'heure en grand (« 8 h 42 »), puis une phrase par ligne de transport :
 // « La 12 vers Mairie d'Issy passe dans 3 minutes, puis à 8:51. » (la minute en gras). Police Journal (Times).
