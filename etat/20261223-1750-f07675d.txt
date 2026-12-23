@@ -1,0 +1,99 @@
+# État du serveur netcup — 2026-12-23 17:50 UTC
+
+## Machine
+ 18:50:00 up 24 days,  2:54,  0 users,  load average: 0.38, 0.33, 0.30
+processeurs : 2
+
+## Mémoire (Mo)
+               total        used        free      shared  buff/cache   available
+Mem:            3921        1956         216          35        2051        1964
+Swap:           4095          91        4004
+
+## Disque
+total 78G, utilisé 37G, libre 38G (50%)
+
+## Conteneurs (3 relevés, 10 s d'écart)
+deploy-api-1	74.60%	1.142GiB / 3GiB	38.05%
+deploy-caddy-1	0.02%	64.2MiB / 3.83GiB	1.64%
+deploy-mongo-1	2.30%	131.6MiB / 700MiB	18.80%
+
+deploy-api-1	0.93%	1.129GiB / 3GiB	37.63%
+deploy-caddy-1	0.00%	64.2MiB / 3.83GiB	1.64%
+deploy-mongo-1	0.76%	131.6MiB / 700MiB	18.80%
+
+deploy-api-1	0.58%	1.129GiB / 3GiB	37.63%
+deploy-caddy-1	0.00%	64.2MiB / 3.83GiB	1.64%
+deploy-mongo-1	0.84%	131.6MiB / 700MiB	18.80%
+
+## Images, volumes, cache Docker
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          5         3         1.966GB   341.1MB (17%)
+Containers      3         3         49.15kB   0B (0%)
+Local Volumes   5         5         2.645GB   0B (0%)
+Build Cache     257       0         1.957GB   1.619GB
+
+## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)
+{
+ "uptime_h": 0.2,
+ "live": true,
+ "usage": {
+  "passages": 984,
+  "navitia": 622,
+  "trafic": 167,
+  "global": 9
+ },
+ "quota": {
+  "passages": 900000,
+  "navitia": 18000,
+  "trafic": 1000,
+  "global": 1000
+ },
+ "usage_by_function": {
+  "prim_station_lines": 19,
+  "prim_departures": 5,
+  "prim_nearby": 3
+ },
+ "gtfs_refused": {}
+}
+
+## Sécurité · ports ouverts (en écoute)
+0.0.0.0:22
+0.0.0.0:443
+0.0.0.0:80
+[::]:22
+[::]:443
+[::]:80
+
+## Sécurité · ports publiés par Docker
+deploy-api-1  8000/tcp
+deploy-caddy-1  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+deploy-mongo-1  27017/tcp
+
+## Sécurité · SSH
+PasswordAuthentication yes
+PermitRootLogin yes
+(réglages SSH illisibles)
+
+## Sécurité · services
+ssh : active
+unattended-upgrades : active
+fail2ban : active
+nftables : inactive
+ufw : active
+
+## Sécurité · pare-feu
+règles qui bloquent : 0
+
+## Sécurité · mises à jour Debian en attente
+paquets : 29
+dont sécurité : 23
+
+## Sécurité · droits du fichier de secrets (.env)
+600 root:root
+
+## Sécurité · sauvegardes de la base
+(aucune tâche de sauvegarde trouvée)
+deploy_mongo
+
+## Sécurité · HTTPS (en-têtes et certificat)
+notAfter=Feb 22 18:33:12 2027 GMT
