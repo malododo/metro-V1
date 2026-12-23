@@ -68,13 +68,15 @@ jobs:
           fi
           # « villes » (V14 lot 10) : Hong Kong et l'Italie sur le vrai serveur : le temps de réponse, les passages, le direct, les fiches
           if [ "${CHEMINS%% *}" = villes ]; then
-            python3 - <<'PY'
+            docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; free -m | sed -n 2,3p; uptime; docker inspect -f 'démarré {{.State.StartedAt}}' deploy-api-1
+            docker logs --since 20m deploy-api-1 2>&1 | grep -vE 'GET /|POST /|PUT /|HTTP Request' | tail -40 | cut -c1-260
+            timeout 200 python3 -u - <<'PY' || true
           import json, urllib.request, urllib.parse, time, statistics as S
           B = "https://optigoing.fr/api"; q = urllib.parse.quote
           def call(u, b=None):
               t = time.time()
               r = urllib.request.Request(B + u, data=json.dumps(b).encode() if b else None, headers={"Content-Type": "application/json"})
-              d = json.load(urllib.request.urlopen(r, timeout=40)); return d, round((time.time() - t) * 1000)
+              d = json.load(urllib.request.urlopen(r, timeout=15)); return d, round((time.time() - t) * 1000)
           V = {"hongkong": "admiralty,tsim sha tsui,mong kok,sha tin,siu hong,star ferry,central,kwun tong,tung chung,disneyland resort", "roma": "termini,colosseo,ottaviano,battistini,san giovanni", "napoli": "garibaldi,dante,vanvitelli,municipio",
                "torino": "porta nuova,porta susa,lingotto,fermi", "bologna": "autostazione,stazione centrale,piazza maggiore", "bari": "piazza moro,stazione,poggiofranco", "venezia": "mestre centro,piazzale roma,stazione mestre", "padova": "eremitani,santo,stazione", "trieste": "stazione centrale,piazza goldoni,opicina", "milan": "duomo,cadorna,loreto"}
           for net, names in V.items():
@@ -103,6 +105,7 @@ jobs:
           c = call("/realtime/coverage")[0]
           print("couverture", [(x.get("id") or x.get("network"), x.get("status") or x.get("state"), x.get("reason") or x.get("why")) for k in c.values() if isinstance(k, list) for x in k if isinstance(x, dict) and x.get("country") in ("IT", "HK")])
           PY
+            docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
             curl -sS --max-time 20 https://optigoing.fr/labo/serveur | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("hongkong", "italie")}, ensure_ascii=False)[:3000])' || true
             CHEMINS=""
           fi
