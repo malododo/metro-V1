@@ -551,6 +551,42 @@ if sig:
 else:
     check("Icône : la bande Classique · Signature", False, "introuvable")
 
+# 8. V14 (vidéo du 23/12) : une page glisse par-dessus une autre : celle du dessous s'assombrit, puis redevient claire au retour.
+# La luminosité du gris du haut de la page (à droite du titre) est lue avant, pendant (dans un film) et après.
+def gray() -> int:
+    from io import BytesIO
+
+    from PIL import Image
+
+    raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    im = Image.open(BytesIO(raw)).convert("L")
+    return int(im.getpixel((int(im.width * 0.72), int(im.height * 0.045 + 24 * DP))))
+
+
+if open_link("/settings", "row-map"):
+    g0 = gray()
+    row = find("row-map", 6)
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 /sdcard/pages.mp4"])
+    time.sleep(1.5)
+    sh(f"input tap {int(row['x'])} {int(row['y'])}")
+    time.sleep(3)
+    sh("input keyevent KEYCODE_BACK")
+    rec.wait(timeout=40)
+    time.sleep(1)
+    adb("pull", "/sdcard/pages.mp4", os.path.join(OUT, "pages.mp4"))
+    back = find("row-map", 10)
+    g1 = gray()
+    shot("p1-retour-reglages", "Réglages au retour de la page Carte : la page est redevenue claire")
+    check("Pages : le retour montre la page d'avant", back is not None)
+    check("Pages : plus d'ombre une fois la page revenue", abs(g0 - g1) <= 3, f"gris {g0} avant, {g1} après")
+    if open_link("/reglages/carte", "map-preview"):
+        time.sleep(4)
+        shot("p2-carte", "Réglages › Carte : l'aperçu, sans ombre")
+        check("Pages : pas d'ombre sur la page ouverte", abs(gray() - g0) <= 3, f"gris {gray()} (attendu {g0})")
+    check("L'appli tourne toujours", bool(sh(f"pidof {PKG}").strip()))
+else:
+    check("Pages : Réglages s'ouvre", False, "introuvable")
+
 # Bilan
 ok = all(r[1] for r in results)
 lines = ["## Gestes sur Android (émulateur)", "", "| Essai | Résultat |", "|---|---|"]
