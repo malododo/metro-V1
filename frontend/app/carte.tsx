@@ -36,6 +36,7 @@ import { StopSheet } from "@/src/map/StopSheet";
 import type { Snap } from "@/src/map/stopSheetRules";
 import { beside, withLines } from "@/src/map/cardRows";
 import { trainLine, useGareBoard } from "@/src/trains";
+import { cityOf, hourIn, isHK } from "@/src/cityTime";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { getLang, t } from "@/src/i18n";
 import { satelliteHere, velibHere } from "@/src/map/style";
@@ -761,7 +762,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {want === "lines" ? (
         <StopActions
           walk={selWalk && !selWalk.from ? selWalk.w : null}
-          onGo={() => goTo(st.name, st.lat, st.lon, selKind === "bus" ? "bus" : "train-front")}
+          onGo={isHK(st.id) ? undefined : () => goTo(st.name, st.lat, st.lon, selKind === "bus" ? "bus" : "train-front")}
           actions={[
             {
               id: "map-follow-line",
@@ -795,7 +796,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {wide && bestRow && nextRows[bestRow.i] ? (
         <View style={[s.leave, { backgroundColor: colors.brandHalo }]} testID="map-card-leave">
           <Text style={[s.leaveBig, { color: colors.brandPrimary }]}>{t(bestRow.leave <= 0 ? "Partez maintenant" : `Partez dans ${bestRow.leave} min`)}</Text>
-          <Text style={[s.leaveSub, { color: colors.onSurface }]} numberOfLines={2}>{`${t(MODE_LABEL[(nextRows[bestRow.i].line.mode ?? "metro") as TransitMode])} ${nextRows[bestRow.i].line.code} ${t("de")} ${new Date((next.dataUpdatedAt || Date.now()) + bestRow.m * 60000).toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" })} ${t("vers")} ${nextRows[bestRow.i].destination}`}</Text>
+          <Text style={[s.leaveSub, { color: colors.onSurface }]} numberOfLines={2}>{`${t(MODE_LABEL[(nextRows[bestRow.i].line.mode ?? "metro") as TransitMode])} ${nextRows[bestRow.i].line.code} ${t("de")} ${hourIn((next.dataUpdatedAt || Date.now()) + bestRow.m * 60000, st.id)} ${t("vers")} ${nextRows[bestRow.i].destination}`}</Text>
         </View>
       ) : null}
       <StopBody
@@ -807,7 +808,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         loading={next.isLoading || nextLoading}
         answered={!!next.data}
         traffic={next.data?.traffic}
-        clock={new Date(next.dataUpdatedAt || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+        off={!!next.data?.lines?.length && next.data.lines.every((x: any) => x.live === "off")}
+        clock={cityOf(st.id) ? hourIn(next.dataUpdatedAt || Date.now(), st.id) : new Date(next.dataUpdatedAt || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
         gare={gare}
         near={nearStops}
         onRow={(row) => setWarnRow({ ...row, station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, walk: selWalk?.w ?? 0 })}

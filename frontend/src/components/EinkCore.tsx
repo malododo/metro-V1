@@ -107,6 +107,7 @@ export function badgeW(r: number, code: string, mode: TransitMode) {
   const bw = 2 * r;
   const tw = textW(code, r > 20 ? "B18" : "B14");
   const pad = r > 20 ? 24 : 18;
+  if (mode === "metro" && tw + 10 > bw) return tw + pad + 2; // V14 (VILLE-02) : « TWL » : une pastille large, comme sur l'objet
   return mode === "bus" || mode === "tram" ? (tw + pad > bw ? tw + pad : bw + r / 2) : bw;
 }
 // Pastille de ligne : ronde (métro), carré arrondi (RER), allongée (bus) ; (x, cy) = bord gauche, centre vertical

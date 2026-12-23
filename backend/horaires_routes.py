@@ -317,7 +317,7 @@ def ends_here(dest: str, here: str) -> bool:
     return bool(wa) and wa <= wb
 
 
-def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int = 2) -> List[dict]:
+def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int = 2, dirs: int = 2) -> List[dict]:
     """Les deux prochains départs de chaque direction (Autour de moi). V11 suite n°2, bug 5 : les directions sont
     regroupées par leur nom simplifié (« Cergy le Haut » et « Cergy-le-Haut » sont la même), sinon le 2e départ d'une
     direction tombait une heure plus loin (16:20 au lieu du train suivant, rangé sous l'autre orthographe)."""
@@ -330,14 +330,14 @@ def group_by_destination(deps: List[dict], here: str, now: datetime, keep: int =
             continue
         names.setdefault(key, dest)
         by_dest.setdefault(key, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
-    return [{"destination": names[k], "minutes": v[:keep]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+    return [{"destination": names[k], "minutes": v[:keep]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:dirs]
 
 
 @router.get("/around")
 async def around(lat: float, lon: float):
     """Les prochains passages autour du téléphone, là où il est : les arrêts les plus proches (un par mode, à distance de
     marche), leurs lignes et, pour chaque sens, les deux prochains départs. Pour la page Téléphone, sans rien régler."""
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.net_tz(S.network_at(lat, lon)))
     found: list = []
     res = await asyncio.gather(*[S.stations_nearby(lat, lon, m) for m in ("metro", "rer", "train", "tram", "bus")], return_exceptions=True)
     demo = False
@@ -581,6 +581,8 @@ async def stop_warm(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
             need.setdefault(n, set()).add(sid)
     if "lyon" in need:
         asyncio.create_task(S.grandlyon_feed())  # le direct de Lyon déjà lu quand on touche une station
+    if "hongkong" in need:  # celui des stations de métro à l'écran, dans l'ordre reçu
+        S.hk_warm([S.gtfs_ids(st["id"])[1] for st in res.get("stations") or [] if str(st.get("id", "")).startswith("gtfs:hongkong:")])
     for n, ids in need.items():
         if n not in S.NETWORKS:
             continue
@@ -613,7 +615,7 @@ def traffic_line(alerts: list) -> dict:
 async def stop_next(station: S.Station, split: int = 0):
     """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
     sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.station_tz(station.id))
     # 16/12 (Malo, Foch à Lyon : fiche vide, « A » en double) : un grand réseau de province ne garde en mémoire que les
     # horaires des arrêts déjà demandés. Au premier toucher d'un nouvel arrêt, on attend son chargement quelques secondes
     # (comme les horaires de Paris, qui arrivent tout de suite), puis on dit « en chargement » : l'appli redemande seule.
@@ -689,7 +691,9 @@ async def stop_next(station: S.Station, split: int = 0):
             deps = []
         # 16/12 (Malesherbes à 12 min à pied, trains à 2, 3, 5 et 7 min : pas de « Partez dans… ») : cinq passages par
         # sens, pour trouver le premier qu'on peut attraper en marchant
-        return {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": S.group_by_destination(deps, st.name, now, keep=5)}
+        out = {"line": shown.get((st.id, ln.id), ln).model_dump(), "directions": S.group_by_destination(deps, st.name, now, keep=5, dirs=4 if st.id.startswith("gtfs:hongkong:") else 2)}  # Sha Tin : Admiralty, Lo Wu et Lok Ma Chau
+        hk = S.hk_state(st.id, ln.id)  # V14 (VILLE-02) : « pas de direct » quand la source ne répond pas
+        return {**out, "live": hk["state"]} if hk else out
 
     async def no_alerts() -> list:
         return []
@@ -702,12 +706,16 @@ async def stop_next(station: S.Station, split: int = 0):
     out = S.merge_same_code(list(out_t))
     if "lyon" in by_net and S.grandlyon_pending():
         partial = True  # les horaires prévus tout de suite ; l'appli redemande et trouve le direct
+    if "hongkong" in by_net and any(x.get("live") == "wait" for x in out):
+        partial = True  # le direct de Hong Kong arrive : l'appli redemande
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
     traffic = None
     if want_alerts:
         alerts = [a for a in raw_alerts if not a.get("upcoming") and a.get("level", 0) >= 1]
         traffic = {"normal": True} if not alerts else traffic_line(alerts)
+    elif "hongkong" in by_net:
+        traffic = S.hk_traffic(pairs)
     return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic, **({"partial": True} if partial else {})}
 
 
@@ -1219,7 +1227,7 @@ async def line_trains(station_id: str, line_id: str, direction: str = "", group:
     mission, et leurs heures aux arrêts suivants (« — » s'il ne s'arrête pas). Île-de-France (PRIM) seulement pour
     l'instant ; ailleurs « unsupported » et l'appli garde la fiche heure par heure. `at` : « 8:00 » (sinon maintenant)."""
     station_id = stop_id_for(station_id, line_id)
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.station_tz(station_id))
     d = now.date() if day == "today" else timetable_day(day, now.date())
     try:
         hh, mm = (int(x) for x in at.split(":")) if at else (now.hour, now.minute)
@@ -1302,9 +1310,9 @@ async def line_next_passage(station_id: str, line_id: str, direction: str = "", 
     aujourd'hui, demain, ou un autre jour des 7 prochains. {"time": "6:12", "date": "AAAA-MM-JJ", "days": 1} (« days » :
     0 aujourd'hui, 1 demain…), {"none": true} s'il n'y a aucun passage dans les 7 jours, {"unknown": true} sans fiche."""
     station_id = stop_id_for(station_id, line_id)
-    if station_id.startswith("ch:") or station_id.startswith("mock:") or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
+    if station_id.startswith("ch:") or station_id.startswith(("mock:", "gtfs:hongkong:")) or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
         return {"unknown": True}
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.station_tz(station_id))
     names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
     for k in range(8):
         d = (now + timedelta(days=k)).date()
@@ -1319,7 +1327,7 @@ async def line_next_passage(station_id: str, line_id: str, direction: str = "", 
             except Exception as e:  # noqa: BLE001
                 S.logger.warning("next passage %s %s failed: %s", station_id, line_id, e)
                 return {"unknown": True}
-        base = datetime(d.year, d.month, d.day, tzinfo=S.PARIS)
+        base = datetime(d.year, d.month, d.day, tzinfo=now.tzinfo)
         times = sorted(base + timedelta(seconds=x) for x, dest in rows if not names or matches_direction(dest, names))
         nxt = next((x for x in times if x >= now), None)
         if nxt is not None:
@@ -1335,8 +1343,19 @@ async def line_timetable(station_id: str, line_id: str, direction: str = "", gro
     dimanche (le prochain de ce type, aujourd'hui compris), rangés par heure ; le prochain passage si c'est aujourd'hui.
     `direction` (et `group`, les autres terminus du même sens, séparés par « | ») : un seul sens. Gardée un jour."""
     station_id = stop_id_for(station_id, line_id)
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.station_tz(station_id))
     d = timetable_day(day, now.date())
+    if station_id.startswith("gtfs:hongkong:"):
+        # V14 (VILLE-05) : pas de grille heure par heure (elle n'existe pas) : premier, dernier et fréquence. « unsupported » : les
+        # versions d'avant de l'appli le disent simplement.
+        _, sid, rid = S.gtfs_ids(station_id, line_id)
+        try:
+            g = await S.gtfs_net("hongkong", wait=8)
+        except S.GtfsLoading:
+            return {"day": day, "date": d.isoformat(), "loading": True, "hours": [], "first": None, "last": None, "next": None, "count": 0, "demo": False}
+        names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+        card = await S.hk_card(g.resolve(sid), rid or "", names, day)
+        return {"day": day, "date": d.isoformat(), "unsupported": True, "card": card, "hours": [], "first": None, "last": None, "next": None, "count": 0, "demo": False}
     key = f"tt:{station_id}:{line_id}:{d.isoformat()}"
     rows = S.cache_get(key)
     src, demo = "cache", False
@@ -1379,11 +1398,11 @@ async def line_times(station_id: str, line_id: str, at: int, direction: str = ""
     la fiche horaire de ce jour-là. {"times": [secondes, …]} ; {"unsupported": true} : ce réseau n'a pas de fiche horaire ;
     {"loading": true} : elle se lit encore. Jamais d'heure inventée."""
     station_id = stop_id_for(station_id, line_id)
-    now = datetime.now(S.PARIS)
-    when = datetime.fromtimestamp(at, S.PARIS)
+    now = datetime.now(S.station_tz(station_id))
+    when = datetime.fromtimestamp(at, now.tzinfo)
     if when < now - timedelta(hours=1) or when > now + timedelta(days=8):
         raise HTTPException(400, "Heure hors de la semaine à venir")
-    if station_id.startswith(("ch:", "mock:")) or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
+    if station_id.startswith(("ch:", "mock:", "gtfs:hongkong:")) or (not station_id.startswith(("gtfs:", "nav:")) and S.prim_key() is None):
         return {"times": [], "unsupported": True}
     # la journée de service : les passages de 0 h à 3 h du matin finissent celle de la veille
     day = (when - timedelta(hours=3)).date()
@@ -1397,13 +1416,13 @@ async def line_times(station_id: str, line_id: str, at: int, direction: str = ""
                 rows, _ = await S._timetable_secs(station_id, line_id, d)
                 S.cache_set(key, rows, 86400 if rows else 600)
             mine = [r for r in rows if not names or matches_direction(r[1], names)]
-            out += [(datetime(d.year, d.month, d.day, tzinfo=S.PARIS) + timedelta(seconds=int(x)), "") for x, _ in mine]
+            out += [(datetime(d.year, d.month, d.day, tzinfo=now.tzinfo) + timedelta(seconds=int(x)), "") for x, _ in mine]
     except S.GtfsLoading:
         return {"times": [], "loading": True}
     except Exception as e:  # noqa: BLE001
         S.logger.warning("passages autour de %s, %s %s : %s", at, station_id, line_id, e)
         raise HTTPException(502, "Fiche horaire indisponible") from e
-    ref = datetime(day.year, day.month, day.day, tzinfo=S.PARIS)
+    ref = datetime(day.year, day.month, day.day, tzinfo=now.tzinfo)
     ts = times_around([((x - ref).total_seconds(), "") for x, _ in out], ref, when, now)
     return {"times": [int(x.timestamp()) for x in ts]}
 
@@ -1723,12 +1742,12 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
     """Itinéraire d'un point à l'autre : Île-de-France (calculateur PRIM, correspondances comprises), Suisse, et trajets
     directs des réseaux GTFS. `at` (« 2026-11-08T08:30 », heure de Paris) avec `arrive` : partir à / arriver avant.
     `profile` : plus rapide, moins de marche, moins de correspondances, accessible ; `avoid` : bus,rer,tram,metro."""
-    now = datetime.now(S.PARIS)
+    now = datetime.now(S.station_tz(from_id))
     when = now
     if at:
         try:
             when = datetime.fromisoformat(at)
-            when = when.replace(tzinfo=S.PARIS) if when.tzinfo is None else when.astimezone(S.PARIS)
+            when = when.replace(tzinfo=now.tzinfo) if when.tzinfo is None else when.astimezone(now.tzinfo)
         except ValueError:
             raise HTTPException(422, "Bad time")
     count = max(1, min(count, 6))

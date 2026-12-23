@@ -1,0 +1,57 @@
+# V14 lot 10 (VILLE-02) : Hong Kong réuni dans un seul fichier (backend/tools/build_hongkong.py), chaque lundi, rangé dans la
+# branche « hongkong » ; le serveur le télécharge une fois par jour comme les horaires des autres villes. Environ 4 min.
+name: Hong Kong
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/tools/build_hongkong.py", ".github/workflows/hongkong.yml"]
+permissions:
+  contents: write
+concurrency: hongkong
+jobs:
+  hongkong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lignes, arrêts, fréquences et tracés des bus (data.gov.hk)
+        run: |
+          git clone -q --depth 1 -b gh-pages https://github.com/hkbus/hk-bus-crawling "$RUNNER_TEMP/crawl"
+          git clone -q --depth 1 -b gh-pages https://github.com/hkbus/route-waypoints "$RUNNER_TEMP/wp"
+      - name: Stations et couleurs (OpenStreetMap)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          # en secours : celui de la semaine d'avant (branche), sinon celui du projet (relevé le 23/12/2026)
+          cp "$GITHUB_WORKSPACE/backend/data/hk_osm.json.gz" hk_osm.json.gz
+          git -C "$GITHUB_WORKSPACE" fetch -q origin +refs/heads/hongkong:refs/remotes/origin/hongkong 2>/dev/null && \
+            git -C "$GITHUB_WORKSPACE" show origin/hongkong:hk_osm.json.gz > prev.json.gz 2>/dev/null && \
+            [ "$(stat -c %s prev.json.gz)" -gt 100000 ] && mv prev.json.gz hk_osm.json.gz || rm -f prev.json.gz
+          cat > q.txt <<'Q'
+          [out:json][timeout:180];
+          relation["route"~"^(subway|light_rail)$"](22.15,113.82,22.57,114.45);
+          out body geom;
+          node(r)["ref"];
+          out body;
+          Q
+          for u in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass-api.de/api/interpreter; do
+            curl -fsS --max-time 200 -A "OptiGo-cartes/1.0 (https://optigoing.fr)" --data-urlencode "data@q.txt" "$u" -o new.json && \
+              python3 -c "import json;e=json.load(open('new.json'))['elements'];r={(x.get('tags') or {}).get('ref') for x in e};assert {'TWL','EAL','TST','ADM'}<=r and any('geometry' in m for x in e for m in x.get('members') or []),len(e)" && \
+              { gzip -9 -c new.json > hk_osm.json.gz; break; } || echo "::warning::$u ne répond pas"
+          done
+          rm -f new.json q.txt; ls -la
+      - name: Construire
+        working-directory: backend
+        run: python3 tools/build_hongkong.py "$RUNNER_TEMP/crawl" "$RUNNER_TEMP/wp" "$RUNNER_TEMP/out/hk_osm.json.gz" "$RUNNER_TEMP/out/hongkong.zip"
+      - name: Ranger dans la branche « hongkong »
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          [ "$(stat -c %s hongkong.zip)" -gt 2000000 ] || { echo "::error::Fichier trop petit : rien n'est remplacé"; exit 1; }
+          echo "Hong Kong pour OptiGo, $(date -u +%FT%H:%MZ). Données : data.gov.hk (MTR, KMB, Citybus, Transport Department), réunies par hkbus ; OpenStreetMap (ODbL)." > LISEZ-MOI.txt
+          git init -q && git checkout -q -b hongkong && git add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Hong Kong préparé par GitHub"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" hongkong

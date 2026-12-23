@@ -34,6 +34,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from gtfs import PARIS, haversine_m, id_core, norm, parse_trip_updates
+from gtfs_prep import headers_for
 
 logger = logging.getLogger("realtime")
 
@@ -151,7 +152,7 @@ _RT_LOCKS: dict[str, asyncio.Lock] = {}
 async def _get(url: str, headers: dict, params: dict, timeout: float = TIMEOUT, auth=None) -> bytes:
     import httpx  # le serveur l'a toujours ; les tests hors ligne n'en ont pas besoin
     async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=3.0), follow_redirects=True,
-                                 headers={**UA, **headers}, auth=auth) as c:
+                                 headers={**UA, **headers_for(url), **headers}, auth=auth) as c:
         r = await c.get(url, params=params or None)
     r.raise_for_status()
     return r.content
@@ -615,7 +616,7 @@ def network_state(net: str, meta: Mapping, env: Mapping[str, str], probe: Mappin
     live = meta.get("live")
     if not srcs and not siri and not live:
         return "scheduled", ""
-    enabled = any(s["enabled"] for s in srcs) or bool(siri and siri["enabled"]) or (
+    enabled = live == "hongkong" or any(s["enabled"] for s in srcs) or bool(siri and siri["enabled"]) or (
         live == "grandlyon" and bool(env.get("GRANDLYON_LOGIN")) and bool(env.get("GRANDLYON_PASSWORD")))
     if not enabled:
         return "soon", "key"
@@ -653,7 +654,7 @@ def coverage(networks: Mapping[str, Mapping], env: Optional[Mapping[str, str]] =
         cities.append({"rank": rank, "name": name, "population": pop, "modes": modes, "state": best[0], "reason": best[1],
                        "networks": [{"id": n, "label": label(n), "state": states[n][0], "reason": states[n][1]} for n in avail]})
     count = {s: sum(c["state"] == s for c in cities) for s in _ORDER}
-    others = [{"id": k, "label": label(k), "country": COUNTRY.get(k, "FR"), "state": states[k][0], "reason": states[k][1]}
+    others = [{"id": k, "label": label(k), "country": (networks.get(k) or {}).get("country") or COUNTRY.get(k, "FR"), "state": states[k][0], "reason": states[k][1]}
               for k in networks if k not in used]
     # ordre alphabétique sans tenir compte des accents (« Épinal » avec les E, « Béziers » avant « Bourges »)
     others.sort(key=lambda o: (o["country"] != "FR", _ORDER[o["state"]], norm(o["label"].split(" · ")[0])))

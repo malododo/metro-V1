@@ -22,7 +22,7 @@ const REASONS: Record<string, string> = {
   trial: "Branché, en vérification",
   down: "Flux coupé pour l’instant",
 };
-const COUNTRIES: Record<string, string> = { CH: "Suisse", IT: "Italie", MC: "Monaco" };
+const COUNTRIES: Record<string, string> = { CH: "Suisse", IT: "Italie", MC: "Monaco", HK: "Hong Kong" };
 const STATE_LABEL: Record<State, string> = { live: "Temps réel", soon: "Bientôt en direct", scheduled: "Horaires prévus" };
 const LEGEND: Record<State, string> = { live: "temps réel", soon: "bientôt en direct", scheduled: "horaires prévus" };
 
@@ -84,10 +84,14 @@ export default function RealtimePage() {
   const { colors } = useTheme();
   const dot = useDot();
   const [open, setOpen] = useState(false);
+  const [openIt, setOpenIt] = useState(false);
   const { data, isError, isLoading, refetch, isFetching } = useQuery({ queryKey: COVERAGE_KEY, queryFn: fetchCoverage, staleTime: 60_000 });
   const pct = Math.round((data?.goal ?? 0.8) * 100);
   const france = (data?.others.networks ?? []).filter((n) => n.country === "FR");
-  const abroad = (data?.others.networks ?? []).filter((n) => n.country !== "FR");
+  // V14 lot 10 (VILLE-01) : l'Italie est comptée à part, comme les autres villes de France
+  const italy = (data?.others.networks ?? []).filter((n) => n.country === "IT");
+  const italyLive = italy.filter((n) => n.state === "live").length;
+  const abroad = (data?.others.networks ?? []).filter((n) => n.country !== "FR" && n.country !== "IT");
   const franceLive = france.filter((n) => n.state === "live").length;
   const checked = data?.checked_at ? new Date(data.checked_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "";
 
@@ -150,6 +154,34 @@ export default function RealtimePage() {
                   ))}
                 </View>
               ) : null}
+              {italy.length ? (
+                <Pressable
+                  testID="realtime-others-italy"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: openIt }}
+                  onPress={() => setOpenIt(!openIt)}
+                  style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}
+                >
+                  <View style={[s.dot, { backgroundColor: italyLive ? TINT.green : dot("scheduled") }]} />
+                  <View style={s.rowMain}>
+                    <Text style={s.name}>{t("Italie")}</Text>
+                  </View>
+                  <Text style={s.right}>{t(`${italyLive} sur ${italy.length} en direct`)}</Text>
+                  <Lucide name={openIt ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
+              {openIt ? (
+                <View style={s.chips} testID="realtime-italy-list">
+                  {italy.map((n) => (
+                    <View key={n.id} style={[s.chip, { backgroundColor: colors.surfaceTertiary }]} accessible accessibilityLabel={`${n.label.split(" · ")[0]}, ${t(STATE_LABEL[n.state])}`}>
+                      <View style={[s.legendDot, { backgroundColor: dot(n.state) }]} />
+                      <Text style={s.chipText} numberOfLines={1}>
+                        {n.label.split(" · ")[0]}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {abroad.map((n) => (
                 <View key={n.id} style={s.row} testID={`realtime-abroad-${n.id}`}>
                   <View style={[s.dot, { backgroundColor: dot(n.state) }]} />
@@ -165,6 +197,8 @@ export default function RealtimePage() {
 
           <Text style={[s.foot, { color: colors.muted }]} testID="realtime-foot">
             {t("Les minutes en direct viennent des réseaux eux-mêmes, en données ouvertes. Villes : INSEE, unités urbaines 2020.")}
+            {italy.length ? ` ${t("Italie : BusOne (https://busone.app) et les réseaux d’origine ; Rome : Roma Servizi per la Mobilità.")}` : ""}
+            {abroad.some((n) => n.country === "HK") ? ` ${t("Hong Kong : data.gov.hk (MTR, KMB, Citybus, Transport Department).")}` : ""}
             {checked ? ` ${t(`Vérifié à ${checked}.`)}` : ""}
           </Text>
         </>

@@ -665,15 +665,106 @@ STOP_NEAR_M = 150.0  # une station est « sur » des voies à moins de 150 m (l'
 STOP_COVER = 0.9     # toutes les stations de la ligne, à une près sur dix
 
 
-def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point]) -> Optional[list[list[Point]]]:
+def _in_one(parts: Optional[list], stops: list, near_m: float = 150.0) -> bool:
+    """La ligne est d'un seul tenant et passe par toutes ses stations (à une ou deux près)."""
+    if not parts:
+        return False
+    xy = _xy(parts[0][0][1])
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for k in range(len(parts)):
+            if k not in seen and min(_dist_to_parts(e, [parts[b]], xy) for a, b in ((i, k), (k, i)) for e in (parts[a][0], parts[a][-1])) < 60:
+                seen.add(k)
+                todo.append(k)
+    return len(seen) == len(parts) and sum(_dist_to_parts(tuple(p[:2]), parts, xy) > near_m for p in stops) <= 0.05 * len(stops)
+
+
+def one_side(parts: list, stops: Iterable[Point] = (), max_m: float = 3500.0, wide_m: float = 350.0) -> list:
+    """Là où les deux sens passent chacun dans leur tunnel (Quintiliani à Rome, le pont de Venise), on n'en garde qu'un :
+    celui qui passe par la station. Si chaque côté a la sienne (deux rues), les deux restent."""
+    parts = [list(p) for p in parts]
+    if len(parts) < 2:
+        return parts
+    xy = _xy(parts[0][0][1])
+    stops = [tuple(p[:2]) for p in stops]
+
+    def at(q, p):
+        return min(range(len(p)), key=lambda i: _hop_km(q, p[i]))
+
+    for p in sorted(parts, key=lambda p: _len_m(p, xy)):
+        if _len_m(p, xy) > max_m:
+            break
+        for k, q in enumerate(parts):
+            if q is p or any(_dist_to_parts(e, [q], xy) > 30 for e in (p[0], p[-1])):
+                continue
+            i, j = at(p[0], q), at(p[-1], q)
+            side = p if i <= j else p[::-1]
+            i, j = min(i, j), max(i, j)
+            other = q[i:j + 1]
+            if len(other) < 2 or _len_m(other, xy) > max_m or max(_dist_to_parts(e, [other], xy) for e in p) > wide_m:
+                continue
+            mine = theirs = 0
+            for s in stops:
+                a, b = _dist_to_parts(s, [p], xy), _dist_to_parts(s, [other], xy)
+                mine += a < STOP_NEAR_M and a + 40 < b
+                theirs += b < STOP_NEAR_M and b + 40 < a
+            if mine and theirs:
+                continue
+            if mine:
+                parts[k] = q[:i] + side + q[j + 1:]
+            parts = [x for x in parts if x is not p]
+            break
+    return parts
+
+
+def rejoin(parts: list, runs: list, xy, reach_m: float = 2500.0) -> list:
+    """Une branche qui longe le tronc avant de le rejoindre (la M2 à Cascina Gobba) s'arrêtait là où elle devient parallèle :
+    son bout libre suit sa vraie voie (`runs`) jusqu'à toucher le tronc."""
+    out = [list(p) for p in parts]
+    for i, p in enumerate(out):
+        others = [q for k, q in enumerate(out) if k != i]
+        for side in (0, -1):
+            tip, back = p[side], p[min(len(p) - 1, 3)] if side == 0 else p[max(-len(p), -4)]
+            if not others or not 12 < _dist_to_parts(tip, others, xy) < 400:
+                continue
+            best = None
+            for c in runs:
+                k = min(range(len(c)), key=lambda n: math.hypot(*(a - b for a, b in zip(xy(c[n]), xy(tip)))))
+                if math.hypot(*(a - b for a, b in zip(xy(c[k]), xy(tip)))) > 20:
+                    continue
+                for way in (c[k + 1:], c[:k][::-1]):
+                    if not way or math.hypot(*(a - b for a, b in zip(xy(way[0]), xy(back)))) < math.hypot(*(a - b for a, b in zip(xy(way[0]), xy(tip)))):
+                        continue  # ce côté-là revient sur la branche
+                    run, n = [], 0.0
+                    for q in way:
+                        n += math.hypot(*(a - b for a, b in zip(xy(q), xy(run[-1] if run else tip))))
+                        if n > reach_m:
+                            break
+                        run.append(q)
+                        if _dist_to_parts(q, others, xy) < 12:
+                            if best is None or n < best[0]:
+                                best = (n, run)
+                            break
+            if best:
+                end = best[1][-1]
+                near = min((q for o in others for q in o), key=lambda q: math.hypot(*(a - b for a, b in zip(xy(q), xy(end)))))
+                add = best[1] + ([near] if math.hypot(*(a - b for a, b in zip(xy(near), xy(end)))) < 60 else [])
+                p[:] = add[::-1] + p if side == 0 else p + add
+    return out
+
+
+def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point], whole: bool = False) -> Optional[list[list[Point]]]:
     """V14 (MAP-02, 22/12) : quand le réseau ne publie pas de vrai tracé (Lyon : le B, le T3, le T7), l'ancien trait va
     d'une station à l'autre et s'écarte des voies jusqu'à 320 m : refine_line n'y reconnaît rien et garde le trait faux.
     Les stations, elles, sont justes : on prend les relations d'OpenStreetMap qui passent par toutes les stations de la
     ligne. Si le numéro ne dit rien (« Métro » à Rouen, « TRAM » à Lille, « 4 » pour 4A et 4B), les relations du même
     mode qui restent le long de la ligne d'un bout à l'autre."""
+    # V14 lot 10 (`whole`) : la ligne entière d'après son numéro seulement, sans couper les voies loin de l'ancien trait (Milan : la
+    # M2 vers Assago et Cologno, 3 km entre deux stations, était décrochée), même quand le réseau n'a publié aucun tracé.
     old = [[tuple(p[:2]) for p in part] for part in ln.get("parts") or [] if len(part) >= 2]
     stops = [tuple(p[:2]) for p in stops]
-    if not old or len(stops) < 3:
+    if (not old and not whole) or len(stops) < 3:
         return None
     xy = _xy(stops[0][1])
     # (les stations aussi : à Lille, la branche de Tourcoing manquait tout entière à l'ancien trait)
@@ -699,9 +790,10 @@ def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point]) -> Optional[lis
             x, y = xy(p)
             cx, cy, k = int(x // 25), int(y // 25), int(STOP_NEAR_M // 25)
             return any((cx + i, cy + j) in g for i in range(-k, k + 1) for j in range(-k, k + 1) if i * i + j * j <= k * k)
-        return sum(1 for p in stops if hit(p)) >= STOP_COVER * len(stops)
+        # sans vrai tracé publié (les trams 1, 16 et 19 de Milan, en travaux) : les trois quarts des arrêts suffisent
+        return sum(1 for p in stops if hit(p)) >= (0.7 if whole and not any(is_drawn(o) for o in old) else STOP_COVER) * len(stops)
 
-    for pool, share in ((named, 0.6), ([r for rs in osm.by_ref.values() for r in rs if r.get("t") in types], 0.9)):
+    for pool, share in ((named, 0.4),) if whole else ((named, 0.6), ([r for rs in osm.by_ref.values() for r in rs if r.get("t") in types], 0.9)):
         rels = [r for r in pool if here(r) and along(r) >= share]
         if not rels or not covers(rels):
             continue
@@ -711,17 +803,62 @@ def refine_by_stops(ln: dict, osm: OsmIndex, stops: list[Point]) -> Optional[lis
             mine = []
             for w in dict.fromkeys(str(w) for w in r["w"]):
                 pts = [tuple(p) for p in osm.ways.get(w) or []]
-                if len(pts) < 2 or w in one or not any(_near(p, wide, xy, 350.0) for p in pts) or (one and before.share(pts) >= OSM_TWIN):
+                if len(pts) < 2 or w in one or not (whole or any(_near(p, wide, xy, 350.0) for p in pts)) or (one and before.share(pts) >= OSM_TWIN):
                     continue
                 mine.append(w)
             for w in mine:
                 before.add([tuple(p) for p in osm.ways[w]])
             one += mine
-        return _tidy([[tuple(p) for p in osm.ways[w]] for w in one], xy)
+        got = _tidy([[tuple(p) for p in osm.ways[w]] for w in one], xy)
+        if whole:  # une longue voie qui longe le tronc puis s'en va (Assago, Cologno) comptait comme sa jumelle : ce qui en manque
+            runs = [c for r in rels for c in chain([[tuple(p) for p in osm.ways[str(w)]] for w in dict.fromkeys(r["w"]) if len(osm.ways.get(str(w)) or []) >= 2])]
+            got += leftovers(runs, got, stops)
+            got = rejoin(got, runs, xy)
+        return got
     return None
 
 
-def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY, stops: Optional[dict] = None) -> int:
+def leftovers(old: list, new: list, stops: Iterable[Point] = (), far_m: float = 120.0, min_m: float = 250.0) -> list:
+    """V14 lot 10 (VILLE-04) : les bouts du tracé publié que les voies d'OpenStreetMap ne couvrent pas (le tram 2 de Rome,
+    prolongé en ce moment jusqu'à Porta Maggiore ; la station Tribunale, neuve, à Naples) : gardés, sinon des stations se
+    retrouvaient sans ligne. Chaque bout est accroché au point le plus proche des voies."""
+    if not old or not new:
+        return []
+    xy = _xy(old[0][0][1])
+    out: list = []
+    lone = [tuple(p[:2]) for p in stops if _dist_to_parts(tuple(p[:2]), new, xy) > far_m]  # les stations sans voie
+    if not lone:
+        return []
+    for part in old:
+        pts = _sample([part], xy, 40.0)
+        far = [_dist_to_parts(p, new + out, xy) > far_m for p in pts]
+        i = 0
+        while i < len(pts):
+            if not far[i]:
+                i += 1
+                continue
+            j = i
+            while j < len(pts) and far[j]:
+                j += 1
+            run = pts[max(0, i - 1):min(len(pts), j + 1)]
+            on = [k for k, p in enumerate(run) if any(_dist_to_parts(q, [[p, p]], xy) < far_m for q in lone)]
+            if (j - i) * 40 >= min_m and on:
+                # seulement ce qui manque : depuis l'endroit le plus proche des voies jusqu'aux stations sans voie
+                d = [_dist_to_parts(p, new, xy) for p in run]
+                a = min(range(on[0] + 1), key=d.__getitem__) if i > 0 else on[0]
+                b = min(range(on[-1], len(run)), key=d.__getitem__) if j < len(pts) else on[-1]
+                run = run[a:b + 1]
+                for side in (0, -1):  # le bout qui touche aux voies les rejoint vraiment
+                    if (i > 0) if side == 0 else (j < len(pts)):
+                        x, y = xy(run[side])
+                        near = min((q for p in new for q in p), key=lambda q: math.hypot(xy(q)[0] - x, xy(q)[1] - y))
+                        run = [near, *run] if side == 0 else [*run, near]
+                out.append(run)
+            i = j
+    return out
+
+
+def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] = HEAVY, stops: Optional[dict] = None, keep_rest: bool = False) -> int:
     """Remplace, ligne par ligne, le tracé par les voies d'OpenStreetMap quand elles le suivent (voir plus haut). Les
     entrées d'une même ligne (plusieurs morceaux) sont regroupées. Renvoie le nombre de lignes remplacées."""
     if not osm:
@@ -734,14 +871,30 @@ def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] 
     n = 0
     for lid, lns in groups.items():
         whole = {**lns[0], "parts": [p for x in lns for p in x.get("parts") or []]}
+        if keep_rest and (near := (stops or {}).get(lid)):
+            # les trams de Milan sont publiés à de fausses coordonnées (au large de l'Afrique) : un tracé à plus d'un demi-degré de
+            # toutes les stations de la ligne ne compte pas
+            good = [p for p in whole["parts"] if p and any(abs(p[0][0] - q[0]) < 0.5 and abs(p[0][1] - q[1]) < 0.5 for q in near)]
+            if len(good) < len(whole["parts"]):
+                whole["parts"] = good
+                lns[0]["parts"] = good
+                for x in lns[1:]:
+                    x["parts"] = []
         try:
             parts = refine_line(whole, osm)
+            if keep_rest and (whole.get("mode") or "") in ("metro", "tram") and not _in_one(parts, (stops or {}).get(lid) or []):
+                parts = refine_by_stops(whole, osm, (stops or {}).get(lid) or [], whole=True) or parts
             if not parts and stops and (whole.get("mode") or "") in ("metro", "tram"):
                 parts = refine_by_stops(whole, osm, stops.get(lid) or [])
         except Exception:  # noqa: BLE001  (une ligne mal lue garde son tracé)
             parts = None
         if not parts:
             continue
+        if keep_rest:
+            parts = [[tuple(p) for p in part] for part in parts]
+            parts += leftovers([[tuple(p[:2]) for p in part] for part in whole["parts"] if len(part) > 1], parts, (stops or {}).get(lid) or [])
+            if (whole.get("mode") or "") in ("metro", "tram"):
+                parts = one_side(parts, (stops or {}).get(lid) or [])
         lns[0]["parts"] = [[list(p) for p in part] for part in parts]
         lns[0]["osm"] = True
         for x in lns[1:]:

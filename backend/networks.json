@@ -1,5 +1,5 @@
 {
-  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. « remap » : modes mal déclarés dans les données (ex. un tram publié comme métro). Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml. « rt » (10.0) : un lien GTFS-RT, une liste de liens, ou {url, key_env, key_param|key_header, headers} pour un flux à clé (clé lue dans la variable d'environnement key_env, flux ignoré sans elle). « siri » : {url, kind: soap|lite, requestor, rate (appels par minute), key_env, auth: basic|param} (arrêts retrouvés par nom et position). « rt_trial » : flux à l'essai, compté en temps réel sur la page Temps réel seulement après avoir été vu en service. Voir backend/realtime.py et frontend/docs/temps-reel-10.0.md.",
+  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. « remap » : modes mal déclarés dans les données (ex. un tram publié comme métro). Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml. « rt » (10.0) : un lien GTFS-RT, une liste de liens, ou {url, key_env, key_param|key_header, headers} pour un flux à clé (clé lue dans la variable d'environnement key_env, flux ignoré sans elle). « siri » : {url, kind: soap|lite, requestor, rate (appels par minute), key_env, auth: basic|param} (arrêts retrouvés par nom et position). « rt_trial » : flux à l'essai, compté en temps réel sur la page Temps réel seulement après avoir été vu en service. Voir backend/realtime.py et frontend/docs/temps-reel-10.0.md. « prep » (V14, lot 10) : corrections écrites dans le fichier d'horaires après son téléchargement (backend/gtfs_prep.py). « country » : le pays (France si absent). « tz » : son fuseau (Europe/Paris si absent). « credit » : la source à citer. « live » : une source du direct propre à la ville (grandlyon, hongkong). « no_times » : la ville ne publie pas ses horaires, seulement le direct.",
   "nancy": {
     "label": "Nancy · Stan",
     "city": "Nancy",
@@ -49,7 +49,8 @@
     "radius_km": 5,
     "static": [
       "https://www.data.gouv.fr/api/1/datasets/r/2f510784-2957-48e3-b01c-b0e4f9938da7"
-    ]
+    ],
+    "country": "MC"
   },
   "lyon": {
     "label": "Lyon · TCL",
@@ -96,7 +97,18 @@
     "static": [
       "https://dati.comune.milano.it/gtfs.zip",
       "https://files.mobilitydatabase.org/mdb-2666/latest.zip"
-    ]
+    ],
+    "country": "IT",
+    "prep": {
+      "colors": {
+        "metro:M1": "#E2001A",
+        "metro:M2": "#00893E",
+        "metro:M3": "#F9BE00",
+        "metro:M4": "#1F3C88",
+        "metro:M5": "#8E5BA6",
+        "tram": "#00814F"
+      }
+    }
   },
   "toulouse": {
     "label": "Toulouse · Tisséo",
@@ -1355,5 +1367,348 @@
       "https://www.data.gouv.fr/api/1/datasets/r/52216d2f-072e-4b7d-af0c-15d8d4e98b09"
     ],
     "rt": "https://accm.2cloud.app/api/gtfsrt/2.0/tripupdates/LUMIPLAN-2021-4815-1108/bin"
+  },
+  "roma": {
+    "label": "Roma · ATAC",
+    "city": "Roma",
+    "country": "IT",
+    "center": [
+      41.8933,
+      12.4829
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://romamobilita.it/sites/default/files/rome_static_gtfs.zip"
+    ],
+    "rt": "https://romamobilita.it/sites/default/files/rome_rtgtfs_trip_updates_feed.pb",
+    "rt_trial": true,
+    "credit": "Roma Servizi per la Mobilità",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "names": [
+        [
+          "\\s*\\((?:M[ABC]1?|FS|RL|RN|FL\\d|FR\\d|METRO|H)(?:\\s*[-/ ]\\s*(?:M[ABC]1?|FS|RL|RN|FL\\d|FR\\d))*\\)",
+          ""
+        ],
+        [
+          "^S\\. ?GIOVANNI$",
+          "SAN GIOVANNI"
+        ],
+        [
+          "^S\\. ?M\\. ?DEL SOCCORSO",
+          "SANTA MARIA DEL SOCCORSO"
+        ],
+        [
+          "\\s+F\\.S\\.$",
+          ""
+        ],
+        [
+          "^METRONIA$",
+          "PORTA METRONIA"
+        ]
+      ],
+      "codes": {
+        "MEA": "A",
+        "MEB": "B",
+        "MEB1": "B1",
+        "MEC": "C"
+      },
+      "colors": {
+        "metro:A": "#F68B1F",
+        "metro:B": "#0570B5",
+        "metro:B1": "#0570B5",
+        "metro:C": "#008456",
+        "tram": "#7A4B2A",
+        "bus": "#B01116"
+      },
+      "drop": [
+        "RMG"
+      ]
+    }
+  },
+  "napoli": {
+    "label": "Napoli · ANM",
+    "city": "Napoli",
+    "country": "IT",
+    "center": [
+      40.8518,
+      14.2681
+    ],
+    "radius_km": 25,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/anm/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/anm/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "ANM, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "colors": {
+        "metro:L1": "#F8D414",
+        "tram": "#00843D",
+        "bus": "#D9531E",
+        "metro:F1": "#F39323"
+      },
+      "names": [
+        [
+          "\\s*-\\s*Attestamento$",
+          ""
+        ],
+        [
+          "\\s*A\\.N\\.M\\.$",
+          ""
+        ],
+        [
+          "\\bP\\.CO\\b",
+          "PARCO"
+        ],
+        [
+          "^P\\. ?FUGA$",
+          "PIAZZA FUGA"
+        ],
+        [
+          "\\s*\\(Virtuale\\)$",
+          ""
+        ]
+      ]
+    }
+  },
+  "torino": {
+    "label": "Torino · GTT",
+    "city": "Torino",
+    "country": "IT",
+    "center": [
+      45.0703,
+      7.6869
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/gtt/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "GTT, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "names": [
+        [
+          "^null(, ?null)?$",
+          ""
+        ],
+        [
+          "^Fermata \\S+ - ",
+          ""
+        ],
+        [
+          "^METRO (?=\\S)",
+          ""
+        ],
+        [
+          "^LIMITATO,? ",
+          ""
+        ],
+        [
+          "\\s+CAP(?:OLINEA)?\\.?$",
+          ""
+        ],
+        [
+          "\\s+C\\.\\d+$",
+          ""
+        ]
+      ],
+      "colors": {
+        "tram": "#CC9900"
+      },
+      "heads": "missing"
+    }
+  },
+  "bologna": {
+    "label": "Bologna · Tper",
+    "city": "Bologna",
+    "country": "IT",
+    "center": [
+      44.4949,
+      11.3426
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/tper/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/tper/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "Tper, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "names": [
+        [
+          "`",
+          "'"
+        ]
+      ]
+    }
+  },
+  "bari": {
+    "label": "Bari · AMTAB",
+    "city": "Bari",
+    "country": "IT",
+    "center": [
+      41.1171,
+      16.8719
+    ],
+    "radius_km": 20,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/amtab/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "AMTAB, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "names": [
+        [
+          "\\s*\\(?\\bcap\\.?\\)?$",
+          ""
+        ],
+        [
+          "\\s*\\([AB]\\)$",
+          ""
+        ]
+      ],
+      "colors": {
+        "bus": "#1B4F9C"
+      }
+    }
+  },
+  "venezia": {
+    "label": "Venezia · ACTV",
+    "city": "Venezia",
+    "country": "IT",
+    "center": [
+      45.465,
+      12.27
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/actv-aut/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "ACTV, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true
+    }
+  },
+  "padova": {
+    "label": "Padova · Busitalia",
+    "city": "Padova",
+    "country": "IT",
+    "center": [
+      45.4064,
+      11.8768
+    ],
+    "radius_km": 25,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/biv/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "Busitalia Veneto, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "modes": {
+        "SIR1": "0"
+      },
+      "colors": {
+        "tram:SIR1": "#D3122A"
+      },
+      "heads": "last",
+      "keep_heads": [
+        "SIR1"
+      ],
+      "names": [
+        [
+          "P\\.TEVIGO",
+          "PONTEVIGO"
+        ],
+        [
+          "PRATODELLAVALLE",
+          "PRATO DELLA VALLE"
+        ],
+        [
+          "-?\\bCap\\.? ?(SUD|NORD)$",
+          ""
+        ],
+        [
+          "\\s+R$",
+          ""
+        ],
+        [
+          "^Capolinea\\s+",
+          ""
+        ],
+        [
+          "\\s+Capol(?:inea|\\.)?$",
+          ""
+        ]
+      ]
+    }
+  },
+  "trieste": {
+    "label": "Trieste · TPL FVG",
+    "city": "Trieste",
+    "country": "IT",
+    "center": [
+      45.6495,
+      13.7768
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://proxy.busone.app/TPLFVG/gtfs.zip"
+    ],
+    "rt": "https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb",
+    "rt_trial": true,
+    "credit": "TPL FVG, par BusOne (https://busone.app)",
+    "prep": {
+      "merge": true,
+      "italian": true,
+      "names": [
+        [
+          "\\s*-\\s*tramvia$",
+          ""
+        ]
+      ]
+    }
+  },
+  "hongkong": {
+    "label": "Hong Kong · MTR",
+    "city": "Hong Kong",
+    "country": "HK",
+    "tz": "Asia/Hong_Kong",
+    "center": [
+      22.33,
+      114.17
+    ],
+    "radius_km": 45,
+    "static": [
+      "https://raw.githubusercontent.com/malododo/metro-V1/hongkong/hongkong.zip"
+    ],
+    "live": "hongkong",
+    "no_times": true,
+    "credit": "data.gov.hk (MTR, KMB, Citybus, Transport Department), OpenStreetMap"
   }
 }

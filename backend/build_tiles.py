@@ -188,6 +188,39 @@ def curve_idf(d: dict, name: str) -> bool:
     return True
 
 
+# V14 lot 10 (VILLE-04) : l'Italie et Hong Kong dessinés comme l'Île-de-France (courbes.curve_city). Les tracés d'origine de
+# la carte sont gardés à côté (osm/brut-…) : seules les tuiles refaites, on repart toujours d'eux.
+CITIES = ("roma", "milan", "torino", "napoli", "venezia", "padova", "trieste", "hongkong")
+_city: dict = {}  # identifiant de la ligne → ses morceaux [(points, décalage)]
+
+
+def curve_cities(d: dict, name: str) -> bool:
+    fs = d.get("features", [])
+    ids = {str((x.get("properties") or {}).get("id")).split(":")[1] for x in fs if str((x.get("properties") or {}).get("id")).startswith("gtfs:")}
+    todo = [n for n in CITIES if n in ids]
+    if not K or not todo:
+        return False
+    raw = os.path.join(src, "osm", "brut-ville-" + name)
+    keep = [x for x in fs if any(f"gtfs:{n}:" in str((x.get("properties") or {}).get("id")) for n in todo)]
+    if d.get("villes") and os.path.exists(raw):
+        with open(raw, "rb") as f:
+            base = json.loads(gzip.decompress(f.read()))
+        for x in keep:
+            x["geometry"] = base.get(x["properties"]["id"], x["geometry"])
+    else:
+        os.makedirs(os.path.dirname(raw), exist_ok=True)
+        with open(raw, "wb") as f:
+            f.write(gzip.compress(json.dumps({x["properties"]["id"]: x["geometry"] for x in keep}, separators=(",", ":")).encode(), 6))
+    for n in todo:
+        got, rep = K.curve_city(fs, n)
+        for k, v in got.items():
+            if k not in _city:
+                _city[k] = v
+        print(f"courbes : {n} {rep}")
+    d["villes"] = 1
+    return True
+
+
 for p in FILES:
     try:
         d = json.loads(gzip.decompress(open(p, "rb").read()))
@@ -204,6 +237,7 @@ for p in FILES:
     # V12.0.3 : chaque station posée sur son tracé (jusqu'à 350 m de sa vraie position), partout
     before = [list(x["geometry"]["coordinates"]) for x in d.get("features", []) if (x.get("properties") or {}).get("kind") == "st"]
     L.snap_stations(d.get("features", []))
+    curved = curve_cities(d, os.path.basename(p)) or curved
     after = [x["geometry"]["coordinates"] for x in d.get("features", []) if (x.get("properties") or {}).get("kind") == "st"]
     moved = sum(1 for a, b in zip(before, after) if abs(a[0] - b[0]) + abs(a[1] - b[1]) > 0.00006)  # plus de ≈ 5 m
     n_moved += moved
@@ -463,6 +497,12 @@ with open(out, "w") as f:
     for k, (pr, parts) in lines.items():
         n_parts += len(parts)
         if k in _side:
+            continue
+        if pr.get("id") in _city:  # V14 lot 10 : ses courbes, chaque morceau avec son décalage
+            for c, off in _city.pop(pr["id"]):
+                x = {"type": "Feature", "properties": {**pr, "off": off} if off else pr, "geometry": {"type": "LineString", "coordinates": c}, "tippecanoe": {"layer": "net", "minzoom": 6}}
+                f.write(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n")
+                n_feats += 1
             continue
         for c in join(parts):
             if pr.get("mode") in ("train", "rer"):

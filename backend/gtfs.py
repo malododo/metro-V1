@@ -65,7 +65,8 @@ def tidy_name(name: str) -> str:
     """Noms écrits tout en minuscules ou tout en capitales (« duomo m1 m3 », « GARE ROUTIERE ») → « Duomo M1 M3 »,
     « Gare Routiere » ; mots collés (« BraboisHopitaux ») séparés. Les noms déjà soignés ne bougent pas."""
     s = re.sub(r"\s+", " ", (name or "").strip())
-    s = re.sub(r"(?<=[a-zàâäéèêëïîôöùûüç])(?=[A-Z][a-zàâäéèêëïîôöùûüç])", " ", s)
+    # « MacDonnell », « McDonald », « AsiaWorld » (Hong Kong) s'écrivent ainsi : pas des mots collés
+    s = re.sub(r"(?<!\bMac)(?<!\bMc)(?<!\bAsia)(?<=[a-zàâäéèêëïîôöùûüç])(?=[A-Z][a-zàâäéèêëïîôöùûüç])", " ", s)
     letters = [c for c in s if c.isalpha()]
     if not letters or not (all(c.islower() for c in letters) or all(c.isupper() for c in letters)):
         return s
@@ -147,6 +148,8 @@ def _has_headsigns(z: zipfile.ZipFile) -> bool:
 
 class Gtfs:
     """Un réseau chargé en mémoire (tout, ou seulement les stations de `keep`)."""
+
+    tz = PARIS  # V14 (VILLE-03) : le fuseau des horaires du réseau (networks.json, « tz ») : posé par le serveur après la lecture
 
     def __init__(self, data, keep: Optional[Iterable[str]] = None, remap: Optional[dict] = None):
         z = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data)
@@ -569,14 +572,14 @@ class Gtfs:
     # ------------------------------------------------------------------ passages
     def _scheduled(self, stops: list[str], route_k: Optional[int], now: datetime, horizon_s: int = 3 * 3600):
         """(heure locale, course, quai) des passages prévus entre maintenant (‑2 min) et l'horizon."""
-        local = now.astimezone(PARIS)
+        local = now.astimezone(self.tz)
         out = []
         for back in (1, 0):  # les courses de la veille après minuit (heures ≥ 24:00), puis celles du jour
             day = local.date() - timedelta(days=back)
             act = self.active(day)
             if not act:
                 continue
-            base = datetime(day.year, day.month, day.day, tzinfo=PARIS)
+            base = datetime(day.year, day.month, day.day, tzinfo=self.tz)
             lo = int((local - base).total_seconds()) - 120
             hi = lo + horizon_s + 120
             for s in stops:
@@ -611,12 +614,18 @@ class Gtfs:
             real = tu.get(s) or tu.get(id_core(s))
             if not real and (d := tu.get(f"~d:{s}", tu.get(f"~d:{id_core(s)}", tu.get("~d")))) is not None and abs(d) < 4 * 3600:
                 real = int(when.timestamp()) + d  # le flux ne donne que le retard
-            t = datetime.fromtimestamp(real, PARIS) if real else when
+            t = datetime.fromtimestamp(real, self.tz) if real else when
             out.append({"time": t, "destination": self.trip_head[k] or self.routes[route_id]["name"], "direction_id": self.trip_dir[k],
-                        "realtime": bool(real)})
+                        "realtime": bool(real), "_same": (when, s, self.trip_head[k], self.trip_dir[k])})
         out = [d for d in out if d["time"] >= now - timedelta(seconds=30)]
-        out.sort(key=lambda d: d["time"])
-        return out[:limit]
+        # V14 lot 10 (Naples : « 4:38, 4:38 ») : la même course publiée deux fois, dans deux calendriers. Même heure prévue, même
+        # destination, même quai : une seule reste, celle qui est en direct.
+        once: dict = {}
+        for d in out:
+            k = d.pop("_same")
+            if k not in once or (d["realtime"] and not once[k]["realtime"]):
+                once[k] = d
+        return sorted(once.values(), key=lambda d: d["time"])[:limit]
 
     def _dwell(self, s: str, when: datetime, k: int) -> int:
         """Secondes d'arrêt à quai de la course k (0 si on ne sait pas)."""
@@ -700,8 +709,7 @@ class Gtfs:
                     continue
                 seen.add(k)
                 out.append((a[i], self.trip_head[k] or self.routes[route_id]["name"]))
-        out.sort()
-        return out
+        return sorted(set(out))  # (la même course publiée dans deux calendriers : une fois)
 
     def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
         """Les deux sens d'une ligne à une station : le terminus le plus fréquent, puis les autres (services partiels)."""

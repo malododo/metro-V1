@@ -95,7 +95,8 @@ export function LineBadge({ line, mono, dim, testID, narrow }: { line: Line; mon
         s.badge,
         // pastille ronde (métro), carré arrondi (RER), rectangle (bus), numéro entre deux barres (tram)
         // le train (Transilien) : un rectangle bien arrondi, comme sur les panneaux
-        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "train" ? { borderRadius: radii.chip, paddingHorizontal: 8, minWidth: 34 } : line.mode === "bus" ? (narrow ? { borderRadius: 3, paddingHorizontal: 5, minWidth: 30 } : { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 }) : null,
+        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "train" ? { borderRadius: radii.chip, paddingHorizontal: 8, minWidth: 34 } : line.mode === "bus" ? (narrow ? { borderRadius: 3, paddingHorizontal: 5, minWidth: 30 } : { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 })
+          : line.code.length > 2 ? { paddingHorizontal: 8, minWidth: 40 } : null, // V14 (VILLE-02) : « TWL » : une pastille large
         line.mode === "tram"
           ? { borderRadius: 0, paddingHorizontal: 6, backgroundColor: "transparent", borderTopWidth: 3, borderBottomWidth: 3, borderColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 }
           : { backgroundColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 },

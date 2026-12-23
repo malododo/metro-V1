@@ -23,7 +23,8 @@ import httpx
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from gtfs import Gtfs, StopIndex, build_index  # noqa: E402
+from gtfs import ROUTE_MODES, Gtfs, StopIndex, build_index  # noqa: E402
+from gtfs_prep import headers_for, prepare  # noqa: E402
 
 NETWORKS = {k: v for k, v in json.load(open(os.path.join(HERE, "..", "networks.json"), encoding="utf-8")).items() if not k.startswith("_")}
 # 8.0 : l'Île-de-France aussi (ses horaires restent ceux de PRIM) : seulement pour la carte, les stations et leurs lignes
@@ -41,7 +42,7 @@ def download(urls: list[str], dest: str) -> str:
         for attempt in range(3):
             try:
                 # 20 s pour se connecter (un serveur muet ne bloque plus 3 minutes), 180 s pour lire
-                with httpx.stream("GET", u, follow_redirects=True, timeout=httpx.Timeout(180, connect=20), headers=UA) as r:
+                with httpx.stream("GET", u, follow_redirects=True, timeout=httpx.Timeout(180, connect=20), headers={**UA, **headers_for(u)}) as r:
                     r.raise_for_status()
                     with open(dest, "wb") as f:
                         for chunk in r.iter_bytes(1 << 20):
@@ -65,6 +66,7 @@ def build(net: str, meta: dict) -> dict:
         path = os.path.join(d, f"{net}.zip")
         url = download(meta["static"], path)
         size = os.path.getsize(path)
+        prepare(path, meta.get("prep"), ROUTE_MODES)  # V14 lot 10 : les corrections de networks.json
         g = Gtfs(path, None, meta.get("remap"))
     data = build_index(g)
     ends = [b for _, _, b in g.calendar.values()] + list(g.exceptions)
