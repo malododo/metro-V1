@@ -124,15 +124,25 @@ def _last_stops(z: zipfile.ZipFile) -> dict[str, str]:
     return {k: v for k, (_, v) in last.items()}
 
 
+def _mark(conf: dict) -> str:
+    return f"{VERSION}|{sorted(conf.items(), key=str)}"
+
+
+def is_ready(path: str, conf: dict) -> bool:
+    """Ce fichier a-t-il déjà été mis au propre avec ces réglages ?"""
+    with zipfile.ZipFile(path) as z:
+        return MARK in z.namelist() and z.read(MARK).decode() == _mark(conf)
+
+
 def prepare(path: str, conf: dict, modes: dict) -> bool:
     """Réécrit routes.txt, trips.txt et stops.txt du zip (ajoutés à la fin : le zip n'est pas recompressé, et c'est la dernière
     version d'un fichier qui est lue). `modes` : route_type → genre (gtfs.ROUTE_MODES). True si quelque chose a été fait."""
     if not conf:
         return False
-    mark = f"{VERSION}|{sorted(conf.items(), key=str)}"
+    if is_ready(path, conf):
+        return False
+    mark = _mark(conf)
     with zipfile.ZipFile(path) as z:
-        if MARK in z.namelist() and z.read(MARK).decode() == mark:
-            return False
         rh, routes = _table(z, "routes.txt")
         th, trips = _table(z, "trips.txt")
         sh, stops = _table(z, "stops.txt")
@@ -208,3 +218,10 @@ def prepare(path: str, conf: dict, modes: dict) -> bool:
             z.writestr(MARK, mark)
     os.utime(path, (st.st_atime, st.st_mtime))  # la date reste celle du téléchargement (rechargé une fois par jour)
     return True
+
+
+if __name__ == "__main__":  # python gtfs_prep.py <fichier.zip>, les réglages sur l'entrée standard (voir server._gtfs_zip)
+    import json
+    import sys
+    from gtfs import ROUTE_MODES
+    prepare(sys.argv[1], json.loads(sys.stdin.read()), ROUTE_MODES)

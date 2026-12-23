@@ -2058,7 +2058,14 @@ async def _gtfs_zip(net: str) -> Path:
     async def tidy(p: Path) -> Path:  # V14 lot 10 : les corrections de networks.json, écrites dans le fichier
         if prep:
             from gtfs import ROUTE_MODES
-            await asyncio.to_thread(gtfs_prep.prepare, str(p), prep, ROUTE_MODES)
+            if not await asyncio.to_thread(gtfs_prep.is_ready, str(p), prep):
+                # dans un processus à part, sans presser la machine : jusqu'à une minute de calcul sur le serveur, pendant laquelle
+                # les réponses attendaient (mesuré le 23/12)
+                q = await asyncio.create_subprocess_exec("nice", "-n", "10", sys.executable, str(ROOT_DIR / "gtfs_prep.py"), str(p), stdin=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                _, bad = await q.communicate(json.dumps(prep).encode())
+                if q.returncode:
+                    logger.warning("GTFS %s, mise au propre à part : %s", net, bad.decode()[-300:])
+                    await asyncio.to_thread(gtfs_prep.prepare, str(p), prep, ROUTE_MODES)
         return p
     if f.exists() and time.time() - f.stat().st_mtime < 86400 and f.stat().st_size > 1000:
         return await tidy(f)
@@ -2427,20 +2434,26 @@ async def hk_record_once() -> int:
     """Une tournée : chaque station de chaque ligne de métro et de tram, une demande à la fois, sans presser la source."""
     g = await gtfs_net("hongkong", wait=60)
     n = 0
-    for rid, route in g.routes.items():
-        if route["mode"] not in ("metro", "tram"):
-            continue
-        for s in g.route_stations(rid):
-            now = datetime.now(hongkong.HK)
-            k = g.route_list.index(rid)
-            out = await hongkong.live(g.stations[s["id"]], route, g.direction_groups(s["id"], rid), lambda q, k=k: k in g.stop_routes.get(q, ()),
-                                      lambda code: (g.stops.get(f"MTR:{code}") or ("",))[0], now)
-            for (day, dest), obs in hongkong.observe(out["deps"] or [], now).items():
-                at = int((now - datetime.fromisoformat(day).replace(tzinfo=hongkong.HK)).total_seconds() // 60)
-                await db.hk_trains.update_one({"_id": f"{day}|{rid}|{s['id']}|{dest}"},
-                                              {**hongkong.ops_of(obs, at), "$setOnInsert": {"day": day, "line": rid, "station": s["id"], "dest": dest}}, upsert=True)
-                n += 1
-            await asyncio.sleep(0.25)
+    # le tram station par station (toutes ses lignes viennent d'une seule demande), et doucement : sa source refuse au-delà
+    # d'une demande par seconde environ (« Too Many Requests », vu le 23/12)
+    turns = [(rid, s) for rid, r in g.routes.items() if r["mode"] == "metro" for s in g.route_stations(rid)]
+    turns += sorted(((rid, s) for rid, r in g.routes.items() if r["mode"] == "tram" for s in g.route_stations(rid)), key=lambda x: (x[1]["id"], x[0]))
+    last = None
+    for rid, s in turns:
+        route = g.routes[rid]
+        if route["mode"] == "tram" and s["id"] != last:
+            await asyncio.sleep(2)
+        last = s["id"]
+        now = datetime.now(hongkong.HK)
+        k = g.route_list.index(rid)
+        out = await hongkong.live(g.stations[s["id"]], route, g.direction_groups(s["id"], rid), lambda q, k=k: k in g.stop_routes.get(q, ()),
+                                  lambda code: (g.stops.get(f"MTR:{code}") or ("",))[0], now)
+        for (day, dest), obs in hongkong.observe(out["deps"] or [], now).items():
+            at = int((now - datetime.fromisoformat(day).replace(tzinfo=hongkong.HK)).total_seconds() // 60)
+            await db.hk_trains.update_one({"_id": f"{day}|{rid}|{s['id']}|{dest}"},
+                                          {**hongkong.ops_of(obs, at), "$setOnInsert": {"day": day, "line": rid, "station": s["id"], "dest": dest}}, upsert=True)
+            n += 1
+        await asyncio.sleep(0.25 if route["mode"] == "metro" else 0)
     old = (datetime.now(hongkong.HK) - timedelta(days=hongkong.KEEP_DAYS + 1)).date().isoformat()
     await db.hk_trains.delete_many({"day": {"$lt": old}})
     return n
