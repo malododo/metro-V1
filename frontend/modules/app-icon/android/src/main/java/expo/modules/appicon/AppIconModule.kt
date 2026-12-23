@@ -147,8 +147,27 @@ class AppIconModule : Module() {
   @Volatile private var pinchWanted = true
 
   private fun stopGlide() {
-    glideCb?.let { android.view.Choreographer.getInstance().removeFrameCallback(it) }
+    val cb = glideCb ?: return
+    android.view.Choreographer.getInstance().removeFrameCallback(cb)
+    endGlide()
+  }
+
+  // V14 (lot 12) : la glisse à un doigt ne dit pas à l'appli où la carte s'arrête (elle croit être restée à l'endroit du
+  // lâcher ; mesuré le 23/12). Corrigé ici, mais éteint tant que Malo ne l'a pas demandé (setGlideTells)
+  @Volatile private var glideTells = false
+  private var told: Any? = null
+  private fun tellGlide() {
+    val m = glideMap
+    if (glideTells && glideCb != null && told == null && m != null) {
+      told = m
+      pinch.tell(m, true)
+    }
+  }
+
+  private fun endGlide() {
     glideCb = null
+    told?.let { pinch.tell(it, false) }
+    told = null
   }
 
   private fun mapUnder(x: Float, y: Float): Pair<android.view.View, Any>? {
@@ -208,7 +227,7 @@ class AppIconModule : Module() {
             override fun doFrame(now: Long) {
               if (glideCb !== this) return
               if (!sc.computeScrollOffset()) {
-                glideCb = null
+                endGlide()
                 return
               }
               val dx = sc.currX - px
@@ -218,10 +237,10 @@ class AppIconModule : Module() {
               try {
                 if (dx != 0 || dy != 0) scroll.invoke(map, dx.toFloat(), dy.toFloat())
               } catch (x: Throwable) {
-                glideCb = null
+                endGlide()
                 return
               }
-              if (sc.isFinished) glideCb = null else ch.postFrameCallback(this)
+              if (sc.isFinished) endGlide() else ch.postFrameCallback(this)
             }
           }
           glideCb = cbA
@@ -246,10 +265,10 @@ class AppIconModule : Module() {
             try {
               scroll.invoke(map, dx.toFloat(), dy.toFloat())
             } catch (x: Throwable) {
-              glideCb = null
+              endGlide()
               return
             }
-            if (Math.hypot(vx, vy) > 12.0) ch.postFrameCallback(this) else glideCb = null
+            if (Math.hypot(vx, vy) > 12.0) ch.postFrameCallback(this) else endGlide()
           }
         }
         glideCb = cb
@@ -294,7 +313,7 @@ class AppIconModule : Module() {
             val done = pinch.touch(e, { glideMoved = true }) { x ->
               try { onWindowTouch(x) } catch (y: Throwable) {}
               try {
-                m.invoke(orig, x) as Boolean
+                (m.invoke(orig, x) as Boolean).also { tellGlide() }
               } catch (y: java.lang.reflect.InvocationTargetException) {
                 throw y.targetException ?: y
               }
@@ -303,7 +322,9 @@ class AppIconModule : Module() {
             try { onWindowTouch(e) } catch (x: Throwable) {}
           }
           try {
-            if (args == null) m.invoke(orig) else m.invoke(orig, *args)
+            val r = if (args == null) m.invoke(orig) else m.invoke(orig, *args)
+            if (m.name == "dispatchTouchEvent") tellGlide()
+            r
           } catch (x: java.lang.reflect.InvocationTargetException) {
             throw x.targetException ?: x
           }
@@ -823,6 +844,12 @@ class AppIconModule : Module() {
       BOOST = boost.coerceIn(0.5, 3.0)
       MINV = minV.coerceIn(50.0, 2000.0)
       MAXV = maxV.coerceIn(2000.0, 40000.0)
+      true
+    }
+
+    // V14 (lot 12) : la glisse à un doigt dit aussi à l'appli où la carte s'arrête (éteint au départ)
+    Function("setGlideTells") { on: Boolean ->
+      glideTells = on
       true
     }
 

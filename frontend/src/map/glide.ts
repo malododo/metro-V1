@@ -1,12 +1,14 @@
 // V13 (fluidité) : les réglages de l'élan de la carte (durée de la glisse, force), gardés sur le téléphone et réglables
 // dans Labo › Réglage de l'élan. Le calcul de la glisse est dans l'APK (modules/app-icon) ; ses réglages viennent d'ici,
 // pour les ajuster sans nouvel APK.
-import { setGlideParams, setPinchParams } from "@/modules/app-icon";
+import { setGlideParams, setGlideTells, setPinchParams } from "@/modules/app-icon";
 import { storage } from "@/src/utils/storage";
 
 // mode « apple » : ralentissement exponentiel (durée tau) ; « android » : la glisse des listes d'Android et de Google Maps
 // (OverScroller ; friction : plus petite = plus loin)
-export type Glide = { tau: number; boost: number; mode?: "apple" | "android"; friction?: number };
+export type Glide = { tau: number; boost: number; mode?: "apple" | "android"; friction?: number; tells?: boolean };
+// V14 (lot 12) : `tells` — à la fin d'une glisse à un doigt, l'appli apprend où la carte s'est arrêtée (avant : elle gardait
+// l'endroit du lâcher). Éteint au départ : à allumer ici pour tout le monde, sans nouvel APK, quand Malo le voudra.
 // V13 : les valeurs des systèmes eux-mêmes, sans retouche — façon Google Maps (par défaut sur Android) : la friction
 // standard d'Android (ViewConfiguration, 0,015) ; façon Apple : le ralentissement normal d'iOS (0,998 par ms, soit une
 // constante de 0,5 s) ; la carte repart à la vitesse exacte du doigt (force × 1)
@@ -36,6 +38,7 @@ export const getGlide = () => cur;
 
 export function applyGlide() {
   setGlideParams(cur.tau, cur.boost, cur.mode === "android" ? 1 : 0, cur.friction ?? GLIDE_DEFAULT.friction);
+  setGlideTells(cur.tells === true);
 }
 
 export async function saveGlide(g: Glide) {

@@ -35,6 +35,7 @@ const Native = requireOptionalNativeModule<{
   setGlide?(on: boolean): boolean;
   mapDiag?(): string;
   setGlideParams?(tau: number, boost: number, minV: number, maxV: number, mode: number, friction: number): boolean;
+  setGlideTells?(on: boolean): boolean;
   setPinchParams?(on: boolean, boost: number, tau: number, maxV: number, minV: number, regrab: number): boolean;
   mapTune?(target: string, method: string, args: (number | boolean | null)[]): string;
   setMapBackend?(v: string): boolean;
@@ -241,6 +242,8 @@ export const mapBackend = (): string[] | null => call(() => (Native?.mapBackend 
 /** V13 : les réglages de l'élan (durée de la glisse en s, force, vitesses mini/maxi en px/s) ; sans effet sans l'APK V13 ter */
 export const setGlideParams = (tau: number, boost: number, mode = 0, friction = 0.015, minV = 250, maxV = 16000) =>
   call(() => (Native?.setGlideParams ? Native.setGlideParams(tau, boost, minV, maxV, mode, friction) : false), false);
+/** V14 (lot 12) : à la fin d'une glisse à un doigt, dire à l'appli où la carte s'est arrêtée (APK n° 40 et après) */
+export const setGlideTells = (on: boolean) => call(() => (Native?.setGlideTells ? Native.setGlideTells(on) : false), false);
 /** V14 (lot 12) : l'élan du zoom à deux doigts (APK n° 40 et après). Avant : celui du moteur, et rien à régler. */
 export const pinchAvailable = () => !!Native?.setPinchParams;
 export const setPinchParams = (on: boolean, boost: number, tau: number, maxV: number, minV: number, regrab: number) =>

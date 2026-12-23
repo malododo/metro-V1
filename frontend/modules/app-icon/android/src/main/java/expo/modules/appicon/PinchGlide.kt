@@ -221,6 +221,12 @@ class PinchGlide {
     ch.postFrameCallback(cb)
   }
 
+  /** Dit à l'appli que la carte bouge encore (vrai), ou qu'elle s'est arrêtée (faux). Sert aussi à la glisse à un doigt. */
+  fun tell(map: Any, moving: Boolean) {
+    val t = targets.values.firstOrNull { it.map === map } ?: return
+    if (moving) t.moving() else t.idle()
+  }
+
   // ---------------------------------------------------------------- les doigts
   private var ignoring = false // un doigt en retard est encore posé, la carte ne le voit plus
   private var lateId = -1
@@ -324,7 +330,7 @@ class PinchGlide {
     takenX = e.getX(i)
     takenY = e.getY(i)
     takenMoved = second
-    Log.i(TAG, if (second) "un autre doigt : geste neuf" else "le doigt reprend la carte")
+    Log.i(TAG, if (second) "un autre doigt : geste neuf t=${e.eventTime}" else "le doigt reprend la carte t=${e.eventTime}")
     val d = one(e, i, newDown, MotionEvent.ACTION_DOWN)
     send(d)
     d.recycle()
