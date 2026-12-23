@@ -140,9 +140,26 @@ def measure(t0, cams, lift, at=None):
     return dict(dz=round(dz, 3), ms=ms, side=round(side, 1), frames=len(after), idle=len([c for c in idle if c[1] > lift]), last_idle_z=round(idle[-1][2], 3) if idle else None, end_z=round(seq[-1][2], 3))
 
 
+DUMP = "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml"
+
+
+def clear():
+    """Une fenêtre « … ne répond pas » d'Android (émulateur lent) avale tous les gestes : « Attendre »."""
+    for _ in range(4):
+        x = sh(DUMP)
+        m = re.search(r'text="(?:Wait|Attendre)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+        if not m:
+            return
+        a = list(map(int, m.groups()))
+        print("  fenêtre d'Android fermée", flush=True)
+        sh(f"input tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}")
+        time.sleep(2)
+
+
 def carte(z=13.5):
     sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat=48.8606&lon=2.347&z={z}' {PKG}")
-    time.sleep(7)
+    time.sleep(6)
+    clear()
 
 
 def storage(value):
@@ -197,8 +214,16 @@ def thirty():
     return rows
 
 
+print([x for x in adb("logcat", "-d", "-s", "QhNet", timeout=60).splitlines() if "contrôle" in x][-1:], flush=True)
 start()
 shot("p0-carte")
+# avant tout : un simple glissement bouge-t-il la carte ? Sinon, rien ne sert de continuer
+t0, cams, ups, raw = play([(j * 8.33, 0, "d" if j == 0 else "m", W / 2 + j * 6, H * 0.36) for j in range(20)] + [(180, 0, "u", 0, 0)])
+print("glissement d'essai :", len(cams), "mouvements ;", raw[-400:], flush=True)
+if len(cams) < 3:
+    print("fenêtre :", [x for x in sh("dumpsys window").splitlines() if "mCurrentFocus" in x], flush=True)
+    sys.exit("la carte n'a pas bougé : l'essai s'arrête là")
+carte()
 b = re.findall(r'class="android.view.SurfaceView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))
 VIEW = ((int(b[0][0]) + int(b[0][2])) / 2, (int(b[0][1]) + int(b[0][3])) / 2) if b else (W / 2, H / 2)
 print("centre de la carte", VIEW, flush=True)
@@ -421,8 +446,6 @@ print(f"ancien élan : {30 - len(lost)} élans sur 30 ; saut de côté jusqu'à 
 check("Interrupteur éteint : l'élan d'avant, et la carte répond", all(r["v"] is None for r in old) and len(lost) < 25)
 storage(None)
 
-lg = adb("logcat", "-d", "-s", "QhNet", "AndroidRuntime:E", timeout=60)
-print("réseau :", [x for x in lg.splitlines() if "contrôle" in x][-1:], flush=True)
 json.dump({"nouveau": new, "ancien": old, "essais": results}, open(os.path.join(OUT, "pincements.json"), "w"), ensure_ascii=False, indent=1)
 bad = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(bad)} essais réussis sur {len(results)}", flush=True)
