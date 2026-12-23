@@ -14,3 +14,8 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // V14 (lot 12, NET-02) : le client réseau de React Native (NetKeep.kt), et OkHttp qui vient avec
+  implementation 'com.facebook.react:react-android'
+}

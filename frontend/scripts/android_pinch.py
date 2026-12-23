@@ -1,0 +1,429 @@
+"""V14 (lot 12, MAP-22) : l'élan du zoom à deux doigts, essayé sur un vrai Android avec deux doigts (scripts/pinch.c) et
+mesuré dans le journal du téléphone (« QhPinch » écrit chaque mouvement de la carte pendant les essais).
+
+  30 pincements : 10 doigts levés ensemble, 10 avec un petit décalage, 10 avec un grand. Pour chacun : l'élan part-il, et
+  la carte saute-t-elle de côté ? Puis les mêmes avec l'ancien élan, pour comparer. Puis les gestes voisins.
+
+  python android_pinch.py <dossier des photos>
+"""
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
+PKG = "com.emergent.metroeink.cero7c"
+random.seed(12)
+results = []
+
+
+def adb(*a, timeout=60, inp=None):
+    try:
+        return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=timeout, input=inp).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def sh(c, timeout=60, inp=None):
+    return adb("shell", c, timeout=timeout, inp=inp)
+
+
+def shot(name):
+    with open(os.path.join(OUT, f"{name}.png"), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+
+
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+    print(("OK   " if ok else "RATÉ ") + name + (f" — {detail}" if detail else ""), flush=True)
+
+
+W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+DP = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
+print("écran", W, H, "densité", DP, flush=True)
+
+# les deux doigts : l'accès au pilote tactile de l'émulateur
+subprocess.run(["gcc", "-static", "-O2", "-o", "/tmp/pinch", os.path.join(HERE, "pinch.c")], check=True)
+adb("root")
+time.sleep(4)
+adb("wait-for-device")
+for port in ("8081 tcp:8081", f"8001 tcp:{os.environ.get('RELAI', '8001')}"):
+    subprocess.run(["adb", "reverse", *("tcp:" + port).split()], capture_output=True)
+adb("push", "/tmp/pinch", "/data/local/tmp/pinch")
+sh("chmod 755 /data/local/tmp/pinch; setprop log.tag.QhPinch DEBUG")
+DEV, MX, MY = None, 0, 0
+for block in re.split(r"add device \d+: ", sh("getevent -pl"))[1:]:
+    x, y = re.search(r"ABS_MT_POSITION_X.*?max (\d+)", block), re.search(r"ABS_MT_POSITION_Y.*?max (\d+)", block)
+    if x and y and "ABS_MT_SLOT" in block:
+        DEV, MX, MY = block.split()[0], int(x.group(1)), int(y.group(1))
+        break
+print("écran tactile", DEV, MX, MY, flush=True)
+
+NUM = r"(-?[\d.E-]+)"
+
+
+def log():
+    """Le journal de la carte : [(quoi, heure, zoom, lat, lon, carte)], les lâchers, et le texte."""
+    raw = adb("logcat", "-d", "-v", "brief", "-s", "QhPinch", timeout=60)
+    cams = [(m[0], int(m[1]), float(m[2]), float(m[3]), float(m[4]), m[5]) for m in re.findall(rf"(cam|immobile) t=(\d+) z={NUM} lat={NUM} lon={NUM} carte=(\d+)", raw)]
+    ups = [dict(t=int(m[0]), v=float(m[1]), z=float(m[2]), x=float(m[3]), y=float(m[4]), go=m[5] == "true") for m in re.findall(rf"lâcher t=(\d+) v={NUM} z={NUM} x={NUM} y={NUM} élan=(\w+)", raw)]
+    return cams, ups, raw
+
+
+def play(events, wait=2.6):
+    """Joue une suite de touchers [(ms, doigt, d|m|u, x px, y px)] ; rend l'heure du téléphone au départ, et le journal."""
+    adb("logcat", "-c")
+    txt = "".join(f"{t:.2f} {f} {c} {x / W:.5f} {y / H:.5f}\n" for t, f, c, x, y in sorted(events, key=lambda e: e[0]))
+    t0 = int(float(sh("cat /proc/uptime").split()[0]) * 1000)
+    sh(f"/data/local/tmp/pinch {DEV} {MX} {MY}", inp=txt)
+    time.sleep(wait)
+    return t0, *log()
+
+
+CX, CY = W / 2, H * 0.36
+
+
+def pinch(r0, r1, ms, lag, drift=0.0, ang=60.0, hold=0.0, cx=CX, cy=CY):
+    """Deux doigts écartés de r0 à r1 (demi-écart, en px) en `ms`, vitesse presque constante ; le premier levé à la fin, le
+    second `lag` ms après, en glissant de `drift` px entre-temps. hold : arrêt avant de lever."""
+    a = math.radians(ang)
+    ux, uy = math.cos(a), math.sin(a)
+    ev, step = [], 8.33
+    k = max(3, round(ms / step))
+    for i in range(k + 1):
+        r = r0 * (r1 / r0) ** (i / k)
+        for f, s in ((0, 1), (1, -1)):
+            ev.append((i * step + (0 if i or not f else 0.5), f, "d" if i == 0 else "m", cx + s * ux * r, cy + s * uy * r))
+    end = k * step + hold
+    ev.append((end + 2, 0, "u", 0, 0))
+    x, y = cx - ux * r1, cy - uy * r1
+    if lag > 4:
+        q = max(1, int(lag / step))
+        for i in range(1, q + 1):
+            ev.append((end + 2 + i * lag / (q + 1), 1, "m", x + drift * i / q, y + drift * 0.5 * i / q))
+    ev.append((end + 2 + max(lag, 1), 1, "u", 0, 0))
+    return ev
+
+
+def world(lat, lon, z, dx, dy):
+    """Le point de la terre sous (dx, dy) px du centre de l'écran, en carte du monde de 0 à 1."""
+    s = 512 * DP * 2 ** z
+    return (lon + 180) / 360 + dx / s, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 + dy / s
+
+
+def measure(t0, cams, lift, at=None):
+    """Après le premier doigt levé : l'élan (niveaux de zoom, durée) et le plus grand écart de côté du point tenu (px)."""
+    main = max({c[5] for c in cams}, key=lambda k: sum(1 for c in cams if c[5] == k), default=None)
+    seq = [c for c in cams if c[5] == main and c[0] == "cam"]
+    before = [c for c in seq if c[1] <= lift + 4]
+    after = [c for c in seq if c[1] > lift + 4]
+    if not before:
+        return None
+    b = before[-1]
+    moved = [c for c in after if abs(c[2] - b[2]) > 0.002]
+    dz = (after[-1][2] - b[2]) if after else 0.0
+    ms = (moved[-1][1] - lift) if moved else 0
+    dx, dy = (at or (CX, CY))
+    ox, oy = dx - VIEW[0], dy - VIEW[1]
+    p0 = world(b[3], b[4], b[2], ox, oy)
+    side = 0.0
+    for c in after:
+        p = world(c[3], c[4], c[2], ox, oy)
+        side = max(side, math.hypot(p[0] - p0[0], p[1] - p0[1]) * 512 * DP * 2 ** c[2])
+    idle = [c for c in cams if c[0] == "immobile" and c[5] == main]
+    return dict(dz=round(dz, 3), ms=ms, side=round(side, 1), frames=len(after), idle=len([c for c in idle if c[1] > lift]), last_idle_z=round(idle[-1][2], 3) if idle else None, end_z=round(seq[-1][2], 3))
+
+
+def carte(z=13.5):
+    sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat=48.8606&lon=2.347&z={z}' {PKG}")
+    time.sleep(7)
+
+
+def storage(value):
+    sys.argv = ["x"]
+    import sqlite3
+    sh(f"am force-stop {PKG}")
+    time.sleep(1)
+    d = f"/data/data/{PKG}/databases/RKStorage"
+    for suf in ("", "-wal"):
+        adb("pull", d + suf, "/tmp/rk" + suf)
+    db = sqlite3.connect("/tmp/rk")
+    if value is None:
+        db.execute("DELETE FROM catalystLocalStorage WHERE key='pinch_params'")
+    else:
+        db.execute("INSERT OR REPLACE INTO catalystLocalStorage (key, value) VALUES ('pinch_params', ?)", (json.dumps(json.dumps(value)),))
+    db.commit()
+    db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    db.execute("PRAGMA journal_mode=DELETE")
+    db.close()
+    own = sh(f"stat -c %u:%g {d}").strip()
+    adb("push", "/tmp/rk", d)
+    sh(f"rm -f {d}-wal {d}-shm {d}-journal; chown {own} {d}; restorecon {d}")
+    for suf in ("", "-wal"):
+        if os.path.exists("/tmp/rk" + suf):
+            os.remove("/tmp/rk" + suf)
+
+
+def start():
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(25)
+    carte()
+    time.sleep(8)
+
+
+def thirty():
+    rows = []
+    for kind, lags in (("ensemble", [1] * 10), ("petit décalage", [40, 50, 60, 70, 80, 90, 100, 110, 120, 140]), ("grand décalage", [170, 190, 210, 230, 250, 280, 310, 340, 380, 420])):
+        for i, lag in enumerate(lags):
+            out = i % 2 == 0  # un sur deux écarte, l'autre resserre : on reste autour du même zoom
+            r = (130, 330) if out else (330, 130)
+            ms = random.choice((110, 130, 150, 180))
+            ev = pinch(*r, ms, lag, drift=random.uniform(12, 40) if lag > 4 else 0, ang=random.uniform(40, 80))
+            t0, cams, ups, raw = play(ev)
+            # l'heure du premier doigt levé, sur l'horloge du téléphone : par le journal, sinon par le jeu des doigts
+            lift = ups[-1]["t"] if ups else None
+            if lift is None:
+                seq = [c for c in cams if c[0] == "cam"]
+                lift = seq[0][1] + (max(e[0] for e in ev if e[1] == 0) - 30) if seq else t0
+            m = measure(t0, cams, lift) or {}
+            rows.append(dict(type=kind, lag=lag, sens="écarte" if out else "resserre", v=round(ups[-1]["v"], 1) if ups else None, go=ups[-1]["go"] if ups else None, **m))
+            print("  ", json.dumps(rows[-1], ensure_ascii=False), flush=True)
+    return rows
+
+
+start()
+shot("p0-carte")
+b = re.findall(r'class="android.view.SurfaceView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))
+VIEW = ((int(b[0][0]) + int(b[0][2])) / 2, (int(b[0][1]) + int(b[0][3])) / 2) if b else (W / 2, H / 2)
+print("centre de la carte", VIEW, flush=True)
+print("branché :", [x for x in log()[2].splitlines() if "branché" in x][-3:], flush=True)
+
+print("\n— 30 pincements, le nouvel élan", flush=True)
+new = thirty()
+good = [r for r in new if r.get("go") and abs(r.get("dz", 0)) > 0.25 and r.get("ms", 0) > 200]
+check("Les 30 pincements ont leur élan", len(good) == 30, f"{len(good)} sur 30")
+side = max((r.get("side", 999) for r in new), default=999)
+check("Aucun saut de côté", side < 6, f"{side} px au plus")
+exp_ = [abs(r["dz"]) / (abs(r["v"]) * 0.23) for r in new if r.get("v") and r.get("dz") and abs(r["v"]) > 1]
+check("La distance suit la vitesse (vitesse × 0,23 s)", exp_ and min(exp_) > 0.85 and max(exp_) < 1.1, f"de {min(exp_, default=0):.2f} à {max(exp_, default=0):.2f} fois la valeur prévue")
+check("L'appli sait où la carte s'est arrêtée", all(r.get("last_idle_z") == r.get("end_z") and r.get("idle") == 1 for r in new), f"{sum(1 for r in new if r.get('last_idle_z') == r.get('end_z') and r.get('idle') == 1)} sur 30")
+shot("p1-apres-30")
+
+print("\n— les gestes voisins", flush=True)
+carte()
+
+
+def zooms(cams):
+    return [c for c in cams if c[0] == "cam"]
+
+
+# lent et précis : la carte reste où elle est
+for lag, name in ((1, "ensemble"), (250, "un doigt en retard")):
+    t0, cams, ups, raw = play(pinch(150, 190, 900, lag, drift=20 if lag > 4 else 0, hold=60))
+    m = measure(t0, cams, ups[-1]["t"]) if ups else None
+    check(f"Pincement lent, {name} : la carte reste", bool(m) and abs(m["dz"]) < 0.02 and m["side"] < 3 and not ups[-1]["go"], json.dumps(m or {}) + (f" v={ups[-1]['v']:.2f}" if ups else " pas de lâcher vu"))
+
+# un doigt gardé reprend la carte après 24 points
+ev = pinch(130, 300, 150, 0)
+ev = [e for e in ev if not (e[1] == 1 and e[2] == "u")]
+end = max(e[0] for e in ev)
+x, y = [(e[3], e[4]) for e in ev if e[1] == 1][-1]
+for i in range(1, 61):
+    ev.append((end + 250 + i * 8.33, 1, "m", x + i * 5, y + i * 3))
+ev.append((end + 250 + 61 * 8.33 + 120, 1, "u", 0, 0))
+t0, cams, ups, raw = play(ev)
+seq = zooms(cams)
+z = [c for c in seq if ups and c[1] > ups[-1]["t"]]
+k = next((i for i in range(1, len(z)) if z[i][2] == z[i - 1][2]), None)
+if k:
+    p0, p1 = world(z[k][3], z[k][4], z[k][2], 0, 0), world(z[-1][3], z[-1][4], z[k][2], 0, 0)
+    d = [(p0[j] - p1[j]) * 512 * DP * 2 ** z[k][2] for j in (0, 1)]
+    check("Un doigt gardé déplace la carte après 24 points", "le doigt reprend la carte" in raw and 150 < d[0] < 300 and 60 < d[1] < 190, f"la carte a suivi de {d[0]:.0f} et {d[1]:.0f} px (doigt : 300 et 180, moins les 63 px de garde)")
+else:
+    check("Un doigt gardé déplace la carte après 24 points", False, raw[-300:])
+
+# un doigt reposé pendant l'élan : il s'arrête
+ev = pinch(130, 330, 110, 1)
+end = max(e[0] for e in ev)
+ev += [(end + 120, 0, "d", CX, CY), (end + 900, 0, "u", 0, 0)]
+t0, cams, ups, raw = play(ev)
+m = measure(t0, cams, ups[-1]["t"]) if ups else None
+check("Un doigt reposé arrête l'élan", bool(m) and 60 < m["ms"] < 220, json.dumps(m or {}))
+sh("input keyevent KEYCODE_BACK") if "map-callout" in sh("cat /sdcard/u.xml") else None
+carte()
+
+# le premier doigt reposé, l'autre jamais levé : un second pincement
+ev = pinch(130, 280, 150, 0)
+ev = [e for e in ev if not (e[1] == 1 and e[2] == "u")]
+end = max(e[0] for e in ev)
+sec = [(e[0] + end + 180, *e[1:]) for e in pinch(280, 120, 150, 1)]
+sec = [(t, f, "m" if (f == 1 and c == "d") else c, x, y) for t, f, c, x, y in sec]
+t0, cams, ups, raw = play(ev + sec)
+check("Deux pincements sans lever le second doigt", len(ups) == 2 and ups[0]["go"] and ups[1]["go"] and ups[0]["v"] > 0 > ups[1]["v"], str([(round(u["v"], 1), u["go"]) for u in ups]))
+
+# glisser à un doigt : l'élan de la V13
+carte()
+ok = 0
+info = []
+for i in range(10):
+    s = 1 if i % 2 else -1
+    ev = [(j * 8.33, 0, "d" if j == 0 else "m", CX - s * 200 + s * j * 28, CY + j * 4) for j in range(14)] + [(13 * 8.33 + 3, 0, "u", 0, 0)]
+    t0, cams, ups, raw = play(ev, 2.2)
+    seq = zooms(cams)
+    if len(seq) < 8:
+        info.append("rien")
+        continue
+    p = [world(c[3], c[4], c[2], 0, 0)[0] * 512 * DP * 2 ** c[2] for c in seq]
+    dur = seq[-1][1] - seq[0][1]
+    dz = abs(seq[-1][2] - seq[0][2])
+    idl = [c for c in cams if c[0] == "immobile"]
+    info.append((round(abs(p[-1] - p[0])), dur, "fin dite" if idl and abs(world(idl[-1][3], idl[-1][4], idl[-1][2], 0, 0)[0] - world(seq[-1][3], seq[-1][4], seq[-1][2], 0, 0)[0]) * 512 * DP * 2 ** seq[-1][2] < 3 else "fin pas dite"))
+    ok += abs(p[-1] - p[0]) > 450 and dur > 350 and dz < 0.001 and not ups
+check("10 glissements à un doigt : l'élan d'avant", ok == 10, f"{ok} sur 10 — {info}")
+
+# double toucher
+ok = 0
+info = []
+for i in range(10):
+    if i % 4 == 0:
+        carte(12.5)
+    xx, yy = CX + random.uniform(-60, 60), CY + random.uniform(-60, 60)
+    ev = [(0, 0, "d", xx, yy), (40, 0, "u", 0, 0), (150, 0, "d", xx, yy), (190, 0, "u", 0, 0)]
+    t0, cams, ups, raw = play(ev, 1.6)
+    seq = zooms(cams)
+    dz = seq[-1][2] - seq[0][2] if seq else 0
+    info.append(round(dz, 2))
+    ok += 0.6 < dz < 1.3
+check("10 doubles touchers", ok >= 10, f"{ok} sur 10 — {info}")
+
+# zoom à un doigt (double toucher gardé, puis glisser)
+ev = [(0, 0, "d", CX, CY), (40, 0, "u", 0, 0), (150, 0, "d", CX, CY)] + [(160 + j * 8.33, 0, "m", CX, CY + j * 9) for j in range(1, 40)] + [(500, 0, "u", 0, 0)]
+t0, cams, ups, raw = play(ev, 2)
+seq = zooms(cams)
+check("Zoom à un doigt (double toucher puis glisser)", seq and abs(seq[-1][2] - seq[0][2]) > 0.3 and not ups, f"{seq[-1][2] - seq[0][2]:.2f} niveaux" if seq else "rien")
+
+# la feuille tirée 10 fois
+carte()
+
+
+def handle():
+    x = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+    m = re.search(r'resource-id="(map-rest-search|map-rest)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    return int(m.group(3)) if m else None
+
+
+y0 = handle()
+ok, info = 0, []
+for i in range(10):
+    y = handle()
+    if y is None:
+        info.append("?")
+        continue
+    s = -1 if i % 2 == 0 else 1
+    ev = [(0, 0, "d", CX, y + 20)] + [(j * 8.33, 0, "m", CX, y + 20 + s * j * 18) for j in range(1, 30)] + [(29 * 8.33 + 4, 0, "u", 0, 0)]
+    play(ev, 1.4)
+    y2 = handle()
+    info.append((y, y2))
+    ok += y2 is not None and (y2 - y) * s > 60
+check("La feuille de la carte tirée 10 fois", ok == 10, f"{ok} sur 10 — {info}")
+shot("p2-feuille")
+
+# des stations touchées : la fiche s'ouvre
+ok, info = 0, []
+for i, (la, lo, nom) in enumerate([(48.8584, 2.3474, "Châtelet"), (48.8674, 2.3636, "République"), (48.8532, 2.3691, "Bastille"), (48.8765, 2.3255, "Saint-Lazare"), (48.8443, 2.3740, "Gare de Lyon"), (48.8738, 2.2950, "Étoile"), (48.8421, 2.3215, "Montparnasse"), (48.8483, 2.3959, "Nation"), (48.8708, 2.3323, "Opéra"), (48.8842, 2.3387, "Abbesses")]):
+    sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat={la}&lon={lo}&z=16.5' {PKG}")
+    time.sleep(5)
+    before = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+    hit = False
+    for dx, dy in ((0, 0), (0, 40), (40, 0), (-40, 0), (0, -40), (60, 60), (-60, -60), (60, -60), (-60, 60)):
+        play([(0, 0, "d", VIEW[0] + dx, VIEW[1] + dy), (50, 0, "u", 0, 0)], 1.8)
+        x = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+        ids = set(re.findall(r'resource-id="([^"]+)"', x)) - set(re.findall(r'resource-id="([^"]+)"', before))
+        if any(k.startswith(("stop-sheet", "station", "map-stop", "sheet", "stop")) for k in ids):
+            hit = True
+            break
+    info.append((nom, hit, sorted(ids)[:4]))
+    ok += hit
+    if i == 0:
+        shot("p3-station")
+check("10 stations touchées", ok >= 9, f"{ok} sur 10 — {info}")
+
+# la page de réglage
+def find(rid):
+    m = re.search(rf'resource-id="{rid}"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml"))
+    return tuple(map(int, m.groups())) if m else None
+
+
+def tap(b):
+    sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}")
+    time.sleep(1.5)
+
+
+sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///reglages/elan' {PKG}")
+time.sleep(6)
+shot("r1-un-doigt")
+b = find("elan-onglet-pince")
+check("L'onglet « Pincement » est là", b)
+if b:
+    tap(b)
+    shot("r2-pincement")
+    f = find("pince-boost")
+    if f:
+        y = (f[1] + f[3]) // 2
+        w = f[2] - f[0]
+        sh(f"input swipe {int(f[0] + w * 0.36)} {y} {int(f[0] + w * 0.53)} {y} 500")
+        time.sleep(1)
+    f = find("pince-tau")
+    if f:
+        sh(f"input tap {int(f[0] + (f[2] - f[0]) * 0.45)} {(f[1] + f[3]) // 2}")
+        time.sleep(1)
+    shot("r3-regle")
+    x = sh("cat /sdcard/u.xml")
+    x = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+    print("textes :", [t for t in re.findall(r'text="([^"]+)"', x)][:30], flush=True)
+    check("Le curseur glisse et la page ne défile pas", "× 1,00" not in x and "0,23 s" not in x and find("elan-onglet-pince") == b)
+    c = find("pince-copier")
+    if c:
+        tap(c)
+        shot("r4-copie")
+        check("« Copier mes valeurs »", "Copié" in sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml"))
+    # le réglage agit tout de suite sur la carte
+    carte()
+    t0, cams, ups, raw = play(pinch(150, 260, 180, 1))
+    v1 = ups[-1]["v"] if ups else 0
+    m1 = measure(t0, cams, ups[-1]["t"]) if ups else {}
+    check("Le réglage agit sur la carte sans relancer l'appli", ups and m1 and abs(m1["dz"]) / max(0.01, abs(v1)) > 0.26, f"{abs(m1.get('dz', 0)) / max(0.01, abs(v1)):.3f} s (0,23 au départ)")
+    sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///reglages/elan' {PKG}")
+    time.sleep(4)
+    d = find("pince-depart")
+    if d:
+        tap(d)
+        x = sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+        check("« Revenir aux valeurs de départ »", "× 1,00" in x and "0,23 s" in x)
+    n = find("pince-nouveau")
+    if n:
+        tap(n)
+        shot("r5-eteint")
+
+# l'ancien élan (l'interrupteur éteint), pour comparer
+print("\n— les mêmes 30, interrupteur éteint (l'élan d'aujourd'hui)", flush=True)
+storage({"on": False})
+start()
+old = thirty()
+lost = [r for r in old if abs(r.get("dz", 0)) < 0.05]
+print(f"ancien élan : {30 - len(lost)} élans sur 30 ; saut de côté jusqu'à {max(r.get('side', 0) for r in old)} px", flush=True)
+check("Interrupteur éteint : l'élan d'avant, et la carte répond", all(r["v"] is None for r in old) and len(lost) < 25)
+storage(None)
+
+lg = adb("logcat", "-d", "-s", "QhNet", "AndroidRuntime:E", timeout=60)
+print("réseau :", [x for x in lg.splitlines() if "contrôle" in x][-1:], flush=True)
+json.dump({"nouveau": new, "ancien": old, "essais": results}, open(os.path.join(OUT, "pincements.json"), "w"), ensure_ascii=False, indent=1)
+bad = [r for r in results if not r[1]]
+print(f"\n{len(results) - len(bad)} essais réussis sur {len(results)}", flush=True)
+sys.exit(1 if bad else 0)

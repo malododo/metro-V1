@@ -1,13 +1,20 @@
 // V13 (fluidité) : Réglages › Labo › Réglage de l'élan. La glisse de la carte quand on la lance du doigt : sa durée (plus
 // longue = va plus loin et s'arrête plus doucement) et sa force (la vitesse du doigt reprise plus ou moins fort). Pris en
 // compte tout de suite, sur la carte ouverte ; « Par défaut » remet les valeurs choisies pour tout le monde.
-import React, { useEffect, useState } from "react";
+// V14 (lot 12, MAP-20, maquette validée le 23/12) : un second onglet, « Pincement », pour l'organisateur seul (et avec
+// l'APK n° 40, qui porte ce nouvel élan). Les autres voient la page d'avant, sans onglets.
+import * as Clipboard from "expo-clipboard";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
+import { pinchAvailable } from "@/modules/app-icon";
+import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { ParamSlider } from "@/src/components/ParamSlider";
 import { Text } from "@/src/components/TText";
+import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { GLIDE_DEFAULT, type Glide, getGlide, loadGlide, saveGlide } from "@/src/map/glide";
+import { useInternal } from "@/src/internal";
+import { GLIDE_DEFAULT, type Glide, getGlide, getPinch, loadGlide, loadPinch, type Pinch, PINCH_DEFAULT, PINCH_RANGE, type PinchKey, saveGlide, savePinch } from "@/src/map/glide";
 import { fonts, useTheme, fs, radii } from "@/src/theme";
 
 function Stepper({ value, onMinus, onPlus, testID }: { value: string; onMinus: () => void; onPlus: () => void; testID: string }) {
@@ -28,7 +35,7 @@ function Stepper({ value, onMinus, onPlus, testID }: { value: string; onMinus: (
 
 const round = (v: number) => Math.round(v * 100) / 100;
 
-export default function ReglageElan() {
+function UnDoigt() {
   const [g, setG] = useState<Glide>(getGlide());
   useEffect(() => {
     loadGlide().then(setG);
@@ -44,7 +51,7 @@ export default function ReglageElan() {
     saveGlide(v);
   };
   return (
-    <SubPage title={t("Réglage de l’élan")} back={t("Labo")} testID="reglage-elan">
+    <>
       <Group title={t("Style de glisse")} footer={t("Façon Apple : la carte ralentit régulièrement. Façon Google Maps : elle part plus vite puis freine en douceur.")}>
         <Row testID="elan-apple" icon="smartphone" tint={TINT.gray} label={t("Façon Apple (Plans)")} onPress={() => put({ ...g, mode: "apple", tau: 0.5, boost: 1 })} chevron={false}
           right={g.mode !== "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: fs.body }}>✓</Text> : undefined} />
@@ -65,6 +72,92 @@ export default function ReglageElan() {
       <Group>
         <Row testID="elan-defaut" icon="rotate-ccw" tint={TINT.gray} label={t("Valeurs des systèmes")} onPress={() => put(GLIDE_DEFAULT)} chevron={false} />
       </Group>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ l'onglet « Pincement »
+const dec = (v: number, n: number) => v.toFixed(n).replace(".", ",");
+const short = (v: number) => dec(v, Number.isInteger(v) ? 0 : 1);
+const PARAMS: { key: PinchKey; label: string; sub: string; text: (v: number) => string }[] = [
+  { key: "boost", label: "Force", sub: "La réaction à tous tes pincements", text: (v) => `× ${dec(v, 2)}` },
+  { key: "tau", label: "Durée du ralentissement", sub: "Arrêt sec, ou longue douceur", text: (v) => `${dec(v, 2)} s` },
+  { key: "maxV", label: "Vitesse maximum", sub: "Jusqu’où va un pincement très vif", text: (v) => `${short(v)} niveaux/s` },
+  { key: "minV", label: "Vitesse minimum", sub: "En dessous, pas d’élan", text: (v) => `${short(v)} ${v < 2 ? "niveau" : "niveaux"}/s` },
+  { key: "regrab", label: "Doigt en retard", sub: "Glisse à faire pour reprendre la main", text: (v) => `${short(v)} points` },
+];
+
+function Pincement() {
+  const [p, setP] = useState<Pinch>(getPinch());
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    loadPinch().then(setP);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+  const put = (n: Partial<Pinch>) => {
+    const v = { ...getPinch(), ...n };
+    setP(v);
+    savePinch(v);
+  };
+  const copy = async () => {
+    const text = [`Élan au pincement : ${p.on ? "allumé" : "éteint"}`, ...PARAMS.map((x) => `${x.label} : ${x.text(p[x.key])}`)].join("\n");
+    const ok = await Clipboard.setStringAsync(text).catch(() => false);
+    if (!ok) return;
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2000);
+  };
+  // les groupes un peu plus serrés que d'habitude (14 points au lieu de 30) : toute la page tient sur un écran
+  const tight = { marginTop: -16 };
+  return (
+    <>
+      <View style={tight}>
+        <Group>
+          <ToggleRow testID="pince-nouveau" icon="maximize-2" tint={TINT.indigo} label={t("Nouvel élan au pincement")} value={p.on} onChange={(on) => put({ on })} />
+        </Group>
+      </View>
+      <View style={[tight, !p.on && { opacity: 0.4 }]} pointerEvents={p.on ? "auto" : "none"}>
+        <Group testID="pince-curseurs">
+          {PARAMS.map((x) => (
+            <ParamSlider key={x.key} testID={`pince-${x.key}`} label={t(x.label)} sub={t(x.sub)} text={x.text(p[x.key])} value={p[x.key]} {...PINCH_RANGE[x.key]} base={PINCH_DEFAULT[x.key]} onChange={(v) => put({ [x.key]: v })} />
+          ))}
+        </Group>
+      </View>
+      <View style={tight}>
+        <Group>
+          <Row testID="pince-depart" icon="rotate-ccw" tint={TINT.gray} label={t("Revenir aux valeurs de départ")} onPress={() => put(PINCH_DEFAULT)} chevron={false} />
+          <Row testID="pince-copier" icon={copied ? "check" : "copy"} tint={copied ? TINT.green : TINT.blue} label={t(copied ? "Copié" : "Copier mes valeurs")} onPress={copy} chevron={false} />
+        </Group>
+      </View>
+    </>
+  );
+}
+
+let lastTab: "doigt" | "pince" = "doigt"; // on va et vient entre la carte et cette page : elle rouvre sur le même onglet
+
+export default function ReglageElan() {
+  const mine = useInternal();
+  const [tab, setTab] = useState(lastTab);
+  const tabs = mine && pinchAvailable();
+  return (
+    <SubPage title={t("Réglage de l’élan")} back={t("Labo")} testID="reglage-elan">
+      {tabs ? (
+        <View style={{ marginTop: 14 }}>
+          <Segmented
+            testID="elan-onglet"
+            options={[{ value: "doigt", label: "Un doigt" }, { value: "pince", label: "Pincement" }]}
+            value={tab}
+            onChange={(v) => {
+              lastTab = v;
+              setTab(v);
+            }}
+          />
+        </View>
+      ) : null}
+      {tabs && tab === "pince" ? <Pincement /> : <UnDoigt />}
     </SubPage>
   );
 }

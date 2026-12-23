@@ -142,6 +142,9 @@ class AppIconModule : Module() {
   private var glideMoved = false
   private var glideCb: android.view.Choreographer.FrameCallback? = null
   private var watchedWindow: android.view.Window? = null
+  // V14 (lot 12) : l'élan du zoom à deux doigts (PinchGlide.kt)
+  private val pinch = PinchGlide()
+  @Volatile private var pinchWanted = true
 
   private fun stopGlide() {
     glideCb?.let { android.view.Choreographer.getInstance().removeFrameCallback(it) }
@@ -286,7 +289,18 @@ class AppIconModule : Module() {
         val orig = w.callback ?: return false
         val p = java.lang.reflect.Proxy.newProxyInstance(android.view.Window.Callback::class.java.classLoader, arrayOf(android.view.Window.Callback::class.java)) { _, m, args ->
           if (m.name == "dispatchTouchEvent" && args != null && args.isNotEmpty() && args[0] is android.view.MotionEvent) {
-            try { onWindowTouch(args[0] as android.view.MotionEvent) } catch (x: Throwable) {}
+            val e = args[0] as android.view.MotionEvent
+            // V14 (lot 12) : le pincement d'abord ; il garde pour lui le doigt en retard, et rend null pour tout le reste
+            val done = pinch.touch(e, { glideMoved = true }) { x ->
+              try { onWindowTouch(x) } catch (y: Throwable) {}
+              try {
+                m.invoke(orig, x) as Boolean
+              } catch (y: java.lang.reflect.InvocationTargetException) {
+                throw y.targetException ?: y
+              }
+            }
+            if (done != null) return@newProxyInstance done
+            try { onWindowTouch(e) } catch (x: Throwable) {}
           }
           try {
             if (args == null) m.invoke(orig) else m.invoke(orig, *args)
@@ -719,6 +733,8 @@ class AppIconModule : Module() {
                   // V13 : l'élan calculé par nous, image par image (ralentissement progressif, comme Google Maps) ; celui du
                   // moteur n'est coupé que si le nôtre a bien pu se brancher
                   val ours = glideOn && attachGlide(act, mv, map)
+                  // V14 (lot 12) : l'élan du zoom, si le nôtre est là (« Ancien élan » du Labo coupe les deux)
+                  if (ours) pinch.attach(mv, map)
                   diag["élan"] = if (ours) "le nôtre" else if (glideOn) "celui du moteur (le nôtre n'a pas pu se brancher)" else "celui du moteur (Labo)"
                   set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, !ours)
                   set("setScaleVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
@@ -760,6 +776,8 @@ class AppIconModule : Module() {
       parts.add("moteur " + MapBackend.active + " (" + MapBackend.note + ")")
       parts.add("écran $hz Hz")
       parts.add("images vues $totalFrames")
+      parts.add("pincement : " + (if (pinch.on && glideOn) "" else "éteint, ") + pinch.last)
+      parts.add("connexion : " + NetKeep.note)
       for ((k, v) in diag) parts.add("$k : $v")
       parts.joinToString(" | ")
     }
@@ -779,6 +797,21 @@ class AppIconModule : Module() {
     Function("setGlide") { on: Boolean ->
       glideOn = on
       if (!on) stopGlide()
+      pinch.on = on && pinchWanted
+      true
+    }
+
+    // V14 (lot 12) : les réglages de l'élan du zoom à deux doigts (Développeur › Réglage de l'élan › Pincement) : allumé,
+    // force, durée du ralentissement (s), vitesses maxi et mini (niveaux de zoom par seconde), glissement (points) à
+    // partir duquel le doigt en retard reprend la carte
+    Function("setPinchParams") { on: Boolean, boost: Double, tau: Double, maxV: Double, minV: Double, regrab: Double ->
+      pinchWanted = on
+      pinch.on = on && glideOn
+      pinch.boost = boost.coerceIn(0.1, 5.0)
+      pinch.tau = tau.coerceIn(0.03, 2.0)
+      pinch.maxV = maxV.coerceIn(1.0, 60.0)
+      pinch.minV = minV.coerceIn(0.0, 20.0)
+      pinch.regrab = regrab.coerceIn(2.0, 200.0)
       true
     }
 
