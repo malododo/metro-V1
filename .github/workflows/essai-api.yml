@@ -86,10 +86,11 @@ jobs:
                       st = next((s for s in call("/stations/search?q=" + q(name))[0]["stations"] if s["network"] == net), None)
                       if not st: print("  ", net, "introuvable :", name); continue
                       n += 1; r, a = call("/stop/next", {**st, "distance_m": 0}); t1.append(a)
-                      for _ in range(3):
+                      for _ in range(6):
                           if not r.get("partial"): break
                           time.sleep(1.2); r, _x = call("/stop/next", {**st, "distance_m": 0})
                       r, b = call("/stop/next", {**st, "distance_m": 0}); t2.append(b)
+                      if net == "hongkong": print("  ", name, [(l["line"]["code"], l.get("live")) for l in r["lines"]][:6]); time.sleep(3)
                       ds = [d for l in r["lines"] for d in l["directions"] if d.get("minutes")]
                       dep += bool(ds); rt += sum(1 for d in ds if d.get("realtime") or any(x for x in d.get("live") or []))
                       l = st["lines"][0]; tried += 1

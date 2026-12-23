@@ -2369,9 +2369,9 @@ async def hk_departures(sid: str, rid: str, key: str) -> List[dict]:
     return deps
 
 
-def hk_warm(sids: list, most: int = 16) -> None:
+def hk_warm(sids: list, most: int = 6) -> None:
     """Les stations à l'écran (les plus proches du centre) : leur direct est demandé d'avance, pour que la fiche réponde tout
-    de suite quand on en touche une. Le métro d'abord, puis les arrêts de bus ; seize demandes au plus."""
+    de suite quand on en touche une. Le métro d'abord, puis les arrêts de bus ; six demandes au plus (la source n'aime pas les rafales)."""
     hit = _GTFS.get("hongkong")
     if not hit:
         return

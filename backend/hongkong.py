@@ -29,6 +29,7 @@ LR_URL = "https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id={st
 KMB_URL = "https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/{sta}"
 CTB_URL = "https://rt.data.gov.hk/v1/transport/batch/stop-eta/CTB/{sta}?lang=en"
 FRESH, STALE, FIRST_WAIT = 15, 90, 1.2
+RETRY = (0.5, 0.9, 1.4, 2.0, 2.6)
 MTR_LINES = ("AEL", "TCL", "TML", "TKL", "EAL", "SIL", "TWL", "ISL", "KTL", "DRL")
 
 
@@ -144,8 +145,11 @@ async def _get(url: str) -> dict:
                                          limits=httpx.Limits(max_connections=24, max_keepalive_connections=16, keepalive_expiry=120),
                                          headers={"User-Agent": "OptiGo/14 (+https://optigoing.fr)"})
     r = await _CLIENT["c"].get(url)
-    if r.status_code == 429:  # « trop de demandes » : la même, une seconde plus tard, passe
-        await asyncio.sleep(1.1)
+    for pause in RETRY:  # « trop de demandes » (429) : la source se libère en quelques secondes ; pendant ce temps l'appli dit
+        if r.status_code != 429:  # que le direct arrive et redemande, au lieu de « pas de direct »
+            break
+        STATS["busy"] = STATS.get("busy", 0) + 1
+        await asyncio.sleep(pause)
         r = await _CLIENT["c"].get(url)
     r.raise_for_status()
     return r.json()
@@ -182,7 +186,7 @@ async def ask(url: str, fetch=None, wait: float = FIRST_WAIT) -> tuple[Optional[
     if e["data"] is not None and age < FRESH:
         return e["data"], False
     t = e["task"]
-    if (t is None or t.done()) and time.time() - e["fail"] > 8:
+    if (t is None or t.done()) and time.time() - e["fail"] > 3:
         t = e["task"] = asyncio.ensure_future(_refresh(url, fetch))
     if e["data"] is not None and age < STALE:
         return e["data"], False
