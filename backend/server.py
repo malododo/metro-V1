@@ -1862,7 +1862,7 @@ GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 40)
 # jamais lu depuis le démarrage) et sa lecture prend plus d'une minute. Les grandes villes de province (métro ou tram)
 # sont maintenant lues dès le démarrage, une à une, et ne sont plus jamais oubliées.
 GTFS_PINNED = [n for n in (os.environ.get("GTFS_PINNED") or "lyon marseille lille toulouse bordeaux nantes strasbourg rennes montpellier "
-                                 "roma napoli torino venezia bologna bari padova trieste hongkong").split()]
+                                 "milan roma napoli torino venezia bologna bari padova trieste hongkong").split()]
 
 
 def _gtfs_keep(net: str, entry: tuple[float, Any]):
@@ -2442,7 +2442,7 @@ async def hk_record_once() -> int:
     for rid, s in turns:
         route = g.routes[rid]
         if route["mode"] == "tram" and s["id"] != last:
-            await asyncio.sleep(2)
+            await asyncio.sleep(3)
         last = s["id"]
         now = datetime.now(hongkong.HK)
         k = g.route_list.index(rid)
@@ -2453,7 +2453,7 @@ async def hk_record_once() -> int:
             await db.hk_trains.update_one({"_id": f"{day}|{rid}|{s['id']}|{dest}"},
                                           {**hongkong.ops_of(obs, at), "$setOnInsert": {"day": day, "line": rid, "station": s["id"], "dest": dest}}, upsert=True)
             n += 1
-        await asyncio.sleep(0.25 if route["mode"] == "metro" else 0)
+        await asyncio.sleep(1.2 if route["mode"] == "metro" else 0)
     old = (datetime.now(hongkong.HK) - timedelta(days=hongkong.KEEP_DAYS + 1)).date().isoformat()
     await db.hk_trains.delete_many({"day": {"$lt": old}})
     return n

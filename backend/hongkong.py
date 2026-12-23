@@ -144,6 +144,9 @@ async def _get(url: str) -> dict:
                                          limits=httpx.Limits(max_connections=24, max_keepalive_connections=16, keepalive_expiry=120),
                                          headers={"User-Agent": "OptiGo/14 (+https://optigoing.fr)"})
     r = await _CLIENT["c"].get(url)
+    if r.status_code == 429:  # « trop de demandes » : la même, une seconde plus tard, passe
+        await asyncio.sleep(1.1)
+        r = await _CLIENT["c"].get(url)
     r.raise_for_status()
     return r.json()
 

@@ -78,7 +78,7 @@ jobs:
               r = urllib.request.Request(B + u, data=json.dumps(b).encode() if b else None, headers={"Content-Type": "application/json"})
               d = json.load(urllib.request.urlopen(r, timeout=15)); return d, round((time.time() - t) * 1000)
           V = {"hongkong": "admiralty,tsim sha tsui,mong kok,sha tin,siu hong,star ferry,central,kwun tong,tung chung,disneyland resort", "roma": "termini,colosseo,ottaviano,battistini,san giovanni", "napoli": "garibaldi,dante,vanvitelli,municipio",
-               "torino": "porta nuova,porta susa,lingotto,fermi", "bologna": "autostazione,stazione centrale,piazza maggiore", "bari": "piazza moro,stazione,poggiofranco", "venezia": "mestre centro,piazzale roma,stazione mestre", "padova": "eremitani,santo,stazione", "trieste": "stazione centrale,piazza goldoni,opicina", "milan": "duomo,cadorna,loreto"}
+               "torino": "porta nuova,porta susa,lingotto,fermi", "bologna": "autostazione,stazione centrale,piazza maggiore", "bari": "ancona-green,capruzzi-sorrentino,caravella-azalee", "venezia": "mestre centro,piazzale roma,stazione mestre", "padova": "eremitani,santo,stazione", "trieste": "stazione ferroviaria,piazza goldoni,opicina", "milan": "duomo,cadorna,loreto"}
           for net, names in V.items():
               t1, t2, tt, n, dep, rt, fiches, tried = [], [], [], 0, 0, 0, 0, 0
               for name in names.split(","):
@@ -102,11 +102,11 @@ jobs:
                   except Exception as e: print("  ", net, name, "ERREUR", repr(e)[:120])
               m = lambda x: S.median(x) if x else None
               print(f"== {net} : {n} arrêts, {dep} avec un passage, {rt} sens en direct, fiches {fiches}/{tried} · 1re réponse {m(t1)} ms (max {max(t1 or [0])}), suivantes {m(t2)} ms, fiche {m(tt)} ms")
-          c = call("/realtime/coverage")[0]
+          c = call("/realtime/coverage")[0]; print("couverture brute", json.dumps([x for k in c.values() if isinstance(k, list) for x in k if isinstance(x, dict) and any(n in json.dumps(x) for n in ("roma", "hongkong", "torino"))], ensure_ascii=False)[:900])
           print("couverture", [(x.get("id") or x.get("network"), x.get("status") or x.get("state"), x.get("reason") or x.get("why")) for k in c.values() if isinstance(k, list) for x in k if isinstance(x, dict) and x.get("country") in ("IT", "HK")])
           PY
             docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
-            curl -sS --max-time 20 https://optigoing.fr/labo/serveur | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("hongkong", "italie")}, ensure_ascii=False)[:3000])' || true
+            curl -sS --max-time 20 https://optigoing.fr/api/labo/serveur | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("hongkong", "italie")}, ensure_ascii=False)[:3000])' || true
             CHEMINS=""
           fi
           # « ota-etat » : les mises à jour que le serveur a pour l'APK le plus récent (pour tous, et en bêta)
