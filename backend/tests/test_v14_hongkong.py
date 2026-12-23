@@ -282,3 +282,19 @@ def test_nom_sans_prefixe_du_transporteur():
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
     import build_hongkong as B
     assert B.title("[KMB Tour HK] TSIM SHA TSUI") == "Tsim Sha Tsui"
+
+
+def test_trace_publie_au_large_de_l_afrique():
+    """Milan : les trams ont de fausses coordonnées ; les voies d'OpenStreetMap prennent le relais d'après les stations."""
+    import lines as L
+    way = [[9.10 + k * 0.001, 45.46] for k in range(60)]
+    ln = {"id": "x:16", "code": "16", "mode": "tram", "parts": [[(-4.356, 0.0004), (-4.355, 0.0005)]]}
+
+    class Osm:
+        ways = {"1": way}
+        by_ref = {"16": [{"t": "tram", "w": [1]}]}
+
+        def candidates(self, code, mode):
+            return self.by_ref.get(code, [])
+    assert L.refine_osm([ln], Osm(), stops={"x:16": [(9.10 + k * 0.01, 45.46) for k in range(6)]}, keep_rest=True) == 1
+    assert ln["parts"][0][0][0] > 9 and len(ln["parts"]) == 1

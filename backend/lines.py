@@ -871,6 +871,15 @@ def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] 
     n = 0
     for lid, lns in groups.items():
         whole = {**lns[0], "parts": [p for x in lns for p in x.get("parts") or []]}
+        if keep_rest and (near := (stops or {}).get(lid)):
+            # les trams de Milan sont publiés à de fausses coordonnées (au large de l'Afrique) : un tracé à plus d'un demi-degré de
+            # toutes les stations de la ligne ne compte pas
+            good = [p for p in whole["parts"] if p and any(abs(p[0][0] - q[0]) < 0.5 and abs(p[0][1] - q[1]) < 0.5 for q in near)]
+            if len(good) < len(whole["parts"]):
+                whole["parts"] = good
+                lns[0]["parts"] = good
+                for x in lns[1:]:
+                    x["parts"] = []
         try:
             parts = refine_line(whole, osm)
             if keep_rest and (whole.get("mode") or "") in ("metro", "tram") and not _in_one(parts, (stops or {}).get(lid) or []):
