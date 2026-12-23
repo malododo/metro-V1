@@ -1,0 +1,100 @@
+INFO:     ::1:0 - "GET /api/map/rames?w=7.6026&s=45.0111&e=7.7461&n=45.1125 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=14.2425&s=40.8309&e=14.2997&n=40.8742 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Anapoli%3A1125&lat=40.85253&lon=14.27108&name=Garibaldi&slat=40.85253&slon=14.27108 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=40.85&lon=14.27 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops/region?lat=40.85&lon=14.27&split=2 HTTP/1.1" 200 OK
+2026-12-23 02:09:20,353 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=40.85253&lon=14.27108&r=1401 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=14.2381&s=40.8278&e=14.3032&n=40.8770 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=12.2147&s=45.4716&e=12.2764&n=45.5148 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Avenezia%3A6080&lat=45.4932&lon=12.24552&name=Mestre%20Centro%20A4&slat=45.4932&slon=12.24552 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=45.49&lon=12.25 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops/region?lat=45.49&lon=12.25&split=2 HTTP/1.1" 200 OK
+2026-12-23 02:09:45,378 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "GET /api/map/stops?lat=45.4932&lon=12.2455&r=1493&split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=45.49320&lon=12.24552&r=1299 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=12.1705&s=45.4421&e=12.3140&n=45.5427 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=11.8478&s=45.3905&e=11.9093&n=45.4337 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Apadova%3ATPD_16&lat=45.41209&lon=11.87855&name=Eremitani&slat=45.41209&slon=11.87855 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=45.41&lon=11.88 HTTP/1.1" 200 OK
+2026-12-23 02:10:09,472 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=45.41209&lon=11.87855&r=1300 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=11.8287&s=45.3778&e=11.9253&n=45.4456 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=13.7591&s=45.6485&e=13.8210&n=45.6917 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Atrieste%3ATR05A&lat=45.67011&lon=13.79008&name=Conconello&slat=45.67011&slon=13.79008 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=45.67&lon=13.79 HTTP/1.1" 200 OK
+2026-12-23 02:10:33,913 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops/region?lat=45.67&lon=13.79&split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops?lat=45.6701&lon=13.7901&r=1489&split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=45.67011&lon=13.79008&r=1295 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=13.7151&s=45.6192&e=13.8586&n=45.7195 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=9.1588&s=45.4430&e=9.2204&n=45.4862 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Amilan%3ADUOMO%20M1&lat=45.46462&lon=9.1896&name=Duomo%20M1&slat=45.46462&slon=9.1896 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=45.46&lon=9.19 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops/region?lat=45.46&lon=9.19&split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=45.46462&lon=9.18960&r=1299 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+2026-12-23 02:11:11,901 - server - INFO - GTFS milan découpé en 14.8 s (69 Mo)
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+2026-12-23 02:11:12,718 - server - INFO - GTFS milan : 471 stations, 169 lignes (471 demandées), lu en 0.8 s
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=9.1284&s=45.4228&e=9.2462&n=45.5054 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/rames?w=113.9552&s=22.3902&e=114.0020&n=22.4335 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stations/lines?station_id=gtfs%3Ahongkong%3ALR%3A100&lat=22.41186&lon=113.97858&name=Siu%20Hong&slat=22.41186&slon=113.97858 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/account/prefs HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     ::1:0 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/network?lat=22.41&lon=113.98 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/map/stops/region?lat=22.41&lon=113.98&split=2 HTTP/1.1" 200 OK
+2026-12-23 02:11:25,096 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=SIH&lang=en "HTTP/1.1 200 OK"
+2026-12-23 02:11:25,106 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=100 "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "POST /api/stop/next?split=2 HTTP/1.1" 200 OK
+INFO:     ::1:0 - "GET /api/stop/warm?lat=22.41186&lon=113.97858&r=1500 HTTP/1.1" 200 OK
+2026-12-23 02:11:26,966 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=90 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,026 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=130 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,047 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=320 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,057 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=340 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,077 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=350 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,085 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=330 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,086 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=230 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,109 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=140 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,213 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=110 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,244 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=120 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,270 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=212 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,364 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=75 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,428 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=220 "HTTP/1.1 200 OK"
+2026-12-23 02:11:27,432 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=80 "HTTP/1.1 200 OK"
+INFO:     ::1:0 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
