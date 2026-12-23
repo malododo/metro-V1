@@ -57,13 +57,15 @@ for port in ("8081 tcp:8081", f"8001 tcp:{os.environ.get('RELAI', '8001')}"):
     subprocess.run(["adb", "reverse", *("tcp:" + port).split()], capture_output=True)
 adb("push", "/tmp/pinch", "/data/local/tmp/pinch")
 sh("chmod 755 /data/local/tmp/pinch; setprop log.tag.QhPinch DEBUG")
-DEV, MX, MY = None, 0, 0
+DEVS = []  # l'émulateur déclare un écran tactile par écran possible (onze) : le bon est celui qui bouge la carte
 for block in re.split(r"add device \d+: ", sh("getevent -pl"))[1:]:
     x, y = re.search(r"ABS_MT_POSITION_X.*?max (\d+)", block), re.search(r"ABS_MT_POSITION_Y.*?max (\d+)", block)
     if x and y and "ABS_MT_SLOT" in block:
-        DEV, MX, MY = block.split()[0], int(x.group(1)), int(y.group(1))
-        break
-print("écran tactile", DEV, MX, MY, flush=True)
+        name = re.search(r'name:\s+"([^"]*)"', block)
+        DEVS.append((name.group(1) if name else "?", block.split()[0], int(x.group(1)), int(y.group(1))))
+DEVS.sort(key=lambda d: (len(d[0]), d[0]))  # multi_touch_1 d'abord
+print("écrans tactiles", DEVS, flush=True)
+_, DEV, MX, MY = DEVS[0]
 
 NUM = r"(-?[\d.E-]+)"
 
@@ -218,8 +220,11 @@ print([x for x in adb("logcat", "-d", "-s", "QhNet", timeout=60).splitlines() if
 start()
 shot("p0-carte")
 # avant tout : un simple glissement bouge-t-il la carte ? Sinon, rien ne sert de continuer
-t0, cams, ups, raw = play([(j * 8.33, 0, "d" if j == 0 else "m", W / 2 + j * 6, H * 0.36) for j in range(20)] + [(180, 0, "u", 0, 0)])
-print("glissement d'essai :", len(cams), "mouvements ;", raw[-400:], flush=True)
+for name, DEV, MX, MY in DEVS:
+    t0, cams, ups, raw = play([(j * 8.33, 0, "d" if j == 0 else "m", W / 2 + j * 6, H * 0.36) for j in range(20)] + [(180, 0, "u", 0, 0)])
+    print("glissement d'essai :", name, DEV, len(cams), "mouvements", flush=True)
+    if len(cams) >= 3:
+        break
 if len(cams) < 3:
     print("fenêtre :", [x for x in sh("dumpsys window").splitlines() if "mCurrentFocus" in x], flush=True)
     sys.exit("la carte n'a pas bougé : l'essai s'arrête là")
