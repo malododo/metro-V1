@@ -282,7 +282,7 @@ def zooms(cams):
 for lag, name in ((1, "ensemble"), (250, "un doigt en retard")):
     t0, cams, ups, raw = play(slow(lag))
     m = measure(t0, cams, ups[-1]["t"], z0=ups[-1]["z"]) if ups else None
-    check(f"Pincement lent, {name} : la carte reste", bool(m) and abs(m["dz"]) < 0.02 and m["side"] < 3 and not ups[-1]["go"], json.dumps(m or {}) + (f" v={ups[-1]['v']:.2f}" if ups else " pas de lâcher vu"))
+    check(f"Pincement lent, {name} : la carte reste", bool(m) and abs(m["dz"]) < 0.02 and m["side"] < 3 and m["idle"] == 1 and not ups[-1]["go"], json.dumps(m or {}) + (f" v={ups[-1]['v']:.2f}" if ups else " pas de lâcher vu"))
 
 # un doigt gardé reprend la carte après 24 points
 ev = pinch(130, 300, 150, 0)
@@ -462,8 +462,10 @@ if b:
         sh(f"input tap {(c[0] + c[2]) // 2} {(c[1] + c[3]) // 2}")
         time.sleep(0.4)
         shot("r4-copie")
-        shot_text = sh(DUMP)  # « Copié », ou l'aperçu du presse-papiers d'Android qui montre le texte
-        check("« Copier mes valeurs »", "Copié" in shot_text or "Élan au" in shot_text)
+        from PIL import Image  # « Copié » ne reste que 2 s, trop court pour lire l'écran : sa pastille verte, sur la photo
+        px = Image.open(os.path.join(OUT, "r4-copie.png")).convert("RGB").crop((c[0] + int(18 * DP), c[1] + int(8 * DP), c[0] + int(44 * DP), c[3] - int(8 * DP)))
+        green = sum(1 for r_, g_, b_ in px.getdata() if g_ > r_ + 80 and g_ > b_ + 60)
+        check("« Copier mes valeurs »", green > 200, f"{green} points verts")
     # le réglage agit tout de suite sur la carte
     carte()
     t0, cams, ups, raw = play(pinch(150, 260, 180, 1))

@@ -304,7 +304,9 @@ class PinchGlide {
     try {
       last = "$count, dernier %.1f niveaux/s%s".format(java.util.Locale.ROOT, v, if (go) "" else " (trop lent : pas d'élan)")
       Log.i(TAG, "lâcher t=${e.eventTime} v=$v z=${t.zoom()} x=${at.x} y=${at.y} élan=$go")
-      if (go) start(t, v, e.eventTime, at)
+      // sans élan, dire tout de suite que la carte est arrêtée : après un geste coupé, le moteur ne le dit pas (l'appli
+      // attendait le toucher suivant pour charger ce que la carte montre)
+      if (go) start(t, v, e.eventTime, at) else t.idle()
     } catch (x: Throwable) {
       Log.w(TAG, "élan impossible : $x")
     }
