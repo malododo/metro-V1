@@ -102,7 +102,7 @@ export function TransportScreen({ widgets, banner, also, message, overlay, empty
   if (trip) return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Trip(c, trip, { banner: banner && (banner as any).kind !== "event" ? banner : null })}</View>;
   if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets, bands)}</View>;
   if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets, bands)}</View>;
-  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
+  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare)}</View>;
   if (board === "quai") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Quai(c, widgets, bands)}</View>;
   if (board === "magazine") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Magazine(c, widgets, bands)}</View>;
   if (cards) setInkCards(cards);

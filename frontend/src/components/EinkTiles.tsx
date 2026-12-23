@@ -21,8 +21,9 @@ const em = (s: string, bold: boolean) => {
 };
 // Six tailles de texte (hauteur des capitales, en pixels de l'écran) : 14, 18, 24 (elles suivent « Taille du texte »),
 // puis les trois mêmes dessinées deux fois plus grandes (28, 36, 48), comme sait le faire l'objet
-const CAPS = [14, 18, 24, 28, 36, 48];
-export const cap = (l: number) => (l < 3 ? capOf((["R14", "R18", "R24"] as const)[l]) : CAPS[l]);
+// (6 : une taille de plus, 21, pour les textes sous un nom de Quai et de Tableau ; seule la police d'origine l'a sur l'objet)
+const CAPS = [14, 18, 24, 28, 36, 48, 21];
+export const cap = (l: number) => (l < 3 ? capOf((["R14", "R18", "R24"] as const)[l]) : l === 6 && inkFonts.bold !== "Inter-Bold" ? 18 : CAPS[l]);
 const wide = () => (inkFonts.bold === "Inter-Bold" ? 1 : inkFonts.bold === "monospace" ? 1.12 : 1.06); // les autres polices de l'écran
 export const tw = (s: string, l: number, bold: boolean) => Math.ceil(em(s, bold) * (cap(l) / 0.727) * wide()) + 1;
 const lh = (l: number) => Math.round(cap(l) * 1.72);
@@ -53,7 +54,8 @@ export function cut(s: string, l: number, bold: boolean, w: number) {
 export function tx(x: number, base: number, s: string, l: number, bold = false, al: Al = 0, w = 0, ink = C.ink): number {
   if (!s) return 0;
   if (w > 0 && tw(s, l, bold) > w) {
-    if (l > 0 && l !== 3 && tw(s, l - 1, bold) <= w) l--;
+    const less = l === 6 ? 1 : l - 1;
+    if (l > 0 && l !== 3 && tw(s, less, bold) <= w) l = less;
     else s = cut(s, l, bold, w);
   }
   const fs = cap(l) / 0.727, W = tw(s, l, bold), b = W + 24;
@@ -266,10 +268,10 @@ function fine(rows0: Fine[], x: number, y: number, w: number, h: number, more = 
 }
 // Un nombre et son unité, sur la même ligne de base ; al 1 : l'ensemble centré sur x
 export function numU(x: number, base: number, s: string, c: number, u: string, l: number, al: Al = 0): number {
-  const a = nw(s, c), b = u ? tw(u, l, true) + 10 : 0;
+  const g = l >= 4 && l < 6 ? 16 : 10, a = nw(s, c), b = u ? tw(u, l, true) + g : 0;
   const x0 = al === 0 ? x : al === 1 ? x - (a + b) / 2 : x - a - b;
   num(x0, base, s, c);
-  if (u) tx(x0 + a + 10, base, u, l, true);
+  if (u) tx(x0 + a + g, base, u, l, true);
   return a + b;
 }
 // L'en-tête d'une case ; un nom trop long pour la case : son mot court. Renvoie le haut du contenu

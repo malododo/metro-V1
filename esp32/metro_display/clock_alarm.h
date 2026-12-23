@@ -734,6 +734,8 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
 // color : INK par défaut ; PAPER pour écrire en clair sur une plaque noire (horloge à palettes)
 void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t color = GxEPD_BLACK + 2) {
   if (color == GxEPD_BLACK + 2) color = INK;
+  font = fontNow(font);
+  if (rawNum(font)) { rawDraw(x, base, s, font, 2, color); return; }
   u8g2.setFont(font);
   int asc = u8g2.getFontAscent(), desc = -u8g2.getFontDescent();
   const int up = 2 + asc / 4;  // les accents des capitales et « ° » montent plus haut que les capitales

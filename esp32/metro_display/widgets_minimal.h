@@ -154,6 +154,7 @@ const char* modeWord(const char* mode) {
 
 // Flèche « → » de 22 px (en-tête de station), y = ligne de base du texte
 void drawArrow(int x, int y) {
+  if (gInter) { u8g2.setFont(INTER_R18); u8g2.drawUTF8(x, y, "→"); return; }
   int cy = y - 9;
   display.fillRect(x, cy - 1, 18, 3, INK);
   display.fillTriangle(x + 22, cy, x + 14, cy - 7, x + 14, cy + 7, INK);
@@ -161,6 +162,7 @@ void drawArrow(int x, int y) {
 
 // Petite flèche « → » (pour les directions du tableau), y = ligne de base du texte
 void drawArrowS(int x, int y) {
+  if (gInter) { u8g2.setFont(INTER_R14); u8g2.drawUTF8(x, y, "→"); return; }
   int cy = y - 5;
   display.fillRect(x, cy - 1, 9, 2, INK);
   display.fillTriangle(x + 13, cy, x + 8, cy - 4, x + 8, cy + 4, INK);
@@ -260,12 +262,12 @@ int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_
   String num = minNum(e);
   const char* u = minUnit(e);
   font = shrinkDigits(num, font, u, unit);
-  u8g2.setFont(font);
-  int wNum = u8g2.getUTF8Width(num.c_str());
+  int wNum = textWidth(num.c_str(), font);
   drawDigits(x - 2, base, num.c_str(), font);
   if (!ok || !*u) return wNum;
-  text(x + wNum + 10, base, u, unit);
-  int tw = wNum + 10 + textWidth(u, unit);
+  const int gu = gInter ? 6 : 10;
+  text(x + wNum + gu, base, u, unit);
+  int tw = wNum + gu + textWidth(u, unit);
   int mw = liveMarkW(e);
   if (maxX && mw && x + tw + 10 + mw <= maxX) liveMark(x + tw + 10, base, e);
   return tw;
@@ -948,11 +950,17 @@ void drawAlertBand(int y, JsonObject a) {
   if (!*txt) txt = a["text"] | "";
   const char* tiny = a["tiny"] | "";
   String full = String(txt), t = String(*tiny ? tiny : txt);
+  if (a["line_codes"].size() == 1 && full.indexOf("igne ") < 0 && full.length()) {  // « Ligne 12 : trafic perturbé… » : on sait laquelle
+    String q = full;
+    if ((uint8_t)q[0] < 0x80) q[0] = tolower(q[0]);
+    full = String("Ligne ") + a["line_codes"][0].as<const char*>() + " : " + q;
+  }
   bool works = (a["kind"] == "travaux" || a["cause"] == "travaux") && !t.startsWith("Travaux");
   String head = String(works ? "Travaux · " : "");  // le triangle dit « perturbation »
   int tw = W - 2 * PX - 70;
+  bool one = full.startsWith("Ligne ") && gInter;  // comme la maquette : maigre
   String cand[6] = {head + full, head + full, head + t, head + t, t, t};
-  const uint8_t* fs[6] = {F_B14, F_R14, F_B14, F_R14, F_B14, F_R14};
+  const uint8_t* fs[6] = {one ? F_R14 : F_B14, F_R14, F_B14, F_R14, F_B14, F_R14};
   String s = t;
   const uint8_t* f1 = F_R14;  // à défaut : la plus courte, coupée à la fin d'un mot
   for (int i = 0; i < 6; i++)
@@ -960,11 +968,14 @@ void drawAlertBand(int y, JsonObject a) {
   const int bh = barPill(f1), top = y - bh / 2;
   display.fillRoundRect(PX, top, W - 2 * PX, bh, bh / 2, INK);
   int tx = PX + 18, cy = y;
-  display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
-  display.fillRect(tx + 8, cy - 3, 2, 6, INK);
+  if (gInter) pic("alert", tx - 3, cy - 12, 24, true);
+  else {
+    display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
+    display.fillRect(tx + 8, cy - 3, 2, 6, INK);
+  }
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  line(tx + 30, y + 6, tw, s, f1);
+  line(tx + 30, y + (gInter ? (f1 == INTER_R14 || f1 == INTER_B14 ? 7 : f1 == INTER_R18 || f1 == INTER_B18 ? 9 : 12) : 6), tw, s, f1);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }

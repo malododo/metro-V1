@@ -40,6 +40,18 @@ def profile_shown_count(p: "Profile") -> int:
     return shown_count(p.transport_count, [p.main_visible] + [x.visible for x in p.extras])
 
 
+def my_layout(p: "Profile") -> List[S.Widget]:
+    """Les cases de « Sur mesure » : celles à l'écran, sinon les dernières gardées, sinon quatre cases de départ."""
+    if p.widgets is not None and p.sur_mesure is not False:
+        return p.widgets
+    if p.my_widgets:
+        return p.my_widgets
+    return [S.Widget(id="m-transit", type="transit", x=0, y=0, w=2, h=2, settings={"count": 1}),
+            S.Widget(id="m-agenda", type="agenda", x=2, y=0, w=2, h=2),
+            S.Widget(id="m-clock", type="clock", x=0, y=2, w=2, h=2, settings={"show_date": True}),
+            S.Widget(id="m-weather", type="weather", x=2, y=2, w=2, h=2, settings={"mode": "hourly"})]
+
+
 def default_home_widgets(p: "Profile") -> List[S.Widget]:
     """Écran Maison par défaut : l'agenda en grand, la météo, les tâches de la maison, le mois, les anniversaires."""
     return [
@@ -1580,17 +1592,19 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     # Choix de la disposition (aucune E/S) …
     weekend_now = S.is_rest_day(now.date())
     use_weekend = not home and (layout == "weekend" or (layout is None and p.weekend_enabled and weekend_now))
-    view["layout"] = "home" if home else "weekend" if use_weekend else "week"
+    view["layout"] = "home" if home else "mine" if layout == "mine" else "weekend" if use_weekend else "week"
     view["weekend_enabled"] = p.weekend_enabled
     view["home_enabled"] = True  # V11 (D23)
     if home:
         widgets = p.home_widgets if p.home_widgets is not None else S.default_home_widgets(p)
+    elif layout == "mine":  # V14 (EDIT-03) : les cases de Sur mesure, même quand un autre style est à l'écran
+        widgets = my_layout(p)
     elif use_weekend:
         base = p.widgets if p.widgets is not None else S.default_widgets(p)
         widgets = p.widgets_weekend if p.widgets_weekend is not None else base
     else:
         widgets = p.widgets if p.widgets is not None else S.default_widgets(p)
-    view["widgets_custom"] = home or p.widgets is not None
+    view["widgets_custom"] = home or layout == "mine" or p.widgets is not None
     view["cards"] = dev.home_cards if home else dev.card_style  # séparation des cases (cadres, traits, bandeaux)
     # écran Maison sans case de transport : aucun appel aux horaires (quota PRIM, batterie)
     needs_transit = not home or any(w.type in S.TRANSIT_WIDGETS for w in widgets)
@@ -1751,7 +1765,7 @@ def live_left(device_id: str) -> int:
 
 @router.get("/dashboard/{device_id}")
 async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] = None,
-                    layout: Optional[Literal["week", "weekend"]] = None, screen: Optional[Literal["home"]] = None,
+                    layout: Optional[Literal["week", "weekend", "mine"]] = None, screen: Optional[Literal["home"]] = None,
                     request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await S.load_device(device_id, request)
     S.check_pin(dev, x_pin)

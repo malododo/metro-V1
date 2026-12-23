@@ -782,7 +782,7 @@ export default function JourneyPage() {
               <View style={s.sheetTitleRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.sheetTitle} numberOfLines={1}>{`${mapJ.dep} → ${mapJ.arr}`}</Text>
-                  {to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Vers")} ${t(to.name)}`}</Text> : null}
+                  <Text style={s.sheetSubtitle} numberOfLines={1}>{`${mapJ.minutes} min${to ? ` · ${t(`vers ${t(to.name)}`)}` : ""}`}</Text>
                 </View>
                 <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => share(mapJ)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card, marginRight: 10 }]}>
                   <Lucide name="share" size={17} color={colors.brandPrimary} />

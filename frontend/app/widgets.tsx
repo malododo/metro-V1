@@ -202,7 +202,7 @@ export default function Widgets() {
                 label="Thème"
                 value={prefs.theme}
                 options={[
-                  { value: "auto", label: "Automatique", sub: "Comme le téléphone" },
+                  { value: "auto", label: "Automatique" },
                   { value: "light", label: "Clair" },
                   { value: "dark", label: "Sombre" },
                 ]}
@@ -224,8 +224,8 @@ export default function Widgets() {
                 label="Les passages"
                 value={prefs.units}
                 options={[
-                  { value: "min", label: "En minutes", sub: "« 4 min », juste à chaque mise à jour" },
-                  { value: "time", label: "À l’heure", sub: "« 8:42 », toujours juste" },
+                  { value: "min", label: "En minutes", detail: "4 min" },
+                  { value: "time", label: "À l’heure", detail: "8:42" },
                 ]}
                 onChange={(v) => setPref({ units: v })}
               />

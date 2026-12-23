@@ -97,6 +97,10 @@ void epureFoot(JsonDocument& d) {
 }
 
 // ------------------------------------------------------------------ Quai
+// Exactement la hauteur voulue si elle tient, sinon la taille d'en dessous
+int capFit(Str s, int c, int w) { return digitsOnly(s) && nw(s, c) <= w ? c : numCap(s, c, w); }
+// « Pigalle – Jules Joffrin » : le vrai tiret, que seuls les caractères de l'appli ont
+String dashS(String s) { if (gInter) s.replace(" - ", " – "); return s; }
 // En bas : l'info prend la place libre (grande avec une ligne, moyenne avec deux)
 void quaiFoot(const Info14& i, int y, bool big, Str md) {
   const int M0 = 40;
@@ -110,28 +114,28 @@ void quaiFoot(const Info14& i, int y, bool big, Str md) {
     for (size_t k = 0; k < r.size(); k++) tx(W / 2, cy + (2 * (int)k - (int)r.size() + 1) * L / 2 + cap(l) / 2, r[k], l, true, 1);
     return;
   }
-  int s = big ? 64 : 48, x = M0 + s + (big ? 24 : 18);
+  int s = big ? 64 : 48, x = M0 + s + (big ? 24 : 18), ls = big ? 6 : 1, cs = cap(ls);  // ls : la petite ligne
   pic(a ? "alert" : "calendar", M0, cy - s / 2, s, a);
   if (a) {
     int r = code0(i).length() ? bdS(W - M0, cy, code0(i), md, big ? 64 : 48, big ? 2 : 1, true, true) + 20 : 0, room = W - M0 - r - x, l = big ? 3 : 2;
     if (tw(i.head, l, true) > room) l--;
     if (!i.place.length()) { tx(x, cy + cap(l) / 2, i.head, l, true, 0, room, true); return; }
     tx(x, cy - 5, i.head, l, true, 0, room, true);
-    tx(x, cy + 10 + c1, i.place, 1, false, 0, room, true);
+    tx(x, cy + 11 + cs, i.place, ls, false, 0, room, true);
     return;
   }
   bool now = i.leave == "maintenant";
-  int c = big ? 58 : 42, rw = 0;
+  int c = 42, rw = 0;
   if (now) { rw = tw("maintenant", 1, true); tx(W - M0, cy - 5, "Partez", 1, false, 2); tx(W - M0, cy + 10 + c1, "maintenant", 1, true, 2); }
   else if (i.leave.length()) {
-    int w1 = tw("Partir à", 1, false), w2 = nw(i.leave, c), hh = c1 + 12 + c, t = cy - hh / 2;
+    int w1 = tw("Partir à", ls, false), w2 = nw(i.leave, c), hh = cs + 12 + c, t = cy - hh / 2;
     rw = w1 > w2 ? w1 : w2;
-    tx(W - M0, t + c1, "Partir à", 1, false, 2);
+    tx(W - M0, t + cs, "Partir à", ls, false, 2);
     num(W - M0, t + hh, i.leave, c, 2);
   }
   int room = W - M0 - rw - (rw ? 22 : 0) - x;
   tx(x, cy - 5, i.title, tw(i.title, 2, true) <= room ? 2 : 1, true, 0, room);
-  tx(x, cy + 10 + c1, String("À ") + i.time, 1);
+  tx(x, cy + 11 + cs, String("À ") + i.time, ls);
 }
 // À droite : une colonne, toujours au même endroit
 void quaiSide(const Info14& i, int y, int wd, Str md) {
@@ -186,13 +190,13 @@ void drawQuai(JsonDocument& d) {
   int fh = i.k && !right ? (n == 1 ? 150 : 112) : 0, R = right ? W - 236 : W, rm = right ? 22 : M0;
   float rh = (H - fh - BAND) / (float)n;
   String md = codeMode(es, code0(i));
-  int c0 = n == 1 ? 92 : n == 2 ? 84 : 58, bs = n == 1 ? 60 : n == 2 ? 50 : 46, ln = n == 1 ? 3 : n == 2 ? 2 : right ? 1 : 2, ls = right && n > 3 ? 0 : 1;
+  int c0 = n == 1 ? 92 : n == 2 ? 78 : 58, bs = n == 1 ? 60 : n == 2 ? 50 : 46, ln = n == 1 ? 3 : n == 2 ? 2 : right ? 1 : 2, ls = right && n > 3 ? 0 : n == 1 ? 6 : 1;
   for (int k = 0; k < n; k++) {
     JsonObject e = es[k];
     bool ok = entryOkE(e);
     int y = BAND + (int)lroundf(k * rh), cy = y + (int)(rh / 2);
     String N = minNum(e);
-    int cc = c0 == 92 && digitsOnly(N) && nw(N, 92) <= 230 ? 92 : numCap(N, c0, 230);
+    int cc = capFit(N, c0, 230);
     if (k) bx(M0, y - 1, R - M0 - rm, 3);
     int x = M0 + bdS(M0, cy, codeE(e), modeE(e), bs, n == 1 ? 2 : 1) + 16, room = R - rm - nw(N, cc) - 20 - x;
     String D = upperFr(destOf(e)), sub = joinDot(right ? String("") : js(e["station"]), ok ? thenB(e, 2) : String("Aucun départ"));
@@ -246,15 +250,15 @@ void drawBoard(JsonDocument& d) {
     int b = low.k ? 404 : 470, x = M0 + bdS(M0, 98, codeE(e), modeE(e), 56, 2) + 18, room = W - M0 - x, lw = 0;
     String D = destOf(e), l1 = joinDot(js(e["station"]), goE(e));
     if (al) {  // en entier s'il reste la place, sinon le mot seul
-      int w1 = tw(i.state, 1, true), w2 = tw(i.where, 0, false);
+      int w1 = tw(i.state, 6, true), w2 = tw(dashS(i.where), 1, false);
       lw = (w1 > w2 ? w1 : w2) + 98;
       full = tw(D, 3, true) + lw + 26 <= room;
       if (full) {
         int x0 = W - M0 - lw;
         bx(x0, 76, lw, 88, 18);
         pic("alert", x0 + 16, 96, 48, true);
-        tx(x0 + 78, i.where.length() ? 114 : 120 + c1 / 2, i.state, 1, true, 0, 0, true);
-        if (i.where.length()) tx(x0 + 78, 126 + cap(0), i.where, 0, false, 0, 0, true);
+        tx(x0 + 78, i.where.length() ? 114 : 120 + cap(6) / 2, i.state, 6, true, 0, 0, true);
+        if (i.where.length()) tx(x0 + 78, 145, dashS(i.where), 1, false, 0, 0, true);
         room -= lw + 26;
       } else { int w = markW(i.state, 1); mark14(W - M0 - w, 98, i.state, 1); room -= w + 20; }
     }
@@ -262,10 +266,10 @@ void drawBoard(JsonDocument& d) {
     tx(x, 98 + cap(3) / 2, D, tw(D, 3, true) <= room ? 3 : 2, true, 0, room);
     bx(M0, 180, W - 2 * M0, 2);
     String N = minNum(e), u = minUnit(e), t = entryOkE(e) ? js(e["time"]) : String("");
-    int cc = numCap(N, 116, t.length() ? 400 - (u.length() ? 70 : 0) : 660), base = 184 + (b - 62 - 184 + cc) / 2;
-    numU(M0, base, N, cc, u, 3);
-    if (t.length()) { num(W - M0, base, t, 58, 2); tx(W - M0, base - 58 - 18, "Départ", 1, false, 2); }
-    tx(M0, b - 26 + cap(2) / 2, thenB(e, 3), 2, false, 0, W - 2 * M0);
+    int lu = low.k ? 4 : 5, cc = numCap(N, 116, (t.length() ? 430 : 730) - (u.length() ? tw(u, lu, true) + 16 : 0)), base = 184 + (b - 62 - 184 + cc) / 2;
+    numU(M0, base, N, cc, u, lu);
+    if (t.length()) { int ct = gInter ? 67 : 58; num(W - M0, base, t, ct, 2); tx(W - M0, base - ct - 18, "Départ", 1, false, 2); }
+    tx(M0, b - (low.k ? 28 : 38) + cap(2) / 2, thenB(e, 3), 2, false, 0, W - 2 * M0);
     if (low.k) lowBand(low, M0);
     return;
   }
@@ -273,22 +277,22 @@ void drawBoard(JsonDocument& d) {
   for (int k = 0; k < n; k++) if (hits(i, es[k])) any = true;
   bool rule = i.k && !(i.k == 1 && any);
   float rh = ((rule ? 420 : 476) - 59) / (float)n;
-  int bs = two2 ? 54 : 48, c0 = two2 ? 84 : n == 3 ? 58 : 42, c2 = cap(2);
+  int bs = two2 ? 54 : 48, ld = two2 ? 3 : 2, c0 = two2 ? 78 : n == 3 ? 58 : 42;
   for (int k = 0; k < n; k++) {
     JsonObject e = es[k];
     int y = 59 + (int)lroundf(k * rh), cy = y + (int)(rh / 2);
     bool hit = hits(i, e);
     String N = minNum(e), u = minUnit(e), at = two2 && entryOkE(e) && !e["time"].isNull() ? String("à ") + js(e["time"]) : String("");
-    int cc = numCap(N, c0, 200), hN = cc + (at.length() ? 14 + c1 : 0);
+    int cc = capFit(N, c0, 200), hN = cc + (at.length() ? 14 + c1 : 0);
     if (k) bx(M0, y, W - 2 * M0, 2);
-    int x = M0 + bdS(M0, cy, codeE(e), modeE(e), bs, 1) + 18, nW = numU(W - M0, cy - hN / 2 + cc, N, cc, u, two2 ? 2 : 1, 2);
+    int x = M0 + bdS(M0, cy, codeE(e), modeE(e), bs, 1) + 18, nW = numU(W - M0, cy - hN / 2 + cc, N, cc, u, two2 ? 3 : n == 3 ? 2 : 1, 2);
     if (at.length()) tx(W - M0, cy + hN / 2, at, 1, false, 2);
     int room = W - M0 - nW - 24 - x;
     String l1 = joinDot(js(e["station"]), goE(e)), l2 = thenB(e, 3);
-    int rows = hit ? (two2 ? 2 : 1) : two2 && l2.length() ? 2 : 1, t0 = cy - (c2 + rows * 35 + (hit ? 6 : 0)) / 2, b1 = t0 + c2 + (hit && !two2 ? 41 : 35);
-    tx(x, t0 + c2, destOf(e), 2, true, 0, room);
+    int lb = tw(destOf(e), ld, true) <= room ? ld : 2, c2 = cap(lb), rows = hit ? (two2 ? 2 : 1) : two2 && l2.length() ? 2 : 1, t0 = cy - (c2 + rows * 35 + (hit ? 6 : 0)) / 2, b1 = t0 + c2 + (hit && !two2 ? 41 : 35);
+    tx(x, t0 + c2, destOf(e), lb, true, 0, room);
     if (!hit || two2) { tx(x, b1, l1, 1, false, 0, room); b1 += hit ? 41 : 35; }
-    if (hit) { int wm = mark14(x, b1 - c1 / 2, i.state, n > 3 ? 0 : 1); tx(x + wm, b1, i.where, 1, true, 0, room - wm); }
+    if (hit) { int wm = mark14(x, b1 - c1 / 2, i.state, n > 3 ? 0 : 1); tx(x + wm, b1, dashS(i.where), 1, true, 0, room - wm); }
     else if (two2) tx(x, b1, l2, 1, false, 0, room);
   }
   if (rule) ruleInfo(i, 447, M0, 1);
@@ -352,11 +356,10 @@ void drawGare(JsonDocument& d) {
   String clk = boardClock(d), nm = String((const char*)(g["name"] | "Choisissez une gare")) + ((g["demo"] | false) ? " · démo" : "");
   int cw = clk.length() ? tx(R, 41, clk, 2, true, 2, 0, true) : 0, hw = tx(M0, 41, arr ? "Arrivées" : "Départs", 2, true, 0, 0, true);
   tx(M0 + hw + 22, 40, nm, 1, false, 0, R - cw - 24 - M0 - hw - 22, true);
-  bool music;
-  String msg = ruleTextFor(d, &music);  // plus de bande d'alerte sur l'écran Gare (V12) : le message choisi reste
+  // V14 (Malo, 23/12) : l'écran Gare ne montre que les trains : ni perturbation, ni rendez-vous, ni message
   JsonArray rows = g["rows"];
   int nA = rows.size() < 6 ? rows.size() : 6;
-  if (!nA) { tx(M0, 170, g.isNull() ? "Choisissez une gare dans l'appli (Transport › Style)" : arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment", 1, false, 0, W - 2 * M0); if (msg.length()) ruleText14(452, M0, nullptr, msg, "", 1); return; }
+  if (!nA) { tx(M0, 170, g.isNull() ? "Choisissez une gare dans l'appli (Transport › Style)" : arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment", 1, false, 0, W - 2 * M0); return; }
   auto stOf = [](JsonObject r) { int k = r["delay"] | 0; return (r["cancelled"] | false) ? String("Supprimé") : k > 0 ? String("+") + k + " min" : String("À l'heure"); };
   auto pill = [](JsonObject r) { return (r["cancelled"] | false) || (r["delay"] | 0) > 0; };
   int sW = tw("À l'heure", 0, false), vW = 74, tT = 0;
@@ -370,16 +373,16 @@ void drawGare(JsonDocument& d) {
     up(tT, tw(js(r["number"]), 0, false));
   }
   if (tT > 170) tT = 170;
-  int xV = W - M0 - sW - 22 - vW, xT = M0 + tw("00:00", 2, true) + 14, xD = xT + tT + 16, y0 = 101, bot = msg.length() ? 428 : 473;
+  int lt = gInter ? 6 : 2, xV = W - M0 - sW - 20 - vW, xT = M0 + tw("00:00", lt, true) + 14, xD = xT + tT + 14, y0 = 101, bot = 473;
   int n = (bot - y0) / 55 < nA ? (bot - y0) / 55 : nA, c0 = cap(0), c1 = cap(1);
   float rh = (bot - y0) / (float)n;
   if (rh > 96) rh = 96;
   tx(M0, 89, "Heure", 0); tx(xT, 89, "Train", 0); tx(xD, 89, arr ? "Provenance" : "Destination", 0); tx(xV, 89, "Voie", 0); tx(W - M0, 89, "État", 0, false, 2);
   for (int k = 0; k < n; k++) {
     JsonObject r = rows[k];
-    int y = y0 + (int)lroundf(k * rh), m = y + (int)(rh / 2), room = xV - 16 - xD;
+    int y = y0 + (int)lroundf(k * rh), m = y + (int)(rh / 2), room = xV - 12 - xD;
     if (k) bx(M0, y, W - 2 * M0, 1);
-    tx(M0, m + cap(2) / 2, js(r["time"]), 2, true);
+    tx(M0, m + cap(lt) / 2, js(r["time"]), lt, true);
     tx(xT, m - 4, js(r["type"]), 0, true, 0, tT);
     tx(xT, m + 6 + c0, js(r["number"]), 0, false, 0, tT);
     // la destination en entier : sur une ligne, ou sur deux (coupée à un espace ou après un tiret, jamais après « Le »)
@@ -415,5 +418,4 @@ void drawGare(JsonDocument& d) {
     if (pill(r)) { int w2 = tw(st, 0, true) + 24; bx(W - M0 - w2, m - 15, w2, 30, 15); tx(W - M0 - 12, m + c0 / 2, st, 0, true, 2, 0, true); }
     else tx(W - M0, m + c0 / 2, st, 0, false, 2);
   }
-  if (msg.length()) ruleText14(452, M0, nullptr, msg, "", 1);
 }

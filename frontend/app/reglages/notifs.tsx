@@ -20,7 +20,7 @@ const DURATIONS: MenuOption<30 | 60 | 120 | 240>[] = [
   { value: 30, label: "30 secondes" },
   { value: 60, label: "1 minute" },
   { value: 120, label: "2 minutes" },
-  { value: 240, label: "4 minutes", sub: "Presque tout le morceau" },
+  { value: 240, label: "4 minutes" },
 ];
 
 type MusicStatus = {

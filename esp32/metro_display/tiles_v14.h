@@ -10,6 +10,7 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
 // ------------------------------------------------------------------ mesures
 // Six tailles de texte : les trois de la police choisie (elles suivent « Taille du texte »), puis les mêmes deux fois plus grandes
 const uint8_t* fontOf(int l, bool bold) {
+  if (l == 6) return gInter ? (bold ? INTER_B21 : INTER_R21) : bold ? F0_B18 : F0_R18;  // une taille de plus : 21 px
   if (l == 0) return bold ? F_B14 : F_R14;
   if (l == 1) return bold ? F_B18 : F_R18;
   if (l == 2) return bold ? F_B24 : F_R24;
@@ -17,20 +18,22 @@ const uint8_t* fontOf(int l, bool bold) {
   if (l == 4) return bold ? F0_B18 : F0_R18;
   return bold ? F0_B24 : F0_R24;
 }
-int cap(int l) { u8g2.setFont(fontOf(l, true)); int a = u8g2.getFontAscent(); return l < 3 ? a : 2 * a; }
+bool dbl14(int l) { return l >= 3 && l < 6; }  // dessinée deux fois plus grande
+int cap(int l) { u8g2.setFont(fontOf(l, true)); int a = u8g2.getFontAscent(); return dbl14(l) ? 2 * a : a; }
 const int ARROW_S = 20, ARROW_L = 30;  // la place de « → » devant une direction
 bool arrow0(Str s) { return s.startsWith("→ "); }
 int tw(Str s, int l, bool bold) {
   if (!s.length()) return 0;
   bool a = arrow0(s);
   int w = textWidth(a ? s.c_str() + 4 : s.c_str(), fontOf(l, bold));
-  return (l < 3 ? w : 2 * w) + (a ? (l ? ARROW_L : ARROW_S) : 0);
+  return (dbl14(l) ? 2 * w : w) + (a ? (l ? ARROW_L : ARROW_S) : 0);
 }
 int lh(int l) { return (int)lroundf(cap(l) * 1.72f); }
 // Grands chiffres : 184, 156, 116, 84, 58, 42 px ; avec « ° », seulement 116, 84, 58 et 42
 const int NCAPS[6] = {184, 156, 116, 84, 58, 42};
 const uint8_t* numFont(int c) {
-  return c == 184 || c == 92 ? u8g2_font_logisoso92_tn : c == 156 ? u8g2_font_logisoso78_tn : c == 116 || c == 58 ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf;
+  if (c == 67) return gInter ? INTER_N67 : u8g2_font_logisoso58_tf;
+  return c == 184 || c == 92 ? u8g2_font_logisoso92_tn : c == 156 || c == 78 ? u8g2_font_logisoso78_tn : c == 116 || c == 58 ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf;
 }
 bool num2x(int c) { return c == 184 || c == 156 || c == 116 || c == 84; }
 int nw(Str s, int c) { int w = textWidth(s.c_str(), numFont(c)); return num2x(c) ? 2 * w : w; }
@@ -63,19 +66,20 @@ String cutTo(String s, int l, bool bold, int w) {
 int tx(int x, int base, String s, int l, bool bold = false, int al = 0, int w = 0, bool inv = false) {
   if (!s.length()) return 0;
   if (w > 0 && tw(s, l, bold) > w) {
-    if (l > 0 && l != 3 && tw(s, l - 1, bold) <= w) l--;
+    int less = l == 6 ? 1 : l - 1;
+    if (l > 0 && l != 3 && tw(s, less, bold) <= w) l = less;
     else s = cutTo(s, l, bold, w);
   }
   int W0 = tw(s, l, bold), x0 = al == 0 ? x : al == 1 ? x - W0 / 2 : x - W0;
   const uint8_t* f = fontOf(l, bold);
   int xs = x0;
   if (arrow0(s)) { if (l) drawArrow(x0, base); else drawArrowS(x0, base); xs += l ? ARROW_L : ARROW_S; s = s.substring(4); }
-  if (l >= 3) drawText2x(xs, base, s.c_str(), f, inv ? PAPER : INK);
+  if (dbl14(l)) drawText2x(xs, base, s.c_str(), f, inv ? PAPER : INK);
   else { inkTo(inv); u8g2.setFont(f); u8g2.drawUTF8(xs, base, s.c_str()); inkTo(false); }
   return W0;
 }
 int num(int x, int base, Str s, int c, int al = 0, bool inv = false) {
-  int W0 = nw(s, c), x0 = al == 0 ? x - 2 : al == 1 ? x - W0 / 2 : x - W0;
+  int W0 = nw(s, c), e = gInter ? c * 5 / 100 : 0, x0 = al == 0 ? x - 2 : al == 1 ? x - (W0 + e) / 2 : x - W0 - e;  // e : les chiffres sont resserrés, le dernier dépasse un peu
   if (num2x(c)) drawText2x(x0, base, s.c_str(), numFont(c), inv ? PAPER : INK);
   else { inkTo(inv); u8g2.setFont(numFont(c)); drawDigits(x0, base, s.c_str(), numFont(c)); inkTo(false); }
   return W0;
@@ -286,9 +290,9 @@ void fine(std::vector<Fine> rows, int x, int y, int w, int h, String more = "") 
   if (more.length()) tx(x, (int)lroundf(yy + gap) + c0, more, 0, false, 0, w);
 }
 int numU(int x, int base, Str s, int c, Str u, int l, int al = 0) {
-  int a = nw(s, c), b = u.length() ? tw(u, l, true) + 10 : 0, x0 = al == 0 ? x : al == 1 ? x - (a + b) / 2 : x - a - b;
+  int g = l >= 4 && l < 6 ? 16 : 10, a = nw(s, c), b = u.length() ? tw(u, l, true) + g : 0, x0 = al == 0 ? x : al == 1 ? x - (a + b) / 2 : x - a - b;
   num(x0, base, s, c);
-  if (b) tx(x0 + a + 10, base, u, l, true);
+  if (b) tx(x0 + a + g, base, u, l, true);
   return a + b;
 }
 int headT(int x, int y, int w, int h, char g, String lb, String r = "") {

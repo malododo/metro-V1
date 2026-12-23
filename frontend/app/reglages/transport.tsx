@@ -22,22 +22,22 @@ import { Beside, useTransportStyle } from "@/src/transportStyle";
 import { useMetro } from "@/src/useMetro";
 
 const BESIDE: MenuOption<Beside>[] = [
-  { value: "rien", label: "Rien", sub: "Les départs prennent toute la largeur" },
-  { value: "agenda", label: "L’agenda", sub: "Les rendez-vous du jour et des suivants" },
-  { value: "anniv", label: "Les anniversaires", sub: "Le prochain en grand" },
-  { value: "journee", label: "Agenda et anniversaires", sub: "L’un au-dessus de l’autre" },
+  { value: "rien", label: "Rien" },
+  { value: "agenda", label: "Agenda" },
+  { value: "anniv", label: "Anniversaires" },
+  { value: "journee", label: "Les deux" },
 ];
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
 // V13 (09/12, Malo : idée A, avec la gare en vedette de l'idée C) : le tableau et les trains en petits menus
 type Board = "departs" | "arrivees";
 type Trains = "tous" | "grandes" | "rer";
 const BOARDS: MenuOption<Board>[] = [
-  { value: "departs", label: "Départs", sub: "Les trains qui partent, et leur destination" },
-  { value: "arrivees", label: "Arrivées", sub: "Les trains qui arrivent, et d’où ils viennent" },
+  { value: "departs", label: "Départs" },
+  { value: "arrivees", label: "Arrivées" },
 ];
 const TRAINS: MenuOption<Trains>[] = [
-  { value: "tous", label: "Tous les trains" },
-  { value: "grandes", label: "Grandes lignes", sub: "TGV, OUIGO, Intercités, TER" },
+  { value: "tous", label: "Tous" },
+  { value: "grandes", label: "Grandes lignes" },
   { value: "rer", label: "RER et Transilien" },
 ];
 const TRAINS_SHORT: Record<Trains, string> = { tous: "Tous", grandes: "Grandes lignes", rer: "RER" };

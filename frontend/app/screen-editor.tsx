@@ -500,9 +500,9 @@ export default function ScreenEditor() {
             label="Zone des vacances"
             value={String(w.settings.zone ?? "C")}
             options={[
-              { value: "A", label: "Zone A", sub: "Lyon, Bordeaux, Grenoble…" },
-              { value: "B", label: "Zone B", sub: "Lille, Nancy, Nice, Marseille…" },
-              { value: "C", label: "Zone C", sub: "Paris, Créteil, Versailles, Toulouse…" },
+              { value: "A", label: "Zone A", detail: "Lyon" },
+              { value: "B", label: "Zone B", detail: "Lille, Nice" },
+              { value: "C", label: "Zone C", detail: "Paris" },
             ]}
             onChange={(z) => setSetting(w.id, { zone: z })}
           />
@@ -1040,10 +1040,10 @@ export default function ScreenEditor() {
                 value={Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : "all"}
                 options={[
                   { value: "all", label: "Toute la journée" },
-                  { value: "5-12", label: "Le matin", sub: "5 h – 12 h" },
-                  { value: "12-18", label: "L’après-midi", sub: "12 h – 18 h" },
-                  { value: "17-23", label: "Le soir", sub: "17 h – 23 h" },
-                  { value: "22-7", label: "La nuit", sub: "22 h – 7 h" },
+                  { value: "5-12", label: "Le matin", detail: "5 – 12 h" },
+                  { value: "12-18", label: "L’après-midi", detail: "12 – 18 h" },
+                  { value: "17-23", label: "Le soir", detail: "17 – 23 h" },
+                  { value: "22-7", label: "La nuit", detail: "22 – 7 h" },
                 ]}
                 onChange={(v) => setSetting(selW.id, { hours: v === "all" ? null : String(v).split("-").map(Number) })}
               />

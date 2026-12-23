@@ -17,7 +17,8 @@ export function rameShort(p: RamePosition): string {
   return `${t(RAME_WHERE[p.where] ?? "Montez")} (${t(`voiture ${p.car} sur ${p.of}`)})`;
 }
 
-export function RamePos({ p, color, testID }: { p: RamePosition; color: string; testID?: string }) {
+// `short` : sans la seconde ligne (le dessin montre déjà la bonne voiture ; le lecteur d'écran la dit en entier)
+export function RamePos({ p, color, short, testID }: { p: RamePosition; color: string; short?: boolean; testID?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
   const tint = color === ink.black || color.toUpperCase() === ink.white ? colors.onSurface : color;
@@ -34,9 +35,9 @@ export function RamePos({ p, color, testID }: { p: RamePosition; color: string; 
         </View>
         <Text style={[s.strong, { color: colors.onSurface }]} numberOfLines={1}>{t(RAME_WHERE[p.where] ?? "Montez")}</Text>
       </View>
-      <Text style={s.text} numberOfLines={2}>
+      {short ? null : <Text style={s.text} numberOfLines={2}>
         {`${t(`voiture ${p.car} sur ${p.of}`).replace(/^./, (c) => c.toUpperCase())} · ${why}${p.via && VIA[p.via] ? ` · ${t(VIA[p.via])}` : ""}`}
-      </Text>
+      </Text>}
     </View>
   );
 }

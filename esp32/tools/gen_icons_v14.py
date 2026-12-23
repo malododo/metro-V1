@@ -4,6 +4,8 @@ from PIL import Image,ImageDraw,ImageFont
 TTF,GL,OUT=sys.argv[1:4]
 G=json.load(open(GL))
 P=dict(trash="trash-2",sprout="sprout",shirt="shirt",cart="shopping-cart",brush="brush",food="utensils",paw="paw-print",bed="bed",check="check",cake="cake",party="party-popper",calendar="calendar",mail="mail",alert="triangle-alert",bike="bike",zap="zap",parking="circle-parking",sunrise="sunrise",sunset="sunset",sun="sun",moon="moon",trend="trending-up",hourglass="hourglass",wind="wind",message="message-circle",radio="radio")
+W={"cloud-sun":"cloud-sun","cloud":"cloud","fog":"cloud-fog","rain":"cloud-rain","snow":"cloud-snow","storm":"cloud-lightning"}  # la météo, comme dans l'appli
+P.update({k.replace("-","_"):v for k,v in W.items()})
 def bits(name,s):
     k=8; f=ImageFont.truetype(TTF,s*k); im=Image.new('L',(s*k,s*k),0); d=ImageDraw.Draw(im); c=chr(G[P[name]]); b=d.textbbox((0,0),c,font=f,anchor='ls')
     d.text(((s*k-(b[2]-b[0]))/2-b[0],(s*k-(b[3]-b[1]))/2-b[1]),c,font=f,fill=255,anchor='ls')

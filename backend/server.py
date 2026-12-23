@@ -351,7 +351,7 @@ def migrate_widgets(data: Any) -> Any:
     if not isinstance(data, dict) or data.get("grid_cols") == GRID_COLS:
         return data
     out = dict(data)
-    for k in ("widgets", "widgets_weekend", "home_widgets"):
+    for k in ("widgets", "widgets_weekend", "home_widgets", "my_widgets"):
         ws = out.get(k)
         if isinstance(ws, list):
             out[k] = [{**w, "x": int(w.get("x", 0)) * 2, "w": int(w.get("w", 1)) * 2} if isinstance(w, dict) else w for w in ws]
@@ -391,6 +391,9 @@ class Profile(BaseModel):
     widgets: Optional[List[Widget]] = None
     widgets_weekend: Optional[List[Widget]] = None
     home_widgets: Optional[List[Widget]] = None  # écran Maison (agenda, tâches, mails… et transports si on veut)
+    # V14 (EDIT-03) : « Sur mesure » est un choix en soi (sur_mesure), et ses cases sont gardées (my_widgets) quand on passe à un autre style
+    my_widgets: Optional[List[Widget]] = None
+    sur_mesure: Optional[bool] = None  # None : jamais choisi depuis la V14, l'appli le devine d'après les cases
     weekend_enabled: bool = False
     night_mode: bool = True
     extras: List[ExtraStop] = Field(default_factory=list, max_length=MAX_EXTRAS)  # plusieurs métros, RER ou bus, sans limite par mode
@@ -424,7 +427,7 @@ class Profile(BaseModel):
         valid_tz(v)
         return v
 
-    @field_validator("widgets", "widgets_weekend", "home_widgets")
+    @field_validator("widgets", "widgets_weekend", "home_widgets", "my_widgets")
     @classmethod
     def _layout(cls, ws):
         if ws is None:
@@ -6525,7 +6528,7 @@ def backup_summary(cfg: dict) -> dict:
     home = profs.get("home") if isinstance(profs.get("home"), dict) else {}
     lines = (1 if home.get("station") and home.get("line") else 0) + len(home.get("extras") or [])
     widgets = sum(len(p.get(k) or []) for p in profs.values() if isinstance(p, dict)
-                  for k in ("widgets", "widgets_weekend", "home_widgets"))
+                  for k in ("widgets", "widgets_weekend", "home_widgets", "my_widgets"))
     alarms = [a for a in (cfg.get("alarms") or []) if isinstance(a, dict) and a.get("enabled")]
     return {"places": len(cfg.get("places") or []), "lines": lines, "widgets": widgets, "alarms": len(alarms),
             "birthdays": len([b for b in (cfg.get("birthdays") or []) if isinstance(b, dict) and not str(b.get("id", "")).startswith("acc-")])}

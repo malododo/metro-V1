@@ -128,8 +128,8 @@ export default function FamilySettings() {
               value={!dateOn ? "none" : dateLong ? "long" : "short"}
               options={[
                 { value: "none", label: "Aucune" },
-                { value: "short", label: "Courte", sub: "mer. 9 déc." },
-                { value: "long", label: "Longue", sub: "mercredi 9 décembre" },
+                { value: "short", label: "Courte", detail: "mer. 9 déc." },
+                { value: "long", label: "Longue", detail: "mercredi 9 déc." },
               ]}
               onChange={(v) => setAll(v === "none" ? { show_date: false } : { show_date: true, date_long: v === "long" }, withDate)}
             />
@@ -151,8 +151,8 @@ export default function FamilySettings() {
               value={!dateOn ? "none" : dateLong ? "long" : "short"}
               options={[
                 { value: "none", label: "Aucune" },
-                { value: "short", label: "Courte", sub: "mer. 9 déc." },
-                { value: "long", label: "Longue", sub: "mercredi 9 décembre" },
+                { value: "short", label: "Courte", detail: "mer. 9 déc." },
+                { value: "long", label: "Longue", detail: "mercredi 9 déc." },
               ]}
               onChange={(v) => setAll(v === "none" ? { show_date: false } : { show_date: true, date_long: v === "long" }, withDate)}
             />

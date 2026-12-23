@@ -688,9 +688,9 @@ function MePage() {
           label="Mon pas"
           value={pace}
           options={[
-            { value: "relaxed", label: "Tranquille", sub: "3,5 km/h : on prend son temps" },
-            { value: "normal", label: "Normal", sub: "4,8 km/h" },
-            { value: "fast", label: "Pressé", sub: "6 km/h : toujours en avance" },
+            { value: "relaxed", label: "Tranquille", detail: "3,5 km/h" },
+            { value: "normal", label: "Normal", detail: "4,8 km/h" },
+            { value: "fast", label: "Pressé", detail: "6 km/h" },
           ]}
           onChange={(v: "relaxed" | "normal" | "fast") => m.patchProfile({ pace: v })}
         />

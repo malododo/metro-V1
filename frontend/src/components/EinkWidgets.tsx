@@ -263,11 +263,12 @@ export function eventText(a: BarItem): string {
 export function AlertBand(c: Ctx, y: number, a: BarItem) {
   if (a.kind === "event") return null; // le rendez-vous s'écrit sur le trait (eventText, OBJ-03)
   const works = a.kind === "travaux" || (a.kind === "alert" && a.cause === "travaux");
-  const full = a.short || a.text;
-  const tiny = a.tiny || full;
+  const brief = a.short || a.text, one = a.kind === "alert" && a.line_codes?.length === 1 && brief && !/ligne /i.test(brief) ? a.line_codes[0] : null;
+  const full = one ? `Ligne ${one} : ${brief[0].toLowerCase()}${brief.slice(1)}` : brief; // on sait laquelle
+  const tiny = a.tiny || brief;
   const head = works && !/^travaux/i.test(tiny) ? "Travaux · " : "";
   const room = SCREEN_W - 2 * PX - 70;
-  const cands: [string, FontKey][] = [[head + full, "B14"], [head + full, "R14"], [head + tiny, "B14"], [head + tiny, "R14"], [tiny, "B14"], [tiny, "R14"]];
+  const cands: [string, FontKey][] = [[head + full, one ? "R14" : "B14"], [head + full, "R14"], [head + tiny, "B14"], [head + tiny, "R14"], [tiny, "B14"], [tiny, "R14"]];
   const [s, f] = cands.find(([x, k]) => textW(x, k) <= room) ?? [tiny, "R14"];
   return (
     <View key={key()} style={[pill(y, f), { backgroundColor: c.ink }]} testID="eink-alert-band">

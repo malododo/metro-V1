@@ -195,8 +195,10 @@ export function CheckRow({ label, sub, selected, onPress, testID }: { label: str
   );
 }
 
+// V14 (UI-04) : une règle pour tous les menus : un mot par choix. Une précision seulement si elle sert, courte, à droite
+// (`detail`). Jamais de phrase dessous.
 // Menu déroulant façon iOS : la valeur à droite avec ⌃⌄ ; un toucher ouvre une petite carte juste sous la ligne.
-export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string; /** en bleu : une action, pas un choix (« Plus tard… ») */ accent?: boolean; /** à droite, en gris (« 9:00 – 18:00 ») */ detail?: string };
+export type MenuOption<T> = { value: T; label: string; icon?: string; /** en bleu : une action, pas un choix (« Plus tard… ») */ accent?: boolean; /** à droite, en gris (« 9:00 – 18:00 ») */ detail?: string };
 export function MenuRow<T extends string | number>({
   icon,
   tint,
@@ -283,9 +285,9 @@ export function PopMenu<T extends string | number>({
     }
   }, [anchor, a]);
   if (!anchor) return null;
-  const W = 252;
-  const itemH = options.some((o) => o.sub) ? 58 : 46;
-  const want = measured ?? options.length * itemH;
+  const W = Math.min(win.width - 24, options.some((o) => o.detail) ? 268 : 232);
+  const itemH = 50;
+  const want = measured ?? options.length * itemH + 12;
   const roomBelow = win.height - (anchor.y + anchor.h) - 24;
   const roomAbove = anchor.y - 30;
   const below = want <= roomBelow || roomBelow >= roomAbove;
@@ -315,30 +317,28 @@ export function PopMenu<T extends string | number>({
             overScrollMode="never"
             scrollEnabled={scrolls}
             showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingVertical: 6 }}
             onContentSizeChange={(_w, h) => setMeasured((m) => (m !== null && Math.abs(m - h) < 0.5 ? m : h))}
           >
-            {options.map((o, i) => (
-              <Pressable
-                key={String(o.value)}
-                testID={testID ? `${testID}-${o.value}` : undefined}
-                onPress={() => onSelect(o.value)}
-                style={({ pressed }: { pressed: boolean }) => [s.menuItem, { minHeight: itemH }, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceTertiary }]}
-              >
-                <View style={{ width: 22 }}>{o.value === value ? <Lucide name="check" size={17} color={colors.onSurface} /> : null}</View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.menuLabel, o.accent && { color: colors.brandPrimary }]} numberOfLines={2}>
+            {options.map((o) => {
+              const on = o.value === value;
+              return (
+                <Pressable
+                  key={String(o.value)}
+                  testID={testID ? `${testID}-${o.value}` : undefined}
+                  onPress={() => onSelect(o.value)}
+                  accessibilityState={{ selected: on }}
+                  style={({ pressed }: { pressed: boolean }) => [s.menuItem, { minHeight: itemH }, pressed && { backgroundColor: colors.surfaceTertiary }]}
+                >
+                  <View style={{ width: 20 }}>{on ? <Lucide name="check" size={19} color={colors.brandPrimary} /> : null}</View>
+                  <Text style={[s.menuLabel, on && { fontFamily: fonts.semibold }, o.accent && { color: colors.brandPrimary }]} numberOfLines={2}>
                     {t(o.label)}
                   </Text>
-                  {o.sub ? (
-                    <Text style={s.menuSub} numberOfLines={2}>
-                      {t(o.sub)}
-                    </Text>
-                  ) : null}
-                </View>
-                {o.detail ? <Text style={[s.menuSub, { marginTop: 0, fontSize: fs.text }]} numberOfLines={1}>{o.detail}</Text> : null}
-                {o.icon ? <Lucide name={o.icon as any} size={18} color={o.accent ? colors.brandPrimary : colors.onSurface} /> : null}
-              </Pressable>
-            ))}
+                  {o.detail ? <Text style={s.menuDetail} numberOfLines={1}>{t(o.detail)}</Text> : null}
+                  {o.icon ? <Lucide name={o.icon as any} size={18} color={o.accent ? colors.brandPrimary : colors.onSurface} /> : null}
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </Animated.View>
       </Pressable>
@@ -575,10 +575,10 @@ const useStyles = makeStyles((c) => ({
   value: { flexShrink: 1, marginLeft: "auto", fontFamily: fonts.regular, fontSize: fs.body, color: c.muted, textAlign: "right" },
   badge: { minWidth: 22, height: 22, borderRadius: radii.round, paddingHorizontal: 6, backgroundColor: ink.red, alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: fonts.semibold, fontSize: fs.small, color: ink.white },
-  menu: { position: "absolute", borderRadius: radii.tile, overflow: "hidden", shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  menuItem: { paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
-  menuLabel: { fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
-  menuSub: { fontFamily: fonts.regular, fontSize: fs.small, color: c.muted, marginTop: 1 },
+  menu: { position: "absolute", borderRadius: radii.card, overflow: "hidden", shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  menuItem: { paddingLeft: 15, paddingRight: 20, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 11 },
+  menuLabel: { flex: 1, fontFamily: fonts.regular, fontSize: fs.body, color: c.onSurface },
+  menuDetail: { flexShrink: 0, fontFamily: fonts.regular, fontSize: fs.body, color: c.muted },
   // V14 (NAV-03) : la bulle à 16 points du bord ; le petit titre centré entre les bulles
   nav: { height: NAV_H, paddingHorizontal: 16, flexDirection: "row", alignItems: "center" },
   navTitle: { position: "absolute", left: 72, right: 72, textAlign: "center", fontFamily: fonts.semibold, fontSize: fs.body, color: c.onSurface },

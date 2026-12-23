@@ -1227,7 +1227,7 @@ export default function Dashboard() {
         anchor={titleMenu}
         testID="screens-menu"
         value={device?.device_id}
-        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: account?.last_device === x.id ? `Code ${x.id} · ${t("le dernier ouvert")}` : `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, detail: x.id })), { value: "__add", label: "Mes écrans…", icon: "monitor-smartphone" }]}
         onClose={() => setTitleMenu(null)}
         onSelect={(id) => {
           setTitleMenu(null);

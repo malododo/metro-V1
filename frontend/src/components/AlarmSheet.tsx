@@ -220,7 +220,7 @@ export function AlarmSheet({
                       label="Sur l’objet"
                       value={screen}
                       valueLabel={screen === "none" ? t("Ne rien changer") : t(SCREEN_NAME[screen])}
-                      options={[{ value: "none", label: "Ne rien changer", sub: "L’objet garde son écran" }, ...screens.map((x) => ({ value: x, label: SCREEN_NAME[x] }))]}
+                      options={[{ value: "none", label: "Ne rien changer" }, ...screens.map((x) => ({ value: x, label: SCREEN_NAME[x] }))]}
                       onChange={(v) => setA({ ...a, screen: v === "none" ? null : v })}
                     />
                     {clockAlarmsAvailable() ? (
