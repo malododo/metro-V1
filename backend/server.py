@@ -3828,6 +3828,12 @@ async def _traces_load(net: str):
         # Nanterre et Bécon : jonctions en Y d'origine, pas de voies de service) ; OSM_IDF=1 pour y revenir
         use_osm = net != "idf" or os.environ.get("OSM_IDF") == "1"
         osm = await asyncio.to_thread(L.load_osm, os.environ.get("OSM_ROUTES")) if use_osm else None
+        if osm and data and NETWORKS.get(net, {}).get("country") in ("IT", "HK") and (ix := stop_index(net)):
+            # V14 lot 10 : une ligne de métro ou de tram sans tracé dans le fichier (les trams 1, 16 et 19 de Milan) : ses voies
+            # d'OpenStreetMap suffisent, si elles passent par toutes ses stations
+            have = {x["id"] for x in data}
+            data += [{"id": f"gtfs:{net}:{r['id']}", "code": r["code"], "mode": r["mode"], "color": L.MODE_COLOR[r["mode"]] if r["color"] in ("#000000", "#FFFFFF") else r["color"], "text_color": r["text_color"], "parts": []}
+                     for r in ix.routes.values() if r["mode"] in ("metro", "tram") and f"gtfs:{net}:{r['id']}" not in have]
         if osm and data:
             n_osm = await asyncio.to_thread(L.refine_osm, data, osm, stops=_line_stops(net), keep_rest=NETWORKS.get(net, {}).get("country") in ("IT", "HK"))
             logger.info("Tracés %s : %d lignes sur les voies d'OpenStreetMap", net, n_osm)

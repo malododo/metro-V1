@@ -105,7 +105,8 @@
         "metro:M2": "#00893E",
         "metro:M3": "#F9BE00",
         "metro:M4": "#1F3C88",
-        "metro:M5": "#8E5BA6"
+        "metro:M5": "#8E5BA6",
+        "tram": "#00814F"
       }
     }
   },
