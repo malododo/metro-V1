@@ -1,0 +1,28 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-23 17:14 UTC
+01-lot9-accueil.png : UI-02 · l'accueil et la barre du bas en pilule
+02-lot9-telephone.png : UI-02 · l'onglet choisi
+03-lot9-transport.png : Transport, comme avant
+04-lot9-ajouter.png : EDIT-02 · Ajouter une ligne : la recherche en haut, les lignes autour du lieu, un + pour ajouter
+05-lot9-ajouter-lieu.png : EDIT-02 · le menu du lieu (UI-04)
+06-lot9-style.png : EDIT-03 · Style
+07-lot9-sur-mesure.png : EDIT-03 · Sur mesure : l'aperçu en grand, Mettre à l'écran
+08-lot9-cases.png : EDIT-03 · les cases de Sur mesure
+09-lot9-editeur.png : EDIT-01 · l'éditeur de l'accueil
+10-lot9-case.png : EDIT-01 · la fiche d'une case, sur la moitié de l'écran
+11-lot9-case-type.png : EDIT-01 · Changer de case
+12-lot9-compte.png : COMPTE-01 · Compte, déconnecté
+13-lot9-compte-creer.png : COMPTE-01 · Créer un compte
+14-lot9-compte-connecte.png : COMPTE-01 · une fois connecté
+15-lot9-espace.png : COMPTE-01 · la page de connexion du site
+16-lot9-horaires-jour.png : HOR-09 · Abbesses en journée
+17-lot9-horaires-prevenir.png : HOR-09 · Me prévenir : quelle direction
+18-lot9-horaires-nuit.png : HOR-09 · la nuit : premiers passages, prévus, en noir
+19-lot9-horaires-chatelet.png : HOR-09 · Châtelet : rien n'a changé
+20-lot9-fiche-abbesses.png : FICHE-07, ALERTE-02 · Abbesses dans la fiche de la carte
+21-lot9-alerte-abbesses.png : ALERTE-02 · l'alerte dans sa feuille
+22-lot9-fiche-chatelet.png : FICHE-07, ALERTE-02 · Châtelet - Les Halles dans la fiche de la carte
+23-lot9-alerte-chatelet.png : ALERTE-02 · l'alerte dans sa feuille
+appui sur alert-others difficile : 1 élément(s) [[20, 762, 353, 60, 'visible']] — for element to be visible, enabled and stable - - element is not stable - - retrying click action - - waiting 20ms - - waiting for element to be visible, enabled and stable - - element is not stable - - retrying click action - - waiting 100ms - - waiting for element to be visible, enabled and stable
+25-lot9-alerte-autres.png : ALERTE-02 · les autres infos
+26-lot9-trajet.png : UI-05 · la réponse d'un trajet
+27-lot9-trajet-detail.png : UI-05 · le détail du trajet
