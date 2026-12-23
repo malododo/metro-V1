@@ -774,7 +774,8 @@ def leftovers(old: list, new: list, stops: Iterable[Point] = (), far_m: float = 
     xy = _xy(old[0][0][1])
     out: list = []
     lone = [tuple(p[:2]) for p in stops if _dist_to_parts(tuple(p[:2]), new, xy) > far_m]  # les stations sans voie
-    tips = [e for i, p in enumerate(new) for e in (p[0], p[-1]) if all(_dist_to_parts(e, [q], xy) > 30 for k, q in enumerate(new) if k != i)]
+    if not lone:
+        return []
     for part in old:
         pts = _sample([part], xy, 40.0)
         far = [_dist_to_parts(p, new + out, xy) > far_m for p in pts]
@@ -788,10 +789,6 @@ def leftovers(old: list, new: list, stops: Iterable[Point] = (), far_m: float = 
                 j += 1
             run = pts[max(0, i - 1):min(len(pts), j + 1)]
             on = [k for k, p in enumerate(run) if any(_dist_to_parts(q, [[p, p]], xy) < far_m for q in lone)]
-            # un trou au milieu de la ligne (la branche de Cologno, à Milan) : le bout publié rejoint les deux côtés
-            hole = i > 0 and j < len(pts) and any(_dist_to_parts(e, [[p, p]], xy) < 250 for e in tips for p in (run[0], run[-1]))
-            if hole and not on:
-                on = [0, len(run) - 1]
             if (j - i) * 40 >= min_m and on:
                 # seulement ce qui manque : depuis l'endroit le plus proche des voies jusqu'aux stations sans voie
                 d = [_dist_to_parts(p, new, xy) for p in run]

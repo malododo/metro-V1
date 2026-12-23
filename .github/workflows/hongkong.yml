@@ -24,9 +24,11 @@ jobs:
       - name: Stations et couleurs (OpenStreetMap)
         run: |
           mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
-          # celui de la semaine d'avant, si OpenStreetMap ne répond pas cette fois
+          # en secours : celui de la semaine d'avant (branche), sinon celui du projet (relevé le 23/12/2026)
+          cp "$GITHUB_WORKSPACE/backend/data/hk_osm.json.gz" hk_osm.json.gz
           git -C "$GITHUB_WORKSPACE" fetch -q origin +refs/heads/hongkong:refs/remotes/origin/hongkong 2>/dev/null && \
-            git -C "$GITHUB_WORKSPACE" show origin/hongkong:hk_osm.json.gz > hk_osm.json.gz 2>/dev/null || rm -f hk_osm.json.gz
+            git -C "$GITHUB_WORKSPACE" show origin/hongkong:hk_osm.json.gz > prev.json.gz 2>/dev/null && \
+            [ "$(stat -c %s prev.json.gz)" -gt 100000 ] && mv prev.json.gz hk_osm.json.gz || rm -f prev.json.gz
           cat > q.txt <<'Q'
           [out:json][timeout:180];
           relation["route"~"^(subway|light_rail)$"](22.15,113.82,22.57,114.45);
@@ -34,9 +36,9 @@ jobs:
           node(r)["ref"];
           out body;
           Q
-          for u in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter; do
+          for u in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass-api.de/api/interpreter; do
             curl -fsS --max-time 200 -A "OptiGo-cartes/1.0 (https://optigoing.fr)" --data-urlencode "data@q.txt" "$u" -o new.json && \
-              python3 -c "import json;e=json.load(open('new.json'))['elements'];r={(x.get('tags') or {}).get('ref') for x in e};assert {'TWL','EAL','TST','ADM'}<=r,len(e)" && \
+              python3 -c "import json;e=json.load(open('new.json'))['elements'];r={(x.get('tags') or {}).get('ref') for x in e};assert {'TWL','EAL','TST','ADM'}<=r and any('geometry' in m for x in e for m in x.get('members') or []),len(e)" && \
               { gzip -9 -c new.json > hk_osm.json.gz; break; } || echo "::warning::$u ne répond pas"
           done
           rm -f new.json q.txt; ls -la

@@ -269,6 +269,8 @@ def main(crawl: str, wp: str, osm: str, out: str) -> None:
                 skipped[f"{lines[rid][0]} vers {dest} sans voies"] += 1
     for f in ("AEL", "TCL", "TML", "TKL", "EAL", "SIL", "TWL", "ISL", "KTL", "DRL"):
         assert f"MTR:{f}" in lines, f"la ligne {f} manque"
+    on = sum(1 for x in shapes if "|" in x)
+    assert on >= 40, f"seulement {on} parcours de métro et de tram sur leurs voies : le fichier d'avant reste"
     # la couleur de chaque ligne du tram, celle d'OpenStreetMap (la même que sur ses plans)
     lr = {}
     for e in json.load(gzip.open(osm))["elements"]:

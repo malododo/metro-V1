@@ -222,9 +222,12 @@ def test_bouts_que_les_voies_ne_couvrent_pas():
     got = L.leftovers(old, new, [stop])
     assert len(got) == 1 and abs(got[0][0][0] - 14.039) < 0.002 and abs(got[0][-1][0] - 14.058) < 0.002  # jusqu'à la station neuve, collé aux voies
     assert L.leftovers(old, new, [(14.02, 40.85)]) == []  # personne là-bas : rien à ajouter
-    hole = [[(14.0 + k * 0.001, 40.85) for k in range(20)], [(14.0 + k * 0.001, 40.85) for k in range(35, 60)]]
-    got = L.leftovers(old, hole, [])
-    assert len(got) == 1 and abs(got[0][0][0] - 14.019) < 0.002 and abs(got[0][-1][0] - 14.035) < 0.002  # un trou : refermé par le bout publié
+    # une branche qui longe le tronc avant de le rejoindre : son bout suit sa voie jusqu'à le toucher
+    trunk = [(14.0 + k * 0.001, 40.85) for k in range(60)]
+    way = [(14.02 + k * 0.001, 40.85 + max(0, k - 4) * 0.0008 if k else 40.85) for k in range(20)]
+    cut = [trunk, way[7:]]
+    got = L.rejoin(cut, [way], L._xy(40.85))
+    assert got[0] == trunk and L._dist_to_parts(got[1][0], [trunk], L._xy(40.85)) < 12 and got[1][-1] == way[-1]
 
 
 def test_courbes_d_une_ville():
