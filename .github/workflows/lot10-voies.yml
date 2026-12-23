@@ -54,3 +54,4 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots" && cp ../photos.txt . ; tail -100 "$GITHUB_WORKSPACE/backend/server.log" > server.log
           git init -q && git checkout -q -b lot10-photos && git add -A && git -c user.name=bot -c user.email=b@b commit -qm p && git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" lot10-photos
 # relance 23/12 02:42
+# relance 23/12 03:05
