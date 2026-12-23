@@ -83,7 +83,9 @@ def play(events, wait=2.6):
     adb("logcat", "-c")
     txt = "".join(f"{t:.2f} {f} {c} {x / W:.5f} {y / H:.5f}\n" for t, f, c, x, y in sorted(events, key=lambda e: e[0]))
     t0 = int(float(sh("cat /proc/uptime").split()[0]) * 1000)
-    sh(f"/data/local/tmp/pinch {DEV} {MX} {MY}", inp=txt)
+    out = sh(f"/data/local/tmp/pinch {DEV} {MX} {MY} 2>&1; echo $?", inp=txt).strip()
+    if out != "0":
+        print("  doigts :", out, flush=True)
     time.sleep(wait)
     return t0, *log()
 
@@ -190,6 +192,8 @@ def storage(value):
 
 
 def start():
+    sh(f"am force-stop {PKG}")  # le suivi des mouvements (QhPinch) se branche à l'ouverture de l'appli
+    time.sleep(1)
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(25)
     carte()
@@ -225,6 +229,9 @@ for name, DEV, MX, MY in DEVS:
     print("glissement d'essai :", name, DEV, len(cams), "mouvements", flush=True)
     if len(cams) >= 3:
         break
+else:
+    print(adb("logcat", "-d", "-t", "400", timeout=60)[-6000:], flush=True)
+    shot("p0-rate")
 if len(cams) < 3:
     print("fenêtre :", [x for x in sh("dumpsys window").splitlines() if "mCurrentFocus" in x], flush=True)
     sys.exit("la carte n'a pas bougé : l'essai s'arrête là")
