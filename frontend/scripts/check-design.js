@@ -37,6 +37,8 @@ for (const f of [...walk("app"), ...walk("src")]) {
     }
   });
 }
+// V14 (23/12) : expo-router embarque sa propre copie de react-native-screens ; en charger une deuxième empêche l'appli de s'ouvrir
+for (const f of [...walk("src"), ...walk("app")]) if (/from "react-native-screens"/.test(fs.readFileSync(path.join(ROOT, f), "utf8"))) errors.push(`${f} : « react-native-screens » ne s'importe pas (l'appli ne s'ouvre plus)`);
 if (errors.length) {
   console.error(`check-design : ${errors.length} mesure(s) hors du thème :\n  - ${errors.slice(0, 40).join("\n  - ")}`);
   process.exitCode = 1;

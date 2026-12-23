@@ -123,7 +123,7 @@ function ThemedStack() {
         <WebGate>
         <PinGate>
           <Stack
-            screenLayout={({ children }: any) => <PageShade>{children}</PageShade>}
+            screenLayout={({ children, navigation, route }: any) => <PageShade navigation={navigation} route={route}>{children}</PageShade>}
             screenOptions={({ route }: any) => ({
               headerShown: false,
               contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" || route.name === "welcome" || route.name.startsWith("setup/") ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },
