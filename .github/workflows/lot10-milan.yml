@@ -1,0 +1,21 @@
+name: Milan (essai)
+on:
+  push: { branches: [lot10], paths: [".github/workflows/lot10-milan.yml"] }
+permissions: { contents: read }
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          curl -fsSL -o m.zip https://dati.comune.milano.it/gtfs.zip; unzip -l m.zip
+          unzip -p m.zip routes.txt | head -1; unzip -p m.zip routes.txt | grep -E '^"?T(1|16|19|2|12)"?,'
+          python3 - <<'P'
+          import csv,io,zipfile,collections
+          z=zipfile.ZipFile('m.zip'); R=lambda n:csv.DictReader(io.TextIOWrapper(z.open(n),'utf-8-sig'))
+          t=collections.defaultdict(list)
+          for r in R('trips.txt'):
+              if r['route_id'] in('T1','T16','T19','T2'): t[r['route_id']].append(r)
+          for k,v in t.items(): print(k,len(v),collections.Counter((x.get('shape_id'),x.get('trip_headsign')) for x in v).most_common(6))
+          sh={x['shape_id'] for v in t.values() for x in v if x.get('shape_id')}; n=collections.Counter(r['shape_id'] for r in R('shapes.txt') if r['shape_id'] in sh); print('points',{k:n[k] for k in list(sh)[:20]})
+          P
