@@ -29,6 +29,8 @@ import crashes
 import geo
 from garename import gare_rank  # V14 (HOR-03) : la gare au nom exact d'abord
 import guard
+import gtfs_prep
+import hongkong
 import realtime
 import stopsdump
 from france import SIRI_BY_REGION, in_cells
@@ -101,6 +103,7 @@ async def lifespan(_app):
     # V13 (point 32) : la ponctualité relevée de chaque ligne, 60 jours
     await db.punctuality.create_index("at", expireAfterSeconds=reliability.KEEP_DAYS * 86400)
     await db.punctuality.create_index([("station", 1), ("line", 1), ("day", 1)])
+    await db.hk_trains.create_index([("line", 1), ("station", 1)])  # V14 (VILLE-05) : les premiers et derniers trains relevés à Hong Kong
     await db.home_trips.create_index("until", expireAfterSeconds=0)  # « Prévenir la maison » : effacé après l'arrivée
     await db.home_trips.create_index("device_id")  # V13 : les bancs d'essai de la carte, 60 jours
     await account_secret()
@@ -123,6 +126,7 @@ async def lifespan(_app):
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     sweep_task = asyncio.create_task(trial_sweep_loop()) if os.environ.get("TRIAL_SWEEP", "1") != "0" else None  # V14 (point 12)
+    hk_task = asyncio.create_task(hk_record_loop()) if os.environ.get("HK_RECORD", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None  # V14 (VILLE-05)
     pin_task = asyncio.create_task(gtfs_pin_warm()) if os.environ.get("GTFS_PIN_WARM", "1") != "0" and not os.environ.get("PYTEST_CURRENT_TEST") else None
     import push_routes as _pr
     push_task = asyncio.create_task(_pr.push_loop()) if not os.environ.get("PYTEST_CURRENT_TEST") else None  # V14 (SITE-04)
@@ -1764,6 +1768,37 @@ NAVITIA_BASE = "https://api.navitia.io/v1"
 CH_BASE = "https://transport.opendata.ch/v1"
 
 
+# V14 (VILLE-03, « Chaque ville à son heure ») : le fuseau d'un réseau (« tz » de networks.json), d'une station, d'un écran.
+# En France et en Italie : Europe/Paris, comme avant. Un départ suit l'heure de sa station ; le réveil, la nuit et l'horloge
+# suivent celle de l'objet (le fuseau de son lieu Maison, réglé tout seul quand on y choisit une station d'une autre ville).
+def net_tz(net: str) -> ZoneInfo:
+    return ZoneInfo((NETWORKS.get(net) or {}).get("tz") or "Europe/Paris")
+
+
+def station_tz(station_id: str) -> ZoneInfo:
+    parts = (station_id or "").split(":", 2)
+    return net_tz(parts[1]) if len(parts) == 3 and parts[0] == "gtfs" else PARIS
+
+
+def dev_tz(dev) -> ZoneInfo:
+    return ZoneInfo((dev.profiles.get("home") or Profile()).timezone)
+
+
+def dev_now(dev) -> datetime:
+    return datetime.now(dev_tz(dev))
+
+
+def follow_station_tz(profile: dict, patch: dict, before: Optional[str]) -> None:
+    """Une nouvelle station pour ce lieu : son écran passe à l'heure de la ville (sauf si l'appli vient de choisir le
+    fuseau elle-même). La même station gardée : rien ne bouge."""
+    st = patch.get("station")
+    sid = (st or {}).get("id") if isinstance(st, dict) else None
+    if sid and sid != before and "timezone" not in patch:
+        tz = str(station_tz(sid))
+        if tz != "Europe/Paris" or profile.get("timezone") in {v.get("tz") for v in NETWORKS.values() if v.get("tz")}:
+            profile["timezone"] = tz
+
+
 def networks_at(lat: float, lon: float) -> list[str]:
     """Les réseaux qui couvrent un point, du plus proche au plus loin (« idf » si aucun)."""
     # 10.0 : en Île-de-France, PRIM d'abord (il couvre tout), même si un réseau voisin a son centre plus près
@@ -1821,7 +1856,8 @@ GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 40)
 # chargement » 8 s puis encore une minute après : le réseau de la ville n'était pas en mémoire (oublié pour un autre, ou
 # jamais lu depuis le démarrage) et sa lecture prend plus d'une minute. Les grandes villes de province (métro ou tram)
 # sont maintenant lues dès le démarrage, une à une, et ne sont plus jamais oubliées.
-GTFS_PINNED = [n for n in (os.environ.get("GTFS_PINNED") or "lyon marseille lille toulouse bordeaux nantes strasbourg rennes montpellier").split()]
+GTFS_PINNED = [n for n in (os.environ.get("GTFS_PINNED") or "lyon marseille lille toulouse bordeaux nantes strasbourg rennes montpellier "
+                                 "roma napoli torino venezia bologna bari padova trieste hongkong").split()]
 
 
 def _gtfs_keep(net: str, entry: tuple[float, Any]):
@@ -2012,14 +2048,21 @@ async def _gtfs_zip(net: str) -> Path:
     """Le fichier GTFS du réseau sur le disque (re-téléchargé s'il a plus d'un jour) : premier lien qui répond."""
     GTFS_DIR.mkdir(parents=True, exist_ok=True)
     f = GTFS_DIR / f"{net}.zip"
+    prep = NETWORKS[net].get("prep")
+
+    async def tidy(p: Path) -> Path:  # V14 lot 10 : les corrections de networks.json, écrites dans le fichier
+        if prep:
+            from gtfs import ROUTE_MODES
+            await asyncio.to_thread(gtfs_prep.prepare, str(p), prep, ROUTE_MODES)
+        return p
     if f.exists() and time.time() - f.stat().st_mtime < 86400 and f.stat().st_size > 1000:
-        return f
+        return await tidy(f)
     err: Optional[Exception] = None
     urls = NETWORKS[net]["static"]
     for u in [urls] if isinstance(urls, str) else urls:
         try:
             tmp = f.with_suffix(".part")
-            async with httpx.AsyncClient(timeout=180, follow_redirects=True, headers=UA) as c:
+            async with httpx.AsyncClient(timeout=180, follow_redirects=True, headers={**UA, **gtfs_prep.headers_for(u)}) as c:
                 async with c.stream("GET", u) as r:
                     r.raise_for_status()
                     with open(tmp, "wb") as out:
@@ -2027,6 +2070,7 @@ async def _gtfs_zip(net: str) -> Path:
                             out.write(chunk)
             if tmp.stat().st_size < 1000:
                 raise RuntimeError("fichier vide")
+            await tidy(tmp)
             tmp.replace(f)
             return f
         except Exception as e:  # noqa: BLE001
@@ -2040,7 +2084,7 @@ async def _gtfs_zip(net: str) -> Path:
 _gtfs_refused: dict[str, dict] = {}
 
 
-def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
+def gtfs_suspect(new, old, subset: bool, no_times: bool = False) -> Optional[str]:
     """V11 (D08) : ce qui cloche dans un nouveau fichier d'horaires, comparé à celui qui sert (None : il est bon)."""
     if not new.stations or not new.routes:
         return "aucune station ou aucune ligne"
@@ -2048,6 +2092,8 @@ def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
         return f"{len(new.stations)} stations au lieu de {len(old.stations)}"
     if old.routes and len(new.routes) < 0.5 * len(old.routes):
         return f"{len(new.routes)} lignes au lieu de {len(old.routes)}"
+    if no_times:  # V14 (VILLE-02) : Hong Kong n'a pas d'horaires : aucun service, c'est normal
+        return None
     today = datetime.now(PARIS).date()
     if not any(new.active(today + timedelta(days=d)) for d in range(8)):
         return "aucun service dans les 7 prochains jours"
@@ -2126,10 +2172,11 @@ async def _gtfs_load(net: str):
                     cut = None
             if not cut:
                 g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
+            g.tz = net_tz(net)
             _GTFS_LOAD_S[net] = round(time.time() - t0, 1)  # V14 (21/12) : la durée de lecture, pour /labo/serveur
             # V11 (D08) : un nouveau fichier est contrôlé avant de remplacer l'ancien — vide, à moitié, ou sans aucun
             # service ni aujourd'hui ni dans la semaine : on garde la version précédente et on le note
-            if hit and (why := gtfs_suspect(g, hit[1], subset)):
+            if hit and (why := gtfs_suspect(g, hit[1], subset, bool(NETWORKS[net].get("no_times")))):
                 logger.warning("GTFS %s : nouveau fichier refusé (%s), l'ancien reste", net, why)
                 _gtfs_refused[net] = {"at": datetime.now(PARIS).isoformat(), "why": why}
                 _gtfs_keep(net, (time.time() - 86400 + 6 * 3600, hit[1]))  # nouvel essai dans 6 h
@@ -2266,6 +2313,142 @@ async def grandlyon_live(g, sid: str, rid: str) -> Optional[List[dict]]:
     return out[:12] or None
 
 
+# V14 lot 10 (VILLE-02) : Hong Kong n'a que du direct (hongkong.py). L'état de chaque ligne à chaque station : « ok », « wait »
+# (la réponse arrive), « off » (pas de réponse : l'appli dit « pas de direct », jamais une heure inventée).
+_HK_STATE: "OrderedDict[tuple, dict]" = OrderedDict()
+_HK_META: dict = {"mtime": None, "lines": {}, "flip": frozenset()}
+
+
+def hk_meta() -> dict:
+    """Les fréquences des bus et les sens inversés, rangés dans le fichier de Hong Kong."""
+    f = GTFS_DIR / "hongkong.zip"
+    try:
+        mt = f.stat().st_mtime
+        if mt != _HK_META["mtime"]:
+            import zipfile
+            with zipfile.ZipFile(f) as z:
+                d = json.loads(z.read("hk_horaires.json"))
+            _HK_META.update(mtime=mt, lines=d["lines"], flip=frozenset(d["flip"]))
+    except (OSError, KeyError, ValueError) as e:
+        logger.warning("Hong Kong, fréquences : %s", e)
+    return _HK_META
+
+
+async def hk_departures(sid: str, rid: str, key: str) -> List[dict]:
+    g = await gtfs_net("hongkong", wait=STOP_NEXT_WAIT)
+    st, route = g.station(sid), g.routes.get(rid)
+    if not st or not route:
+        return []
+    k = g.route_list.index(rid)
+    now = datetime.now(hongkong.HK)
+    meta = await asyncio.to_thread(hk_meta) if _HK_META["mtime"] is None else hk_meta()
+    out = await hongkong.live(st, route, g.direction_groups(sid, rid), lambda q: k in g.stop_routes.get(q, ()),
+                              lambda code: (g.stops.get(f"MTR:{code}") or ("",))[0], now, meta["flip"])
+    state = "ok" if out["deps"] is not None else "wait" if out["pending"] else "off"
+    _HK_STATE[(sid, rid)] = {"state": state, "delay": out["delay"], "alert": out["alert"], "at": time.time()}
+    _HK_STATE.move_to_end((sid, rid))
+    while len(_HK_STATE) > 3000:
+        _HK_STATE.popitem(last=False)
+    deps = [{f: d[f] for f in ("time", "destination", "realtime")} for d in out["deps"] or []]
+    if state != "wait":
+        realtime._note_fetch("hongkong", state == "ok", trips=len(deps), error=hongkong.STATS["error"])
+        await rt_served("hongkong", deps)
+        cache_set(key, deps, 8 if state == "ok" else 4)
+    return deps
+
+
+def hk_warm(sids: list) -> None:
+    """Les stations de métro à l'écran (les plus proches du centre, six au plus) : leur direct est demandé d'avance, pour que
+    la fiche réponde tout de suite quand on en touche une."""
+    hit = _GTFS.get("hongkong")
+    if not hit:
+        return
+    g, n = hit[1], 0
+    for sid in sids:
+        st = g.station(sid)
+        lines = [r["id"] for r in g.station_lines(sid) if r["mode"] == "metro"] if st else []
+        for rid in lines:
+            for _, u, _ in hongkong.urls_of(st["children"], rid):
+                asyncio.create_task(hongkong.ask(u, wait=6))
+        n += bool(lines)
+        if n >= 6:
+            return
+
+
+def hk_state(station_id: str, line_id: str) -> Optional[dict]:
+    """L'état du direct d'une ligne de Hong Kong à une station (lu dans les deux dernières minutes) ; None ailleurs."""
+    if not station_id.startswith("gtfs:hongkong:"):
+        return None
+    _, sid, rid = gtfs_ids(station_id, line_id)
+    x = _HK_STATE.get((sid, rid))
+    return x if x and time.time() - x["at"] < 120 else None
+
+
+def hk_traffic(pairs: list) -> Optional[dict]:
+    """L'info trafic des lignes MTR d'une station, d'après leurs prochains trains : une phrase de la MTR (service modifié), des
+    retards annoncés, ou « normal ». None s'il n'y a pas de métro ici, ou pas de réponse."""
+    rows = [(ln, hk_state(st.id, ln.id)) for st, ln in pairs if ln.id.startswith("gtfs:hongkong:MTR:")]
+    rows = [(ln, x) for ln, x in rows if x and x["state"] == "ok"]
+    if not rows:
+        return None
+    bad = [(ln, x) for ln, x in rows if x["alert"] or x["delay"]]
+    if not bad:
+        return {"normal": True}
+    ln, x = next(((ln, x) for ln, x in bad if x["alert"]), bad[0])
+    text = x["alert"] or "Trains retardés"
+    return {"normal": False, "text": f"{ln.code} : {text}", "short": "Service modifié" if x["alert"] else "Trains retardés", "level": 2 if x["alert"] else 1,
+            "line": ln.model_dump(), "n": len(bad)}
+
+
+async def hk_record_loop():
+    """VILLE-05 : le relevé des premiers et derniers trains et des fréquences du métro et du tram (voir hongkong.py)."""
+    await asyncio.sleep(120)
+    while True:
+        now = datetime.now(hongkong.HK)
+        busy = now.hour in (0, 1, 5, 6) or (now.hour == 23 and now.minute >= 30)
+        asleep = 2 <= now.hour < 5
+        t0 = time.time()
+        if not asleep:
+            try:
+                await hk_record_once()
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Hong Kong, relevé : %s", e)
+        await asyncio.sleep(max(30, (300 if busy else 600 if asleep else 1200) - (time.time() - t0)))
+
+
+async def hk_record_once() -> int:
+    """Une tournée : chaque station de chaque ligne de métro et de tram, une demande à la fois, sans presser la source."""
+    g = await gtfs_net("hongkong", wait=60)
+    n = 0
+    for rid, route in g.routes.items():
+        if route["mode"] not in ("metro", "tram"):
+            continue
+        for s in g.route_stations(rid):
+            now = datetime.now(hongkong.HK)
+            k = g.route_list.index(rid)
+            out = await hongkong.live(g.stations[s["id"]], route, g.direction_groups(s["id"], rid), lambda q, k=k: k in g.stop_routes.get(q, ()),
+                                      lambda code: (g.stops.get(f"MTR:{code}") or ("",))[0], now)
+            for (day, dest), obs in hongkong.observe(out["deps"] or [], now).items():
+                at = int((now - datetime.fromisoformat(day).replace(tzinfo=hongkong.HK)).total_seconds() // 60)
+                await db.hk_trains.update_one({"_id": f"{day}|{rid}|{s['id']}|{dest}"},
+                                              {**hongkong.ops_of(obs, at), "$setOnInsert": {"day": day, "line": rid, "station": s["id"], "dest": dest}}, upsert=True)
+                n += 1
+            await asyncio.sleep(0.25)
+    old = (datetime.now(hongkong.HK) - timedelta(days=hongkong.KEEP_DAYS + 1)).date().isoformat()
+    await db.hk_trains.delete_many({"day": {"$lt": old}})
+    return n
+
+
+async def hk_card(sid: str, rid: str, names: List[str], day: str) -> dict:
+    """La fiche d'une ligne de Hong Kong dans un sens. Bus : départs du terminus publiés. Métro et tram : nos relevés."""
+    if rid.split(":", 1)[0] in ("MTR", "LR"):
+        docs = await db.hk_trains.find({"line": rid, "station": sid}, {"_id": 0}).to_list(600)
+        docs = [d for d in docs if not names or matches_direction(d["dest"], names)]
+        return {"kind": "rail", **hongkong.rail_card(docs, day)}
+    c = hongkong.bus_card(hk_meta()["lines"], rid, names, day)
+    return {"kind": "bus", **(c or {"unknown": True})}
+
+
 def gtfs_line(net: str, r: dict) -> Line:
     return Line(id=f"gtfs:{net}:{r['id']}", code=r["code"] or "?", color=r["color"], text_color=r["text_color"], mode=r["mode"])
 
@@ -2400,8 +2583,10 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         return c
     if station_id.startswith("gtfs:"):
         net, sid, rid = gtfs_ids(station_id, line_id)
+        if NETWORKS[net].get("live") == "hongkong":
+            return await hk_departures(sid, rid or "", key)
         g = await gtfs_net(net, wait=0, need={sid})  # pendant le chargement : pas d'attente (l'écran réessaie dans 1 min)
-        deps = g.departures(sid, rid, datetime.now(PARIS), await gtfs_rt(net))
+        deps = g.departures(sid, rid, datetime.now(net_tz(net)), await gtfs_rt(net))
         keep = 30
         if NETWORKS[net].get("live") == "grandlyon":
             if live := await grandlyon_live(g, sid, rid):
@@ -2873,7 +3058,7 @@ async def met_norway(lat: float, lon: float) -> Optional[dict]:
                          headers={"User-Agent": "OptiGo/14 (+https://optigoing.fr)"})
     r.raise_for_status()
     ts = r.json()["properties"]["timeseries"]
-    tz = PARIS
+    tz = net_tz(network_at(lat, lon))
     hours = []
     for t in ts[:48]:
         at = datetime.fromisoformat(t["time"].replace("Z", "+00:00")).astimezone(tz)
@@ -3170,8 +3355,8 @@ def device_public(d: Device) -> dict:
     out["pin_set"] = bool(d.pin_hash)
     out["google"] = {"linked": True, "email": d.google.email, "lists": d.google.lists} if d.google and d.google.refresh_token else {"linked": False}
     out["firmware_latest"] = firmware_latest()
-    out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
-    out["battery_history"] = battery_history(d.battery_log, datetime.now(PARIS))
+    out["battery_estimate"] = battery_estimate(d.battery_log, dev_now(d))
+    out["battery_history"] = battery_history(d.battery_log, dev_now(d))
     # 10.0 : l'objet a-t-il lu les réveils tels qu'ils sont maintenant ? (écran « Diagnostic du réveil »)
     out["alarm_sync"] = alarm_logic.alarm_sync_state(alarm_logic.as_dicts(d.alarms), d.alarm_seen, d.last_seen)
     return out
@@ -3586,6 +3771,7 @@ async def _idf_traces_file() -> Path:
                             out.write(chunk)
             if tmp.stat().st_size < 1000:
                 raise RuntimeError("fichier vide")
+            await tidy(tmp)
             tmp.replace(f)
             return f
         except Exception as e:  # noqa: BLE001
@@ -3984,7 +4170,8 @@ async def rames_loop():
 # téléphone pour qu'il les garde (/map/networks) : changer de ville affiche ses tracés tout de suite
 HEAVY_NETWORKS = ["idf", "lyon", "marseille", "lille", "toulouse", "bordeaux", "nantes", "strasbourg", "rennes", "montpellier",
                   "grenoble", "nice", "nancy", "dijon", "brest", "saintetienne", "tours", "angers", "clermont", "reims", "orleans",
-                  "caen", "mulhouse", "lemans", "rouen", "besancon", "avignon", "lehavre", "valenciennes", "annemasse", "milan", "lausanne"]
+                  "caen", "mulhouse", "lemans", "rouen", "besancon", "avignon", "lehavre", "valenciennes", "annemasse", "milan", "lausanne",
+                  "roma", "torino", "napoli", "venezia", "padova", "trieste", "hongkong"]
 
 
 async def warm_map():
@@ -4628,6 +4815,7 @@ async def labo_serveur():
             # V14 (21/12) : la dernière durée de lecture de chaque réseau d'horaires, les plus longues d'abord
             "gtfs_load_s": dict(sorted(_GTFS_LOAD_S.items(), key=lambda x: -x[1])[:40]),
             "gtfs_cut_s": dict(sorted(_GTFS_CUT_S.items(), key=lambda x: -x[1])),
+            "hongkong": {**{k: v for k, v in hongkong.STATS.items() if k != "ms"}, "ms": sorted(hongkong.STATS["ms"])[len(hongkong.STATS["ms"]) // 2] if hongkong.STATS["ms"] else None},
             "gtfs_loading": sorted(n for n, t in _GTFS_TASKS.items() if not t.done())}
 
 

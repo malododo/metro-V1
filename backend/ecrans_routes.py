@@ -421,7 +421,7 @@ def effective_screen(dev: S.Device, now: datetime) -> tuple[str, str, Optional[d
     sch = dev.screen_schedule
     if not sch.enabled:
         return dev.display_mode, dev.clock_style, None
-    mode, nxt = scheduled_screen(sch.model_dump(), now.astimezone(S.PARIS))
+    mode, nxt = scheduled_screen(sch.model_dump(), now.astimezone(S.dev_tz(dev)))
     if dev.screen_override_until and pause_remaining_minutes(dev.screen_override_until, now) is not None:
         return dev.display_mode, dev.clock_style, nxt
     return mode, dev.clock_style, nxt
@@ -431,7 +431,7 @@ def manual_screen_change(dev: S.Device, mode: str, now: datetime) -> None:
     """Choix à la main (appli ou bouton) : il reste prioritaire jusqu'au prochain changement prévu par le planning."""
     dev.display_mode = mode
     if dev.screen_schedule.enabled:
-        _, nxt = scheduled_screen(dev.screen_schedule.model_dump(), now.astimezone(S.PARIS))
+        _, nxt = scheduled_screen(dev.screen_schedule.model_dump(), now.astimezone(S.dev_tz(dev)))
         dev.screen_override_until = nxt.isoformat() if nxt else None
 
 
@@ -474,7 +474,7 @@ async def update_device(device_id: str, body: S.DeviceUpdate, request: Request =
         asyncio.create_task(S.gare_rows_safe(body.gare.id, datetime.now(S.PARIS), body.gare.board, body.gare.trains))
     if body.active_profile:
         dev.active_profile = body.active_profile
-    now = datetime.now(S.PARIS)
+    now = S.dev_now(dev)
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
@@ -545,15 +545,17 @@ async def update_device(device_id: str, body: S.DeviceUpdate, request: Request =
     elif body.message_forget:
         dev.message_history = [m for m in dev.message_history if m not in body.message_forget]
     if body.night_skip_minutes is not None:
-        dev.night_skip_until = (datetime.now(S.PARIS) + timedelta(minutes=body.night_skip_minutes)).isoformat() if body.night_skip_minutes else None
+        dev.night_skip_until = (S.dev_now(dev) + timedelta(minutes=body.night_skip_minutes)).isoformat() if body.night_skip_minutes else None
     if body.pause_minutes is not None:
-        dev.paused_until = (datetime.now(S.PARIS) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
+        dev.paused_until = (S.dev_now(dev) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
     if body.alarm is not None and body.alarms is None:  # ancien format : un seul réveil (ignoré s'il vient avec la liste)
         dev.alarm = body.alarm
         dev.alarms = [body.alarm.model_copy(update={"id": dev.alarms[0].id if dev.alarms else body.alarm.id})] + dev.alarms[1:]
     if body.profile_key and body.profile is not None:
         current = dev.profiles.get(body.profile_key, S.Profile(transport_count=1)).model_dump()
+        had = (current.get("station") or {}).get("id")
         current.update(body.profile)
+        S.follow_station_tz(current, body.profile, had)  # V14 (VILLE-03) : Hong Kong choisi → l'écran passe à son heure
         try:
             dev.profiles[body.profile_key] = S.Profile.model_validate(current)
         except ValidationError as e:
@@ -576,7 +578,7 @@ async def record_status(dev: S.Device, battery_level: Optional[int], wifi_ok: bo
         level = int(math.floor(battery_level / 20 + 0.5) * 20)
     update = {"battery_level": level, "wifi_ok": wifi_ok, "last_seen": datetime.now(timezone.utc).isoformat(), **(extra or {})}
     if battery_level is not None:  # valeur brute (non arrondie) pour estimer l'autonomie
-        update["battery_log"] = append_battery_log(dev.battery_log, datetime.now(S.PARIS), battery_level)
+        update["battery_log"] = append_battery_log(dev.battery_log, S.dev_now(dev), battery_level)
     await S.db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": update})
     for k, v in update.items():
         setattr(dev, k, v)
@@ -594,7 +596,7 @@ async def device_status(device_id: str, body: S.StatusIn, request: Request = Non
 async def device_mode(device_id: str, body: S.ModeIn, request: Request = None):
     """Appelé par le bouton de l'objet pour changer d'affichage (Transports ↔ Horloge)."""
     dev = await S.load_device(device_id, request)
-    S.manual_screen_change(dev, body.display_mode, datetime.now(S.PARIS))
+    S.manual_screen_change(dev, body.display_mode, S.dev_now(dev))
     update = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
     if body.clock_style:
         update["clock_style"] = body.clock_style
@@ -808,7 +810,7 @@ async def phone_alarm(device_id: str, body: S.PhoneAlarmIn, request: Request = N
     was_following = dev.follow_phone_alarm
     if body.follow is not None:
         dev.follow_phone_alarm = body.follow
-    now = datetime.now(S.PARIS)
+    now = S.dev_now(dev)
     if body.follow is True and not was_following and not body.keep_others:
         # 5.0 (appli d'avant la 10.0) : l'objet sonne comme le téléphone, et seulement comme lui. Les autres réveils
         # allumés sont mis en attente, puis rallumés si l'on arrête de suivre le téléphone. 10.0 : seulement au moment
@@ -878,7 +880,7 @@ async def put_home_trip(device_id: str, body: S.HomeTripIn, request: Request = N
     doc = {**body.model_dump(by_alias=True), "who": who, "device_id": dev.device_id, "shared_ts": int(time.time()),
            "until": datetime.fromtimestamp(body.arr_ts + 600, timezone.utc)}
     await S.db.home_trips.update_one({"_id": f"{dev.device_id}|{who}"}, {"$set": doc}, upsert=True)
-    return {"ok": True, "view": departs.incoming_view(doc, int(time.time()), S.PARIS)}
+    return {"ok": True, "view": departs.incoming_view(doc, int(time.time()), S.dev_tz(dev))}
 
 
 @router.delete("/devices/{device_id}/home_trip")
@@ -1433,7 +1435,7 @@ async def build_view(dev: S.Device, profile_key: str, layout: Optional[str] = No
     """Tout ce qu'affiche l'écran Transports (ou, avec screen="home", l'écran Maison) pour ce lieu."""
     p = dev.profiles.get(profile_key) or S.Profile()
     home = screen == "home"
-    now = datetime.now(S.PARIS)
+    now = datetime.now(ZoneInfo(p.timezone))  # V14 (VILLE-03) : les heures calmes et le planning, à l'heure de l'objet
     view: dict[str, Any] = {
         "profile": profile_key, "configured": bool(p.station and p.line),
         "now": now.isoformat(), "time": S.hhmm(now.astimezone(ZoneInfo(p.timezone))),
@@ -1900,7 +1902,7 @@ async def put_drawing(device_id: str, body: S.DrawingIn, request: Request = None
         raise HTTPException(422, "Dessin vide")
     bits, png = S.drawing_bits(body.strokes, body.texts)
     v = await S.save_picture(dev, "drawing", bits, png)
-    until = (datetime.now(S.PARIS) + timedelta(minutes=body.minutes)).isoformat()
+    until = (S.dev_now(dev) + timedelta(minutes=body.minutes)).isoformat()
     await S.db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"drawing_version": v, "drawing_until": until}})
     dev.drawing_version, dev.drawing_until = v, until
     return S.device_public(dev)
@@ -2119,7 +2121,7 @@ async def add_easter(dev: S.Device, out: dict) -> None:
     if dev.flap_until and dev.flap_until > time.time():
         entries = (transit or {}).get("data", {}).get("entries") or []
         if not entries:  # horloge, écran Maison sans case de transport : les départs de la page Transports
-            entries = (await S.build_view(dev, S.effective_profile(dev, datetime.now(S.PARIS)))).get("transit") or []
+            entries = (await S.build_view(dev, S.effective_profile(dev, S.dev_now(dev)))).get("transit") or []
         out["easter"] = {"kind": "flap", "rows": flap_rows(entries)}
     if local.month == 4 and local.day == 1 and transit:
         transit["data"] = {**transit["data"], "entries": ghost_departure(transit["data"].get("entries") or [])}
@@ -2177,7 +2179,7 @@ async def next_metro_view(dev: S.Device, key: str) -> Optional[dict]:
 
 
 async def _display_payload(dev: S.Device) -> dict:
-    now = datetime.now(S.PARIS)
+    now = S.dev_now(dev)
     key = S.effective_profile(dev, now)
     p = dev.profiles.get(key) or S.Profile()
     paused = pause_remaining_minutes(dev.paused_until, now)
@@ -2250,7 +2252,7 @@ async def _display_payload(dev: S.Device) -> dict:
         soon = [x for x in (dd.get("dep_ts"),) if x]
         # l'objet revient pour le compte à rebours (il le fait avancer lui-même chaque minute), pour « C'est l'heure » et
         # toutes les 5 min pendant qu'une personne rentre
-        pts = [datetime.fromtimestamp(x + o, S.PARIS) for x in soon for o in (-S.COUNTDOWN_S, -60, 200)]
+        pts = [datetime.fromtimestamp(x + o, now.tzinfo) for x in soon for o in (-S.COUNTDOWN_S, -60, 200)]
         if dd.get("kind") == "incoming":
             pts.append(now + timedelta(minutes=5))
         future = [x for x in pts if (x - now).total_seconds() >= 20]
@@ -2380,7 +2382,7 @@ async def device_sync(device_id: str, body: S.SyncIn, request: Request = None):
         raise
     extra = {}
     if body.toggle_profile:  # double appui : pause d'une heure, ou reprise (un seul écran pour tous les lieux depuis la 4.0)
-        now_p = datetime.now(S.PARIS)
+        now_p = S.dev_now(dev)
         paused = pause_remaining_minutes(dev.paused_until, now_p) is not None
         dev.paused_until = None if paused else (now_p + timedelta(minutes=60)).isoformat()
         extra["paused_until"] = dev.paused_until
@@ -2390,7 +2392,7 @@ async def device_sync(device_id: str, body: S.SyncIn, request: Request = None):
         if dev.firmware_update and latest is not None and body.firmware >= latest:
             extra["firmware_update"] = False  # mise à jour faite
     if body.display_mode:  # écran changé avec le bouton de l'objet : prioritaire sur le planning jusqu'au prochain changement
-        S.manual_screen_change(dev, body.display_mode, datetime.now(S.PARIS))
+        S.manual_screen_change(dev, body.display_mode, S.dev_now(dev))
         extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
         if body.clock_style:
             extra["clock_style"] = body.clock_style
@@ -2411,9 +2413,9 @@ async def device_sync(device_id: str, body: S.SyncIn, request: Request = None):
     syncs = (dev.syncs or 0) + 1
     extra["syncs"] = syncs
     await S.record_status(dev, body.battery_level, body.wifi_ok, extra)
-    if syncs == 1000 and not message_left_minutes(dev.message.model_dump() if dev.message else None, datetime.now(S.PARIS)):
+    if syncs == 1000 and not message_left_minutes(dev.message.model_dump() if dev.message else None, S.dev_now(dev)):
         dev.message = S.Message(text="Mille passages à l'heure. Merci !", sender="OptiGo",
-                              until=(datetime.now(S.PARIS) + timedelta(hours=1)).isoformat())
+                              until=(S.dev_now(dev) + timedelta(hours=1)).isoformat())
         await S.db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"message": dev.message.model_dump()}})
     await S.upgrade_demo_stops(dev)
     out = await S.display_payload(dev)
