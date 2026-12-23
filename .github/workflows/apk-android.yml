@@ -8,6 +8,11 @@ on:
   push:
     paths: ["*.zip"]
   workflow_dispatch:
+    inputs:
+      label:
+        description: "Numéro de version à montrer (ex. 13.6.37) ; vide = celui de src/changelog.ts"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -106,7 +111,8 @@ jobs:
             // V10 : le numéro est celui de la version de l’appli (le premier de src/changelog.ts : « 10.0 »), et non
             // plus un numéro par APK ; le numéro de l’APK reste dans versionCode
             const cl = fs.readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+\.\d+)"/);
-            app.expo.version = cl ? cl[1] : `${n - 9}.0`;
+            // V14 (lot 12) : un numéro choisi à la main passe avant (la 14.0 du journal n’est pas encore donnée à tous)
+            app.expo.version = process.env.LABEL_IN || (cl ? cl[1] : `${n - 9}.0`);
             app.expo.android.versionCode = n;
             app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };  // Réglages › À propos
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
@@ -115,9 +121,16 @@ jobs:
           '
         env:
           RUN: ${{ github.run_number }}
+          LABEL_IN: ${{ inputs.label }}
+      # V14 (lot 12) : les mêmes paquets, au numéro près, que l'APK d'avant (son yarn.lock est dans « Releases »). Sans lui,
+      # un APK refait deux semaines plus tard change sans le dire de moteur de carte, de React Native, d'Expo…
       - name: Installer les dépendances
         working-directory: frontend
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
+          if [ -n "$TAG" ] && gh release download "$TAG" -p yarn.lock -D .; then echo "Paquets de $TAG"; else echo "::warning::Pas de yarn.lock d'un APK d'avant : derniers paquets"; fi
           echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
           yarn install
       # V11 : le paquet JavaScript d'Android d'abord (3 min) : une erreur d'import se voit tout de suite, pas après 50 min
@@ -140,7 +153,7 @@ jobs:
           mv /tmp/app.json.built app.json && mv /tmp/env.built .env
           node -e '
             const fp = JSON.parse(require("fs").readFileSync("/tmp/fp.json", "utf8"));
-            const out = { apk: Number(process.env.RUN), runtime: process.env.APP_RUNTIME, version: process.env.APP_VERSION, fingerprint: fp.hash };
+            const out = { apk: Number(process.env.RUN), runtime: process.env.APP_RUNTIME, version: String(process.env.APP_VERSION).split(".").slice(0, 2).join("."), fingerprint: fp.hash };
             require("fs").writeFileSync("native.json", JSON.stringify(out, null, 1) + "\n");
             console.log("Empreinte native", fp.hash);
           '
