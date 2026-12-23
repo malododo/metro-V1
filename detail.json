@@ -1,0 +1,1596 @@
+{
+ "roma": [
+  {
+   "st": "Porta Furba - Quadraro",
+   "ligne": "A",
+   "suivants": {
+    "id": "gtfs:roma:AD21",
+    "name": "Porta Furba - Quadraro",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:roma:MEA",
+       "code": "A",
+       "color": "#F68B1F",
+       "text_color": "#111111",
+       "mode": "metro"
+      },
+      "directions": [
+       {
+        "destination": "Battistini",
+        "minutes": [
+         159,
+         164,
+         169,
+         174,
+         179
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "5:38",
+    "last": "23:38",
+    "count": 260,
+    "next": {
+     "h": 5,
+     "m": 38
+    },
+    "bands": [
+     {
+      "from": "5:38",
+      "to": "7:00",
+      "lo": 4,
+      "hi": 5,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 3,
+      "hi": 4,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 4,
+      "hi": 4,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 4,
+      "hi": 4,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "23:38",
+      "lo": 5,
+      "hi": 7,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Torre Gaia",
+   "ligne": "C",
+   "suivants": {
+    "id": "gtfs:roma:71758",
+    "name": "Torre Gaia",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:roma:MEC",
+       "code": "C",
+       "color": "#008456",
+       "text_color": "#FFFFFF",
+       "mode": "metro"
+      },
+      "directions": [
+       {
+        "destination": "Colosseo",
+        "minutes": [
+         162,
+         171,
+         180
+        ]
+       },
+       {
+        "destination": "Pantano",
+        "minutes": [
+         177
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:C9",
+       "code": "C9",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:053",
+       "code": "053",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Marelli/Necchi",
+        "minutes": [
+         143,
+         168
+        ]
+       },
+       {
+        "destination": "Torrenova/Bitonto",
+        "minutes": [
+         146,
+         176
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:058",
+       "code": "058",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Ponte Mammolo",
+        "minutes": [
+         82,
+         96,
+         110,
+         124,
+         138
+        ]
+       },
+       {
+        "destination": "Tor Vergata/Medicina",
+        "minutes": [
+         159,
+         173
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:059",
+       "code": "059",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Mitelli",
+        "minutes": [
+         157
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:106",
+       "code": "106",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Grotte Celoni",
+        "minutes": [
+         144,
+         166,
+         178
+        ]
+       },
+       {
+        "destination": "Parco di Centocelle",
+        "minutes": [
+         154,
+         176
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:506",
+       "code": "506",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Grotte Celoni",
+        "minutes": [
+         114,
+         141,
+         151,
+         178
+        ]
+       },
+       {
+        "destination": "Anagnina",
+        "minutes": [
+         123,
+         150,
+         177
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:roma:507",
+       "code": "507",
+       "color": "#B01116",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Grotte Celoni",
+        "minutes": [
+         116,
+         134,
+         150,
+         170
+        ]
+       },
+       {
+        "destination": "Anagnina",
+        "minutes": [
+         123,
+         141,
+         159,
+         177
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "5:41",
+    "last": "23:41",
+    "count": 116,
+    "next": {
+     "h": 5,
+     "m": 41
+    },
+    "bands": [
+     {
+      "from": "5:41",
+      "to": "7:00",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "23:41",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "napoli": [
+  {
+   "st": "Vanvitelli",
+   "ligne": "L1",
+   "suivants": {
+    "id": "gtfs:napoli:3700",
+    "name": "Vanvitelli",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:napoli:4955",
+       "code": "L1",
+       "color": "#F8D414",
+       "text_color": "#111111",
+       "mode": "metro"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:napoli:2455",
+       "code": "C36",
+       "color": "#D9531E",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:napoli:4963",
+       "code": "NAVF2",
+       "color": "#D9531E",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "6:14",
+    "last": "23:02",
+    "count": 113,
+    "next": {
+     "h": 6,
+     "m": 14
+    },
+    "bands": [
+     {
+      "from": "6:14",
+      "to": "7:00",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "23:02",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Parco Angelina",
+   "ligne": "F4",
+   "suivants": {
+    "id": "gtfs:napoli:6221",
+    "name": "Parco Angelina",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:napoli:2300",
+       "code": "F4",
+       "color": "#F89329",
+       "text_color": "#111111",
+       "mode": "metro"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "7:06",
+    "last": "22:06",
+    "count": 66,
+    "next": {
+     "h": 7,
+     "m": 6
+    },
+    "bands": [
+     {
+      "from": "7:06",
+      "to": "9:30",
+      "lo": 10,
+      "hi": 10,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 10,
+      "hi": 20,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 10,
+      "hi": 20,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "22:06",
+      "lo": 10,
+      "hi": 20,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "torino": [
+  {
+   "st": "Madama Cristina",
+   "ligne": "16 CS",
+   "suivants": {
+    "id": "gtfs:torino:3410",
+    "name": "Madama Cristina",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:torino:16CSU",
+       "code": "16 CS",
+       "color": "#CC9900",
+       "text_color": "#111111",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Circolare Sinistra, Porta Palazzo",
+        "minutes": [
+         117,
+         135,
+         153,
+         171
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "4:56",
+    "last": "0:10",
+    "count": 83,
+    "next": {
+     "h": 4,
+     "m": 56
+    },
+    "bands": [
+     {
+      "from": "4:56",
+      "to": "7:00",
+      "lo": 9,
+      "hi": 18,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 9,
+      "hi": 9,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 14,
+      "hi": 14,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 12,
+      "hi": 13,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "0:10",
+      "lo": 29,
+      "hi": 30,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Barbera",
+   "ligne": "4",
+   "suivants": {
+    "id": "gtfs:torino:2581",
+    "name": "Barbera",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:torino:4U",
+       "code": "4",
+       "color": "#CC9900",
+       "text_color": "#111111",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Falchera, Via delle Querce",
+        "minutes": [
+         112,
+         134,
+         156,
+         176
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "4:51",
+    "last": "0:57",
+    "count": 171,
+    "next": {
+     "h": 4,
+     "m": 51
+    },
+    "bands": [
+     {
+      "from": "4:51",
+      "to": "7:00",
+      "lo": 6,
+      "hi": 20,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 5,
+      "hi": 5,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 5,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 6,
+      "hi": 7,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "0:57",
+      "lo": 7,
+      "hi": 27,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "bologna": [
+  {
+   "st": "Sant'Anna",
+   "ligne": "N1",
+   "suivants": {
+    "id": "gtfs:bologna:b4090",
+    "name": "Sant'Anna",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:bologna:r8k",
+       "code": "N1",
+       "color": "#339933",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r36",
+       "code": "27A",
+       "color": "#C8102E",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Piazzale Atleti Azzurri",
+        "minutes": [
+         121,
+         151
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r37",
+       "code": "27B",
+       "color": "#C8102E",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Genova",
+        "minutes": [
+         136,
+         166
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r38",
+       "code": "27C",
+       "color": "#C8102E",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r4l",
+       "code": "411",
+       "color": "#00135D",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": null,
+    "last": null,
+    "count": 0,
+    "next": null,
+    "bands": []
+   }
+  },
+  {
+   "st": "Irnerio",
+   "ligne": "19",
+   "suivants": {
+    "id": "gtfs:bologna:b303",
+    "name": "Irnerio",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:bologna:r20",
+       "code": "19",
+       "color": "#46A62E",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r28",
+       "code": "20",
+       "color": "#E00070",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Casalecchio Marconi",
+        "minutes": [
+         146,
+         161,
+         176
+        ]
+       },
+       {
+        "destination": "Pilastro",
+        "minutes": [
+         165
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r2z",
+       "code": "25",
+       "color": "#EA3330",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Carcere",
+        "minutes": [
+         169
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r3a",
+       "code": "28",
+       "color": "#0080CC",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Piazza dei Martiri",
+        "minutes": [
+         175
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r47",
+       "code": "36",
+       "color": "#99CC66",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r4a",
+       "code": "37",
+       "color": "#FF9966",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r5y",
+       "code": "61",
+       "color": "#0B3F73",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Deposito Battindarno",
+        "minutes": [
+         51,
+         121
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bologna:r8k",
+       "code": "N1",
+       "color": "#339933",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": null,
+    "last": null,
+    "count": 0,
+    "next": null,
+    "bands": []
+   }
+  }
+ ],
+ "bari": [
+  {
+   "st": "Variante Europa I",
+   "ligne": "30",
+   "suivants": {
+    "id": "gtfs:bari:02242001",
+    "name": "Variante Europa I",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:bari:30",
+       "code": "30",
+       "color": "#FFFFF0",
+       "text_color": "#111111",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Deposito Amtab",
+        "minutes": [
+         57,
+         102
+        ]
+       },
+       {
+        "destination": "Margherite",
+        "minutes": [
+         147
+        ]
+       }
+      ]
+     },
+     {
+      "line": {
+       "id": "gtfs:bari:32N",
+       "code": "32N",
+       "color": "#A0522D",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "3:57",
+    "last": "21:27",
+    "count": 7,
+    "next": {
+     "h": 3,
+     "m": 57
+    },
+    "bands": [
+     {
+      "from": "3:57",
+      "to": "7:00",
+      "lo": 45,
+      "hi": 60,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Crisanzio",
+   "ligne": "07",
+   "suivants": {
+    "id": "gtfs:bari:09126C01",
+    "name": "Crisanzio",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:bari:07",
+       "code": "07",
+       "color": "#DC143C",
+       "text_color": "#FFFFFF",
+       "mode": "bus"
+      },
+      "directions": [
+       {
+        "destination": "Deposito Amtab",
+        "minutes": [
+         80,
+         135,
+         175
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "4:20",
+    "last": "23:00",
+    "count": 20,
+    "next": {
+     "h": 4,
+     "m": 20
+    },
+    "bands": [
+     {
+      "from": "4:20",
+      "to": "7:00",
+      "lo": 40,
+      "hi": 55,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 55,
+      "hi": 60,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 55,
+      "hi": 60,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 50,
+      "hi": 55,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "23:00",
+      "lo": 90,
+      "hi": 90,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "venezia": [
+  {
+   "st": "Piazzale Giovannacci",
+   "ligne": "T2",
+   "suivants": {
+    "id": "gtfs:venezia:6049",
+    "name": "Piazzale Giovannacci",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:venezia:683",
+       "code": "T2",
+       "color": "#00825B",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "7:05",
+    "last": "22:07",
+    "count": 68,
+    "next": {
+     "h": 7,
+     "m": 5
+    },
+    "bands": [
+     {
+      "from": "7:05",
+      "to": "9:30",
+      "lo": 10,
+      "hi": 10,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "22:07",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Cafasso Bottenigo",
+   "ligne": "T2",
+   "suivants": {
+    "id": "gtfs:venezia:6041",
+    "name": "Cafasso Bottenigo",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:venezia:683",
+       "code": "T2",
+       "color": "#00825B",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "6:45",
+    "last": "21:45",
+    "count": 68,
+    "next": {
+     "h": 6,
+     "m": 45
+    },
+    "bands": [
+     {
+      "from": "6:45",
+      "to": "7:00",
+      "lo": 10,
+      "hi": 10,
+      "now": false
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 10,
+      "hi": 10,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "21:45",
+      "lo": 15,
+      "hi": 15,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "padova": [
+  {
+   "st": "Diaz",
+   "ligne": "SIR1",
+   "suivants": {
+    "id": "gtfs:padova:TPD_10",
+    "name": "Diaz",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:padova:TPD_SIR1",
+       "code": "SIR1",
+       "color": "#D3122A",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Guizza",
+        "minutes": [
+         64,
+         168,
+         169,
+         175
+        ]
+       },
+       {
+        "destination": "Pontevigodarzere",
+        "minutes": [
+         98,
+         166,
+         167,
+         172,
+         173
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "2:19",
+    "last": "0:46",
+    "count": 299,
+    "next": {
+     "h": 4,
+     "m": 3
+    },
+    "bands": [
+     {
+      "from": "2:19",
+      "to": "7:00",
+      "lo": 6,
+      "hi": 7,
+      "now": true
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 1,
+      "hi": 5,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "0:46",
+      "lo": 2,
+      "hi": 6,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "Arcella",
+   "ligne": "SIR1",
+   "suivants": {
+    "id": "gtfs:padova:TPD_102",
+    "name": "Arcella",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:padova:TPD_SIR1",
+       "code": "SIR1",
+       "color": "#D3122A",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Pontevigodarzere",
+        "minutes": [
+         15,
+         119
+        ]
+       },
+       {
+        "destination": "Guizza",
+        "minutes": [
+         46,
+         150
+        ]
+       }
+      ]
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "2:01",
+    "last": "0:28",
+    "count": 287,
+    "next": {
+     "h": 3,
+     "m": 45
+    },
+    "bands": [
+     {
+      "from": "2:01",
+      "to": "7:00",
+      "lo": 1,
+      "hi": 64,
+      "now": true
+     },
+     {
+      "from": "7:00",
+      "to": "9:30",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "0:28",
+      "lo": 1,
+      "hi": 6,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "trieste": [
+  {
+   "st": "Campo Romano",
+   "ligne": "2",
+   "suivants": {
+    "id": "gtfs:trieste:TR02A",
+    "name": "Campo Romano",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:trieste:TPLFVG#1:T02R",
+       "code": "2",
+       "color": "#00358E",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "7:04",
+    "last": "20:08",
+    "count": 29,
+    "next": {
+     "h": 7,
+     "m": 4
+    },
+    "bands": [
+     {
+      "from": "7:04",
+      "to": "9:30",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     }
+    ]
+   }
+  },
+  {
+   "st": "quadrivio Opicina",
+   "ligne": "2",
+   "suivants": {
+    "id": "gtfs:trieste:TR01A",
+    "name": "quadrivio Opicina",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:trieste:TPLFVG#1:T02R",
+       "code": "2",
+       "color": "#00358E",
+       "text_color": "#FFFFFF",
+       "mode": "tram"
+      },
+      "directions": []
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "demo": false,
+    "source": "gtfs",
+    "first": "7:22",
+    "last": "20:55",
+    "count": 30,
+    "next": {
+     "h": 7,
+     "m": 22
+    },
+    "bands": [
+     {
+      "from": "7:22",
+      "to": "9:30",
+      "lo": 28,
+      "hi": 29,
+      "now": false
+     },
+     {
+      "from": "9:30",
+      "to": "16:30",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     },
+     {
+      "from": "16:30",
+      "to": "20:00",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     },
+     {
+      "from": "20:00",
+      "to": "20:55",
+      "lo": 28,
+      "hi": 28,
+      "now": false
+     }
+    ]
+   }
+  }
+ ],
+ "hongkong": [
+  {
+   "st": "Tin Yuet",
+   "ligne": "705",
+   "suivants": {
+    "id": "gtfs:hongkong:LR:510",
+    "name": "Tin Yuet",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:hongkong:LR:705",
+       "code": "705",
+       "color": "#8CC022",
+       "text_color": "#111111",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Tin Shui Wai",
+        "minutes": [
+         2,
+         10
+        ]
+       }
+      ],
+      "live": "ok"
+     },
+     {
+      "line": {
+       "id": "gtfs:hongkong:LR:706",
+       "code": "706",
+       "color": "#BA85BB",
+       "text_color": "#111111",
+       "mode": "tram"
+      },
+      "directions": [
+       {
+        "destination": "Tin Shui Wai",
+        "minutes": [
+         3,
+         8
+        ]
+       }
+      ],
+      "live": "ok"
+     }
+    ],
+    "traffic": null
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "unsupported": true,
+    "card": {
+     "kind": "rail",
+     "days": 0,
+     "soon": true,
+     "first": null,
+     "last": null,
+     "peak": null,
+     "rest": null
+    },
+    "first": null,
+    "last": null,
+    "next": null,
+    "count": 0,
+    "demo": false
+   }
+  },
+  {
+   "st": "Disneyland Resort",
+   "ligne": "DRL",
+   "suivants": {
+    "id": "gtfs:hongkong:MTR:DIS",
+    "name": "Disneyland Resort",
+    "lines": [
+     {
+      "line": {
+       "id": "gtfs:hongkong:MTR:DRL",
+       "code": "DRL",
+       "color": "#F173AC",
+       "text_color": "#111111",
+       "mode": "metro"
+      },
+      "directions": [
+       {
+        "destination": "Sunny Bay",
+        "minutes": [
+         2,
+         6,
+         11,
+         16
+        ]
+       }
+      ],
+      "live": "ok"
+     }
+    ],
+    "traffic": {
+     "normal": true
+    }
+   },
+   "fiche": {
+    "day": "week",
+    "date": "2026-12-23",
+    "unsupported": true,
+    "card": {
+     "kind": "rail",
+     "days": 0,
+     "soon": true,
+     "first": null,
+     "last": null,
+     "peak": null,
+     "rest": null
+    },
+    "first": null,
+    "last": null,
+    "next": null,
+    "count": 0,
+    "demo": false
+   }
+  }
+ ]
+}

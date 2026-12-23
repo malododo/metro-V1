@@ -1,0 +1,128 @@
+attente des lectures d'avance…
+roma prête après 21 s
+napoli prête après 26 s
+torino prête après 32 s
+bologna prête après 37 s
+bari prête après 39 s
+venezia prête après 44 s
+padova prête après 49 s
+trieste prête après 54 s
+hongkong prête après 55 s
+== roma : 24/24 arrêts avec un passage ; fiches 24/24 ; états {None: 97}
+== napoli : 13/24 arrêts avec un passage ; fiches 23/24 ; états {None: 70}
+     vide : Vanvitelli L1,C36,NAVF2 {"id": "gtfs:napoli:3700", "name": "Vanvitelli", "lines": [{"line": {"id": "gtfs:napoli:4955", "code": "L1", "color": "#F8D414", "text_color": "#111111", "mode"
+     vide : Parco Angelina F4 {"id": "gtfs:napoli:6221", "name": "Parco Angelina", "lines": [{"line": {"id": "gtfs:napoli:2300", "code": "F4", "color": "#F89329", "text_color": "#111111", "m
+     vide : Corso V. Emanuele F1 {"id": "gtfs:napoli:6202", "name": "Corso V. Emanuele", "lines": [{"line": {"id": "gtfs:napoli:2305", "code": "F1", "color": "#F39323", "text_color": "#111111",
+     vide : Dante L1 {"id": "gtfs:napoli:6324", "name": "Dante", "lines": [{"line": {"id": "gtfs:napoli:4955", "code": "L1", "color": "#F8D414", "text_color": "#111111", "mode": "me
+     vide : Tribunale L1 {"id": "gtfs:napoli:6353", "name": "Tribunale", "lines": [{"line": {"id": "gtfs:napoli:4955", "code": "L1", "color": "#F8D414", "text_color": "#111111", "mode":
+     vide : Nuova Poggioreale - Malta 130,169,412,421 {"id": "gtfs:napoli:1411", "name": "Nuova Poggioreale - Malta", "lines": [{"line": {"id": "gtfs:napoli:4327", "code": "130", "color": "#D9531E", "text_color": "
+== torino : 18/24 arrêts avec un passage ; fiches 19/24 ; états {None: 82}
+     vide : Valprato (Masunassa) 5140 {"id": "gtfs:torino:4879", "name": "Valprato (Masunassa)", "lines": [{"line": {"id": "gtfs:torino:5140E", "code": "5140", "color": "#0080FF", "text_color": "#11
+     vide : San Ponso (Centro) 5137 {"id": "gtfs:torino:5795", "name": "San Ponso (Centro)", "lines": [{"line": {"id": "gtfs:torino:5137E", "code": "5137", "color": "#0080FF", "text_color": "#1111
+     vide : Noasca (Fraz. Gera Eredi) 5137 {"id": "gtfs:torino:5826", "name": "Noasca (Fraz. Gera Eredi)", "lines": [{"line": {"id": "gtfs:torino:5137E", "code": "5137", "color": "#0080FF", "text_color":
+     vide : Brusasco (Verrua Siberia) 3006,3107 {"id": "gtfs:torino:4585", "name": "Brusasco (Verrua Siberia)", "lines": [{"line": {"id": "gtfs:torino:3006E", "code": "3006", "color": "#0080FF", "text_color":
+     vide : Garbelletto (Bv. Annunziata) 2172 {"id": "gtfs:torino:5092", "name": "Garbelletto (Bv. Annunziata)", "lines": [{"line": {"id": "gtfs:torino:2172E", "code": "2172", "color": "#0080FF", "text_colo
+     vide : Asti (Corso Ivrea-Esselunga) 3105 {"id": "gtfs:torino:5868", "name": "Asti (Corso Ivrea-Esselunga)", "lines": [{"line": {"id": "gtfs:torino:3105E", "code": "3105", "color": "#0080FF", "text_colo
+== bologna : 7/14 arrêts avec un passage ; fiches 11/14 ; états {None: 48}
+     vide : Sant'Antonio 247,256,257 {"id": "gtfs:bologna:b24597", "name": "Sant'Antonio", "lines": [{"line": {"id": "gtfs:bologna:r2x", "code": "247", "color": "#00135D", "text_color": "#FFFFFF", 
+     vide : Ferrara Autostazione - Stallo 20 322,360,361,375 {"id": "gtfs:bologna:f600653020", "name": "Ferrara Autostazione - Stallo 20", "lines": [{"line": {"id": "gtfs:bologna:r9r", "code": "322", "color": "#00135D", "
+     vide : Case Sessanta 81,505,506,81A {"id": "gtfs:bologna:b53549", "name": "Case Sessanta", "lines": [{"line": {"id": "gtfs:bologna:r76", "code": "81", "color": "#1A86F2", "text_color": "#111111", 
+     vide : Baluardi Quartieri 2 {"id": "gtfs:bologna:f600232", "name": "Baluardi Quartieri", "lines": [{"line": {"id": "gtfs:bologna:r9f", "code": "2", "color": "#A05299", "text_color": "#FFFF
+     vide : La Pesa 346 {"id": "gtfs:bologna:f600721", "name": "La Pesa", "lines": [{"line": {"id": "gtfs:bologna:raa", "code": "346", "color": "#00135D", "text_color": "#FFFFFF", "mod
+     vide : Altolà 646 {"id": "gtfs:bologna:b68055", "name": "Altolà", "lines": [{"line": {"id": "gtfs:bologna:r60", "code": "646", "color": "#00135D", "text_color": "#FFFFFF", "mode"
+== bari : 13/14 arrêts avec un passage ; fiches 14/14 ; états {None: 73}
+     vide : Corigliano-Columbo 13,14,30 {"id": "gtfs:bari:02123003", "name": "Corigliano-Columbo", "lines": [{"line": {"id": "gtfs:bari:13", "code": "13", "color": "#FFFAF0", "text_color": "#111111", 
+== venezia : 16/24 arrêts avec un passage ; fiches 24/24 ; états {None: 100}
+     vide : Piazzale Giovannacci T2 {"id": "gtfs:venezia:6049", "name": "Piazzale Giovannacci", "lines": [{"line": {"id": "gtfs:venezia:683", "code": "T2", "color": "#00825B", "text_color": "#FFFF
+     vide : Cafasso Bottenigo T2 {"id": "gtfs:venezia:6041", "name": "Cafasso Bottenigo", "lines": [{"line": {"id": "gtfs:venezia:683", "code": "T2", "color": "#00825B", "text_color": "#FFFFFF"
+     vide : Piazzale Giovanancci T2 {"id": "gtfs:venezia:6048", "name": "Piazzale Giovanancci", "lines": [{"line": {"id": "gtfs:venezia:683", "code": "T2", "color": "#00825B", "text_color": "#FFFF
+     vide : Mestre Centro A2 T1,T2 {"id": "gtfs:venezia:6081", "name": "Mestre Centro A2", "lines": [{"line": {"id": "gtfs:venezia:636", "code": "T1", "color": "#E3001B", "text_color": "#FFFFFF",
+     vide : Mira Ginestre 56E,57E,OMN3 {"id": "gtfs:venezia:2380", "name": "Mira Ginestre", "lines": [{"line": {"id": "gtfs:venezia:298", "code": "56E", "color": "#393185", "text_color": "#FFFFFF", "
+     vide : Murano Distretto Sanitari GSB,GSG {"id": "gtfs:venezia:642", "name": "Murano Distretto Sanitari", "lines": [{"line": {"id": "gtfs:venezia:624", "code": "GSB", "color": "#E31E24", "text_color": "
+== padova : 14/24 arrêts avec un passage ; fiches 22/24 ; états {None: 37}
+     vide : Lovari E029 {"id": "gtfs:padova:10720", "name": "Lovari", "lines": [{"line": {"id": "gtfs:padova:172", "code": "E029", "color": "#015AAB", "text_color": "#FFFFFF", "mode": 
+     vide : Bv. S. Maria Camisano E045 {"id": "gtfs:padova:7203", "name": "Bv. S. Maria Camisano", "lines": [{"line": {"id": "gtfs:padova:185", "code": "E045", "color": "#E62521", "text_color": "#FFF
+     vide : Bv. Asigliano E046 {"id": "gtfs:padova:11319", "name": "Bv. Asigliano", "lines": [{"line": {"id": "gtfs:padova:186", "code": "E046", "color": "#015AAB", "text_color": "#FFFFFF", "
+     vide : Duomo Montegrotto M,EM {"id": "gtfs:padova:10463", "name": "Duomo Montegrotto", "lines": [{"line": {"id": "gtfs:padova:250", "code": "M", "color": "#0099CC", "text_color": "#111111", 
+     vide : Latisana 1 A,U22 {"id": "gtfs:padova:6624", "name": "Latisana 1", "lines": [{"line": {"id": "gtfs:padova:143", "code": "A", "color": "#BB7B68", "text_color": "#111111", "mode": 
+     vide : Badia P. Istituti E008,E047,E0092 {"id": "gtfs:padova:10287", "name": "Badia P. Istituti", "lines": [{"line": {"id": "gtfs:padova:155", "code": "E008", "color": "#AF2565", "text_color": "#FFFFFF
+== trieste : 2/24 arrêts avec un passage ; fiches 24/24 ; états {None: 45}
+     vide : Campo Romano 2 {"id": "gtfs:trieste:TR02A", "name": "Campo Romano", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_color": "#FF
+     vide : quadrivio Opicina 2 {"id": "gtfs:trieste:TR01A", "name": "quadrivio Opicina", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_color":
+     vide : Romagna 2 {"id": "gtfs:trieste:TR09A", "name": "Romagna", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_color": "#FFFFFF"
+     vide : Cologna (campo sportivo) 2 {"id": "gtfs:trieste:TR07A", "name": "Cologna (campo sportivo)", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_
+     vide : sant'Anastasio 2 {"id": "gtfs:trieste:TR10A", "name": "sant'Anastasio", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_color": "#
+     vide : piazza Dalmazia 2 {"id": "gtfs:trieste:TRDAL", "name": "piazza Dalmazia", "lines": [{"line": {"id": "gtfs:trieste:TPLFVG#1:T02R", "code": "2", "color": "#00358E", "text_color": "
+== hongkong : 23/24 arrêts avec un passage ; fiches 24/24 ; états {'ok': 115}
+     vide : Hang Hau (Ming Shing Street) PN7,PN10 {"id": "gtfs:hongkong:KMB:3B5FBD10AE27C017", "name": "Hang Hau (Ming Shing Street)", "lines": [{"line": {"id": "gtfs:hongkong:KMB:PN7", "code": "PN7", "color": 
+couverture [('bologna', 'IT', 'live', ''), ('hongkong', 'HK', 'live', ''), ('lausanne', 'CH', 'live', ''), ('roma', 'IT', 'live', ''), ('bari', 'IT', 'soon', 'trial'), ('napoli', 'IT', 'soon', 'trial'), ('padova', 'IT', 'soon', 'trial'), ('torino', 'IT', 'soon', 'trial'), ('trieste', 'IT', 'soon', 'trial'), ('venezia', 'IT', 'soon', 'trial'), ('milan', 'IT', 'scheduled', ''), ('monaco', 'MC', 'scheduled', '')]
+   roma : 0/0 des trois prochains passages en direct
+   napoli : 0/0 des trois prochains passages en direct
+   torino : 0/0 des trois prochains passages en direct
+   bologna : 0/0 des trois prochains passages en direct
+   bari : 0/0 des trois prochains passages en direct
+   venezia : 0/0 des trois prochains passages en direct
+   padova : 0/0 des trois prochains passages en direct
+   trieste : 0/0 des trois prochains passages en direct
+   TWL TST source {'UP': [1, 3, 5], 'DOWN': [0, 2, 4]} OptiGo {'Central': [0, 2, 4], 'Tsuen Wan': [1, 3, 5]} {'normal': True} ✓
+   TWL MOK source {'UP': [0, 2, 4], 'DOWN': [1, 3, 5]} OptiGo {'Tsuen Wan': [0, 2, 4], 'Central': [1, 3, 5]} {'normal': True} ✓
+   ISL CEN source {'UP': [0, 2, 4], 'DOWN': [4, 7, 9]} OptiGo {'Chai Wan': [0, 2, 4], 'Kennedy Town': [4, 7, 9]} {'normal': True} ✓
+   ISL CAB source {'UP': [0, 3, 5], 'DOWN': [0, 2, 6]} OptiGo {'Chai Wan': [0, 3, 5], 'Kennedy Town': [0, 2, 6]} {'normal': True} ✓
+   EAL SHT source {'UP': [3, 7, 9], 'DOWN': [1, 3, 6]} OptiGo {'Admiralty': [1, 3, 6], 'Lok Ma Chau': [3, 9], 'Lo Wu': [7, 11]} {'normal': True} ✓
+   TML TAW source {'UP': [2, 4, 6], 'DOWN': [2, 5, 11]} OptiGo {} None ✗
+   KTL KWT source {'UP': [1, 3, 5], 'DOWN': [0, 5]} OptiGo {'Whampoa': [0, 5], 'Tiu Keng Leng': [1, 3, 5]} {'normal': True} ✓
+   TKL HAH source {'UP': [0, 3, 5], 'DOWN': [4, 8, 12]} OptiGo {'Po Lam': [0, 3, 5], 'North Point': [4, 8, 12]} {'normal': True} ✓
+   TCL TUC source {'UP': [], 'DOWN': [2, 10, 18]} OptiGo {'Hong Kong': [2, 10, 18]} {'normal': True} ✓
+   SIL OCP source {'UP': [3, 6, 9], 'DOWN': [0, 3, 6]} OptiGo {'Admiralty': [0, 3, 6], 'South Horizons': [3, 6, 9]} {'normal': True} ✓
+   AEL KOW source {'UP': [2, 12, 23], 'DOWN': [0, 9, 16]} OptiGo {'Hong Kong': [0, 9, 16], 'AsiaWorld-Expo': [2, 12, 23]} {'normal': True} ✓
+   DRL SUN source {'UP': [], 'DOWN': [2, 6, 11]} OptiGo {'Disneyland Resort': [2, 6, 11]} {'normal': True} ✓
+Hong Kong : 11/12 stations à une minute près
+   LOTPAR {'epoch': 1797991204, 'utc_offset': 3600, 'time': '3:00', 'date': 'mer. 23 déc.', 'city': 'Paris', 'timezone': 'Europe/Paris', 'dst': 'eu'} None None None [] écran allumé False
+   profil Asia/Hong_Kong None None
+   LOTHKG {'epoch': 1797991204, 'utc_offset': 28800, 'time': '10:00', 'date': 'mer. 23 déc.', 'city': 'Hong Kong', 'timezone': 'Asia/Hong_Kong', 'dst': None} TWL 10:02 2 ['10:03', '10:04'] écran allumé True
+/search?q=tsim%20sha%20tsui {"HTTP": 404, "body": "{\"detail\":\"Not Found\"}"}
+/stations/search?q=tsim%20sha%20tsui&lat=22.3&lon=114.17 {"stations": [{"id": "gtfs:hongkong:MTR:TST", "name": "Tsim Sha Tsui", "city": "Hong Kong", "lat": 22.29718, "lon": 114.17223, "network": "hongkong", "network_label": "Hong Kong · MTR", "modes": ["metro"], "lines": [{"id": "gtfs:hongkong:MTR:TWL", "code": "TWL", "color": "#ED1D24", "text_color": "#FFFFFF", "mode": "metro"}], "distance_m": 389}, {"id": "gtfs:hongkong:CTB:001588", "name": "Tsim Sha Tsui (Star Ferry)", "city": "Hong Kong", "lat": 22.29434, "lon": 114.16915, "network": "hongkong", "
+/stations/search?q=termini&lat=41.9&lon=12.5 {"stations": [{"id": "gtfs:roma:05000", "name": "Termini", "city": "Roma", "lat": 41.90143, "lon": 12.49985, "network": "roma", "network_label": "Roma · ATAC", "modes": ["bus", "metro"], "lines": [{"id": "gtfs:roma:MEA", "code": "A", "color": "#F68B1F", "text_color": "#111111", "mode": "metro"}, {"id": "gtfs:roma:MEB", "code": "B", "color": "#0570B5", "text_color": "#FFFFFF", "mode": "metro"}, {"id": "gtfs:roma:H", "code": "H", "color": "#B01116", "text_color": "#FFFFFF", "mode": "bus"}, {"id": 
+carte TST 39 ['Tsim Sha Tsui', 'East Tsim Sha Tsui', 'Haiphong Road, Nathan Road', 'Kowloon Mosque, Nathan Road', 'Cameron Road, Nathan Road', 'Kowloon Hotel, Nathan Road', 'Middle Road, Nathan Road', 'Tsim Sha Tsui BBI - Middle Road', 'The Peninsula, Nathan Road', 'Peking Road, Kowloon Park Drive', 'Kowloon Park Drive', 'The Peninsula']
+réseau HK Counter() True
+
+TEMPS (ms) : médiane, 90 %, max
+  roma 1re                  20    27    33  (24)
+  roma 2e                    2     2     3  (24)
+  roma sens                  1     1     1  (24)
+  roma fiche                 2     4     6  (24)
+  napoli 1re                 5     7    11  (24)
+  napoli 2e                  1     2     3  (24)
+  napoli sens                1     2     2  (24)
+  napoli fiche               2     4     5  (24)
+  torino 1re                 7     8     9  (24)
+  torino 2e                  2     2     2  (24)
+  torino sens                1     1     2  (24)
+  torino fiche               2     3     4  (24)
+  bologna 1re                7    11    18  (14)
+  bologna 2e                 1     2     2  (14)
+  bologna sens               1     1     1  (14)
+  bologna fiche              1     1     2  (14)
+  bari 1re                   4     7    13  (14)
+  bari 2e                    1     1     3  (14)
+  bari sens                  1     1     4  (14)
+  bari fiche                 1     2     5  (14)
+  venezia 1re                6    20    30  (24)
+  venezia 2e                 1     1     2  (24)
+  venezia sens               1     1     1  (24)
+  venezia fiche              1     3     5  (24)
+  padova 1re                 4     6     6  (24)
+  padova 2e                  1     1     1  (24)
+  padova sens                1     1     1  (24)
+  padova fiche               1     6     6  (24)
+  trieste 1re                8     9    10  (24)
+  trieste 2e                 1     2     2  (24)
+  trieste sens               1     1     1  (24)
+  trieste fiche              1     1     1  (24)
+  hongkong 1re             545   782   848  (24)
+  hongkong 2e                2     2     4  (24)
+  hongkong sens              1     1     3  (24)
+  hongkong fiche             1     2     2  (24)
+  recherche                 67   170   170  (3)
+  carte                     14    14    14  (1)
+  réseau                  2505  2505  2505  (1)

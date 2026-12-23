@@ -1,0 +1,40 @@
+bringing up nodes...
+bringing up nodes...
+
+.s..sss.ss.sssssssssss.sssssssss.ss.sssssssssssss.sss.sssssssssss.ss.s.s [ 10%]
+ss.sss.s.s.sss.ss.sss.ss.ss.ssssssssssssssssssssssssssssssssssssssssssss [ 21%]
+ssssssssssssssssssssssssss.sss.ssssssss.ss.ssssss.ssssss.sssssssssssssss [ 31%]
+sssssssssss.......s...................................................s. [ 42%]
+........................................................................ [ 52%]
+........................................................................ [ 63%]
+........................................................................ [ 74%]
+........................................................................ [ 84%]
+........................................................................ [ 95%]
+................................                                         [100%]
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/test_transit_modes_alarm.py ______________
+tests/test_transit_modes_alarm.py:13: in <module>
+    BASE_URL = os.environ.get("EXPO_BACKEND_URL").rstrip("/")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'rstrip'
+______________ ERROR collecting tests/test_transit_modes_alarm.py ______________
+tests/test_transit_modes_alarm.py:13: in <module>
+    BASE_URL = os.environ.get("EXPO_BACKEND_URL").rstrip("/")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'rstrip'
+=============================== warnings summary ===============================
+../../../../../../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10
+../../../../../../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10
+  /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+tests/test_v14_origines.py:14
+tests/test_v14_origines.py:14
+  /home/runner/work/metro-V1/metro-V1/backend/tests/test_v14_origines.py:14: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient  # noqa: E402
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_transit_modes_alarm.py - AttributeError: 'NoneType' object has no attribute 'rstrip'
+ERROR tests/test_transit_modes_alarm.py - AttributeError: 'NoneType' object has no attribute 'rstrip'
+479 passed, 202 skipped, 4 warnings, 2 errors in 16.22s

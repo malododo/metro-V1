@@ -1,0 +1,29 @@
+tsc 0
+check-settings : ok — 10 pages dans Réglages de l’écran, 13 dans Réglages du téléphone, 89 entrées de recherche, aucun doublon.
+scripts/check-settings.js 0
+check-icons : ok — 385 libellés, chacun avec une seule icône et une seule couleur.
+check-design : ok — 206 fichiers, 8 tailles, 3 arrondis et 24 couleurs fixes.
+scripts/check-icons.js 0
+check-design : ok — 206 fichiers, 8 tailles, 3 arrondis et 24 couleurs fixes.
+scripts/check-design.js 0
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/metro-V1/metro-V1/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/metro-V1/metro-V1/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/metro-V1/metro-V1/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+STAB-01 : erreurs comptées ok
+PERF-01 : mesures ok
+TRAIN-02 : sortes de trains ok
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/metro-V1/metro-V1/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/metro-V1/metro-V1/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Lot 7 : fiche réduite et hauteurs de la feuille ok
+Lot 7 : Prévenir ok
+Lot 7 : gares et bus ok

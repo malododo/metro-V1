@@ -1,0 +1,150 @@
+INFO:     127.0.0.1:40732 - "GET /api/departures?station_id=gtfs%3Atrieste%3A81213&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX103A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40740 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP3381&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP17R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40756 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP3381&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP18A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40766 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP0732&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP23A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40778 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP0732&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP35A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40794 - "GET /api/departures?station_id=gtfs%3Atrieste%3A40212&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT04R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40798 - "GET /api/departures?station_id=gtfs%3Atrieste%3A40212&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX362A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40810 - "GET /api/departures?station_id=gtfs%3Atrieste%3AM2006&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AGMCA HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40814 - "GET /api/departures?station_id=gtfs%3Atrieste%3AM2006&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AGMCC HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40816 - "GET /api/departures?station_id=gtfs%3Atrieste%3A80502&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX200A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40828 - "GET /api/departures?station_id=gtfs%3Atrieste%3AUP646&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT07A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40842 - "GET /api/departures?station_id=gtfs%3Atrieste%3A31005&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT01R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40852 - "GET /api/departures?station_id=gtfs%3Atrieste%3A31005&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT08R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40866 - "GET /api/departures?station_id=gtfs%3Atrieste%3AE0089&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT32A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40882 - "GET /api/departures?station_id=gtfs%3Atrieste%3A38806&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX3POA HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40888 - "GET /api/departures?station_id=gtfs%3Atrieste%3A31502&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX380A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40892 - "GET /api/departures?station_id=gtfs%3Atrieste%3A31502&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX385R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40908 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP2244&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP11R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40922 - "GET /api/departures?station_id=gtfs%3Atrieste%3AP2244&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AP33A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40930 - "GET /api/departures?station_id=gtfs%3Atrieste%3A61201&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX150A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40940 - "GET /api/departures?station_id=gtfs%3Atrieste%3A61201&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX194A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40954 - "GET /api/departures?station_id=gtfs%3Atrieste%3AG1503&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AG04R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40966 - "GET /api/departures?station_id=gtfs%3Atrieste%3AG1503&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AG22A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40982 - "GET /api/departures?station_id=gtfs%3Atrieste%3A82014&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX130R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40994 - "GET /api/departures?station_id=gtfs%3Atrieste%3A81805&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX135R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40996 - "GET /api/departures?station_id=gtfs%3Atrieste%3A60316&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX280R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41000 - "GET /api/departures?station_id=gtfs%3Atrieste%3A60316&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX281A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41012 - "GET /api/departures?station_id=gtfs%3Atrieste%3A40320&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX362A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41024 - "GET /api/departures?station_id=gtfs%3Atrieste%3A40320&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX363R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41038 - "GET /api/departures?station_id=gtfs%3Atrieste%3A30315&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX430R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41054 - "GET /api/departures?station_id=gtfs%3Atrieste%3A70C55&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AT01R HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41068 - "GET /api/departures?station_id=gtfs%3Atrieste%3A70C55&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX002A HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41070 - "GET /api/departures?station_id=gtfs%3Atrieste%3AM2039&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AGMCC HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41084 - "GET /api/departures?station_id=gtfs%3Atrieste%3AM2039&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AGMCL HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41100 - "GET /api/departures?station_id=gtfs%3Atrieste%3A82108&line_id=gtfs%3Atrieste%3ATPLFVG%231%3AX121A HTTP/1.1" 404 Not Found
+2026-12-23 01:59:53,073 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/fluo-stan-nancy-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,094 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/zest-menton-riviera-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,288 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TWL&sta=TST&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41112 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:53,373 - httpx - INFO - HTTP Request: GET https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,430 - httpx - INFO - HTTP Request: GET https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,514 - httpx - INFO - HTTP Request: GET https://bdx.mecatran.com/utw/ws/gtfsfeed/realtime/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,519 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/star-rennes-integration-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,536 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/ilevia-lille-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,559 - httpx - INFO - HTTP Request: GET https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update "HTTP/1.1 403 Forbidden"
+2026-12-23 01:59:53,571 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/naolib-nantes-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,858 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/divia-dijon-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:53,919 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/bibus-brest-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,123 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/irigo/gtfs/trip-updates "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,126 - httpx - INFO - HTTP Request: GET https://data.filbleu.fr/ws-tr/gtfs-rt/opendata/trip-updates "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,130 - httpx - INFO - HTTP Request: GET https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update "HTTP/1.1 404 Not Found"
+2026-12-23 01:59:54,130 - realtime - WARNING - GTFS-RT grenoble : https://data.mobilites-m.fr/api/gtfs-rt/SEM/trip-update : HTTPStatusError ; https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update : HTTPStatusError
+INFO:     127.0.0.1:41122 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:54,262 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/fluo-citura-reims-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,284 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/t2c-clermont-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,310 - httpx - INFO - HTTP Request: GET https://bus-prod.saint-etienne-metropole.fr/Public/stas/api/horraires_tc/GTFS-RT.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,517 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/solea-mulhouse-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,526 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/tao/gtfs/trip-updates "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,675 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/caen/ "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,690 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/lemet-metz-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:54,881 - httpx - INFO - HTTP Request: GET https://feed-rdtpm-toulon.ratpdev.com/TripUpdate/GTFS-RT "HTTP/1.1 200 "
+2026-12-23 01:59:54,975 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15 "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,088 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=CEN&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41134 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:55,310 - httpx - INFO - HTTP Request: GET https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TAE&dataFormat=gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,341 - httpx - INFO - HTTP Request: GET https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TCAR&dataFormat=gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,509 - httpx - INFO - HTTP Request: GET https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TNI&dataFormat=gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,540 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/tango/trip-updates "HTTP/1.1 502 Bad Gateway"
+2026-12-23 01:59:55,540 - realtime - WARNING - GTFS-RT nimes : https://gtfs.bus-tracker.fr/gtfs-rt/tango/trip-updates : HTTPStatusError
+2026-12-23 01:59:55,700 - httpx - INFO - HTTP Request: GET https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55 "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,820 - httpx - INFO - HTTP Request: GET https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/poitiers.pbf "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,837 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo "HTTP/1.1 301 Moved Permanently"
+2026-12-23 01:59:55,896 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/ametis-amiens-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,913 - httpx - INFO - HTTP Request: GET https://api.maas-fr.cityway.fr/dataflow/horaire-tc-tr/download?provider=ORIZO&dataFormat=gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:55,974 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/yelo/ "HTTP/1.1 502 Bad Gateway"
+2026-12-23 01:59:55,975 - realtime - WARNING - GTFS-RT larochelle : https://gtfs.bus-tracker.fr/gtfs-rt/yelo : HTTPStatusError
+2026-12-23 01:59:56,041 - httpx - INFO - HTTP Request: GET https://opendata.transports-lia.fr/gtfs-rt/TripUpdate.pb "HTTP/1.1 200 "
+2026-12-23 01:59:56,045 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=ISL&sta=CAB&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:41144 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:56,167 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/realtime/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373 "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,178 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/citea-valence-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,321 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/dunkerque/ "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,387 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/kiceo-vannes-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,397 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/transvilles/gtfs "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,533 - httpx - INFO - HTTP Request: GET https://feed-rdla-lorient.ratpdev.com/GTFS-RT "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,577 - httpx - INFO - HTTP Request: GET https://feed-qub-quimper.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,666 - httpx - INFO - HTTP Request: GET https://mwe.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 301 Moved Permanently"
+2026-12-23 01:59:56,681 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/tcat-troyes-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,700 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/chartres "HTTP/1.1 301 Moved Permanently"
+2026-12-23 01:59:56,755 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/mobius-angouleme "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,835 - httpx - INFO - HTTP Request: GET https://gtfs.bus-tracker.fr/gtfs-rt/chartres/ "HTTP/1.1 200 OK"
+2026-12-23 01:59:56,879 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=EAL&sta=SHT&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42556 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:57,027 - httpx - INFO - HTTP Request: GET https://feed-beemob-beziers.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,065 - httpx - INFO - HTTP Request: GET https://app.pysae.com/api/v2/groups/transdev-cotentin/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,245 - httpx - INFO - HTTP Request: GET https://chambery.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72 "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,252 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/marineo-boulonnais-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,339 - httpx - INFO - HTTP Request: GET https://zenbus.net/gtfs/rt/poll.proto?dataset=sitac-calais-rt&src=true "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,376 - httpx - INFO - HTTP Request: GET https://ara-api.enroute.mobi/tadao_production/gtfs "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,462 - httpx - INFO - HTTP Request: GET https://api.pysae.com/api/v4/groups/keolis-arras-8H8k/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,608 - httpx - INFO - HTTP Request: GET https://app.mecatran.com/utw/ws/gtfsfeed/realtime/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04 "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,674 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/mat-st-malo-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,678 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/agglobus-bourges-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,712 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TML&sta=TAW&lang=en "HTTP/1.1 429 Too Many Requests"
+2026-12-23 01:59:57,712 - hongkong - INFO - Hong Kong transport/mtr/getSchedule.php?line=TML&sta=TAW&lang=en : HTTPStatusError Client error '429 Too Many Requests' for url 'https://rt.data.gov.hk/v1/transpor
+INFO:     127.0.0.1:42568 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:57,728 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,741 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:57,922 - httpx - INFO - HTTP Request: GET https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,121 - httpx - INFO - HTTP Request: GET https://feed-citibus-narbonne.ratpdev.com/GTFS-RT/gtfs-rt.bin "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,210 - httpx - INFO - HTTP Request: GET https://api.pysae.com/api/v4/groups/agen/gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,293 - httpx - INFO - HTTP Request: GET https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,327 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/transurbain-evreux-gtfs-rt-trip-update "HTTP/1.1 204 No Content"
+2026-12-23 01:59:58,478 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/fluo-tac-ardenne-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,538 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/fluo-imagine-epinal-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,643 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/fluo-temob-thionville-gtfs-rt "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,678 - httpx - INFO - HTTP Request: GET https://proxy.transport.data.gouv.fr/resource/tac-annemasse-gtfs-rt-trip-update "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,787 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,804 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,850 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/tper/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,851 - httpx - INFO - HTTP Request: GET https://feed-vienne-mobi.ratpdev.com/GTFS-RT/gtfs-rt.bin "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,855 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,962 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=KTL&sta=KWT&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42584 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 01:59:58,965 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:58,985 - httpx - INFO - HTTP Request: GET https://sete.ceccli.com/gtfs/TripUpdates.pb "HTTP/1.1 200 OK"
+2026-12-23 01:59:59,005 - httpx - INFO - HTTP Request: GET https://accm.2cloud.app/api/gtfsrt/2.0/tripupdates/LUMIPLAN-2021-4815-1108/bin "HTTP/1.1 200 OK"
+2026-12-23 01:59:59,914 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TKL&sta=HAH&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42600 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 02:00:00,766 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=TCL&sta=TUC&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42604 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 02:00:01,922 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=SIL&sta=OCP&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42616 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 02:00:02,862 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=AEL&sta=KOW&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42626 - "POST /api/stop/next HTTP/1.1" 200 OK
+2026-12-23 02:00:03,710 - httpx - INFO - HTTP Request: GET https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=DRL&sta=SUN&lang=en "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42640 - "POST /api/stop/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42652 - "POST /api/devices/LOTPAR HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42664 - "GET /api/display/LOTPAR HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42672 - "POST /api/devices/LOTHKG HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42684 - "PUT /api/devices/LOTHKG HTTP/1.1" 200 OK
+2026-12-23 02:00:04,377 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=22.2977&longitude=114.1722&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42700 - "GET /api/display/LOTHKG HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42714 - "GET /api/search?q=tsim%20sha%20tsui HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:42720 - "GET /api/stations/search?q=tsim%20sha%20tsui&lat=22.3&lon=114.17 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42722 - "GET /api/stations/search?q=termini&lat=41.9&lon=12.5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42736 - "GET /api/map/stops?lat=22.2977&lon=114.1722&r=700 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42744 - "GET /api/map/network?lat=22.33&lon=114.17 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58672 - "GET /api/labo/serveur HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58680 - "GET /labo/serveur HTTP/1.1" 404 Not Found
