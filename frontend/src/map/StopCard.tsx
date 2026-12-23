@@ -513,7 +513,7 @@ const useStyles = makeStyles((c) => ({
   alertMore: { fontFamily: fonts.semibold, fontSize: fs.text, marginTop: 9 },
   bigSep: { position: "absolute", left: 16, right: 0, top: 0, height: 1 },
   bigDest: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 22, color: c.onSurface },
-  bigMin: { fontFamily: fonts.bold, fontSize: 23, fontVariant: ["tabular-nums"] },
+  bigMin: { fontFamily: fonts.bold, fontSize: fs.title, fontVariant: ["tabular-nums"] },
   bigUnit: { fontFamily: fonts.medium, fontSize: fs.small, color: c.muted },
   aHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12 },
   aTitle: { flex: 1, fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.4, color: c.onSurface },

@@ -781,7 +781,7 @@ const useStyles = makeStyles((c) => ({
   hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
   meRow: { flexDirection: "row", alignItems: "center", gap: 15, marginTop: 28, marginHorizontal: 1 },
   meRound: { width: 72, height: 72, borderRadius: radii.round, backgroundColor: ink.white, alignItems: "center", justifyContent: "center" },
-  meLetter: { fontFamily: fonts.bold, fontSize: 30 },
+  meLetter: { fontFamily: fonts.bold, fontSize: fs.large },
   meName: { fontFamily: fonts.bold, fontSize: fs.large, color: ink.white },
   meSub: { fontFamily: fonts.regular, fontSize: fs.body, color: ink.white, opacity: 0.92, marginTop: 1 },
   tight: { marginTop: -14 }, // les cartes à 16 points l'une de l'autre

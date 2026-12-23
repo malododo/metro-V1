@@ -20,7 +20,7 @@ export const SHORTCUTS: ShortcutMeta[] = [
   { key: "timetables", label: "Fiches horaires", short: "Horaires", sub: "Les horaires théoriques de toutes les lignes", icon: "table-2", tint: "#30B0C7" },
   { key: "home", label: "Rentrer à la maison", short: "Rentrer", sub: "L’itinéraire depuis là où vous êtes", icon: "house", tint: "#0A84FF" },
   { key: "alerts", label: "Trafic", short: "Trafic", sub: "Les perturbations de vos lignes", icon: "triangle-alert", tint: "#FF3B30" },
-  { key: "leave", label: "Me prévenir", short: "Me prévenir", sub: "Une alerte quand il faut partir", icon: "bell-ring", tint: "#FF9500" },
+  { key: "leave", label: "Me prévenir", short: "Me prévenir", sub: "Une alerte quand il faut partir", icon: "bell", tint: "#FF9500" },
   { key: "map", label: "Carte", short: "Carte", sub: "Les stations et les lignes autour", icon: "map", tint: "#34C759" },
   { key: "share", label: "Partager mon trajet", short: "Partager", sub: "Un lien en direct pour un proche", icon: "share-2", tint: "#5856D6", labo: "share_trip" },
   { key: "weather", label: "Météo de l’heure", short: "Météo", sub: "Pluie dans l’heure, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },

@@ -96,8 +96,9 @@ export function BandView({ title, lead, head, overlap, children, testID, focused
   );
 }
 
+const CURVE = 34; // le bas du bandeau, comme sur la maquette
 const useStyles = makeStyles(() => ({
-  band: { minHeight: 268, paddingHorizontal: 16, paddingBottom: 48, borderBottomLeftRadius: 34, borderBottomRightRadius: 34, overflow: "hidden" },
+  band: { minHeight: 268, paddingHorizontal: 16, paddingBottom: 48, borderBottomLeftRadius: CURVE, borderBottomRightRadius: CURVE, overflow: "hidden" },
   back: { backgroundColor: "rgba(255,255,255,0.22)", shadowOpacity: 0, elevation: 0, borderWidth: 0 },
   title: { fontFamily: fonts.bold, fontSize: fs.hero, letterSpacing: -0.7, color: ink.white, marginTop: 14, marginHorizontal: 5 },
   lead: { fontFamily: fonts.regular, fontSize: fs.body, lineHeight: 23, color: ink.white, opacity: 0.92, marginTop: 6, marginHorizontal: 5 },

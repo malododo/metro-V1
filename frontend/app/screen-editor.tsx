@@ -354,7 +354,7 @@ export default function ScreenEditor() {
   );
   // V14 (EDIT-01, maquette B) : le style est une ligne ; l'écran du dessus le montre déjà
   const styleRow = (w: Widget) => (
-    <MenuRow icon="palette" tint={TINT.pink} key="style" testID={`widget-style-${w.id}`} label="Style" value={(w.settings.style ?? "normal") as "compact" | "normal" | "detail"} options={CASE_STYLES} onChange={(v) => setSetting(w.id, { style: v === "normal" ? null : v })} />
+    <MenuRow icon="sparkles" tint={TINT.pink} key="style" testID={`widget-style-${w.id}`} label="Style" value={(w.settings.style ?? "normal") as "compact" | "normal" | "detail"} options={CASE_STYLES} onChange={(v) => setSetting(w.id, { style: v === "normal" ? null : v })} />
   );
   const settingRows = (w: Widget) => {
     switch (w.type) {
