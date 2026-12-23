@@ -1,0 +1,33 @@
+--------- beginning of main
+12-23 22:48:37.216 I/ReactNativeJS( 3950): Running "main"
+12-23 22:48:38.468 W/ReactNativeJS( 3950): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:48:38.468 W/ReactNativeJS( 3950): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:48:38.468 W/ReactNativeJS( 3950): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:48:38.468 W/ReactNativeJS( 3950): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:48:38.468 W/ReactNativeJS( 3950): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:48:38.468 W/ReactNativeJS( 3950): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:48:50.150 W/Mbgl    ( 3950): {Worker 1}[General]: Invalid geometry in line layer
+12-23 22:48:50.680 W/ReactNativeJS( 3950): MapLibre Native [WARN] [Mbgl] {Worker 1}[General]: Invalid geometry in line layer
+12-23 22:48:59.977 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8298/5636=>14 for source qh-net: Read timed out
+12-23 22:48:59.982 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5636=>14 for source qh-net: Read timed out
+12-23 22:48:59.990 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8299/5636=>14 for source qh-net: Read timed out
+12-23 22:49:00.035 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5636=>14 for source qh-net: Read timed out
+12-23 22:49:00.112 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 10/518/352=>10 for source qh-net: Read timed out
+12-23 22:49:00.113 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 10/518/352=>10 for source qh-net: Read timed out
+12-23 22:49:00.211 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8299/5635=>14 for source qh-net: Read timed out
+12-23 22:49:00.211 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8298/5637=>14 for source qh-net: Read timed out
+12-23 22:49:00.214 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5635=>14 for source qh-net: Read timed out
+12-23 22:49:00.214 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5637=>14 for source qh-net: Read timed out
+12-23 22:49:00.442 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8298/5635=>14 for source qh-net: timeout
+12-23 22:49:00.462 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5635=>14 for source qh-net: timeout
+12-23 22:49:00.700 E/Mbgl    ( 3950): {RenderThread 12}[Style]: Failed to load tile 14/8299/5637=>14 for source qh-net: Read timed out
+12-23 22:49:00.707 E/ReactNativeJS( 3950): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5637=>14 for source qh-net: Read timed out
+12-23 22:53:40.706 I/ReactNativeJS( 8606): Running "main"
+12-23 22:53:41.187 W/ReactNativeJS( 8606): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:53:41.187 W/ReactNativeJS( 8606): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:53:41.187 W/ReactNativeJS( 8606): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:53:41.187 W/ReactNativeJS( 8606): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:53:41.187 W/ReactNativeJS( 8606): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:53:41.187 W/ReactNativeJS( 8606): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:53:47.636 W/Mbgl    ( 8606): {Worker 4}[General]: Invalid geometry in line layer
+12-23 22:53:48.067 W/ReactNativeJS( 8606): MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
