@@ -1,0 +1,16 @@
+courbes : venezia {'lignes': 2, 'morceaux': 2, 'côte à côte': 0, 'correspondances': 2}
+courbes : padova {'lignes': 1, 'morceaux': 2, 'côte à côte': 0, 'correspondances': 0}
+courbes : torino {'lignes': 11, 'morceaux': 146, 'côte à côte': 121, 'correspondances': 67}
+courbes : milan {'lignes': 19, 'morceaux': 112, 'côte à côte': 81, 'correspondances': 95}
+courbes : roma {'lignes': 7, 'morceaux': 40, 'côte à côte': 28, 'correspondances': 40}
+courbes : napoli {'lignes': 8, 'morceaux': 18, 'côte à côte': 5, 'correspondances': 37}
+courbes : trieste {'lignes': 1, 'morceaux': 1, 'côte à côte': 0, 'correspondances': 0}
+courbes : venezia {'lignes': 2, 'morceaux': 2, 'côte à côte': 0, 'correspondances': 2}
+courbes : padova {'lignes': 1, 'morceaux': 2, 'côte à côte': 0, 'correspondances': 0}
+courbes : hongkong {'lignes': 22, 'morceaux': 675, 'côte à côte': 625, 'correspondances': 84}
+0 points de trains sans voie posés sur la voie voisine
+6 morceaux de trains en double sur le même couloir retirés
+1 sauts de trains recalés sur les voies
+0 pôles avec leur anneau, dont 0 avec les lignes d'une station reliée
+0 doubles de lignes venus d'autres cartes retirés
+8 réseaux, 0 trous refermés, 263 stations posées sur leur tracé, 15 stations en double retirées, 1033 morceaux de lignes recollés en 1033 traits, 2124 objets → /home/runner/work/_temp/net.geojson

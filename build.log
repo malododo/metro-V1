@@ -1,0 +1,37 @@
+2026-12-23 01:58:49,505 - httpx - INFO - HTTP Request: GET https://dati.comune.milano.it/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 01:58:54,313 - server - INFO - Tracés milan : 19 lignes sur les voies d'OpenStreetMap
+2026-12-23 01:58:54,650 - server - INFO - Tracés milan : 169 lignes
+milan (milan) : 19 lignes, PRÊT, arrêts ok, 6 s
+2026-12-23 01:58:55,792 - httpx - INFO - HTTP Request: GET https://romamobilita.it/sites/default/files/rome_static_gtfs.zip "HTTP/1.1 301 Moved Permanently"
+2026-12-23 01:58:56,023 - httpx - INFO - HTTP Request: GET https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 01:59:03,139 - server - INFO - Tracés roma : 7 lignes sur les voies d'OpenStreetMap
+2026-12-23 01:59:05,980 - server - INFO - Tracés roma : 430 lignes
+roma (roma) : 7 lignes, PRÊT, arrêts ok, 11 s
+2026-12-23 01:59:06,660 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/gtt/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 01:59:12,955 - server - INFO - Tracés torino : 10 lignes sur les voies d'OpenStreetMap
+2026-12-23 01:59:13,749 - server - INFO - Tracés torino : 215 lignes
+2026-12-23 01:59:14,253 - httpx - INFO - HTTP Request: GET https://transport.data.gouv.fr/resources/83582/download "HTTP/1.1 302 Found"
+2026-12-23 01:59:14,527 - httpx - INFO - HTTP Request: GET https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip "HTTP/1.1 200 OK"
+2026-12-23 02:01:16,659 - server - INFO - Tracés fr81f6adfdf7 : 0 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:01:16,743 - server - INFO - Tracés fr81f6adfdf7 : 71 lignes
+torino (torino,fr81f6adfdf7) : 50 lignes, PRÊT, arrêts ok, 134 s
+2026-12-23 02:01:20,826 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/anm/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 02:01:22,525 - server - INFO - Tracés napoli : 6 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:01:22,842 - server - INFO - Tracés napoli : 111 lignes
+napoli (napoli) : 8 lignes, PRÊT, arrêts ok, 2 s
+2026-12-23 02:01:23,299 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/actv-aut/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 02:01:27,502 - server - INFO - Tracés venezia : 2 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:01:28,637 - server - INFO - Tracés venezia : 97 lignes
+2026-12-23 02:01:28,926 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/biv/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 02:01:32,991 - server - INFO - Tracés padova : 1 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:01:34,071 - server - INFO - Tracés padova : 98 lignes
+venezia (venezia,padova) : 3 lignes, PRÊT, arrêts ok, 21 s
+padova (padova,venezia) : 3 lignes, PRÊT, arrêts ok, 0 s
+2026-12-23 02:01:44,542 - httpx - INFO - HTTP Request: GET https://proxy.busone.app/TPLFVG/gtfs.zip "HTTP/1.1 200 OK"
+2026-12-23 02:01:59,688 - server - INFO - Tracés trieste : 1 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:02:04,870 - server - INFO - Tracés trieste : 303 lignes
+trieste (trieste) : 1 lignes, PRÊT, arrêts ok, 36 s
+2026-12-23 02:02:20,064 - httpx - INFO - HTTP Request: GET https://raw.githubusercontent.com/malododo/metro-V1/hongkong/hongkong.zip "HTTP/1.1 200 OK"
+2026-12-23 02:02:27,487 - server - INFO - Tracés hongkong : 22 lignes sur les voies d'OpenStreetMap
+2026-12-23 02:02:32,115 - server - INFO - Tracés hongkong : 1103 lignes
+hongkong (hongkong) : 22 lignes, PRÊT, arrêts ok, 13 s
