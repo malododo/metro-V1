@@ -3142,6 +3142,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             tap(page, "home-tab-telephone", 1500)
             shot(page, "lot9-telephone", "UI-02 · l'onglet choisi")
 
+        def swipe9(c):
+            page = open_page(c, "/dashboard", 6000)
+            cdp = c.new_cdp_session(page)
+            where = lambda: page.evaluate("() => { const e = document.querySelector('[data-testid=\"pager-clock\"]') || document.querySelector('[data-testid^=\"pager-\"]'); return e ? Math.round(e.getBoundingClientRect().left) : null; }")
+            bad = []
+            for k in range(50):
+                dx = [-220, 220, -60, -140, 140, 90, -300, 300, -25, 25][k % 10]
+                y, x0 = 250, 330 if dx < 0 else 60
+                n = [2, 5, 12][k % 3]
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+                for i in range(1, n + 1):
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * i / n, "y": y}]})
+                    page.wait_for_timeout(12)
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel" if k % 7 == 6 else "touchEnd", "touchPoints": []})
+                page.wait_for_timeout(750)
+                at = where()
+                if at is None or min(abs(at - m * 393) for m in (-2, -1, 0, 1, 2)) > 2:
+                    bad.append((k, dx, at))
+            done.append(f"{'OK' if not bad else 'RATE'} · UI-03 : 50 glissements, arrêté entre deux pages : {len(bad)} {bad[:5]}")
+            shot(page, "lot9-glissement", "UI-03 · après 50 glissements")
+
         def lines9(c):
             page = open_page(c, "/reglages/transport", 5000)
             shot(page, "lot9-transport", "Transport, comme avant")
@@ -3195,6 +3216,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "lot9-horaires-jour", "HOR-09 · Abbesses en journée")
             if tap(page, "station-warn", 1500):
                 shot(page, "lot9-horaires-prevenir", "HOR-09 · Me prévenir : quelle direction")
+            page.get_by_test_id("station-traffic").first.dispatch_event("click")
+            page.wait_for_timeout(1500)
+            shot(page, "lot9-horaires-alerte", "ALERTE-02 · la même feuille depuis Fiches horaires")
             page.close()
             night["on"] = True
             page = open_page(c, u, 4500)
@@ -3229,7 +3253,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.wait_for_timeout(5000)
             shot(page, "lot9-trajet-detail", "UI-05 · le détail du trajet")
 
-        for nm, fn in (("accueil", home9), ("lignes", lines9), ("sur mesure", custom9), ("cases", cases9), ("compte", account9), ("horaires", hours9), ("fiche", card9), ("trajet", trip9)):
+        for nm, fn in (("accueil", home9), ("glissement", swipe9), ("lignes", lines9), ("sur mesure", custom9), ("cases", cases9), ("compte", account9), ("horaires", hours9), ("fiche", card9), ("trajet", trip9)):
             part9(nm, fn)
 
     if want("v14voir"):

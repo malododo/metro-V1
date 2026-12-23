@@ -128,7 +128,7 @@ export const addMinutes = (hm: string, d: number) => {
 };
 
 // ---- les prochains passages d'une station (même lecture que la fiche de la carte)
-export type StopNext = { lines: { line: Line; directions: { destination: string; minutes: number[]; rt?: boolean }[]; live?: "ok" | "wait" | "off" }[]; traffic?: { normal: boolean; text?: string } | null; loading?: boolean; partial?: boolean };
+export type StopNext = { lines: { line: Line; directions: { destination: string; minutes: number[]; rt?: boolean }[]; live?: "ok" | "wait" | "off" }[]; traffic?: { normal: boolean; text?: string; info?: { title: string; place: string; full: string } } | null; loading?: boolean; partial?: boolean };
 export function useStopNext(st: { id: string; name: string; lat?: number; lon?: number; lines?: Line[] } | null | undefined, enabled = true) {
   return useQuery({
     // 20/12 : les lignes demandées font partie de la clé (la tuile et la page d'une station ne demandent pas les mêmes ;

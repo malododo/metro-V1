@@ -401,7 +401,7 @@ export function StopBody(p: {
 }
 
 /** « Pigalle - Jules Joffrin » → « Entre Pigalle et Jules Joffrin » ; « après Porte de Versailles » → majuscule. */
-const placeText = (x: string) => {
+export const placeText = (x: string) => {
   const m = /^(.+) - (.+)$/.exec(x);
   return m ? t(`Entre ${m[1]} et ${m[2]}`) : x ? `${x[0].toUpperCase()}${x.slice(1)}` : "";
 };
@@ -494,7 +494,7 @@ export function AlertSheet({ stop, traffic, visible, onClose, onAvoid }: { stop:
                 <Pressable testID="alert-others" onPress={() => (haptic("select"), setList(true))} style={({ pressed }) => [s.aRow, { minHeight: 54 }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                   {line ? <View style={[s.aSep, { backgroundColor: colors.divider }]} /> : null}
                   <View style={[s.aTile, { backgroundColor: ink.gray }]}><Lucide name="triangle-alert" size={18} color={ink.white} /></View>
-                  <Text style={[s.nearName, { flex: 1 }]}>{t(others === 1 ? "L’autre info de la station" : `Les ${others} autres infos de la station`)}</Text>
+                  <Text style={[s.nearName, { flex: 1 }]}>{t(others === 1 ? "Une autre info" : `Les ${others} autres infos`)}</Text>
                   <Lucide name="chevron-right" size={18} color={colors.chevron} />
                 </Pressable>
               ) : null}

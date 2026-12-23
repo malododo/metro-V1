@@ -154,7 +154,7 @@ export function Row({
           tiennent pas côte à côte */}
       <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 8 }}>
         <View style={[s.labelLine, center && { justifyContent: "center" }]}>
-          <Text {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)} style={[s.label, center && { flex: 0, textAlign: "center" }, accent && { color: colors.brandPrimary }, danger && { color: colors.error }]}>{t(label)}</Text>
+          <Text {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)} style={[s.label, center && { flexGrow: 0, flexShrink: 1, flexBasis: "auto", textAlign: "center" }, accent && { color: colors.brandPrimary }, danger && { color: colors.error }]}>{t(label)}</Text>
           {value ? <Text style={s.value}>{t(value)}</Text> : null}
         </View>
         {sub ? <Text style={s.sub}>{t(sub)}</Text> : null}

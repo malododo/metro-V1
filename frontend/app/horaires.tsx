@@ -16,6 +16,7 @@ import { Group, PopMenu, Row, SubPage, TINT, useGrouped } from "@/src/components
 import { announce, OnScreenPill } from "@/src/components/OnScreenPill";
 import { haversine } from "@/src/geo";
 import { useMapPrefs } from "@/src/map/mapPrefs";
+import { AlertSheet, placeText } from "@/src/map/StopCard";
 import { PassageWarn, WarnRow } from "@/src/map/PassageWarn";
 import { SmallBadge } from "@/src/components/SmallBadge";
 import { Sheet } from "@/src/components/Sheet";
@@ -142,6 +143,7 @@ export default function Timetables() {
   const [warnMenu, setWarnMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [follow, setFollow] = useState<FollowTarget | null>(null);
   const warnRef = useRef<any>(null);
+  const [alertOpen, setAlertOpen] = useState(false);
   const found = useQuery({
     queryKey: ["tt-search", deb, near?.lat ?? 0],
     enabled: deb.length >= 2 && !line && !station,
@@ -234,9 +236,28 @@ export default function Timetables() {
             ))}
           </View>
         ) : null}
+        {/* V14 (ALERTE-02) : où ça bloque, en entier ; toucher ouvre l'alerte (quand, où, tout le texte) */}
         {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
-          <Text style={[s.traffic, { color: colors.warning }]} numberOfLines={3} testID="station-traffic">{next.data.traffic.text}</Text>
+          next.data.traffic.info?.full ? (
+            <Text style={[s.traffic, { color: colors.warning }]} onPress={() => (haptic("select"), setAlertOpen(true))} accessibilityRole="button" testID="station-traffic">
+              {[next.data.traffic.info.title, placeText(next.data.traffic.info.place)].filter(Boolean).join(" · ")}
+              <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>{`  ${t("En savoir plus")}`}</Text>
+            </Text>
+          ) : (
+            <Text style={[s.traffic, { color: colors.warning }]} testID="station-traffic">{next.data.traffic.text}</Text>
+          )
         ) : null}
+        <AlertSheet
+          stop={{ ...st0, lines: ls } as any}
+          traffic={(next.data?.traffic as any) ?? null}
+          visible={alertOpen}
+          onClose={() => setAlertOpen(false)}
+          onAvoid={(line) => {
+            setAlertOpen(false);
+            const end = { id: `${(st0.lon ?? 0).toFixed(5)};${(st0.lat ?? 0).toFixed(5)}`, name: station.name, icon: "train-front" };
+            setTimeout(() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(end), sans: line.id, sansCode: line.code } } as any), 260);
+          }}
+        />
         {gare && via !== "gare" ? (
           <Pressable
             testID="station-gare-board"
