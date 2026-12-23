@@ -345,7 +345,10 @@ export default function ScreenEditor() {
     if (w.type === "clock") return st.city ?? undefined;
     if (w.type === "velib") return st.name || undefined;
     if (w.type === "countdown") return st.title || undefined;
-    if (w.type === "transit") return `${Math.min(Number(st.count ?? 3), transitCap(w))} ${t("transports")}`;
+    if (w.type === "transit") {
+      const n = Math.min(Number(st.count ?? 3), transitCap(w));
+      return n > 1 ? `${n} ${t("transports")}` : `1 ${t("transport")}`;
+    }
     return undefined;
   };
   // 10.0 : le petit ⚠ dans la case quand sa ligne est perturbée (barre d'info), qu'on peut couper case par case

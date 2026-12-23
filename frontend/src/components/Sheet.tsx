@@ -584,7 +584,7 @@ const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   grabZone: { alignSelf: "stretch", alignItems: "center", paddingBottom: 2, marginTop: -4, paddingTop: 4 },
-  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.border },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: radii.round, backgroundColor: c.chevron },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
   title: { fontFamily: fonts.bold, fontSize: fs.title, letterSpacing: -0.5, color: c.onSurface },
   monthHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, paddingBottom: 8 },

@@ -60,7 +60,7 @@ export const useStyles = makeStyles((c) => ({
   heroChain: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, flexWrap: "wrap" },
   heroMore: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 10, paddingVertical: 2 },
   heroMoreText: { fontFamily: fonts.semibold, fontSize: fs.text },
-  heroChainText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface, opacity: 0.85 },
+  heroChainText: { flexShrink: 1, marginTop: 8, fontFamily: fonts.regular, fontSize: fs.text, color: c.onSurface, opacity: 0.85 },
   rActs: { flexDirection: "row", justifyContent: "space-between", marginTop: 14, paddingHorizontal: 4 },
   rAct: { width: 78, alignItems: "center" },
   rActCircle: { width: 48, height: 48, borderRadius: radii.round, alignItems: "center", justifyContent: "center" },

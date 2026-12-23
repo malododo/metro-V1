@@ -68,7 +68,7 @@ export function BandView({ title, lead, head, overlap, children, testID, focused
                 </LinearGradient>
               </Defs>
               <Rect x={0} y={0} width={box.w} height={box.h} fill="url(#qh-account-band)" />
-              <G transform={`scale(${Math.max(box.w / 386, box.h / 330)})`} opacity={0.32}>
+              <G transform={`scale(${Math.max(box.w / 386, box.h / 330)})`} opacity={0.16}>
                 {LINES.map((d) => (
                   <Path key={d} d={d} fill="none" stroke={ink.white} strokeWidth={2.5} />
                 ))}

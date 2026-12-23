@@ -41,7 +41,7 @@ function OrganizerGroup() {
   const [on, setOn] = useAdminView();
   if (!org) return null;
   return (
-    <Group title="Organisateur · toi seul" footer="Allumée : Horaires et Développeur s’affichent dans les Réglages. Éteinte : tu vois l’appli exactement comme tout le monde. Ce réglage n’apparaît que sur le compte de l’organisateur, et il reste ici dans les deux cas.">
+    <Group title="Organisateur · toi seul" footer="Horaires et Développeur dans les Réglages.">
       <ToggleRow testID="account-admin-view" icon="shield" tint={ink.night} label="Vue admin" value={on} onChange={setOn} />
     </Group>
   );
@@ -560,16 +560,17 @@ function Profile() {
       head={
         <PressableScale testID="account-me" onPress={() => router.push("/reglages/compte?vue=moi" as any)} scaleTo={0.98} style={s.meRow} accessibilityLabel={`${acc.name || acc.email}, ${t("Moi")}`}>
           {acc.avatar ? (
-            <Avatar acc={acc} size={72} />
+            <Avatar acc={acc} size={64} />
           ) : (
             <View style={s.meRound}>
-              <Text style={[s.meLetter, { color: colors.brandPrimary }]}>{initials(acc.name, acc.email)}</Text>
+              <Text style={[s.meLetter, { color: acc.color || colors.brandPrimary }]}>{initials(acc.name, acc.email)}</Text>
             </View>
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.meName} numberOfLines={1}>{acc.name || t("Moi")}</Text>
             <Text style={s.meSub} numberOfLines={1}>{acc.email}</Text>
           </View>
+          <Lucide name="chevron-right" size={20} color={ink.white} />
         </PressableScale>
       }
     >
@@ -779,8 +780,8 @@ function EmailPage({ acc }: { acc: Account }) {
 
 const useStyles = makeStyles((c) => ({
   hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
-  meRow: { flexDirection: "row", alignItems: "center", gap: 15, marginTop: 28, marginHorizontal: 1 },
-  meRound: { width: 72, height: 72, borderRadius: radii.round, backgroundColor: ink.white, alignItems: "center", justifyContent: "center" },
+  meRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 22, paddingVertical: 12, paddingLeft: 13, paddingRight: 14, borderRadius: radii.card, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", backgroundColor: ink.bandCard },
+  meRound: { width: 64, height: 64, borderRadius: radii.round, backgroundColor: ink.white, alignItems: "center", justifyContent: "center" },
   meLetter: { fontFamily: fonts.bold, fontSize: fs.large },
   meName: { fontFamily: fonts.bold, fontSize: fs.large, color: ink.white },
   meSub: { fontFamily: fonts.regular, fontSize: fs.body, color: ink.white, opacity: 0.92, marginTop: 1 },
