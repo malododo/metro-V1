@@ -250,3 +250,15 @@ def test_courbes_d_une_ville():
     assert offs["gtfs:x:B"] == offs["gtfs:x:C"]  # même couleur : le même trait
     assert max(p[0] for c, _ in got["gtfs:x:A"] for p in c) < 114.1412  # la voie d'arrière-gare après « Fin » est coupée
     assert K.KX == pytest.approx(111320 * 0.6580, abs=60)  # Paris retrouvé ensuite
+
+
+def test_un_seul_des_deux_sens():
+    import lines as L
+    """Deux tunnels qui se séparent puis se retrouvent : la ligne ne garde que celui de la station."""
+    main = [(12.50 + k * 0.001, 41.90) for k in range(40)]
+    side = [(12.51 + k * 0.001, 41.90 + 0.0025 * (1 - abs(k - 5) / 5)) for k in range(11)]
+    got = L.one_side([main, side], [(12.505, 41.90), (12.515, 41.9025)])
+    assert len(got) == 1 and got[0][0] == main[0] and got[0][-1] == main[-1]
+    assert L._dist_to_parts((12.515, 41.9025), got, L._xy(41.9)) < 5
+    assert L.one_side([main, side], [(12.505, 41.90)]) == [main]
+    assert len(L.one_side([main, side], [(12.515, 41.90), (12.515, 41.9025)])) == 2, "deux rues, deux arrêts : les deux restent"

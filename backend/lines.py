@@ -665,6 +665,59 @@ STOP_NEAR_M = 150.0  # une station est « sur » des voies à moins de 150 m (l'
 STOP_COVER = 0.9     # toutes les stations de la ligne, à une près sur dix
 
 
+def _in_one(parts: Optional[list], stops: list, near_m: float = 150.0) -> bool:
+    """La ligne est d'un seul tenant et passe par toutes ses stations (à une ou deux près)."""
+    if not parts:
+        return False
+    xy = _xy(parts[0][0][1])
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for k in range(len(parts)):
+            if k not in seen and min(_dist_to_parts(e, [parts[b]], xy) for a, b in ((i, k), (k, i)) for e in (parts[a][0], parts[a][-1])) < 60:
+                seen.add(k)
+                todo.append(k)
+    return len(seen) == len(parts) and sum(_dist_to_parts(tuple(p[:2]), parts, xy) > near_m for p in stops) <= 0.05 * len(stops)
+
+
+def one_side(parts: list, stops: Iterable[Point] = (), max_m: float = 3500.0, wide_m: float = 350.0) -> list:
+    """Là où les deux sens passent chacun dans leur tunnel (Quintiliani à Rome, le pont de Venise), on n'en garde qu'un :
+    celui qui passe par la station. Si chaque côté a la sienne (deux rues), les deux restent."""
+    parts = [list(p) for p in parts]
+    if len(parts) < 2:
+        return parts
+    xy = _xy(parts[0][0][1])
+    stops = [tuple(p[:2]) for p in stops]
+
+    def at(q, p):
+        return min(range(len(p)), key=lambda i: _hop_km(q, p[i]))
+
+    for p in sorted(parts, key=lambda p: _len_m(p, xy)):
+        if _len_m(p, xy) > max_m:
+            break
+        for k, q in enumerate(parts):
+            if q is p or any(_dist_to_parts(e, [q], xy) > 30 for e in (p[0], p[-1])):
+                continue
+            i, j = at(p[0], q), at(p[-1], q)
+            side = p if i <= j else p[::-1]
+            i, j = min(i, j), max(i, j)
+            other = q[i:j + 1]
+            if len(other) < 2 or _len_m(other, xy) > max_m or max(_dist_to_parts(e, [other], xy) for e in p) > wide_m:
+                continue
+            mine = theirs = 0
+            for s in stops:
+                a, b = _dist_to_parts(s, [p], xy), _dist_to_parts(s, [other], xy)
+                mine += a < STOP_NEAR_M and a + 40 < b
+                theirs += b < STOP_NEAR_M and b + 40 < a
+            if mine and theirs:
+                continue
+            if mine:
+                parts[k] = q[:i] + side + q[j + 1:]
+            parts = [x for x in parts if x is not p]
+            break
+    return parts
+
+
 def rejoin(parts: list, runs: list, xy, reach_m: float = 2500.0) -> list:
     """Une branche qui longe le tronc avant de le rejoindre (la M2 à Cascina Gobba) s'arrêtait là où elle devient parallèle :
     son bout libre suit sa vraie voie (`runs`) jusqu'à toucher le tronc."""
@@ -819,8 +872,9 @@ def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] 
     for lid, lns in groups.items():
         whole = {**lns[0], "parts": [p for x in lns for p in x.get("parts") or []]}
         try:
-            parts = refine_by_stops(whole, osm, (stops or {}).get(lid) or [], whole=True) if keep_rest and (whole.get("mode") or "") in ("metro", "tram") else None
-            parts = parts or refine_line(whole, osm)
+            parts = refine_line(whole, osm)
+            if keep_rest and (whole.get("mode") or "") in ("metro", "tram") and not _in_one(parts, (stops or {}).get(lid) or []):
+                parts = refine_by_stops(whole, osm, (stops or {}).get(lid) or [], whole=True) or parts
             if not parts and stops and (whole.get("mode") or "") in ("metro", "tram"):
                 parts = refine_by_stops(whole, osm, stops.get(lid) or [])
         except Exception:  # noqa: BLE001  (une ligne mal lue garde son tracé)
@@ -830,6 +884,8 @@ def refine_osm(lines: list[dict], osm: Optional[OsmIndex], modes: Iterable[str] 
         if keep_rest:
             parts = [[tuple(p) for p in part] for part in parts]
             parts += leftovers([[tuple(p[:2]) for p in part] for part in whole["parts"] if len(part) > 1], parts, (stops or {}).get(lid) or [])
+            if (whole.get("mode") or "") in ("metro", "tram"):
+                parts = one_side(parts, (stops or {}).get(lid) or [])
         lns[0]["parts"] = [[list(p) for p in part] for part in parts]
         lns[0]["osm"] = True
         for x in lns[1:]:
