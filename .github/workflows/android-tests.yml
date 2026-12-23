@@ -22,7 +22,7 @@ on:
         required: false
         default: ""
       stations:
-        description: "Partie « stations » de voir : seulement celles-ci (foch,massena,valmy,capitole,bordeaux,blanche,gdl,laval,brigue,malesherbes,lazare)"
+        description: "Avec « pincement » : « suite » = seulement le doigt qui continue sur sa lancée. Partie « stations » de voir : seulement celles-ci (foch,massena,valmy,capitole,bordeaux,blanche,gdl,laval,brigue,malesherbes,lazare)"
         required: false
         default: ""
       pincement:
@@ -178,7 +178,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             RELAI="${{ inputs.voir && '8002' || '8001' }}" SKIP_GESTES="${{ inputs.seulement_parcours }}" bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
-            if [ "${{ inputs.pincement }}" = "true" ]; then python3 frontend/scripts/android_pinch.py "$RUNNER_TEMP/shots"; fi
+            if [ "${{ inputs.pincement }}" = "true" ]; then PINCE="${{ inputs.stations }}" python3 frontend/scripts/android_pinch.py "$RUNNER_TEMP/shots"; fi
             if [ -n "${{ inputs.voir }}" ]; then STATIONS="${{ inputs.stations }}" VOIR="${{ inputs.voir }}" python3 frontend/scripts/voir.py "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"; fi
             if [ -n "${{ inputs.parcours }}" ]; then bash frontend/scripts/parcours.sh "${{ inputs.parcours }}" "$RUNNER_TEMP/shots"; fi
       - name: Ranger les photos sur la branche « android-tests »

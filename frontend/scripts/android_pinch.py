@@ -259,6 +259,98 @@ VIEW = ((int(b[0][0]) + int(b[0][2])) / 2, (int(b[0][1]) + int(b[0][3])) / 2) if
 print("centre de la carte", VIEW, flush=True)
 print("branché :", [x for x in log()[2].splitlines() if "branché" in x][-3:], flush=True)
 
+def follow(r0, r1, ms, tau, hold, up_first=0):
+    """Un pincement vif : un doigt se lève, l'autre continue sur sa lancée (sa vitesse divisée par e toutes les tau ms), puis
+    reste posé `hold` ms. C'est la main de Malo (23/12, 14 h 45) : l'élan se coupait et un point était choisi. """
+    ev = [e for e in pinch(r0, r1, ms, 1, ang=62) if not (e[2] == "u" and e[1] == 1 - up_first)]
+    f = 1 - up_first
+    end = max(e[0] for e in ev)
+    ps = [(e[0], e[3], e[4]) for e in ev if e[1] == f]
+    (t0_, x0_, y0_), (t1_, x1_, y1_) = ps[-2], ps[-1]
+    vx, vy = (x1_ - x0_) / (t1_ - t0_), (y1_ - y0_) / (t1_ - t0_)
+    for i in range(1, 46):
+        k = tau * (1 - math.exp(-i * 8.33 / tau))
+        ev.append((end + i * 8.33, f, "m", min(W - 20, max(20, x1_ + vx * k)), min(H * 0.62, max(80, y1_ + vy * k))))
+    ev.append((end + 46 * 8.33 + hold, f, "u", 0, 0))
+    return ev, math.hypot(vx, vy) * tau / DP
+
+
+def lancees(title):
+    """12 pincements avec un doigt qui continue : l'élan va-t-il au bout ? un point est-il choisi ?"""
+    print(f"\n— {title}", flush=True)
+    cut = pins = 0
+    for i in range(12):
+        carte(13.5)
+        out = i % 3 != 2
+        ev, far = follow(*((110, 300) if out else (330, 150)), random.choice((120, 150, 180)), random.choice((35, 50, 65)), 1100, up_first=i % 2)
+        t0, cams, ups, raw = play(ev, 1.6)
+        m = measure(t0, cams, ups[-1]["t"], z0=ups[-1]["z"]) if ups else None
+        took = "le doigt reprend" in raw
+        x = sh(DUMP)
+        pin = "map-rest-search" not in x
+        full = bool(m) and abs(m["dz"]) > 0.9 * abs(ups[-1]["v"]) * 0.23
+        cut += not full
+        pins += pin
+        print("  ", dict(glisse=round(far), v=round(ups[-1]["v"], 1) if ups else None, repris=took, elan_entier=full, dz=m and m["dz"], point_choisi=pin), flush=True)
+        if pin and pins == 1:
+            shot("s-point-choisi")
+    return cut, pins
+
+
+def zooms(cams):
+    return [c for c in cams if c[0] == "cam"]
+
+
+def garde():
+    """Un doigt gardé reprend la carte après 90 points."""
+    ev = pinch(130, 300, 150, 0)
+    ev = [e for e in ev if not (e[1] == 1 and e[2] == "u")]
+    end = max(e[0] for e in ev)
+    x, y = [(e[3], e[4]) for e in ev if e[1] == 1][-1]
+    for i in range(1, 61):
+        ev.append((end + 250 + i * 8.33, 1, "m", x + i * 8, y + i * 4.8))
+    ev.append((end + 250 + 61 * 8.33 + 120, 1, "u", 0, 0))
+    t0, cams, ups, raw = play(ev)
+    seq = zooms(cams)
+    tk = re.search(r"le doigt reprend la carte t=(\d+)", raw)
+    z = [c for c in seq if tk and c[1] >= int(tk.group(1)) - 2]
+    if len(z) > 5:
+        d = [(world(z[0][3], z[0][4], z[0][2], 0, 0)[j] - world(z[-1][3], z[-1][4], z[-1][2], 0, 0)[j]) * 512 * DP * 2 ** z[-1][2] for j in (0, 1)]
+        after = int(tk.group(1)) - ups[-1]["t"]
+        check("Un doigt gardé déplace la carte après 90 points", 215 < d[0] < 310 and 125 < d[1] < 190 and abs(z[-1][2] - z[1][2]) < 0.01, f"repris {after} ms après le lâcher ; la carte a suivi de {d[0]:.0f} et {d[1]:.0f} px (attendu : environ 277 et 166)")
+    else:
+        check("Un doigt gardé déplace la carte après 90 points", False, raw[-300:])
+
+
+if os.environ.get("PINCE") == "suite":
+    cut, pins = lancees("un doigt continue sur sa lancée puis reste posé")
+    check("Un doigt qui continue sur sa lancée ne coupe pas l'élan", cut == 0, f"{cut} coupés sur 12")
+    check("Aucun point choisi tout seul", pins == 0, f"{pins} sur 12")
+    carte()
+    garde()
+    # un vrai appui long juste après un pincement : le point est bien choisi
+    ok, info = 0, []
+    for i in range(8):
+        carte(13)
+        ev = pinch(110, 250, 150, 60 if i % 2 else 1, drift=20)
+        end = max(e[0] for e in ev) + 1700
+        xx, yy = CX + random.uniform(-250, 250), CY + random.uniform(-250, 250)
+        ev += [(end, 0, "d", xx, yy), (end + 900, 0, "u", 0, 0)]
+        play(ev, 2)
+        hit = "map-rest-search" not in sh(DUMP)
+        ok += hit
+        info.append(hit)
+    check("Un vrai appui long après un pincement choisit un point", ok == 8, f"{ok} sur 8")
+    # le même défaut provoqué exprès (reprise très sensible, 25 points) : l'élan se coupe, mais plus aucun point
+    storage({"on": True, "boost": 1, "tau": 0.23, "maxV": 15, "minV": 1, "regrab": 25})
+    start()
+    cut, pins = lancees("la même chose, reprise réglée à 25 points")
+    cut2, pins2 = lancees("encore, pour en voir assez")
+    check("Même quand le doigt reprend la carte, aucun point choisi", cut + cut2 >= 8 and pins + pins2 == 0, f"{cut + cut2} reprises, {pins + pins2} points, sur 24")
+    storage(None)
+    print(f"{sum(1 for q in results if q[1])} essais réussis sur {len(results)}", flush=True)
+    sys.exit(0 if all(q[1] for q in results) else 1)
+
 print("\n— 30 pincements, le nouvel élan", flush=True)
 new = thirty()
 good = [r for r in new if r.get("go") and abs(r.get("dz", 0)) > 0.25 and r.get("ms", 0) > 200]
@@ -274,34 +366,13 @@ print("\n— les gestes voisins", flush=True)
 carte()
 
 
-def zooms(cams):
-    return [c for c in cams if c[0] == "cam"]
-
-
 # lent et précis : la carte reste où elle est
 for lag, name in ((1, "ensemble"), (250, "un doigt en retard")):
     t0, cams, ups, raw = play(slow(lag))
     m = measure(t0, cams, ups[-1]["t"], z0=ups[-1]["z"]) if ups else None
     check(f"Pincement lent, {name} : la carte reste", bool(m) and abs(m["dz"]) < 0.02 and m["side"] < 3 and m["idle"] == 1 and not ups[-1]["go"], json.dumps(m or {}) + (f" v={ups[-1]['v']:.2f}" if ups else " pas de lâcher vu"))
 
-# un doigt gardé reprend la carte après 24 points
-ev = pinch(130, 300, 150, 0)
-ev = [e for e in ev if not (e[1] == 1 and e[2] == "u")]
-end = max(e[0] for e in ev)
-x, y = [(e[3], e[4]) for e in ev if e[1] == 1][-1]
-for i in range(1, 61):
-    ev.append((end + 250 + i * 8.33, 1, "m", x + i * 5, y + i * 3))
-ev.append((end + 250 + 61 * 8.33 + 120, 1, "u", 0, 0))
-t0, cams, ups, raw = play(ev)
-seq = zooms(cams)
-tk = re.search(r"le doigt reprend la carte t=(\d+)", raw)
-z = [c for c in seq if tk and c[1] >= int(tk.group(1)) - 2]
-if len(z) > 5:
-    d = [(world(z[0][3], z[0][4], z[0][2], 0, 0)[j] - world(z[-1][3], z[-1][4], z[-1][2], 0, 0)[j]) * 512 * DP * 2 ** z[-1][2] for j in (0, 1)]
-    after = int(tk.group(1)) - ups[-1]["t"]
-    check("Un doigt gardé déplace la carte après 24 points", 170 < d[0] < 270 and 95 < d[1] < 170 and abs(z[-1][2] - z[1][2]) < 0.01, f"repris {after} ms après le lâcher ; la carte a suivi de {d[0]:.0f} et {d[1]:.0f} px (attendu : environ 240 et 144)")
-else:
-    check("Un doigt gardé déplace la carte après 24 points", False, raw[-300:])
+garde()
 
 # un doigt reposé pendant l'élan : il s'arrête
 ev = pinch(130, 330, 110, 1)

@@ -438,6 +438,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   // ------------------------------------------------------------ gestes
   const idle = useRef<any>(null);
   const toApp = useRef<any>(null); // V13 (10/12) : l'appli (la page Carte) prévenue un peu après la carte elle-même
+  const stoppedAt = useRef(0); // quand la carte, lancée au doigt, s'est arrêtée (voir onLongPress)
   const byFinger = useRef(false); // le mouvement vient du doigt (sinon : caméra de l'appli, rame suivie…)
   useEffect(() => () => (clearTimeout(idle.current), clearTimeout(toApp.current)), []);
   const onRegionWillChange = (e: any) => {
@@ -456,6 +457,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     const ev = e?.nativeEvent ?? e;
     const c = ev?.center;
     clearTimeout(idle.current);
+    if (byFinger.current) stoppedAt.current = Date.now();
     if (!c) {
       engine.gesture(false);
       busy.current = false;
@@ -556,7 +558,12 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     }
     cb.current.onPress?.({ lat, lon });
   };
+  // V14 (lot 12, 23/12, 14 h 45 : « ça a figé et ça a choisi une localisation ») : après un pincement, le doigt resté posé
+  // peut arrêter l'élan et reprendre la carte (PinchGlide.kt) ; s'il s'immobilise, Android y voit un appui long, et l'appli
+  // posait un point. Un doigt qui vient d'arrêter une carte en mouvement ne choisit donc pas de point : Android attend 0,5 à
+  // 0,6 s avant de dire « appui long », la carte s'est arrêtée au moment où le doigt s'est posé.
   const onLongPress = (e: any) => {
+    if (Date.now() - stoppedAt.current < 700) return;
     const ev = e?.nativeEvent ?? e;
     const ll = ev?.lngLat ?? ev?.coordinates ?? ev?.geometry?.coordinates;
     if (!ll) return;

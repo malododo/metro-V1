@@ -51,14 +51,16 @@ export async function saveGlide(g: Glide) {
 // chiffres viennent d'ici. Ceux de départ : l'élan mesuré sur la vidéo de Google Maps du 23/12 (15 niveaux de zoom par
 // seconde au plus, vitesse divisée par e toutes les 0,23 s). Pour donner d'autres valeurs à tout le monde : les changer ici.
 export type Pinch = { on: boolean; boost: number; tau: number; maxV: number; minV: number; regrab: number };
-export const PINCH_DEFAULT: Pinch = { on: true, boost: 1, tau: 0.23, maxV: 15, minV: 1, regrab: 24 };
+export const PINCH_DEFAULT: Pinch = { on: true, boost: 1, tau: 0.23, maxV: 15, minV: 1, regrab: 90 };
+// (regrab : 24 points au départ. Trop peu : après un pincement vif, le doigt resté posé glisse de 30 à 75 points sur sa seule
+// lancée ; il passait pour un doigt qui reprend la carte, et l'élan s'arrêtait net. 23/12, 14 h 45)
 /** Chaque réglage : du plus petit au plus grand, et le pas du curseur. */
 export const PINCH_RANGE = {
   boost: { min: 0.5, max: 2, step: 0.05 },
   tau: { min: 0.1, max: 0.6, step: 0.01 },
   maxV: { min: 5, max: 25, step: 1 },
   minV: { min: 0, max: 4, step: 0.1 },
-  regrab: { min: 8, max: 60, step: 1 },
+  regrab: { min: 8, max: 150, step: 1 },
 } as const;
 export type PinchKey = keyof typeof PINCH_RANGE;
 
@@ -80,7 +82,7 @@ export async function loadPinch(): Promise<Pinch> {
     try {
       const raw: any = await storage.getItem("pinch_params", "");
       const j = typeof raw === "string" ? (raw ? JSON.parse(raw) : null) : raw;
-      if (j) pinch = cleanPinch(j);
+      if (j) pinch = cleanPinch(j.regrab === 24 ? { ...j, regrab: PINCH_DEFAULT.regrab } : j); // 24 : l'ancienne valeur de départ
     } catch {
       // réglages illisibles : ceux de départ
     }
