@@ -1,0 +1,73 @@
+--------- beginning of main
+12-23 22:47:48.997 I/ReactNativeJS( 3318): Running "main"
+12-23 22:47:51.111 W/ReactNativeJS( 3318): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:47:51.111 W/ReactNativeJS( 3318): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:47:51.111 W/ReactNativeJS( 3318): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:47:51.111 W/ReactNativeJS( 3318): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:47:51.111 W/ReactNativeJS( 3318): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:47:51.111 W/ReactNativeJS( 3318): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:48:10.567 W/Mbgl    ( 3318): {Worker 2}[General]: Invalid geometry in line layer
+12-23 22:48:12.013 W/ReactNativeJS( 3318): MapLibre Native [WARN] [Mbgl] {Worker 2}[General]: Invalid geometry in line layer
+12-23 22:48:19.692 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 10/518/352=>10 for source qh-net: Read timed out
+12-23 22:48:19.693 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 10/518/352=>10 for source qh-net: Read timed out
+12-23 22:48:19.823 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8299/5636=>14 for source qh-net: timeout
+12-23 22:48:19.826 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5636=>14 for source qh-net: timeout
+12-23 22:48:20.209 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8299/5635=>14 for source qh-net: Read timed out
+12-23 22:48:20.210 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5635=>14 for source qh-net: Read timed out
+12-23 22:48:20.242 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8298/5636=>14 for source qh-net: timeout
+12-23 22:48:20.243 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5636=>14 for source qh-net: timeout
+12-23 22:48:20.623 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8298/5637=>14 for source qh-net: timeout
+12-23 22:48:20.624 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5637=>14 for source qh-net: timeout
+12-23 22:48:20.629 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8298/5635=>14 for source qh-net: Read timed out
+12-23 22:48:20.629 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8298/5635=>14 for source qh-net: Read timed out
+12-23 22:48:20.681 E/Mbgl    ( 3318): {RenderThread 12}[Style]: Failed to load tile 14/8299/5637=>14 for source qh-net: timeout
+12-23 22:48:20.682 E/ReactNativeJS( 3318): MapLibre Native [ERROR] [Mbgl] {RenderThread 12}[Style]: Failed to load tile 14/8299/5637=>14 for source qh-net: timeout
+12-23 22:48:44.102 I/ReactNativeJS( 5565): Running "main"
+12-23 22:48:45.096 W/ReactNativeJS( 5565): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:48:45.096 W/ReactNativeJS( 5565): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:48:45.096 W/ReactNativeJS( 5565): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:48:45.096 W/ReactNativeJS( 5565): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:48:45.096 W/ReactNativeJS( 5565): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:48:45.096 W/ReactNativeJS( 5565): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:48:58.083 W/Mbgl    ( 5565): {Worker 4}[General]: Invalid geometry in line layer
+12-23 22:48:59.762 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
+12-23 22:49:11.263 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-ring-5' is not present in style, cannot remove
+12-23 22:49:11.263 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-ring-3' is not present in style, cannot remove
+12-23 22:49:11.263 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-ring-2' is not present in style, cannot remove
+12-23 22:49:11.263 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-bus' is not present in style, cannot remove
+12-23 22:49:11.264 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-train' is not present in style, cannot remove
+12-23 22:49:11.264 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-tree-2E5B3B-18331F' is not present in style, cannot remove
+12-23 22:49:11.264 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-pin-in' is not present in style, cannot remove
+12-23 22:49:11.265 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-tree-7CC46A-4E8E3E' is not present in style, cannot remove
+12-23 22:49:11.265 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-pin-out' is not present in style, cannot remove
+12-23 22:49:11.265 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-ring-1' is not present in style, cannot remove
+12-23 22:49:11.266 W/Mbgl    ( 5565): {etroeink.cero7c}[General]: Image 'qh-i-tram' is not present in style, cannot remove
+12-23 22:49:11.270 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-ring-5' is not present in style, cannot remove
+12-23 22:49:11.270 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-ring-3' is not present in style, cannot remove
+12-23 22:49:11.270 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-ring-2' is not present in style, cannot remove
+12-23 22:49:11.270 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-bus' is not present in style, cannot remove
+12-23 22:49:11.271 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-train' is not present in style, cannot remove
+12-23 22:49:11.271 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-2E5B3B-18331F' is not present in style, cannot remove
+12-23 22:49:11.271 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-pin-in' is not present in style, cannot remove
+12-23 22:49:11.272 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-7CC46A-4E8E3E' is not present in style, cannot remove
+12-23 22:49:11.272 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-pin-out' is not present in style, cannot remove
+12-23 22:49:11.272 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-ring-1' is not present in style, cannot remove
+12-23 22:49:11.272 W/ReactNativeJS( 5565): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-i-tram' is not present in style, cannot remove
+12-23 22:49:45.321 I/ReactNativeJS( 6821): Running "main"
+12-23 22:49:46.328 W/ReactNativeJS( 6821): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:49:46.328 W/ReactNativeJS( 6821): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:49:46.328 W/ReactNativeJS( 6821): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:49:46.328 W/ReactNativeJS( 6821): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:49:46.328 W/ReactNativeJS( 6821): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:49:46.328 W/ReactNativeJS( 6821): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:49:58.736 W/Mbgl    ( 6821): {Worker 2}[General]: Invalid geometry in line layer
+12-23 22:50:00.646 W/ReactNativeJS( 6821): MapLibre Native [WARN] [Mbgl] {Worker 2}[General]: Invalid geometry in line layer
+12-23 22:50:35.372 I/ReactNativeJS( 7300): Running "main"
+12-23 22:50:35.959 W/ReactNativeJS( 7300): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+12-23 22:50:35.959 W/ReactNativeJS( 7300): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:50:35.959 W/ReactNativeJS( 7300): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:50:35.959 W/ReactNativeJS( 7300): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+12-23 22:50:35.959 W/ReactNativeJS( 7300): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+12-23 22:50:35.959 W/ReactNativeJS( 7300): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+12-23 22:50:48.357 W/Mbgl    ( 7300): {Worker 4}[General]: Invalid geometry in line layer
+12-23 22:50:48.422 W/ReactNativeJS( 7300): MapLibre Native [WARN] [Mbgl] {Worker 4}[General]: Invalid geometry in line layer
