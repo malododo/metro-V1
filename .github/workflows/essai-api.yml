@@ -69,7 +69,7 @@ jobs:
           # « villes » (V14 lot 10) : Hong Kong et l'Italie sur le vrai serveur : le temps de réponse, les passages, le direct, les fiches
           if [ "${CHEMINS%% *}" = villes ]; then
             docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; free -m | sed -n 2,3p; uptime; docker inspect -f 'démarré {{.State.StartedAt}}' deploy-api-1
-            docker logs --since 20m deploy-api-1 2>&1 | grep -vE 'GET /|POST /|PUT /|HTTP Request' | tail -40 | cut -c1-260
+            docker logs --since 20m deploy-api-1 2>&1 | grep -E "avance|429|WARN|ERROR" | tail -45 | cut -c1-160
             timeout 200 python3 -u - <<'PY' || true
           import json, urllib.request, urllib.parse, time, statistics as S
           B = "https://optigoing.fr/api"; q = urllib.parse.quote
