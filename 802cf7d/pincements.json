@@ -1,0 +1,508 @@
+{
+ "nouveau": [
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 40,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 50,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 60,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 70,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 80,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 90,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 100,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 110,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 120,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 140,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 170,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 190,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 210,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 230,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 250,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 280,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 310,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 340,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 380,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 420,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  }
+ ],
+ "ancien": [
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "ensemble",
+   "lag": 1,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 40,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 50,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 60,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 70,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 80,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 90,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 100,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 110,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 120,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "petit décalage",
+   "lag": 140,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 170,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 190,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 210,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 230,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 250,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 280,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 310,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 340,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 380,
+   "sens": "écarte",
+   "v": null,
+   "go": null
+  },
+  {
+   "type": "grand décalage",
+   "lag": 420,
+   "sens": "resserre",
+   "v": null,
+   "go": null
+  }
+ ],
+ "essais": [
+  [
+   "Les 30 pincements ont leur élan",
+   false,
+   "0 sur 30"
+  ],
+  [
+   "Aucun saut de côté",
+   false,
+   "999 px au plus"
+  ],
+  [
+   "La distance suit la vitesse (vitesse × 0,23 s)",
+   false,
+   "de 0.00 à 0.00 fois la valeur prévue"
+  ],
+  [
+   "L'appli sait où la carte s'est arrêtée",
+   false,
+   "0 sur 30"
+  ],
+  [
+   "Pincement lent, ensemble : la carte reste",
+   false,
+   "{} pas de lâcher vu"
+  ],
+  [
+   "Pincement lent, un doigt en retard : la carte reste",
+   false,
+   "{} pas de lâcher vu"
+  ],
+  [
+   "Un doigt gardé déplace la carte après 24 points",
+   false,
+   ""
+  ],
+  [
+   "Un doigt reposé arrête l'élan",
+   false,
+   "{}"
+  ],
+  [
+   "Deux pincements sans lever le second doigt",
+   false,
+   "[]"
+  ],
+  [
+   "10 glissements à un doigt : l'élan d'avant",
+   false,
+   "0 sur 10 — ['rien', 'rien', 'rien', 'rien', 'rien', 'rien', 'rien', 'rien', 'rien', 'rien']"
+  ],
+  [
+   "10 doubles touchers",
+   false,
+   "0 sur 10 — [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"
+  ],
+  [
+   "Zoom à un doigt (double toucher puis glisser)",
+   false,
+   "rien"
+  ],
+  [
+   "La feuille de la carte tirée 10 fois",
+   false,
+   "0 sur 10 — ['?', '?', '?', '?', '?', '?', '?', '?', '?', '?']"
+  ],
+  [
+   "10 stations touchées",
+   false,
+   "0 sur 10 — [('Châtelet', False, []), ('République', False, []), ('Bastille', False, []), ('Saint-Lazare', False, []), ('Gare de Lyon', False, []), ('Étoile', False, []), ('Montparnasse', False, []), ('Nation', False, []), ('Opéra', False, []), ('Abbesses', False, [])]"
+  ],
+  [
+   "L'onglet « Pincement » est là",
+   false,
+   ""
+  ],
+  [
+   "Interrupteur éteint : l'élan d'avant, et la carte répond",
+   false,
+   ""
+  ]
+ ]
+}
