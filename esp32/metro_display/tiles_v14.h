@@ -1012,7 +1012,7 @@ void tTransit(const TA& A) {
     }
     return;
   }
-  auto sub = [&](JsonObject e) {
+  auto sub = [&](JsonObject e) -> String {
     if (gCaseStyle == 1) return String("");
     if (gCaseStyle == 2) { String s = joinDot(leaveE(e), walkText(e)); return s.length() ? s : arrowE(e); }  // « Détaillée » : quand partir, et la marche
     if (gw < 3 && gh <= 2) return String("");

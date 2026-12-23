@@ -142,7 +142,7 @@ export function Quai(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}): Reac
     box(0, 0, W, BAND);
     num(M, 40 + 21, clk, 42, 0, P);
     tx(W - M, 40 + (inkBattery() ? 22 : cap(2) / 2), date.replace(/\./g, "").toUpperCase() + (tmp ? ` · ${tmp}` : ""), 2, true, 2, 460, P);
-    if (!n) { tx(M, BAND + 70, "Aucun transport choisi", 1); if (i) foot(i, H - 112, false, ""); return; }
+    if (!n) { tx(M, BAND + 70, "Aucun transport choisi", 1); if (i) foot(i, H - 112, false, "metro"); return; }
     const right = !!i && n >= 3, fh = i && !right ? (n === 1 ? 150 : 112) : 0, R = right ? W - 236 : W, rm = right ? 22 : M, rh = (H - fh - BAND) / n;
     const md: TransitMode = i?.k === "alert" && i.codes[0] ? codeMode(widgets, i.codes[0]) : "metro";
     const lsub = right && n > 3 ? 0 : n === 1 ? 6 : 1, c0 = n === 1 ? 92 : n === 2 ? 78 : 58, bs = n === 1 ? 60 : n === 2 ? 50 : 46, ln = n === 1 ? 3 : n === 2 ? 2 : right ? 1 : 2;
