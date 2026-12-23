@@ -39,3 +39,12 @@ def test_la_station_se_pose_la_ou_la_carte_la_dessine(tmp_path, monkeypatch):
     assert H.drawn_at("Hôtel de Ville", 44.83766, -0.57638) == [-0.57626, 44.83733]
     assert H.drawn_at("Paris Gare de Lyon Hall 1 - 2", 48.84495, 2.37348) == [2.37275, 48.84511]
     assert H.drawn_at("Bercy", 48.8451, 2.3728) is None
+
+
+def test_sans_position_seulement_les_reseaux_du_mot():
+    import horaires_routes as H
+    if not H._NAMES:
+        H.far_names()
+    assert "lyon" in H.wide_nets("bellecour") and "roma" in H.wide_nets("colosseo") and "hongkong" in H.wide_nets("tsim sha tsui")
+    assert len(H.wide_nets("bellecour")) <= H.WIDE_MOST + 5 and len(H.wide_nets("gare")) <= H.WIDE_MOST + 5
+    assert not H.wide_nets("zzxqzz")

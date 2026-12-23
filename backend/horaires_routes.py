@@ -849,6 +849,23 @@ def drawn_at(name: str, lat: float, lon: float) -> Optional[list]:
     return best
 
 
+# V14 lot 10 (23/12 : 13 s sans position, le serveur occupé pour tout le monde) : les noms de stations de chaque réseau, collés bout à
+# bout ; une recherche sans position n'ouvre que les réseaux où tous ses mots se trouvent
+_NAMES: dict = {}
+WIDE_MOST = 10  # « gare » est partout : les réseaux qui ont le plus de stations de ce nom
+
+
+def wide_nets(q: str) -> Optional[set]:
+    """Les réseaux à ouvrir pour cette recherche quand on ne sait pas où est la personne (None : liste pas encore prête)."""
+    from gtfs import query_words
+    if not _NAMES:
+        return None
+    words = query_words(q)
+    hits = {net: min(blob.count(w) for w in words) for net, blob in _NAMES.items() if words and all(w in blob for w in words)}
+    exact = set(_FAR.get(S.norm(q), ()))
+    return exact | set(sorted(hits, key=lambda n: -hits[n])[:WIDE_MOST])
+
+
 _FAR: dict = {}  # nom (norm) d'une station de métro, tram ou train → les grands réseaux qui en ont une
 
 
@@ -857,13 +874,16 @@ def far_names() -> int:
     import gzip
     import json
     import time
+    from gtfs import query_words
     found: dict = {}
+    names: dict = {}
     for net, meta in list(S.NETWORKS.items()):
         f = S.ROOT_DIR / "data" / "stops" / f"{net}.json.gz"
         if meta.get("provider") != "gtfs" or meta.get("auto") or not f.exists():
             continue
         try:
             d = json.loads(gzip.decompress(f.read_bytes()))
+            names[net] = "\n".join("".join(query_words(x[1])) for x in d["stations"])
             rail = {i for i, r in enumerate(d["routes"]) if r[3] != "bus"}
             for _sid, name, _la, _lo, lines in d["stations"] if rail else ():
                 if any(x[0] in rail for x in lines):
@@ -871,6 +891,8 @@ def far_names() -> int:
         except Exception as e:  # noqa: BLE001
             S.logger.warning("noms de loin, %s : %s", net, e)
         time.sleep(0.05)  # les autres demandes passent entre deux villes
+    _NAMES.clear()
+    _NAMES.update(names)
     _FAR.clear()
     _FAR.update({k: tuple(v) for k, v in found.items()})
     S.logger.info("Recherche de loin : %s noms de stations", len(_FAR))
@@ -976,6 +998,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             jobs.insert(0, S._search_idf(q, places=not local_hits))
         from gtfs import query_words
         qw = set(query_words(q))
+        wide = wide_nets(q) if lat is None else None
         for net, meta in S.NETWORKS.items():
             if meta.get("provider") != "gtfs":
                 continue
@@ -993,7 +1016,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
                 continue
             # 10.0 : sans position, les centaines de réseaux de toute la France seulement si leur ville est nommée
             # (sinon chaque recherche relirait tous leurs index)
-            if lat is None and not named and meta.get("auto"):
+            if lat is None and not named and (meta.get("auto") or (wide is not None and net not in wide)):
                 continue
             if S.stop_index(net) or net in S._GTFS or (lat is not None and S.network_at(lat, lon) == net):
                 jobs.append(S._search_gtfs(net, q))
