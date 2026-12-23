@@ -241,7 +241,7 @@ export default function Timetables() {
           next.data.traffic.info?.full ? (
             <Text style={[s.traffic, { color: colors.warning }]} onPress={() => (haptic("select"), setAlertOpen(true))} accessibilityRole="button" testID="station-traffic">
               {[next.data.traffic.info.title, placeText(next.data.traffic.info.place)].filter(Boolean).join(" · ")}
-              <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>{`  ${t("En savoir plus")}`}</Text>
+              <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>{` ${t("En savoir plus").replace(/ /g, "\u00A0")}`}</Text>
             </Text>
           ) : (
             <Text style={[s.traffic, { color: colors.warning }]} testID="station-traffic">{next.data.traffic.text}</Text>

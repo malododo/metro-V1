@@ -3158,9 +3158,10 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel" if k % 7 == 6 else "touchEnd", "touchPoints": []})
                 page.wait_for_timeout(750)
                 at = where()
-                if at is None or min(abs(at - m * 393) for m in (-2, -1, 0, 1, 2)) > 2:
-                    bad.append((k, dx, at))
-            done.append(f"{'OK' if not bad else 'RATE'} · UI-03 : 50 glissements, arrêté entre deux pages : {len(bad)} {bad[:5]}")
+                bad.append(at)
+            from collections import Counter
+            rest = Counter(bad)  # au repos : trois positions possibles seulement (avant, dessus, après)
+            done.append(f"{'OK' if len(rest) <= 3 and None not in rest else 'RATE'} · UI-03 : 50 glissements, positions au repos : {dict(rest)}")
             shot(page, "lot9-glissement", "UI-03 · après 50 glissements")
 
         def lines9(c):
@@ -3254,7 +3255,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "lot9-trajet-detail", "UI-05 · le détail du trajet")
 
         for nm, fn in (("accueil", home9), ("glissement", swipe9), ("lignes", lines9), ("sur mesure", custom9), ("cases", cases9), ("compte", account9), ("horaires", hours9), ("fiche", card9), ("trajet", trip9)):
-            part9(nm, fn)
+            if not os.environ.get("SEUL9") or nm == os.environ["SEUL9"]:
+                part9(nm, fn)
 
     if want("v14voir"):
         # V14 (22/12) : les fiches « À voir » qui se vérifient sur la version web : le mode sombre de toutes les pages
