@@ -386,6 +386,12 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     () => ({
       // V11 suite n°2 : les tracés de la ville visée se chargent pendant le vol (pas à l'arrivée)
       flyTo: (pt: LatLon, zoom?: number) => (engine.prepare(pt.lat, pt.lon), cam.current?.flyTo({ center: [pt.lon, pt.lat], ...(zoom != null ? { zoom: zoom - 1 } : {}), duration: 1100 })),
+      jumpTo: (pt: LatLon, zoom?: number) => {
+        engine.prepare(pt.lat, pt.lon);
+        const o = { center: [pt.lon, pt.lat] as [number, number], ...(zoom != null ? { zoom: zoom - 1 } : {}) };
+        if (cam.current?.jumpTo) cam.current.jumpTo(o);
+        else cam.current?.easeTo({ ...o, duration: 0 });
+      },
       region: () => reg.current,
       rotateTo: (bearing: number, at?: LatLon) => cam.current?.easeTo({ bearing, ...(at ? { center: [at.lon, at.lat] } : {}), duration: 300 }),
       easeTo: (o: { lat: number; lon: number; zoom: number; ms: number }) =>

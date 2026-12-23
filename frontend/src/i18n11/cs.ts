@@ -4213,5 +4213,6 @@ const T: Record<string, string> = {
   "Entre {0} et {1}": "Mezi {0} a {1}",
   "heure de Hong Kong": "hongkongského času",
   "Où": "Kde",
+  "Compte, écran et partage": "Účet, obrazovka a sdílení",
 };
 export default T;

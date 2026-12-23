@@ -130,6 +130,18 @@ class TestDashboard:
         assert j["state"] == "not_configured" and j["configured"] is False
         assert j["device"]["paired"] is False
 
+    def test_messages_recents_effaces(self, s):
+        """V14 (vidéo du 23/12) : « Tout effacer » : plus aucun message récent, ni dans l'écran ni dans l'accueil."""
+        did = rand_id()
+        s.post(f"{API}/devices/{did}")
+        for k in range(8):
+            s.put(f"{API}/devices/{did}", json={"message_text": f"Mot {k}", "message_minutes": 60})
+        s.put(f"{API}/devices/{did}", json={"message_text": ""})
+        assert len(s.get(f"{API}/dashboard/{did}").json()["message_history"]) == 8
+        r = s.put(f"{API}/devices/{did}", json={"message_forget_all": True})
+        assert r.status_code == 200 and r.json()["message_history"] == []
+        assert s.get(f"{API}/dashboard/{did}").json()["message_history"] == []
+
     def test_configured_dashboard(self, s, configured_dev):
         j = s.get(f"{API}/dashboard/{configured_dev}?profile=home", timeout=30).json()
         print("dashboard:", {k: j.get(k) for k in ("state", "next_minutes", "leave_in_minutes", "following", "skipped", "weather", "quiet_now", "screen_on", "demo")})

@@ -4213,5 +4213,6 @@ const T: Record<string, string> = {
   "Entre {0} et {1}": "Μεταξύ {0} και {1}",
   "heure de Hong Kong": "ώρα Χονγκ Κονγκ",
   "Où": "Πού",
+  "Compte, écran et partage": "Λογαριασμός, οθόνη και κοινή χρήση",
 };
 export default T;

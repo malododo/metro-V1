@@ -108,7 +108,7 @@ export default function Settings() {
                 {acc ? acc.name || acc.email : "Se connecter"}
               </Text>
               <Text style={s.accSub} numberOfLines={2}>
-                {acc ? t(`Compte, ${screens.length} écrans et partage`) : t("Vos lieux et vos écrans sur tous vos appareils")}
+                {acc ? screens.length > 1 ? t(`Compte, ${screens.length} écrans et partage`) : t("Compte, écran et partage") : t("Vos lieux et vos écrans sur tous vos appareils")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.chevron} />

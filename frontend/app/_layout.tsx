@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { CarteHost } from "@/src/map/CarteHost";
 import { backInside } from "@/src/backStack";
+import { PageShade } from "@/src/components/PageShade";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { IosGuide } from "@/src/components/IosGuide";
 import { WebGate } from "@/src/components/WebGate";
@@ -122,6 +123,7 @@ function ThemedStack() {
         <WebGate>
         <PinGate>
           <Stack
+            screenLayout={({ children }: any) => <PageShade>{children}</PageShade>}
             screenOptions={({ route }: any) => ({
               headerShown: false,
               contentStyle: wide && !FULL.has(route.name) ? { backgroundColor: scheme === "dark" || route.name === "welcome" || route.name.startsWith("setup/") ? colors.surface : colors.surfaceSecondary, paddingHorizontal: Math.max(0, (winW - PAGE_W) / 2) } : { backgroundColor: colors.surface },

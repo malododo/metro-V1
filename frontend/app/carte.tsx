@@ -113,7 +113,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     return a ? { lat: a.lat, lon: a.lon } : PARIS;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const map = useRef<{ flyTo: (p: LatLon, zoom?: number) => void; region: () => Region; rotateTo?: (bearing: number, at?: LatLon) => void }>(null);
+  const shownAt = useRef(0); // le moment où la carte s'est ouverte
+  const map = useRef<{ flyTo: (p: LatLon, zoom?: number) => void; jumpTo?: (p: LatLon, zoom?: number) => void; region: () => Region; rotateTo?: (bearing: number, at?: LatLon) => void }>(null);
   const [vector, setVector] = useState(!(globalThis as any).__STATIC); // la carte vectorielle, sinon l'ancienne (secours)
   const [region, setRegionState] = useState<Region | null>(null);
   const setRegion = (r: Region) => {
@@ -241,6 +242,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     if (onScreen && !wasOnScreen.current) {
       // de retour sur la carte : une nouvelle visite, avec ce qu'elle demande (un endroit, un lieu, les Vélib')
       answered.current = false;
+      shownAt.current = Date.now();
       leaving.current = false;
       setSel(null);
       setSheetStation(null);
@@ -262,7 +264,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       }
       setVelibNow(params.layer === "velib");
       const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
-      if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? Number(params.z) || 16 : 15); // « &z= » : le zoom demandé par un lien
+      if (p) landOn({ lat: p.lat, lon: p.lon }, params.lat ? Number(params.z) || 16 : 15); // « &z= » : le zoom demandé par un lien
     }
     if (!onScreen && wasOnScreen.current) {
       if (!answered.current) answerPick(null);
@@ -302,6 +304,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       .catch(() => setToast(t("Cette station ne répond pas pour l’instant")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onScreen, params.stop]);
+  // V14 (vidéo du 23/12) : à l'ouverture, la carte est posée au bon endroit sous le voile ; avant, elle partait de l'ancien
+  // endroit et on la voyait voler et grossir pendant une seconde. Une fois ouverte, elle vole comme avant.
+  const landOn = (p: LatLon, zoom: number) => (Date.now() - shownAt.current < 450 && map.current?.jumpTo ? map.current.jumpTo(p, zoom) : map.current?.flyTo(p, zoom));
   const nearAsked = useRef(false);
   useEffect(() => {
     if (!onScreen || params.near !== "1" || nearAsked.current) return;
@@ -315,11 +320,11 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     if ((globalThis as any).__MAPSTART) return;
     if (prefs.open === "home") {
       const h = homeAddress(device);
-      if (h) map.current?.flyTo({ lat: h.lat, lon: h.lon }, 15);
+      if (h) landOn({ lat: h.lat, lon: h.lon }, 15);
     } else if (prefs.open === "me") {
       Location.getForegroundPermissionsAsync()
         .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
-        .then((pos) => pos && map.current?.flyTo({ lat: pos.coords.latitude, lon: pos.coords.longitude }, 15.5))
+        .then((pos) => pos && landOn({ lat: pos.coords.latitude, lon: pos.coords.longitude }, 15.5))
         .catch(quiet("carte:312"));
     }
   };
