@@ -2,7 +2,7 @@
 // rendez-vous, message) à la place libre de chacun, au lieu d'une même pilule serrée en bas. Même code que
 // esp32/metro_display/boards_v14.h : toute correction se fait dans les deux.
 import React from "react";
-import { ResolvedWidget, TransitEntry } from "@/src/api";
+import { ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
 import { SCREEN_H as H, SCREEN_W as W, inkBattery, leaveTextE, minNum, minUnit, minWithUnit, mode, ok, type Ctx } from "@/src/components/EinkCore";
 import { bdS, box, cap, cut, inkOf, mono, monoW, num, numCap, numU, nw, paint, pic, dots, raw, tw, tx, wrap, wrapCut } from "@/src/components/EinkTiles";
 import type { BarItem } from "@/src/components/EinkWidgets";
@@ -63,7 +63,7 @@ export function EpureFoot(c: Ctx, widgets: ResolvedWidget[], b: Bands): React.Re
     const M = 40, cy = 433;
     box(M, 398, W - 2 * M, 2);
     let r = W - M;
-    if (tmp) { r -= tx(r, cy + cap(1) / 2, tmp, 1, true, 2) + 37; raw.wx(icon, r, cy - 17); }
+    if (tmp) { r -= tx(r, cy + cap(1) / 2, tmp, 1, true, 2) + 37; raw.wx(icon, r, cy - 17, 1); }
     if (tmp && clk) { r -= 13; box(r, cy - 15, 2, 30); r -= 12; }
     if (clk) r -= tx(r, cy + cap(1) / 2, clk, 1, true, 2);
     let x = M;
@@ -85,7 +85,7 @@ const codeMode = (ws: ResolvedWidget[], code: string) => { const e = boardData(w
 
 // ------------------------------------------------------------------ Quai
 // En bas : l'info prend la place libre (grande avec une ligne, moyenne avec deux)
-function foot(i: Info, y: number, big: boolean, md: string) {
+function foot(i: Info, y: number, big: boolean, md: TransitMode) {
   const M = 40, h = H - y, a = i.k === "alert", p = a ? inkOf(true) : inkOf(false), cy = y + (a ? 0 : 3) + (h - (a ? 0 : 3)) / 2;
   if (a) box(0, y, W, h); else box(M, y, W - 2 * M, 3);
   if (i.k === "msg") { const r = wrapCut(i.text, big ? 3 : 2, true, W - 2 * M, 2), L = big ? 52 : 42; r.forEach((s, k) => tx(W / 2, cy + (k - (r.length - 1) / 2) * L + cap(big ? 3 : 2) / 2, s, big ? 3 : 2, true, 1)); return; }
@@ -108,7 +108,7 @@ function foot(i: Info, y: number, big: boolean, md: string) {
   tx(x, cy + 11 + cap(ls), `À ${i.time}`, ls);
 }
 // À droite : une colonne, toujours au même endroit
-function side(i: Info, y: number, wd: number, md: string) {
+function side(i: Info, y: number, wd: number, md: TransitMode) {
   const a = i.k === "alert", x0 = W - wd, x = x0 + 24, w = wd - 46, p = inkOf(a), h = H - y;
   if (a) box(x0, y, wd, h); else box(x0, y + 18, 3, h - 36);
   if (i.k === "msg") { const l = wrap(i.text, 1, true, w, 9) ? 1 : 0, r = wrapCut(i.text, l, true, w, 9), L = cap(l) * 1.8; r.forEach((s, k) => tx(x, y + h / 2 + (k - (r.length - 1) / 2) * L + cap(l) / 2, s, l, true)); return; }
@@ -144,7 +144,7 @@ export function Quai(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}): Reac
     tx(W - M, 40 + (inkBattery() ? 22 : cap(2) / 2), date.replace(/\./g, "").toUpperCase() + (tmp ? ` · ${tmp}` : ""), 2, true, 2, 460, P);
     if (!n) { tx(M, BAND + 70, "Aucun transport choisi", 1); if (i) foot(i, H - 112, false, ""); return; }
     const right = !!i && n >= 3, fh = i && !right ? (n === 1 ? 150 : 112) : 0, R = right ? W - 236 : W, rm = right ? 22 : M, rh = (H - fh - BAND) / n;
-    const md = i?.k === "alert" && i.codes[0] ? codeMode(widgets, i.codes[0]) : "metro";
+    const md: TransitMode = i?.k === "alert" && i.codes[0] ? codeMode(widgets, i.codes[0]) : "metro";
     const lsub = right && n > 3 ? 0 : n === 1 ? 6 : 1, c0 = n === 1 ? 92 : n === 2 ? 78 : 58, bs = n === 1 ? 60 : n === 2 ? 50 : 46, ln = n === 1 ? 3 : n === 2 ? 2 : right ? 1 : 2;
     es.slice(0, n).forEach((e, k) => {
       const y = BAND + k * rh, cy = y + rh / 2, N = ok(e) ? minNum(e) : "-", cc = capFit(N, c0, 230);
