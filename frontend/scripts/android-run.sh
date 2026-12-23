@@ -48,6 +48,8 @@ adb shell "run-as $PKG sh -c 'mkdir -p databases shared_prefs && cp /data/local/
 adb shell "run-as $PKG ls -la databases shared_prefs" || true
 
 adb logcat -c || true
+# V14 (23/12) : le journal est gardé au fil de l'eau, pour l'avoir même si le téléphone simulé s'éteint
+(timeout 5400 adb logcat -v time ReactNativeJS:V ReactNative:W AndroidRuntime:E DEBUG:V libc:F Mbgl:W MapLibre:W '*:S' > "$OUT/journal-direct.txt" 2>&1 &)
 adb shell am start -W -n "$PKG/.MainActivity" || true
 if [ "${SKIP_GESTES:-false}" = "true" ]; then
   echo "gestes sautés (seulement les parcours)"; sleep 20; RC=0
@@ -55,6 +57,6 @@ else
   python3 "$(dirname "$0")/android_gestures.py" "$OUT" "$LOG"
   RC=$?
 fi
-adb logcat -d -v brief ReactNativeJS:V ReactNative:W AndroidRuntime:E '*:S' > "$OUT/journal-appli.txt" 2>&1 || true
+timeout 60 adb logcat -d -v brief ReactNativeJS:V ReactNative:W AndroidRuntime:E '*:S' > "$OUT/journal-appli.txt" 2>&1 || true
 tail -n 60 "$OUT/journal-appli.txt" || true
 exit $RC
