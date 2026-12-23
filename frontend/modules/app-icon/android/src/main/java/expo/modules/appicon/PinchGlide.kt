@@ -201,7 +201,8 @@ class PinchGlide {
         try {
           // la carte a disparu, ou autre chose l'a bougée (une rame suivie, « Me localiser ») : on lui laisse la place
           if (!t.view.isAttachedToWindow || abs(t.zoom() - z) > 0.02) { finish(); return }
-          val dt = ((now - before) / 1e9).coerceIn(0.0, 0.5)
+          // (téléphone occupé : l'élan prend un peu de retard plutôt que de sauter en avant ; il va aussi loin)
+          val dt = ((now - before) / 1e9).coerceIn(0.0, 0.05)
           before = now
           val f = exp(-dt / k)
           val want = z + v * k * (1 - f) // l'intégrale de v·e^(-t/k)

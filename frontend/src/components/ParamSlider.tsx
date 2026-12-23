@@ -11,9 +11,9 @@ import { fonts, fs, ink, makeStyles, radii, useTheme } from "@/src/theme";
 
 const THUMB = 26;
 
-type Props = { label: string; sub: string; text: string; value: number; min: number; max: number; step: number; base: number; onChange: (v: number) => void; testID: string };
+type Props = { label: string; sub: string; text: string; value: number; min: number; max: number; step: number; base: number; onChange: (v: number) => void; off?: boolean; testID: string };
 
-export function ParamSlider({ label, sub, text, value, min, max, step, base, onChange, testID }: Props) {
+export function ParamSlider({ label, sub, text, value, min, max, step, base, onChange, off, testID }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const lock = useContext(ScrollLock);
@@ -85,7 +85,7 @@ export function ParamSlider({ label, sub, text, value, min, max, step, base, onC
         <View pointerEvents="none" style={[s.track, { right: 0, backgroundColor: colors.surfaceTertiary }]} />
         <View pointerEvents="none" style={[s.track, { width: at(value) + THUMB / 2, backgroundColor: colors.brandPrimary }]} />
         {value !== base ? <View pointerEvents="none" testID={`${testID}-depart`} style={[s.base, { left: at(base) + THUMB / 2 - 1.5 }]} /> : null}
-        <View pointerEvents="none" style={[s.thumb, { left: at(value), borderColor: colors.border }]} />
+        <View pointerEvents="none" style={[s.thumb, { left: at(value), borderColor: colors.border }, off && s.flat]} />
       </View>
     </View>
   );
@@ -100,5 +100,6 @@ const useStyles = makeStyles((c) => ({
   slider: { height: 34, justifyContent: "center" },
   track: { position: "absolute", left: 0, top: 15, height: 4, borderRadius: radii.round },
   base: { position: "absolute", top: 10, width: 3, height: 14, borderRadius: 2, backgroundColor: ink.gray },
+  flat: { elevation: 0, shadowOpacity: 0 }, // éteint : l'ombre d'Android se voit au travers d'un rond transparent
   thumb: { position: "absolute", top: 4, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: ink.white, borderWidth: 0.5, shadowColor: ink.black, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
 }));

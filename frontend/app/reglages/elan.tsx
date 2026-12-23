@@ -122,7 +122,7 @@ function Pincement() {
       <View style={[tight, !p.on && { opacity: 0.4 }]} pointerEvents={p.on ? "auto" : "none"}>
         <Group testID="pince-curseurs">
           {PARAMS.map((x) => (
-            <ParamSlider key={x.key} testID={`pince-${x.key}`} label={t(x.label)} sub={t(x.sub)} text={x.text(p[x.key])} value={p[x.key]} {...PINCH_RANGE[x.key]} base={PINCH_DEFAULT[x.key]} onChange={(v) => put({ [x.key]: v })} />
+            <ParamSlider key={x.key} testID={`pince-${x.key}`} label={t(x.label)} sub={t(x.sub)} text={x.text(p[x.key])} value={p[x.key]} {...PINCH_RANGE[x.key]} base={PINCH_DEFAULT[x.key]} off={!p.on} onChange={(v) => put({ [x.key]: v })} />
           ))}
         </Group>
       </View>

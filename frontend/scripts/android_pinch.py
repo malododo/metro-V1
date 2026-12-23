@@ -73,7 +73,8 @@ NUM = r"(-?[\d.E-]+)"
 def log():
     """Le journal de la carte : [(quoi, heure, zoom, lat, lon, carte)], les lâchers, et le texte."""
     raw = adb("logcat", "-d", "-v", "brief", "-s", "QhPinch", timeout=60)
-    cams = [(m[0], int(m[1]), float(m[2]), float(m[3]), float(m[4]), m[5]) for m in re.findall(rf"(cam|immobile) t=(\d+) z={NUM} lat={NUM} lon={NUM} carte=(\d+)", raw)]
+    cut = raw.rfind("lâcher t=")  # avant ou après le dernier lâcher : l'ordre du journal (l'émulateur lit parfois les doigts en retard)
+    cams = [(m[1], int(m[2]), float(m[3]), float(m[4]), float(m[5]), m[6], m.start() > cut >= 0) for m in re.finditer(rf"(cam|immobile) t=(\d+) z={NUM} lat={NUM} lon={NUM} carte=(\d+)", raw)]
     ups = [dict(t=int(m[0]), v=float(m[1]), z=float(m[2]), x=float(m[3]), y=float(m[4]), go=m[5] == "true") for m in re.findall(rf"lâcher t=(\d+) v={NUM} z={NUM} x={NUM} y={NUM} élan=(\w+)", raw)]
     return cams, ups, raw
 
@@ -115,6 +116,14 @@ def pinch(r0, r1, ms, lag, drift=0.0, ang=60.0, hold=0.0, cx=CX, cy=CY):
     return ev
 
 
+def slow(lag):
+    """Un pincement qui part franchement (le moteur ignore ceux qui partent trop doucement), puis finit lentement et s'arrête."""
+    a = [e for e in pinch(130, 200, 120, 1) if e[2] != "u"]
+    t = max(e[0] for e in a)
+    b = [(e[0] + t + 8.33, e[1], "m" if e[2] == "d" else e[2], *e[3:]) for e in pinch(201, 280, 1300, lag, drift=20 if lag > 4 else 0, hold=80)]
+    return a + b
+
+
 def world(lat, lon, z, dx, dy):
     """Le point de la terre sous (dx, dy) px du centre de l'écran, en carte du monde de 0 à 1."""
     s = 512 * DP * 2 ** z
@@ -125,8 +134,9 @@ def measure(t0, cams, lift, at=None, z0=None):
     """Après le premier doigt levé : l'élan (niveaux de zoom, durée) et le plus grand écart de côté du point tenu (px)."""
     main = max({c[5] for c in cams}, key=lambda k: sum(1 for c in cams if c[5] == k), default=None)
     seq = [c for c in cams if c[5] == main and c[0] == "cam"]
-    before = [c for c in seq if c[1] <= lift + 4]
-    after = [c for c in seq if c[1] > lift + 4]
+    seen = any(c[6] for c in seq)
+    before = [c for c in seq if (not c[6] if seen else c[1] <= lift + 4)]
+    after = [c for c in seq if (c[6] if seen else c[1] > lift + 4)]
     if not before:
         return None
     b = before[-1]
@@ -141,7 +151,7 @@ def measure(t0, cams, lift, at=None, z0=None):
         p = world(c[3], c[4], c[2], ox, oy)
         side = max(side, math.hypot(p[0] - p0[0], p[1] - p0[1]) * 512 * DP * 2 ** c[2])
     idle = [c for c in cams if c[0] == "immobile" and c[5] == main]
-    return dict(dz=round(dz, 3), ms=ms, side=round(side, 1), frames=len(after), idle=len([c for c in idle if c[1] > lift]), last_idle_z=round(idle[-1][2], 3) if idle else None, end_z=round(seq[-1][2], 3))
+    return dict(dz=round(dz, 3), ms=ms, side=round(side, 1), frames=len(after), idle=len([c for c in idle if c[6] or (not seen and c[1] > lift)]), last_idle_z=round(idle[-1][2], 3) if idle else None, end_z=round(seq[-1][2], 3))
 
 
 DUMP = "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml"
@@ -161,15 +171,18 @@ def clear():
 
 
 def carte(z=13.5, lat=48.8606, lon=2.347):
-    # jamais deux fois la même adresse (l'appli ne bouge pas la carte pour le même lien), et la feuille d'accueil d'abord
-    lat += random.uniform(-2e-5, 2e-5)
-    x = sh(DUMP)
-    if "map-rest-search" not in x and "/carte" not in x:
-        sh("input keyevent KEYCODE_BACK")
+    for _ in range(3):
+        # jamais deux fois la même adresse (l'appli ne bouge pas la carte pour le même lien)
+        sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat={lat + random.uniform(-2e-5, 2e-5):.6f}&lon={lon}&z={z}' {PKG}")
+        time.sleep(5)
+        clear()
+        for _ in range(3):
+            if "map-rest-search" in sh(DUMP):
+                return
+            time.sleep(1)
+        sh("input keyevent KEYCODE_BACK")  # une fiche ou une feuille restée ouverte
         time.sleep(1.5)
-    sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat={lat:.6f}&lon={lon}&z={z}' {PKG}")
-    time.sleep(6)
-    clear()
+    print("  la carte n'est pas revenue", flush=True)
 
 
 def storage(value, key="pinch_params"):
@@ -267,7 +280,7 @@ def zooms(cams):
 
 # lent et précis : la carte reste où elle est
 for lag, name in ((1, "ensemble"), (250, "un doigt en retard")):
-    t0, cams, ups, raw = play(pinch(130, 300, 1500, lag, drift=20 if lag > 4 else 0, hold=80))
+    t0, cams, ups, raw = play(slow(lag))
     m = measure(t0, cams, ups[-1]["t"], z0=ups[-1]["z"]) if ups else None
     check(f"Pincement lent, {name} : la carte reste", bool(m) and abs(m["dz"]) < 0.02 and m["side"] < 3 and not ups[-1]["go"], json.dumps(m or {}) + (f" v={ups[-1]['v']:.2f}" if ups else " pas de lâcher vu"))
 
@@ -371,7 +384,7 @@ for i in range(10):
     if y is None:
         info.append("?")
         continue
-    s = -1 if i % 2 == 0 else 1
+    s = 1 if i % 2 == 0 else -1  # d'abord vers le bas : elle s'ouvre déjà à sa hauteur du milieu
     ev = [(0, 0, "d", CX, y + 20)] + [(j * 8.33, 0, "m", CX, y + 20 + s * j * 18) for j in range(1, 30)] + [(29 * 8.33 + 4, 0, "u", 0, 0)]
     play(ev, 1.4)
     y2 = handle()
@@ -446,9 +459,11 @@ if b:
     check("Le curseur glisse et la page ne défile pas", "× 1,00" not in x and "0,23 s" not in x and find("elan-onglet-pince") == b)
     c = find("pince-copier")
     if c:
-        tap(c)
+        sh(f"input tap {(c[0] + c[2]) // 2} {(c[1] + c[3]) // 2}")
+        time.sleep(0.4)
         shot("r4-copie")
-        check("« Copier mes valeurs »", "Copié" in sh(DUMP))
+        shot_text = sh(DUMP)  # « Copié », ou l'aperçu du presse-papiers d'Android qui montre le texte
+        check("« Copier mes valeurs »", "Copié" in shot_text or "Élan au" in shot_text)
     # le réglage agit tout de suite sur la carte
     carte()
     t0, cams, ups, raw = play(pinch(150, 260, 180, 1))
@@ -470,6 +485,7 @@ if b:
 # la glisse à un doigt qui dit où elle s'arrête (éteinte au départ)
 storage({"tau": 0.5, "boost": 1, "mode": "android", "friction": 0.015, "v": 2, "tells": True}, "glide_params")
 start()
+shot("p4-relance")
 ok, info = 0, []
 for i in range(6):
     s = 1 if i % 2 else -1
@@ -485,6 +501,7 @@ storage(None, "glide_params")
 print("\n— les mêmes 30, interrupteur éteint (l'élan d'aujourd'hui)", flush=True)
 storage({"on": False})
 start()
+shot("p5-relance")
 old = thirty()
 lost = [r for r in old if abs(r.get("dz", 0)) < 0.05]
 print(f"ancien élan : {30 - len(lost)} élans sur 30 ; saut de côté jusqu'à {max(r.get('side', 0) for r in old)} px", flush=True)
